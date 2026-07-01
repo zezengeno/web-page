@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动4：智慧出行大挑战</title>
+<style>
+:root { --primary: #D0029B; --primary-light: #FCE7F3; --bg-color: #FDF2F8; --text-main: #333333; }
+body { background: linear-gradient(135deg, var(--bg-color), #FBCFE8); min-height: 100vh; font-family: sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: var(--text-main); user-select: none; }
+.container { max-width: 1200px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { color: var(--primary); margin: 0; font-size: 28px; }
+.tabs { display: flex; justify-content: center; gap: 12px; margin-bottom: 24px; }
+.tab { padding: 12px 24px; border-radius: 20px; font-weight: 600; cursor: pointer; background: white; border: 2px solid #E2E8F0; color: #94A3B8; transition: all 0.3s; }
+.tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+.tab.completed { border-color: #10B981; color: #10B981; }
+.hint-box { background: white; border-left: 4px solid var(--primary); padding: 16px 20px; border-radius: 12px; margin-bottom: 24px; font-weight: bold; display: flex; align-items: center; gap: 12px; box-shadow: 0 4px 12px rgba(208, 2, 155, 0.1); }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); margin-bottom: 24px; }
+.btn-primary { display: inline-block; padding: 12px 28px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: var(--primary); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(208, 2, 155, 0.4); }
+.btn-primary.pulse { animation: pulse 2s infinite; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; background: rgba(0,0,0,0.8); }
+.hidden { display: none !important; }
+
+.sandbox { background: #E2E8F0; height: 200px; border-radius: 16px; position: relative; margin-bottom: 20px; overflow: hidden; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #64748B;}
+.road { position: absolute; background: #94A3B8; }
+.road-h { width: 100%; height: 40px; top: 80px; }
+.road-v { width: 40px; height: 100%; left: 40%; }
+.car { position: absolute; width: 20px; height: 10px; background: red; border-radius: 4px; transition: 1s linear; }
+
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 16px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+
+.puzzle-area { display: flex; gap: 20px; justify-content: center; margin-top: 20px; }
+.puzzle-slot { width: 200px; height: 80px; border: 2px dashed #CBD5E1; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-align: center; background: #F8FAFC; transition: 0.3s; }
+.puzzle-slot.filled { border-style: solid; border-color: var(--primary); background: var(--primary-light); color: var(--primary); font-weight: bold; }
+.puzzle-pieces { display: flex; gap: 12px; justify-content: center; margin-bottom: 20px; }
+.piece { padding: 10px 16px; background: white; border: 2px solid var(--primary); color: var(--primary); border-radius: 8px; cursor: pointer; font-weight: bold; }
+.piece.selected { background: var(--primary); color: white; transform: scale(1.05); }
+
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(208,2,155,0.4); } 50% { box-shadow: 0 0 0 15px rgba(208,2,155,0); } }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+<div class="header"><h1>智慧出行大挑战</h1></div>
+<div class="tabs">
+<div class="tab active" id="tab1">1. 动手探索</div>
+<div class="tab" id="tab2">2. 发现规律</div>
+<div class="tab" id="tab3">3. 归纳验证</div>
+<div class="tab" id="tab4">4. 迁移应用</div>
+</div>
+<div class="hint-box" id="hintBox"><span>💡</span><div id="hintText"></div></div>
+
+<div id="phase1" class="phase-content card">
+<div class="sandbox">
+<div class="road road-h"></div>
+<div class="road road-v"></div>
+<div class="car" id="simCar" style="left:10px; top:95px;"></div>
+<div style="position:absolute; top:10px; left:10px; background:rgba(255,255,255,0.8); padding:4px 8px; border-radius:4px;" id="sbStatus">状态：严重拥堵</div>
+</div>
+<div id="r1">
+<p style="text-align:center; font-weight:bold;">拥堵原因调查：请选出最可能的原因</p>
+<div class="quiz-option-group">
+<div class="quiz-opt" onclick="checkR(1, this, false)">A. 天气太热</div>
+<div class="quiz-opt" onclick="checkR(1, this, true)">B. 接送车辆乱停</div>
+</div>
+</div>
+<div id="r2" class="hidden">
+<p style="text-align:center; font-weight:bold;">引入智慧校门，应选择什么算法管理车辆？</p>
+<div class="quiz-option-group">
+<div class="quiz-opt" onclick="checkR(2, this, false)">A. 推荐算法</div>
+<div class="quiz-opt" onclick="checkR(2, this, true)">B. 图像识别(车牌)</div>
+</div>
+</div>
+<div id="r3" class="hidden">
+<p style="text-align:center; font-weight:bold;">为救护车让路，应选择什么算法？</p>
+<div class="quiz-option-group">
+<div class="quiz-opt" onclick="checkR(3, this, false)">A. 识别算法</div>
+<div class="quiz-opt" onclick="checkR(3, this, true)">B. 路径规划算法</div>
+</div>
+</div>
+<div style="text-align:center; margin-top:20px;">
+<button id="nextPhase1Btn" class="btn-primary hidden" onclick="nextPhase()">进入发现规律</button>
+</div>
+</div>
+
+<div id="phase2" class="phase-content card hidden">
+<div style="background: #F8FAFC; padding: 16px; border-radius: 12px; margin-bottom: 20px;">
+<p>一个好的方案，往往需要 <span id="p2_q1" style="display:inline-block; border-bottom: 2px solid var(--primary); width: 150px; text-align:center;">______</span> 来解决复杂社会问题。</p>
+<div class="quiz-option-group">
+<div class="quiz-opt" onclick="checkP2('单一算法', this, false)">A. 单一的强大算法</div>
+<div class="quiz-opt" onclick="checkP2('多种算法协同工作', this, true)">B. 多种算法协同工作</div>
+</div>
+</div>
+<div id="teacherNote" class="hidden" style="background: var(--primary-light); padding: 16px; border-radius: 12px; border-left: 4px solid var(--primary); margin-bottom: 20px;">
+<strong>👩‍🏫 老师点睛：</strong>现实问题很复杂，需要像搭积木一样组合不同的算法（识别、规划等）才能解决。
+</div>
+<div style="text-align:center;"><button id="nextPhase2Btn" class="btn-primary hidden" onclick="nextPhase()">进入归纳验证</button></div>
+</div>
+
+<div id="phase3" class="phase-content card hidden">
+<h3 style="text-align:center;">智慧公园积木拼搭</h3>
+<p style="text-align:center; color:#666;">先点上方积木，再点下方对应功能的卡槽。</p>
+<div class="puzzle-pieces">
+<div class="piece" data-id="1" onclick="selPiece(this)">入口闸机(刷脸)</div>
+<div class="piece" data-id="2" onclick="selPiece(this)">智能步道(测数据)</div>
+<div class="piece" data-id="3" onclick="selPiece(this)">推荐休息区</div>
+</div>
+<div class="puzzle-area">
+<div class="puzzle-slot" id="slot1" onclick="putPiece('slot1', '1')">用于身份识别<br>和安全保障</div>
+<div class="puzzle-slot" id="slot3" onclick="putPiece('slot3', '3')">用于提供<br>个性化服务</div>
+</div>
+<div style="text-align:center; margin-top:24px;"><button id="nextPhase3Btn" class="btn-primary hidden" onclick="nextPhase()">进入迁移应用</button></div>
+</div>
+
+<div id="phase4" class="phase-content card hidden">
+<div class="q-block" style="margin-bottom: 10px;">
+<p>1. 想防止书包占座，用什么算法检测？</p>
+<div class="quiz-option-group">
+<div class="quiz-opt" onclick="checkP4(1, this, true)">A. 图像识别</div>
+<div class="quiz-opt" onclick="checkP4(1, this, false)">B. 语音翻译</div>
+</div>
+</div>
+<div class="q-block" style="margin-bottom: 10px;">
+<p>2. 根据借阅历史推荐科幻小说，用什么？</p>
+<div class="quiz-option-group">
+<div class="quiz-opt" onclick="checkP4(2, this, false)">A. 识别算法</div>
+<div class="quiz-opt" onclick="checkP4(2, this, true)">B. 推荐算法</div>
+</div>
+</div>
+<div class="q-block" style="margin-bottom: 10px;">
+<p>3. 以上不同算法的综合应用说明了？</p>
+<div class="quiz-option-group">
+<div class="quiz-opt" onclick="checkP4(3, this, false)">A. 算法互相冲突</div>
+<div class="quiz-opt" onclick="checkP4(3, this, true)">B. 组合应用解决大问题</div>
+</div>
+</div>
+<div style="text-align:center; margin-top:20px;"><button id="finishBtn" class="btn-primary hidden" onclick="finishActivity()">完成活动</button></div>
+</div>
+</div>
+
+<script>
+let ast = Date.now(), il = []; let cp = 1, cr = 1;
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function showToast(msg, isErr=false) { let t = document.getElementById('toast'); t.textContent = msg; t.style.display='block'; t.style.background = isErr ? '#EF4444' : '#10B981'; setTimeout(()=>t.style.display='none', 2000); }
+function setHint(t) { document.getElementById('hintText').innerHTML = t; }
+
+function checkR(r, el, isC) {
+let group = el.parentElement; Array.from(group.children).forEach(c=>c.classList.remove('correct','wrong'));
+if(isC) {
+el.classList.add('correct'); showToast("✔️ 正确！"); document.getElementById('r'+r).classList.add('hidden');
+if(r===1) { document.getElementById('r2').classList.remove('hidden'); setHint("继续分析第二步方案。"); }
+if(r===2) { document.getElementById('r3').classList.remove('hidden'); document.getElementById('sbStatus').textContent="状态：入口通畅"; document.getElementById('simCar').style.left="40%"; }
+if(r===3) { document.getElementById('sbStatus').textContent="状态：全面智慧调度"; document.getElementById('simCar').style.left="90%"; document.getElementById('nextPhase1Btn').classList.remove('hidden'); document.getElementById('nextPhase1Btn').classList.add('pulse'); }
+li('phase1_ans', r, true);
+} else { el.classList.add('wrong'); showToast("❌ 再想想", true); li('phase1_ans', r, false); }
+}
+
+function checkP2(ans, el, isC) {
+Array.from(el.parentElement.children).forEach(c=>c.classList.remove('correct','wrong'));
+if(isC) { el.classList.add('correct'); document.getElementById('p2_q1').textContent=ans; document.getElementById('teacherNote').classList.remove('hidden'); document.getElementById('nextPhase2Btn').classList.remove('hidden'); document.getElementById('nextPhase2Btn').classList.add('pulse'); showToast("✔️ 总结得很好！"); }
+else { el.classList.add('wrong'); showToast("❌ 现实问题很复杂哦", true); }
+}
+
+let selP = null, p3Score = 0;
+function selPiece(el) { document.querySelectorAll('.piece').forEach(i=>i.classList.remove('selected')); el.classList.add('selected'); selP = el; }
+function putPiece(boxId, targetId) {
+if(!selP) return;
+if(selP.dataset.id === targetId) {
+let b = document.getElementById(boxId); b.innerHTML = selP.textContent; b.classList.add('filled'); selP.style.display='none'; selP=null; p3Score++; showToast("✔️ 拼搭正确");
+if(p3Score===2){ document.getElementById('nextPhase3Btn').classList.remove('hidden'); document.getElementById('nextPhase3Btn').classList.add('pulse'); }
+} else { showToast("❌ 积木位置不对", true); }
+}
+
+let p4Score = 0;
+function checkP4(q, el, isC) {
+let group = el.parentElement; Array.from(group.children).forEach(c=>c.classList.remove('correct','wrong'));
+if(isC) { el.classList.add('correct'); showToast("✔️ 正确！"); if(!group.dataset.p) {group.dataset.p=1; p4Score++;} }
+else { el.classList.add('wrong'); showToast("❌ 再看下题目", true); }
+if(p4Score===3){ document.getElementById('finishBtn').classList.remove('hidden'); document.getElementById('finishBtn').classList.add('pulse'); }
+}
+
+function nextPhase() {
+if(cp<4){ document.getElementById('tab'+cp).classList.add('completed','active'); document.getElementById('phase'+cp).classList.add('hidden'); cp++; document.getElementById('tab'+cp).classList.add('active'); document.getElementById('phase'+cp).classList.remove('hidden'); }
+if(cp===2) setHint("总结智慧出行的规律。");
+if(cp===3) setHint("完成智慧公园的架构拼搭。");
+if(cp===4) setHint("挑战最终的迁移应用。");
+}
+function finishActivity() { showToast("🎉 完美收官！"); document.getElementById('tab4').classList.add('completed'); cp=5; }
+
+function collectPageData() { return { timeSpentSeconds: Math.floor((Date.now()-ast)/1000), simulationData: { finalState: { cp: cp } } }; }
+window.addEventListener('message', e => { if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*'); });
+setHint("请先找出导致学校门口拥堵的最可能原因。");
+</script>
+</body>
+</html>

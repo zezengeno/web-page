@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第14课 算法效率比一比 - 争分夺秒·统计高手</title>
+<style>
+:root {
+  --primary: #2ecc71;
+  --primary-light: #e8f8f0;
+  --primary-dark: #27ae60;
+  --text-dark: #2c3e50;
+  --bg: #f0fdf4;
+}
+body {
+  background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+  min-height: 100vh;
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  margin: 0; padding: 20px; line-height: 1.6; color: var(--text-dark);
+}
+.card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border-radius: 24px; padding: 32px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+  border: 1px solid rgba(0,0,0,0.04); margin-bottom: 24px;
+}
+.container { max-width: 1200px; margin: 0 auto; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.flex-wrap { display: flex; flex-wrap: wrap; gap: 16px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+
+h1 { color: var(--primary-dark); font-size: 28px; margin: 0 0 8px 0; }
+h2 { font-size: 20px; color: var(--text-dark); margin-top: 0; }
+.header-area { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; }
+
+.tabs { display: flex; gap: 12px; background: rgba(255,255,255,0.5); padding: 8px; border-radius: 16px; }
+.tab {
+  padding: 12px 24px; border-radius: 12px; font-weight: bold; cursor: pointer;
+  background: white; color: #94a3b8; transition: all 0.3s;
+}
+.tab.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(46,204,113,0.3); }
+.tab.locked { background: #e2e8f0; color: #94a3b8; cursor: not-allowed; }
+.tab.done { border: 2px solid var(--primary); color: var(--primary); }
+
+.hint-box {
+  background: #fef3c7; border-left: 6px solid #f59e0b; padding: 16px 24px;
+  border-radius: 12px; font-size: 18px; font-weight: bold; color: #b45309;
+  margin-bottom: 24px; display: flex; align-items: center; gap: 12px;
+}
+
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 8px; padding: 14px 32px;
+  border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white;
+  transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(46,204,113,0.35); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-secondary {
+  display: inline-block; padding: 12px 28px; border-radius: 14px;
+  font-weight: 600; font-size: 16px; cursor: pointer;
+  background: white; color: var(--primary); border: 2px solid var(--primary);
+  transition: all 0.3s ease;
+}
+.btn-secondary:hover { background: var(--primary-light); }
+
+.toast {
+  position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+  padding: 14px 28px; border-radius: 14px; color: white;
+  font-weight: 600; font-size: 16px; z-index: 999; display: none;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+}
+
+.round-nav { display: flex; gap: 12px; margin-bottom: 20px; }
+.round-btn {
+  padding: 8px 16px; border-radius: 8px; border: 2px solid var(--primary);
+  background: white; color: var(--primary); cursor: pointer; font-weight: bold; transition: 0.3s;
+}
+.round-btn.active { background: var(--primary); color: white; }
+.round-btn.done { background: var(--primary-light); }
+
+.play-area { min-height: 400px; position: relative; background: #f8fafc; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+.brick-row { display: flex; justify-content: center; gap: 4px; margin-bottom: 4px; cursor: pointer; transition: 0.3s; padding: 4px; border-radius: 8px; }
+.brick-row:hover { background: #e2e8f0; }
+.brick-row.counted { background: var(--primary); opacity: 0.8; }
+.brick { width: 24px; height: 16px; background: #e67e22; border: 1px solid #d35400; border-radius: 2px; }
+
+.brick-container { position: relative; transition: all 1s; }
+.flipped-container { position: absolute; top: 0; left: 0; transform: rotate(180deg) translateX(-100%); opacity: 0; transition: all 1s; pointer-events: none; }
+.flipped-container.show { opacity: 0.5; transform: rotate(180deg) translateX(-24px) translateY(-100%); }
+
+.dashboard { background: white; padding: 16px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); margin-top: 24px; width: 100%; max-width: 600px; text-align: center; font-size: 24px; font-weight: bold; }
+.progress-bar-bg { width: 100%; height: 20px; background: #e2e8f0; border-radius: 10px; overflow: hidden; margin-top: 8px; }
+.progress-bar-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.1s linear; }
+
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; }
+.quiz-opt { padding: 12px 24px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+
+.drag-item { padding: 16px 24px; background: white; border: 2px solid #e2e8f0; border-radius: 12px; margin-bottom: 12px; cursor: grab; font-weight: bold; transition: 0.2s; display: flex; align-items: center; gap: 12px; }
+.drag-item:active { cursor: grabbing; scale: 0.98; }
+.drag-item.drag-over { border-color: var(--primary); background: var(--primary-light); border-style: dashed; }
+.drag-item .idx { display: inline-flex; width: 32px; height: 32px; background: var(--primary); color: white; border-radius: 50%; align-items: center; justify-content: center; flex-shrink: 0; }
+
+.table-box { width: 100%; border-collapse: collapse; margin: 20px 0; }
+.table-box th, .table-box td { border: 1px solid #e2e8f0; padding: 12px; text-align: center; }
+.table-box th { background: var(--primary-light); color: var(--primary-dark); }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes scaleIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(46,204,113,0.4); } 50% { box-shadow: 0 0 0 15px rgba(46,204,113,0); } }
+.anim-fade { animation: fadeIn 0.5s ease; }
+.anim-shake { animation: shake 0.4s ease; }
+.pulse-btn { animation: pulse 2s infinite; }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+
+<div class="container">
+  <div class="header-area">
+    <div>
+      <h1>🔢 第14课 争分夺秒·统计高手</h1>
+      <h2>解决同一个问题可以有不同的算法</h2>
+    </div>
+    <div class="tabs" id="phaseTabs">
+      <div class="tab active" onclick="goPhase(1)">1. 动手探索</div>
+      <div class="tab locked" onclick="goPhase(2)" id="tab2">2. 发现规律</div>
+      <div class="tab locked" onclick="goPhase(3)" id="tab3">3. 归纳验证</div>
+      <div class="tab locked" onclick="goPhase(4)" id="tab4">4. 迁移应用</div>
+    </div>
+  </div>
+
+  <div class="hint-box" id="globalHint">💡 请依次点击货物层，统计总数。</div>
+
+  <div id="phase1" class="phase-container">
+    <div class="card anim-fade">
+      <div class="round-nav" id="roundNav">
+        <button class="round-btn active" onclick="goRound(1)">📦 逐层累加</button>
+        <button class="round-btn locked" onclick="goRound(2)" id="rb2">🔄 翻转拼接</button>
+        <button class="round-btn locked" onclick="goRound(3)" id="rb3">📐 公式计算</button>
+        <button class="round-btn locked" onclick="goRound(4)" id="rb4">⚡ 效率对决</button>
+      </div>
+
+      <div class="play-area" id="p1Area">
+        <div id="bricksWrap" class="brick-container"></div>
+        <div id="bricksWrapFlip" class="flipped-container"></div>
+      </div>
+
+      <div class="flex-center" style="margin-top:20px; gap: 16px;">
+        <button id="p1ActionBtn" class="btn-primary hidden"></button>
+        <button id="p1NextBtn" class="btn-primary hidden pulse-btn" onclick="nextRoundOrPhase()">进入下一阶段 ➔</button>
+      </div>
+      
+      <div class="dashboard hidden" id="dash1">当前总数：<span id="sum1" style="color:var(--primary);font-size:36px;">0</span></div>
+      <div class="grid-2 hidden" id="dash2" style="width:100%; margin-top:24px;">
+        <div class="dashboard" style="margin:0;">算法1(累加) 耗时 <br><div class="progress-bar-bg"><div class="progress-bar-fill" id="pb1"></div></div></div>
+        <div class="dashboard" style="margin:0;">算法2(公式) 耗时 <br><div class="progress-bar-bg"><div class="progress-bar-fill" id="pb2"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase2" class="phase-container hidden">
+    <div class="card anim-fade">
+      <h3>🔍 观察记录表</h3>
+      <table class="table-box">
+        <tr><th>对比项目</th><th>算法1：逐层累加法</th><th>算法2：梯形公式法</th></tr>
+        <tr><td>需要加法次数</td><td>99次</td><td>1次</td></tr>
+        <tr><td>需要乘除次数</td><td>0次</td><td>1次乘 + 1次除</td></tr>
+        <tr><td>总运算次数</td><td>99次</td><td>3次</td></tr>
+      </table>
+      
+      <div style="margin-top: 32px;">
+        <p>1. 算法1需要计算1+2+...+100，需要多少次加法运算？</p>
+        <div class="quiz-option-group" id="q2_1">
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_1', false)">3次</div>
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_1', false)">10次</div>
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_1', true)">99次</div>
+        </div>
+      </div>
+      <div style="margin-top: 24px;">
+        <p>2. 算法2使用梯形公式计算，需要几次运算？</p>
+        <div class="quiz-option-group" id="q2_2">
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_2', true)">1次加法+1次乘法+1次除法</div>
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_2', false)">99次加法</div>
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_2', false)">10次乘法</div>
+        </div>
+      </div>
+      <div style="margin-top: 24px;">
+        <p>3. 因此，哪种算法的效率更高？</p>
+        <div class="quiz-option-group" id="q2_3">
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_3', false)">算法1</div>
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_3', true)">算法2</div>
+        </div>
+      </div>
+
+      <div id="p2Teacher" class="hint-box hidden" style="margin-top: 24px; background: #eff6ff; border-color: #3b82f6; color: #1e40af;">
+        💡 老师的话：解决同一个问题可以有不同的算法。算法1简单直观，但需要很多步；算法2虽然需要理解公式，但步骤更少，效率更高。
+      </div>
+
+      <div class="flex-center" style="margin-top:32px;">
+        <button id="p2NextBtn" class="btn-primary hidden pulse-btn" onclick="goPhase(3)">进入下一阶段 ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase3" class="phase-container hidden">
+    <div class="card anim-fade">
+      <h3>📋 请将计算1+2+...+10的步骤按正确顺序排列（上下拖动）</h3>
+      <div id="dragContainer" style="margin-top: 24px; max-width: 600px; margin-left: auto; margin-right: auto;">
+        <div class="drag-item" draggable="true" data-id="1"><span class="idx">A</span> 观察货物摆放成梯形，可以翻转拼成平行四边形</div>
+        <div class="drag-item" draggable="true" data-id="2"><span class="idx">B</span> 发现平行四边形共有 (1+10)×10 个货物</div>
+        <div class="drag-item" draggable="true" data-id="3"><span class="idx">C</span> 将总数除以2，得到原本梯形中的货物个数</div>
+        <div class="drag-item" draggable="true" data-id="4"><span class="idx">D</span> 得出公式结果：(1+10)×10÷2 = 55</div>
+      </div>
+      <div class="flex-center" style="margin-top:32px;">
+        <button class="btn-secondary" onclick="checkDrag()">验证排序</button>
+        <button id="p3NextBtn" class="btn-primary hidden pulse-btn" style="margin-left:16px;" onclick="goPhase(4)">进入下一阶段 ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase4" class="phase-container hidden">
+    <div class="card anim-fade">
+      <h3>🏗️ 新挑战：建筑工地的砖块</h3>
+      <p>建筑工地上有一堆砖块，也是三角形堆放，共15层。工头需要快速知道一共有多少块砖。</p>
+      
+      <div class="grid-2">
+        <div>
+          <p>1. 梯形公式计算正确的列式是？</p>
+          <div class="quiz-option-group" id="q4_1">
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_1', false)">(1+15)×15</div>
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_1', true)">(1+15)×15÷2</div>
+          </div>
+        </div>
+        <div>
+          <p>2. 逐层累加1到15需要多少次加法？</p>
+          <div class="quiz-option-group" id="q4_2">
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_2', true)">14次</div>
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_2', false)">15次</div>
+          </div>
+        </div>
+        <div>
+          <p>3. 如果有100层，逐层累加需要多少步？</p>
+          <div class="quiz-option-group" id="q4_3">
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_3', true)">99步</div>
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_3', false)">100步</div>
+          </div>
+        </div>
+        <div>
+          <p>4. 哪种算法效率更高？</p>
+          <div class="quiz-option-group" id="q4_4">
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_4', false)">逐层累加法</div>
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_4', true)">梯形公式法</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="finalAward" class="hint-box hidden" style="margin-top: 32px; background: #fdf4ff; border-color: #d946ef; color: #86198f; display: none;">
+        🎉 恭喜通关！知识回顾：<br>
+        1. 算法是解决问题的有序步骤。<br>
+        2. 不同算法步骤数不同，步骤越少效率越高。<br>
+        3. 梯形公式法比逐层累加法更高效。
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let cp=1, cr=1;
+let foundRounds = new Set([1]);
+let ast = Date.now(), il = [];
+function li(a,t,v){ il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v}); }
+function showToast(msg, isErr=false){
+  let t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block'; t.style.background = isErr?'#ef4444':'#10b981';
+  t.style.animation = isErr?'shake 0.4s':'fadeIn 0.3s';
+  setTimeout(()=>t.style.display='none', 2500);
+}
+function setHint(msg){ document.getElementById('globalHint').innerHTML = '💡 ' + msg; }
+
+// --- Phase 1 Logic ---
+let p1Sum = 0, p1Count = 0;
+function buildBricks(){
+  let w = document.getElementById('bricksWrap');
+  let w2 = document.getElementById('bricksWrapFlip');
+  w.innerHTML=''; w2.innerHTML='';
+  for(let i=1; i<=10; i++){
+    let row = document.createElement('div'); row.className='brick-row'; row.dataset.v = i;
+    for(let j=0; j<i; j++) { let b=document.createElement('div'); b.className='brick'; row.appendChild(b); }
+    row.onclick = function(){
+      if(cr!==1 || this.classList.contains('counted')) return;
+      this.classList.add('counted'); p1Sum+=i; p1Count++;
+      document.getElementById('sum1').innerText = p1Sum;
+      li('click_row', i, p1Sum);
+      if(p1Count===10){
+        showToast('✅ 恭喜！完成逐层累加，总数55'); setHint('累加完成！请进入下一轮。');
+        document.getElementById('rb2').classList.remove('locked'); foundRounds.add(2);
+        document.getElementById('p1NextBtn').classList.remove('hidden');
+        document.getElementById('p1NextBtn').innerText = '进入下一轮 ➔';
+      }
+    };
+    w.appendChild(row);
+    w2.appendChild(row.cloneNode(true));
+  }
+}
+buildBricks();
+
+function goRound(r){
+  if(document.getElementById('rb'+r) && document.getElementById('rb'+r).classList.contains('locked')) return;
+  cr = r; foundRounds.add(r); li('switch_round', r, '');
+  document.querySelectorAll('.round-btn').forEach((b,i)=>b.className='round-btn '+(i+1===r?'active':(foundRounds.has(i+1)?'done':'locked')));
+  document.getElementById('p1NextBtn').classList.add('hidden');
+  let w = document.getElementById('bricksWrap'), w2 = document.getElementById('bricksWrapFlip');
+  let d1 = document.getElementById('dash1'), d2 = document.getElementById('dash2');
+  let btn = document.getElementById('p1ActionBtn'); btn.classList.add('hidden'); btn.onclick=null;
+  d1.classList.add('hidden'); d2.classList.add('hidden');
+  w2.classList.remove('show');
+  
+  if(r===1){
+    setHint('请依次点击货物层，统计总数。'); p1Sum=0; p1Count=0; buildBricks();
+    d1.classList.remove('hidden'); document.getElementById('sum1').innerText = '0';
+  } else if(r===2){
+    setHint('点击翻转，看看有什么变化？'); buildBricks();
+    document.querySelectorAll('.brick-row').forEach(el=>el.classList.add('counted'));
+    btn.innerText='🔄 翻转拼接'; btn.classList.remove('hidden');
+    btn.onclick = ()=>{
+      w2.classList.add('show'); li('action', 'flip', '');
+      showToast('✅ 变成了平行四边形，共有 110 个！'); setHint('观察图形，进入下一轮应用公式。');
+      document.getElementById('rb3').classList.remove('locked'); foundRounds.add(3);
+      document.getElementById('p1NextBtn').classList.remove('hidden');
+      document.getElementById('p1NextBtn').innerText = '进入下一轮 ➔';
+    };
+  } else if(r===3){
+    setHint('使用梯形公式快速计算总数。'); buildBricks();
+    w2.classList.add('show');
+    btn.innerText='📐 计算梯形公式'; btn.classList.remove('hidden');
+    btn.onclick = ()=>{
+      d1.classList.remove('hidden'); document.getElementById('sum1').innerText = '(1+10)×10÷2 = 55';
+      li('action', 'calc', 55); showToast('✅ 公式计算正确！'); setHint('公式比累加快多了！去比拼一下吧。');
+      document.getElementById('rb4').classList.remove('locked'); foundRounds.add(4);
+      document.getElementById('p1NextBtn').classList.remove('hidden');
+      document.getElementById('p1NextBtn').innerText = '进入下一轮 ➔';
+    };
+  } else if(r===4){
+    setHint('点击比赛，对比两者的运行时间。'); buildBricks(); w.innerHTML='<div style="font-size:64px">🏁</div>';
+    d2.classList.remove('hidden');
+    btn.innerText='⚡ 开始比赛'; btn.classList.remove('hidden');
+    document.getElementById('pb1').style.width='0%'; document.getElementById('pb2').style.width='0%';
+    btn.onclick = ()=>{
+      li('action', 'race', ''); btn.disabled=true;
+      let p1=0, p2=0;
+      let timer = setInterval(()=>{
+        p1+=1; p2+=4;
+        if(p2<=100) document.getElementById('pb2').style.width=p2+'%';
+        if(p1<=100) document.getElementById('pb1').style.width=p1+'%';
+        if(p1>=100) {
+          clearInterval(timer); btn.disabled=false; showToast('✅ 公式法大获全胜！');
+          setHint('算法2只用3步，算法1用99步！进入下一阶段。');
+          document.getElementById('tab2').classList.remove('locked');
+          document.getElementById('p1NextBtn').classList.remove('hidden');
+          document.getElementById('p1NextBtn').innerText = '进入下一阶段 ➔';
+        }
+      }, 50);
+    };
+  }
+}
+
+function nextRoundOrPhase(){
+  if(cr<4) goRound(cr+1); else goPhase(2);
+}
+
+// --- Phase 2 Logic ---
+let errCount2 = 0;
+function selOpt(el, gid, isCorr){
+  if(document.getElementById(gid).dataset.done) return;
+  li('select_quiz', gid, isCorr);
+  document.querySelectorAll('#'+gid+' .quiz-opt').forEach(n=>n.className='quiz-opt');
+  if(isCorr){
+    el.className='quiz-opt correct'; document.getElementById(gid).dataset.done='1';
+    showToast('✅ 回答正确！'); errCount2=0;
+  }else{
+    el.className='quiz-opt wrong anim-shake'; showToast('❌ 再想想看', true); errCount2++;
+    if(errCount2>=3) setHint('仔细看上方的观察记录表，能找到答案！');
+  }
+  checkP2();
+}
+function checkP2(){
+  let all = ['q2_1','q2_2','q2_3'].every(id=>document.getElementById(id).dataset.done);
+  if(all){
+    document.getElementById('p2Teacher').classList.remove('hidden');
+    document.getElementById('p2NextBtn').classList.remove('hidden');
+    document.getElementById('tab3').classList.remove('locked');
+    setHint('总结得很好！请进入第三阶段验证逻辑。');
+  }
+}
+
+// --- Phase 3 Drag ---
+let dragSrc = null;
+let container = document.getElementById('dragContainer');
+container.addEventListener('dragstart', e=>{
+  if(e.target.className.includes('drag-item')){ dragSrc=e.target; e.dataTransfer.effectAllowed='move'; li('drag_start', dragSrc.dataset.id, ''); }
+});
+container.addEventListener('dragover', e=>{
+  e.preventDefault(); e.dataTransfer.dropEffect='move';
+  let t = e.target.closest('.drag-item');
+  document.querySelectorAll('.drag-item').forEach(n=>n.classList.remove('drag-over'));
+  if(t && t!==dragSrc) t.classList.add('drag-over');
+});
+container.addEventListener('drop', e=>{
+  e.preventDefault(); let t = e.target.closest('.drag-item');
+  document.querySelectorAll('.drag-item').forEach(n=>n.classList.remove('drag-over'));
+  if(t && t!==dragSrc){
+    let items = Array.from(container.children);
+    let idx1 = items.indexOf(dragSrc), idx2 = items.indexOf(t);
+    if(idx1<idx2) t.after(dragSrc); else t.before(dragSrc);
+    li('drop', dragSrc.dataset.id, idx2);
+  }
+});
+function checkDrag(){
+  let order = Array.from(container.children).map(n=>n.dataset.id).join('');
+  li('check_drag', order, '');
+  if(order==='1234' || order==='1423'){ // 容忍微小变化
+    showToast('✅ 排序正确！'); setHint('完美的逻辑推理，进入最后的挑战吧！');
+    document.getElementById('p3NextBtn').classList.remove('hidden');
+    document.getElementById('tab4').classList.remove('locked');
+  }else{
+    showToast('❌ 顺序不太对，先观察，再发现，最后计算', true);
+    container.classList.add('anim-shake'); setTimeout(()=>container.classList.remove('anim-shake'), 400);
+  }
+}
+
+// --- Phase 4 Logic ---
+function checkP4(){
+  let all = ['q4_1','q4_2','q4_3','q4_4'].every(id=>document.getElementById(id).dataset.done);
+  if(all){
+    document.getElementById('finalAward').style.display='block';
+    setHint('太棒了，你已完成所有学习任务！');
+    document.getElementById('tab4').classList.add('done');
+    li('complete_all', '', '');
+  }
+}
+// Override selOpt for Phase 4
+let originSelOpt = selOpt;
+selOpt = function(el, gid, isCorr){
+  originSelOpt(el, gid, isCorr);
+  if(gid.startsWith('q4')) checkP4();
+}
+
+function goPhase(p){
+  if(document.getElementById('tab'+p) && document.getElementById('tab'+p).classList.contains('locked')) return;
+  cp=p; li('switch_phase', p, '');
+  document.querySelectorAll('.phase-container').forEach(n=>n.classList.add('hidden'));
+  document.getElementById('phase'+p).classList.remove('hidden');
+  document.querySelectorAll('.tab').forEach((t,i)=>t.className='tab '+(i+1===p?'active':(t.classList.contains('locked')?'locked':'done')));
+  if(p===1) setHint('请依次点击货物层，统计总数。');
+  if(p===2) setHint('根据对比表，完成下方填空。');
+  if(p===3) setHint('按逻辑顺序排列步骤卡片。');
+  if(p===4) setHint('应用所学，解决新挑战。');
+}
+
+function collectPageData(){
+  let isDone = document.getElementById('finalAward').style.display==='block';
+  return {
+    timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+    simulationData: {
+      activityType: 'algorithm_efficiency_1', status: isDone ? 'completed' : 'in_progress',
+      interactions: il, finalState: { cp, cr, foundRounds: Array.from(foundRounds) },
+      tasks: [
+        { taskName: '完成四轮探索', isPassed: foundRounds.size >= 4 },
+        { taskName: '完成规律总结', isPassed: document.getElementById('p2Teacher').classList.contains('hidden')===false },
+        { taskName: '完成拖拽验证', isPassed: document.getElementById('p3NextBtn').classList.contains('hidden')===false },
+        { taskName: '通过终极测试', isPassed: isDone }
+      ],
+      highlights: [{ label: '完成度', value: isDone?'100%':(cp*25)+'%', type: isDone?'success':'info' }]
+    }
+  };
+}
+function rsd(d){
+  if(!d) return; let s = d.simulationData?.finalState || d;
+  if(s.foundRounds) foundRounds = new Set(s.foundRounds);
+  if(s.cp) goPhase(s.cp);
+  if(s.cr && s.cp===1) goRound(s.cr);
+}
+window.addEventListener('message', function(e){
+  if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+  if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

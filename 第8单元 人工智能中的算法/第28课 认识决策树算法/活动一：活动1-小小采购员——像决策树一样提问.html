@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动1：小小采购员——像决策树一样提问</title>
+<style>
+body { background: linear-gradient(135deg, #FFF8F0, #FFE4D6); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.container { max-width: 1000px; margin: 0 auto; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); margin-bottom: 20px; }
+.btn-primary { padding: 12px 24px; border-radius: 12px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: #FF8C42; color: white; transition: 0.3s; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(255,140,66,0.3); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; color: white; font-weight: bold; z-index: 1000; display: none; }
+.hidden { display: none !important; }
+.flex-center { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #EEE; padding-bottom: 10px; overflow-x: auto; }
+.tab { padding: 10px 20px; border-radius: 10px; cursor: pointer; font-weight: bold; color: #666; background: #F8FAFC; white-space: nowrap; }
+.tab.active { background: #FF8C42; color: white; }
+.hint-box { background: #FEF3C7; border-left: 4px solid #F59E0B; padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-weight: bold; color: #92400E; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 10px; margin: 15px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: bold; }
+.quiz-opt.selected { border-color: #FF8C42; background: #FF8C42; color: white; }
+.quiz-opt.correct { background: #10B981!important; color: white!important; border-color: #10B981!important; }
+.quiz-opt.wrong { background: #EF4444!important; color: white!important; border-color: #EF4444!important; animation: shake 0.4s; }
+.chat-box { border: 2px solid #EEE; border-radius: 16px; padding: 20px; min-height: 200px; background: #FAFAFA; margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px; }
+.msg { padding: 12px 16px; border-radius: 16px; max-width: 70%; font-weight: bold; }
+.msg.sys { background: #E0F2FE; align-self: flex-start; border-bottom-left-radius: 4px; }
+.msg.user { background: #FF8C42; color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,140,66,0.6); } 50% { box-shadow: 0 0 0 10px rgba(255,140,66,0); } }
+.pulse-btn { animation: pulse 2s infinite; }
+@keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="container">
+    <div class="card">
+        <h1 style="color: #FF8C42; margin-top:0;">🧸 小小采购员——像决策树一样提问</h1>
+        <div class="tabs" id="tabs">
+            <div class="tab active" onclick="switchPhase(1)">阶段一：动手探索 🔍</div>
+            <div class="tab" onclick="switchPhase(2)" id="tab2">阶段二：发现规律 🔬</div>
+            <div class="tab" onclick="switchPhase(3)" id="tab3">阶段三：归纳验证 ✅</div>
+            <div class="tab" onclick="switchPhase(4)" id="tab4">阶段四：迁移应用 🚀</div>
+        </div>
+        <div class="hint-box" id="hintBox">💡 请点击下方按钮与小智对话，帮他挑选电话手表！</div>
+
+        <div id="phase1" class="phase-content">
+            <div class="chat-box" id="chatBox"></div>
+            <div class="flex-center" id="actionArea">
+                <button class="btn-primary" onclick="answerRound1(true)">✅ 是</button>
+                <button class="btn-primary" style="background:#EF4444;" onclick="answerRound1(false)">❌ 否</button>
+            </div>
+            <div class="flex-center" style="margin-top: 20px;">
+                <button class="btn-primary hidden" id="nextPhaseBtn1" onclick="switchPhase(2)">进入发现规律 ➡️</button>
+            </div>
+        </div>
+
+        <div id="phase2" class="phase-content hidden">
+            <div id="quizArea2"></div>
+            <div class="flex-center" style="margin-top: 20px;">
+                <button class="btn-primary hidden pulse-btn" id="nextPhaseBtn2" onclick="switchPhase(3)">进入归纳验证 ➡️</button>
+            </div>
+        </div>
+
+        <div id="phase3" class="phase-content hidden">
+            <div id="quizArea3"></div>
+            <div class="flex-center" style="margin-top: 20px;">
+                <button class="btn-primary hidden pulse-btn" id="nextPhaseBtn3" onclick="switchPhase(4)">进入迁移应用 ➡️</button>
+            </div>
+        </div>
+
+        <div id="phase4" class="phase-content hidden">
+            <div id="quizArea4"></div>
+            <div id="finalAward" class="hidden text-center" style="margin-top: 20px; padding: 20px; background: #FFFBEB; border-radius: 12px; color: #D97706; font-weight: bold;">
+                🎉 恭喜你成为“决策树小专家”！
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+let cp = 1, cr = 1, foundRounds = new Set(), phaseStates = {1:false, 2:false, 3:false, 4:false};
+let errorCount = 0;
+
+function li(a, t, v) { il.push({timestamp: Math.floor((Date.now()-ast)/1000), action: a, target: t, value: v}); }
+function showToast(msg, isErr=false) {
+    let t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.background = isErr ? '#EF4444' : '#10B981';
+    t.style.display = 'block';
+    setTimeout(()=> t.style.display = 'none', 2000);
+}
+function setHint(msg) { document.getElementById('hintBox').innerHTML = '💡 ' + msg; }
+
+function switchPhase(p) {
+    if(p > 1 && !phaseStates[p-1]) { showToast('请先完成上一阶段任务！', true); return; }
+    document.querySelectorAll('.tab').forEach((el, i) => el.classList.toggle('active', i+1 === p));
+    document.querySelectorAll('.phase-content').forEach((el, i) => el.classList.toggle('hidden', i+1 !== p));
+    cp = p;
+    li('switch_phase', 'phase_'+p, '');
+    if(p===2) initPhase2();
+    if(p===3) initPhase3();
+    if(p===4) initPhase4();
+}
+
+let qList1 = ["喜欢深色吗？", "喜欢蓝色吗？", "需要防水吗？", "需要双摄吗？", "需要长待机吗？"];
+let ans1 = 0;
+
+function renderChatMsg(txt, type) {
+    let box = document.getElementById('chatBox');
+    let d = document.createElement('div');
+    d.className = 'msg ' + type;
+    d.textContent = txt;
+    box.appendChild(d);
+    box.scrollTop = box.scrollHeight;
+}
+
+function answerRound1(isYes) {
+    li('chat_answer', qList1[ans1], isYes);
+    renderChatMsg(isYes ? "是" : "否", 'user');
+    ans1++;
+    if(ans1 < qList1.length) {
+        setTimeout(() => renderChatMsg(qList1[ans1], 'sys'), 400);
+    } else {
+        setTimeout(() => {
+            renderChatMsg("🎯 推荐结果：蓝色防水双摄长待机款", 'sys');
+            document.getElementById('actionArea').classList.add('hidden');
+            phaseStates[1] = true;
+            let btn = document.getElementById('nextPhaseBtn1');
+            btn.classList.remove('hidden');
+            btn.classList.add('pulse-btn');
+            setHint("第一阶段完成！你发现提问的规律了吗？");
+        }, 400);
+    }
+}
+setTimeout(() => renderChatMsg(qList1[0], 'sys'), 500);
+
+let q2Data = [
+    { q: "决策树的每个问题只有 ___ 种答案可以选择。", o: ["1种", "2种", "3种", "不限数量"], a: 1 },
+    { q: "决策树的工作方式就像我们在生活中 ___。", o: ["画画", "计算", "一问一答地做决定", "背诵课文"], a: 2 },
+    { q: "在决策树中，每个答案都会引出一个 ___。", o: ["新问题或最终结论", "新颜色", "新数字", "新规则"], a: 0 }
+];
+let q2Ans = [null, null, null];
+
+function initPhase2() {
+    setHint("请根据刚才的探索，归纳出决策树的规律。");
+    let html = '';
+    q2Data.forEach((item, idx) => {
+        html += `<div><p><b>${idx+1}. ${item.q}</b></p><div class="quiz-option-group">`;
+        item.o.forEach((opt, oIdx) => {
+            html += `<div class="quiz-opt" id="q2_${idx}_${oIdx}" onclick="selectQ2(${idx}, ${oIdx})">${opt}</div>`;
+        });
+        html += `</div></div>`;
+    });
+    document.getElementById('quizArea2').innerHTML = html;
+}
+
+function selectQ2(qIdx, oIdx) {
+    document.querySelectorAll(`[id^="q2_${qIdx}_"]`).forEach(el => el.classList.remove('selected', 'wrong'));
+    let el = document.getElementById(`q2_${qIdx}_${oIdx}`);
+    el.classList.add('selected');
+    li('select_p2', qIdx, oIdx);
+    
+    if(q2Data[qIdx].a === oIdx) {
+        el.classList.add('correct');
+        showToast("回答正确！");
+        q2Ans[qIdx] = true;
+    } else {
+        el.classList.add('wrong');
+        showToast("再想想看~", true);
+        errorCount++;
+        if(errorCount >= 3) setHint("💡 提示：回想一下，每个问题是不是只有“是/否”两个选项？");
+    }
+    
+    if(q2Ans.every(v => v)) {
+        phaseStates[2] = true;
+        document.getElementById('nextPhaseBtn2').classList.remove('hidden');
+    }
+}
+
+let q3Data = [
+    { q: "找出关于决策树说法的“入侵者”（错误的说法）：", o: ["每个问题只能有是/否两个答案", "决策树像一棵倒着长的树", "问题顺序随便排不影响寻找答案的快慢", "可以帮助我们做选择"], a: 2 }
+];
+let q3Ans = false;
+
+function initPhase3() {
+    setHint("排除入侵者！找出描述错误的卡片。");
+    let html = '';
+    q3Data.forEach((item, idx) => {
+        html += `<div><p><b>${item.q}</b></p><div class="quiz-option-group">`;
+        item.o.forEach((opt, oIdx) => {
+            html += `<div class="quiz-opt" id="q3_${idx}_${oIdx}" onclick="selectQ3(${idx}, ${oIdx})">${opt}</div>`;
+        });
+        html += `</div></div>`;
+    });
+    document.getElementById('quizArea3').innerHTML = html;
+}
+
+function selectQ3(qIdx, oIdx) {
+    document.querySelectorAll(`[id^="q3_${qIdx}_"]`).forEach(el => el.classList.remove('selected', 'wrong'));
+    let el = document.getElementById(`q3_${qIdx}_${oIdx}`);
+    el.classList.add('selected');
+    li('select_p3', qIdx, oIdx);
+    if(q3Data[qIdx].a === oIdx) {
+        el.classList.add('correct');
+        showToast("验证成功！");
+        phaseStates[3] = true;
+        document.getElementById('nextPhaseBtn3').classList.remove('hidden');
+    } else {
+        el.classList.add('wrong');
+        showToast("这个说法是正确的哦", true);
+    }
+}
+
+let q4Data = [
+    { q: "帮小美做选择的决策树中，第一个问题应该问什么？", o: ["今天天气怎么样？", "小美喜欢什么颜色？", "小美今年几岁？"], a: 0 },
+    { q: "如果小美的决策树先问“作业写完没？”再问“天气如何？”，会发生什么？", o: ["无法得出最终结论", "仍然能得出结论，但可能路径更长", "系统会崩溃"], a: 1 },
+    { q: "如果天气是“晴天”且作业“没写完”，小美应该做什么？", o: ["去公园玩", "在家写作业", "去图书馆"], a: 1 }
+];
+let q4Ans = [false, false, false];
+
+function initPhase4() {
+    setHint("帮小美选择周末活动！请阅读场景并答题。");
+    let html = '<div style="background:#F3F4F6;padding:15px;border-radius:12px;margin-bottom:15px;font-size:14px;">🎒 场景：如果下雨，在家看书。如果晴天且作业写完，去公园。如果晴天作业没写完，在家写作业。</div>';
+    q4Data.forEach((item, idx) => {
+        html += `<div><p><b>${idx+1}. ${item.q}</b></p><div class="quiz-option-group">`;
+        item.o.forEach((opt, oIdx) => {
+            html += `<div class="quiz-opt" id="q4_${idx}_${oIdx}" onclick="selectQ4(${idx}, ${oIdx})">${opt}</div>`;
+        });
+        html += `</div></div>`;
+    });
+    document.getElementById('quizArea4').innerHTML = html;
+}
+
+function selectQ4(qIdx, oIdx) {
+    document.querySelectorAll(`[id^="q4_${qIdx}_"]`).forEach(el => el.classList.remove('selected', 'wrong'));
+    let el = document.getElementById(`q4_${qIdx}_${oIdx}`);
+    el.classList.add('selected');
+    li('select_p4', qIdx, oIdx);
+    if(q4Data[qIdx].a === oIdx) {
+        el.classList.add('correct');
+        showToast("回答正确！");
+        q4Ans[qIdx] = true;
+    } else {
+        el.classList.add('wrong');
+        showToast("再想想~", true);
+    }
+    if(q4Ans.every(v => v)) {
+        phaseStates[4] = true;
+        document.getElementById('finalAward').classList.remove('hidden');
+        setHint("恭喜完成所有任务！");
+        window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData() }, '*');
+    }
+}
+
+function collectPageData(){
+    let t = Math.floor((Date.now() - ast) / 1000);
+    return {
+        timeSpentSeconds: t,
+        simulationData: {
+            activityType: 'decision_tree_intro',
+            status: phaseStates[4] ? 'completed' : 'in_progress',
+            interactions: il,
+            finalState: { currentPhase: cp, phaseStates }
+        }
+    };
+}
+function rsd(d){
+    if(!d) return;
+    let s = d.simulationData?.finalState || d;
+    if(s.phaseStates) phaseStates = s.phaseStates;
+    if(s.currentPhase) switchPhase(s.currentPhase);
+}
+window.addEventListener('message', function(e){
+    if(e.data?.type === 'REQUEST_SUBMISSION')
+        window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+    if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

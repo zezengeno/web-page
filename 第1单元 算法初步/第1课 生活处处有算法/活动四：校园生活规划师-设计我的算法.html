@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>校园生活规划师：设计我的算法</title>
+<style>
+:root { --primary: #2ECC71; --primary-light: #EAFAF1; }
+body { background: linear-gradient(135deg, #f0f9ff, #e0f2fe); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; user-select: none; }
+.card { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px); border-radius: 24px; padding: 40px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), #27AE60); color: white; transition: all 0.3s ease; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(46,204,113,0.35); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.container { max-width: 1200px; margin: 0 auto; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; background: rgba(0,0,0,0.8); color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(46,204,113,0.4); } 50% { box-shadow: 0 0 0 15px rgba(46,204,113,0); } }
+.pulse-anim { animation: pulse 2s infinite; }
+@media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } .card { padding: 24px; } body { padding: 12px; } }
+.tabs { display: flex; gap: 12px; margin-bottom: 24px; border-bottom: 2px solid #E2E8F0; padding-bottom: 12px; overflow-x: auto; }
+.tab { padding: 12px 24px; border-radius: 12px 12px 0 0; cursor: pointer; font-weight: 600; transition: 0.3s; background: #F1F5F9; color: #64748B; white-space: nowrap; }
+.tab.active { background: var(--primary); color: white; transform: translateY(-2px); }
+.hint-box { background: var(--primary-light); border-left: 4px solid var(--primary); padding: 16px; border-radius: 8px; margin-bottom: 24px; font-weight: 600; color: #333; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; margin: 12px 0; }
+.quiz-opt { padding: 8px 16px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.teacher-card { background: linear-gradient(135deg, #EAFAF1, #D5F5E3); border-radius: 16px; padding: 20px; border-left: 6px solid var(--primary); font-size: 18px; margin-top: 20px; font-weight: bold; }
+.draggable-card { padding: 12px 16px; background: white; border: 2px solid #E2E8F0; border-radius: 8px; cursor: grab; font-weight: bold; text-align: center; margin-bottom: 8px; transition: 0.2s; }
+.drop-slot { min-height: 50px; border: 2px dashed #CBD5E1; border-radius: 8px; background: #F8FAFC; display: flex; align-items: center; justify-content: center; padding: 4px; margin-bottom: 8px; }
+.sim-item { padding: 12px; border-radius: 8px; border: 2px solid var(--primary); margin-bottom: 8px; font-weight: bold; transition: background 0.5s, color 0.5s; }
+.bin { min-height: 200px; border: 3px dashed #CBD5E1; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.bin.active { border-color: var(--primary); background: var(--primary-light); }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+    <div class="card" style="margin-bottom: 20px; padding: 20px;">
+        <h1 style="margin:0; color: var(--primary);">📝 活动4：校园生活规划师 —— 设计我的算法</h1>
+        <p style="margin: 8px 0 0 0; color: #64748B;">请你为同学们的日常事务（如早晨入校）设计一套高效的“算法”。</p>
+    </div>
+    <div class="card">
+        <div class="tabs">
+            <div class="tab active" onclick="goPhase(1)" id="tab1">阶段一：动手探索</div>
+            <div class="tab" onclick="goPhase(2)" id="tab2" style="pointer-events:none;opacity:0.5;">阶段二：发现规律</div>
+            <div class="tab" onclick="goPhase(3)" id="tab3" style="pointer-events:none;opacity:0.5;">阶段三：归纳验证</div>
+            <div class="tab" onclick="goPhase(4)" id="tab4" style="pointer-events:none;opacity:0.5;">阶段四：迁移应用</div>
+        </div>
+        <div id="phase1" class="phase-content">
+            <div id="hintBox" class="hint-box">💡 第1轮：点击下方散落的任务卡片，把它们收集到“任务清单”中。</div>
+            <div id="r1">
+                <div class="grid-2">
+                    <div style="position: relative; min-height: 250px; border: 2px solid #E2E8F0; border-radius: 12px; background: #F8FAFC;">
+                        <div class="draggable-card" style="position: absolute; top:20px; left:20px; cursor:pointer;" onclick="collect(this)" data-id="1">📚📝 交作业</div>
+                        <div class="draggable-card" style="position: absolute; top:80px; left:180px; cursor:pointer;" onclick="collect(this)" data-id="2">🎒➡️ 放书包</div>
+                        <div class="draggable-card" style="position: absolute; top:150px; left:40px; cursor:pointer;" onclick="collect(this)" data-id="3">💧🥤 接水</div>
+                        <div class="draggable-card" style="position: absolute; top:50px; left:300px; cursor:pointer;" onclick="collect(this)" data-id="4">📖🔊 早读</div>
+                        <div class="draggable-card" style="position: absolute; top:180px; left:220px; cursor:pointer;" onclick="collect(this)" data-id="5">🧹📋 值日</div>
+                    </div>
+                    <div>
+                        <h4>我的任务清单</h4>
+                        <div id="collectedList" style="min-height: 250px; border: 2px dashed var(--primary); padding: 16px; border-radius: 12px; background: var(--primary-light);"></div>
+                    </div>
+                </div>
+                <div class="text-center" style="margin-top: 24px;">
+                    <button id="btnR1" class="btn-primary hidden pulse-anim" onclick="goR(2)">进入第2轮 🧩</button>
+                </div>
+            </div>
+            <div id="r2" class="hidden">
+                <div class="grid-2">
+                    <div>
+                        <h4>任务池</h4>
+                        <div id="poolR2" class="cards-pool" style="min-height: 300px; border: 2px dashed #CBD5E1; padding: 16px; border-radius: 12px; background: #F8FAFC;">
+                            <div class="draggable-card" draggable="true" data-id="1">📚📝 交作业</div>
+                            <div class="draggable-card" draggable="true" data-id="2">🎒➡️ 放书包</div>
+                            <div class="draggable-card" draggable="true" data-id="3">💧🥤 接水</div>
+                            <div class="draggable-card" draggable="true" data-id="4">📖🔊 早读</div>
+                            <div class="draggable-card" draggable="true" data-id="5">🧹📋 值日</div>
+                        </div>
+                    </div>
+                    <div>
+                        <h4>排序区 (请排成合理的顺序)</h4>
+                        <div id="slotsR2">
+                            <div class="flex-center" style="gap:8px;"><span>1</span><div class="drop-slot" style="flex-grow:1;"></div></div>
+                            <div class="flex-center" style="gap:8px;"><span>2</span><div class="drop-slot" style="flex-grow:1;"></div></div>
+                            <div class="flex-center" style="gap:8px;"><span>3</span><div class="drop-slot" style="flex-grow:1;"></div></div>
+                            <div class="flex-center" style="gap:8px;"><span>4</span><div class="drop-slot" style="flex-grow:1;"></div></div>
+                            <div class="flex-center" style="gap:8px;"><span>5</span><div class="drop-slot" style="flex-grow:1;"></div></div>
+                        </div>
+                        <button class="btn-secondary" style="width:100%; margin-top:16px;" onclick="checkR2()">提交顺序验证</button>
+                    </div>
+                </div>
+                <div class="text-center" style="margin-top: 24px;">
+                    <button id="btnR2" class="btn-primary hidden pulse-anim" onclick="goR(3)">进入第3轮 🔍</button>
+                </div>
+            </div>
+            <div id="r3" class="hidden">
+                <h4>明确性检查：点击每项旁边的 🔍 细化模糊的步骤</h4>
+                <div id="clarityList">
+                    <div style="display:flex; align-items:center; gap:16px; margin-bottom:12px;" id="citem1">
+                        <div class="sim-item" style="flex-grow:1; margin:0;">交作业</div>
+                        <button class="btn-secondary" style="padding: 8px 16px;" onclick="showOptions(1, this)">🔍</button>
+                    </div>
+                    <div id="opts1" class="hidden quiz-option-group" style="margin-left:20px;">
+                        <div class="quiz-opt" onclick="resolveClarity(1, false, this)">交给随便哪个课代表</div>
+                        <div class="quiz-opt" onclick="resolveClarity(1, true, this)">将语文、数学作业分别交给对应课代表</div>
+                    </div>
+                    
+                    <div style="display:flex; align-items:center; gap:16px; margin-bottom:12px;" id="citem2">
+                        <div class="sim-item" style="flex-grow:1; margin:0;">接水</div>
+                        <button class="btn-secondary" style="padding: 8px 16px;" onclick="showOptions(2, this)">🔍</button>
+                    </div>
+                    <div id="opts2" class="hidden quiz-option-group" style="margin-left:20px;">
+                        <div class="quiz-opt" onclick="resolveClarity(2, true, this)">去走廊饮水机接满水杯</div>
+                        <div class="quiz-opt" onclick="resolveClarity(2, false, this)">去接点水</div>
+                    </div>
+
+                    <div style="display:flex; align-items:center; gap:16px; margin-bottom:12px;" id="citem3">
+                        <div class="sim-item" style="flex-grow:1; margin:0;">早读</div>
+                        <button class="btn-secondary" style="padding: 8px 16px;" onclick="showOptions(3, this)">🔍</button>
+                    </div>
+                    <div id="opts3" class="hidden quiz-option-group" style="margin-left:20px;">
+                        <div class="quiz-opt" onclick="resolveClarity(3, false, this)">读一会儿书</div>
+                        <div class="quiz-opt" onclick="resolveClarity(3, true, this)">拿出语文书，朗读第1课两遍</div>
+                    </div>
+                </div>
+                <div class="text-center" style="margin-top: 24px;">
+                    <button id="btnR3" class="btn-primary hidden pulse-anim" onclick="goR(4)">进入第4轮 🚀</button>
+                </div>
+            </div>
+            <div id="r4" class="hidden">
+                <div class="grid-2">
+                    <div>
+                        <h4>算法执行模拟测试</h4>
+                        <div id="simList">
+                            <div class="sim-item">1. 放书包到座位</div>
+                            <div class="sim-item">2. 将作业交对应课代表</div>
+                            <div class="sim-item">3. 去走廊饮水机接满水杯</div>
+                            <div class="sim-item">4. 打扫负责的卫生区域</div>
+                            <div class="sim-item">5. 拿出语文书，朗读第1课</div>
+                        </div>
+                        <button class="btn-primary" style="margin-top:16px; width:100%;" onclick="runSim()" id="btnSim">▶️ 开始模拟执行</button>
+                    </div>
+                    <div class="flex-center" style="background:#F8FAFC; border-radius:12px;">
+                        <div style="font-size: 80px;" id="simChar">🚶</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="phase2" class="phase-content hidden">
+            <div class="hint-box">💡 总结规律，完成填空。</div>
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px; text-align: left;">
+                <tr style="background: #F1F5F9;"><th style="padding: 12px; border: 1px solid #CBD5E1;">设计阶段</th><th style="padding: 12px; border: 1px solid #CBD5E1;">算法质量</th><th style="padding: 12px; border: 1px solid #CBD5E1;">遇到的问题</th></tr>
+                <tr><td style="padding: 12px; border: 1px solid #CBD5E1;">只有任务，没有顺序</td><td style="padding: 12px; border: 1px solid #CBD5E1;">❌ 无法执行</td><td style="padding: 12px; border: 1px solid #CBD5E1;">不知道先做什么</td></tr>
+                <tr><td style="padding: 12px; border: 1px solid #CBD5E1;">有顺序，但步骤模糊</td><td style="padding: 12px; border: 1px solid #CBD5E1;">⚠️ 执行困难</td><td style="padding: 12px; border: 1px solid #CBD5E1;">让人困惑</td></tr>
+                <tr style="background: var(--primary-light);"><td style="padding: 12px; border: 1px solid #CBD5E1;">有序 + 明确 + 经过测试</td><td style="padding: 12px; border: 1px solid #CBD5E1;">🌟 优秀算法</td><td style="padding: 12px; border: 1px solid #CBD5E1;">高效、无问题</td></tr>
+            </table>
+            <div style="font-size: 18px; line-height: 2;">
+                一个好的算法需要满足三个条件：<br>
+                1️⃣ 步骤有 <div class="quiz-option-group" style="display:inline-flex;margin:0;"><div class="quiz-opt" onclick="sel2(1, 'A', this)">A. 顺序</div><div class="quiz-opt" onclick="sel2(1, 'B', this)">B. 颜色</div></div><br>
+                2️⃣ 每一步 <div class="quiz-option-group" style="display:inline-flex;margin:0;"><div class="quiz-opt" onclick="sel2(2, 'A', this)">A. 明确</div><div class="quiz-opt" onclick="sel2(2, 'B', this)">B. 快速</div></div> (没有歧义)<br>
+                3️⃣ 每一步 <div class="quiz-option-group" style="display:inline-flex;margin:0;"><div class="quiz-opt" onclick="sel2(3, 'A', this)">A. 可执行</div><div class="quiz-opt" onclick="sel2(3, 'B', this)">B. 可跳过</div></div> (能做到)<br>
+                设计完算法后，最好 <div class="quiz-option-group" style="display:inline-flex;margin:0;"><div class="quiz-opt" onclick="sel2(4, 'A', this)">A. 跳过</div><div class="quiz-opt" onclick="sel2(4, 'B', this)">B. 测试</div></div> 一遍，看看有没有问题。
+            </div>
+            <div id="teacherCard4" class="teacher-card hidden">
+                📖 课堂总结：“在日常生活中，把做事情的方法分解成有顺序的步骤，遵循这些步骤做事，可以更顺利，效率也更高。”<br>算法不是只能给计算机用，每个人都可以用算法思维让生活更有序！
+            </div>
+        </div>
+        <div id="phase3" class="phase-content hidden">
+            <div class="hint-box">💡 拖拽归类：把下面的卡片拖到正确的区域。</div>
+            <div class="grid-2">
+                <div class="bin" id="binYes" data-type="yes">
+                    <h4 style="margin:0; text-align:center; color:#10B981;">✅ 属于算法的特征</h4>
+                </div>
+                <div class="bin" id="binNo" data-type="no">
+                    <h4 style="margin:0; text-align:center; color:#EF4444;">❌ 不属于算法的特征</h4>
+                </div>
+            </div>
+            <div id="poolP3" class="cards-pool" style="margin-top:20px; display:flex; flex-wrap:wrap; gap:12px; justify-content:center;">
+                <div class="draggable-card" draggable="true" data-type="yes">有明确的顺序</div>
+                <div class="draggable-card" draggable="true" data-type="yes">每一步都可以执行</div>
+                <div class="draggable-card" draggable="true" data-type="no">步骤越华丽越好</div>
+                <div class="draggable-card" draggable="true" data-type="no">可以用模糊的词描述</div>
+                <div class="draggable-card" draggable="true" data-type="yes">可以包含子步骤</div>
+                <div class="draggable-card" draggable="true" data-type="yes">需要经过测试验证</div>
+            </div>
+        </div>
+        <div id="phase4" class="phase-content hidden">
+            <div class="hint-box">💡 请你设计一个算法，帮助小华高效、有序地完成放学准备。</div>
+            <div style="margin-bottom: 24px;">
+                <h4>1. 以下哪个顺序最合理？</h4>
+                <div class="quiz-option-group" style="flex-direction: column;">
+                    <div class="quiz-opt" onclick="sel4(1, 'A', this)">A. 记录作业 → 收拾课本 → 装水杯 → 清理抽屉 → 排队出教室</div>
+                    <div class="quiz-opt" onclick="sel4(1, 'B', this)">B. 排队出教室 → 记录作业 → 收拾课本 → 装水杯 → 清理抽屉</div>
+                    <div class="quiz-opt" onclick="sel4(1, 'C', this)">C. 装水杯 → 记录作业 → 清理抽屉 → 收拾课本 → 排队出教室</div>
+                </div>
+            </div>
+            <div style="margin-bottom: 24px;">
+                <h4>2. “收拾课本”这个步骤需要细化，以下哪个细化版本最明确？</h4>
+                <div class="quiz-option-group" style="flex-direction: column;">
+                    <div class="quiz-opt" onclick="sel4(2, 'A', this)">A. 把要带回家的课本装进书包</div>
+                    <div class="quiz-opt" onclick="sel4(2, 'B', this)">B. 根据作业记录，把语数英课本装进书包，其他留抽屉</div>
+                    <div class="quiz-opt" onclick="sel4(2, 'C', this)">C. 大概收拾一下</div>
+                </div>
+            </div>
+            <div style="margin-bottom: 24px;">
+                <h4>3. 以下哪个选项最准确地描述了“算法”对放学整理的作用？</h4>
+                <div class="quiz-option-group" style="flex-direction: column;">
+                    <div class="quiz-opt" onclick="sel4(3, 'A', this)">A. 可以不用写作业</div>
+                    <div class="quiz-opt" onclick="sel4(3, 'B', this)">B. 让每一步都有顺序，不会遗漏事情</div>
+                    <div class="quiz-opt" onclick="sel4(3, 'C', this)">C. 可以提前放学</div>
+                </div>
+            </div>
+            <div id="finalAward" class="teacher-card hidden" style="background: linear-gradient(135deg, #D4EDDA, #C3E6CB); border-left-color: #28A745;">
+                🎉 恭喜你成为校园生活规划师！本课全部学完啦！<br>
+                ✅ 算法的定义：明确、可执行的操作步骤<br>
+                ✅ 算法的特征：有顺序、明确、可执行、可细化<br>
+                ✅ 设计算法的方法：列出任务 → 排序 → 细化 → 测试<br>
+                记住：生活处处有算法，用好算法效率高！
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+let cp = 1; let cr = 1; let foundRounds = new Set(); let ast = Date.now(); let il = []; let fails = {}; let collects = 0; let clarity = 0; let p3count = 0;
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function showToast(msg) { let t = document.getElementById('toast'); t.innerText = msg; t.style.display = 'block'; t.style.animation = 'fadeIn 0.3s, fadeIn 0.3s 2s reverse forwards'; setTimeout(() => { t.style.display = 'none'; t.style.animation = ''; }, 2300); }
+function setHint(msg) { document.getElementById('hintBox').innerText = '💡 ' + msg; }
+function goPhase(p) { cp = p; document.querySelectorAll('.phase-content').forEach(el => el.classList.add('hidden')); document.getElementById('phase' + p).classList.remove('hidden'); document.querySelectorAll('.tab').forEach((el, i) => { if(i + 1 === p) el.classList.add('active'); else el.classList.remove('active'); }); li('change_phase', 'phase_' + p, ''); }
+function unlockPhase(p) { let t = document.getElementById('tab' + p); t.style.pointerEvents = 'auto'; t.style.opacity = '1'; t.classList.add('pulse-anim'); }
+
+function collect(el) {
+    if(el.parentElement.id === 'collectedList') return;
+    document.getElementById('collectedList').appendChild(el); el.style.position = 'static'; collects++; li('collect', el.dataset.id, '');
+    if(collects === 5) { showToast('✅ 任务清单完成'); foundRounds.add(1); document.getElementById('btnR1').classList.remove('hidden'); }
+}
+function goR(r) {
+    cr = r; document.getElementById('r1').classList.add('hidden'); document.getElementById('r2').classList.add('hidden'); document.getElementById('r3').classList.add('hidden');
+    if(r===2) { document.getElementById('r2').classList.remove('hidden'); setHint('第2轮：把任务按合理顺序拖拽排列。'); }
+    if(r===3) { document.getElementById('r3').classList.remove('hidden'); setHint('第3轮：检查每个步骤是否明确。找出模糊的步骤并细化。'); }
+    if(r===4) { document.getElementById('r4').classList.remove('hidden'); setHint('第4轮：让一个虚拟学生按照你设计的算法执行，看看有没有问题。'); }
+    li('change_round', 'round_' + r, '');
+}
+
+let dEl = null;
+document.addEventListener('dragstart', e => { if(e.target.classList.contains('draggable-card')) { dEl = e.target; e.dataTransfer.effectAllowed = 'move'; li('drag_start', e.target.innerText, ''); } });
+document.addEventListener('dragover', e => { if(e.target.classList.contains('drop-slot') || e.target.classList.contains('cards-pool') || e.target.classList.contains('bin')) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } });
+document.addEventListener('drop', e => {
+    if(dEl) {
+        if(e.target.classList.contains('drop-slot') && e.target.children.length === 0) {
+            e.preventDefault(); e.target.appendChild(dEl); li('drop', e.target.dataset.slot||'slot', '');
+        } else if (e.target.classList.contains('cards-pool')) { e.preventDefault(); e.target.appendChild(dEl); }
+        else if (e.target.classList.contains('bin') || e.target.parentElement.classList.contains('bin')) {
+            e.preventDefault(); let bin = e.target.classList.contains('bin') ? e.target : e.target.parentElement;
+            if(dEl.dataset.type === bin.dataset.type) {
+                bin.appendChild(dEl); showToast('✅ 归类正确'); p3count++; li('drop_bin', bin.dataset.type, 'correct');
+                if(p3count===6) { showToast('🎉 归类全部完成！'); unlockPhase(4); }
+            } else { showToast('❌ 归类错误，再想想'); li('drop_bin', bin.dataset.type, 'wrong'); }
+        }
+        dEl = null;
+    }
+});
+
+function checkR2() {
+    let s = document.querySelectorAll('#slotsR2 .drop-slot'); let c = 0; let order = [];
+    s.forEach(x => { if(x.children.length>0){ c++; order.push(x.children[0].dataset.id); } });
+    if(c<5) { showToast('❌ 请排满所有任务'); return; }
+    let id2 = order.indexOf('2'); let id1 = order.indexOf('1');
+    if(id2 > id1) { showToast('❌ 最好先放书包再交作业，手里不拿东西。'); return; }
+    let id4 = order.indexOf('4'); let id5 = order.indexOf('5');
+    if(id5 > id4) { showToast('⚠️ 建议先值日再早读，以免打扰大家。不过这样也可以算合理。'); }
+    showToast('🎉 顺序很合理！'); foundRounds.add(2); document.getElementById('btnR2').classList.remove('hidden'); li('check_r2', 'success', '');
+}
+
+function showOptions(id, btn) {
+    document.getElementById('opts'+id).classList.remove('hidden'); btn.classList.add('hidden'); li('click_search', id, '');
+}
+function resolveClarity(id, isCorrect, btn) {
+    if(isCorrect) {
+        document.getElementById('citem'+id).children[0].innerText = btn.innerText; document.getElementById('opts'+id).classList.add('hidden');
+        showToast('✅ 步骤已明确细化！'); clarity++; li('clarify', id, 'correct');
+        if(clarity===3) { showToast('🎉 所有步骤都很明确了！'); foundRounds.add(3); document.getElementById('btnR3').classList.remove('hidden'); }
+    } else { showToast('❌ 这样描述还是有点模糊哦'); li('clarify', id, 'wrong'); }
+}
+
+function runSim() {
+    document.getElementById('btnSim').disabled = true;
+    let items = document.querySelectorAll('#simList .sim-item'); let char = document.getElementById('simChar'); let i = 0;
+    function next() {
+        if(i > 0) items[i-1].style.background = '';
+        if(i < items.length) {
+            items[i].style.background = 'var(--primary)'; items[i].style.color = 'white';
+            let emojis = ['🎒','📝','🥤','🧹','📖']; char.innerText = emojis[i];
+            i++; li('sim_step', i, ''); setTimeout(next, 1000);
+        } else {
+            char.innerText = '✅'; showToast('✅ 模拟测试成功，没有发现问题！');
+            foundRounds.add(4); unlockPhase(2);
+        }
+    }
+    next();
+}
+
+let p2ans = { q1: 'A', q2: 'A', q3: 'A', q4: 'B' }; let p2sel = { q1: '', q2: '', q3: '', q4: '' };
+function sel2(qid, val, el) {
+    p2sel['q'+qid] = val; let grp = el.parentElement; Array.from(grp.children).forEach(c => c.classList.remove('selected', 'correct', 'wrong')); el.classList.add('selected'); li('select_p2', qid, val);
+    if(val === p2ans['q'+qid]) { el.classList.add('correct'); showToast('✅ 正确'); } else { el.classList.add('wrong'); showToast('❌ 再想想看'); }
+    if(p2sel.q1 === p2ans.q1 && p2sel.q2 === p2ans.q2 && p2sel.q3 === p2ans.q3 && p2sel.q4 === p2ans.q4) { document.getElementById('teacherCard4').classList.remove('hidden'); unlockPhase(3); }
+}
+
+let p4ans = { q1: 'A', q2: 'B', q3: 'B' }; let p4sel = { q1: '', q2: '', q3: '' };
+function sel4(qid, val, el) {
+    p4sel['q'+qid] = val; let grp = el.parentElement; Array.from(grp.children).forEach(c => c.classList.remove('selected', 'correct', 'wrong')); el.classList.add('selected'); li('select_p4', qid, val);
+    if(val === p4ans['q'+qid]) { el.classList.add('correct'); showToast('✅ 正确'); } else { el.classList.add('wrong'); showToast('❌ 不太对哦'); }
+    if(p4sel.q1 === p4ans.q1 && p4sel.q2 === p4ans.q2 && p4sel.q3 === p4ans.q3) { document.getElementById('finalAward').classList.remove('hidden'); window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData() }, '*'); }
+}
+
+function collectPageData() { let t = Math.floor((Date.now() - ast) / 1000); let isDone = !document.getElementById('finalAward').classList.contains('hidden'); return { timeSpentSeconds: t, simulationData: { activityType: 'quiz_challenge', status: isDone ? 'completed' : 'in_progress', interactions: il, finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) }, tasks: [ { taskName: '完成探索', isPassed: foundRounds.size >= 4 }, { taskName: '通过归纳', isPassed: !document.getElementById('teacherCard4').classList.contains('hidden') }, { taskName: '完成迁移', isPassed: isDone } ], highlights: [ { label: '探索轮次', value: foundRounds.size + '/4', type: 'info' } ] }, competencies: [ { name: '计算思维', tags: ['算法设计', '综合应用'] } ] }; }
+function rsd(d) { if(!d) return; let s = d.simulationData?.finalState || d; if(s.currentPhase) goPhase(s.currentPhase); if(s.foundRounds) foundRounds = new Set(s.foundRounds); }
+window.addEventListener('message', function(e) { if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*'); if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data); });
+</script>
+</body>
+</html>

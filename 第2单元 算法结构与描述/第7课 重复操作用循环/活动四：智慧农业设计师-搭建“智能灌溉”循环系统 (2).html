@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智慧农业设计师：搭建“智能灌溉”循环系统</title>
+<style>
+body {
+background: linear-gradient(135deg, #fefce8, #dcfce7);
+min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+margin: 0; padding: 20px; line-height: 1.6; color: #422006;
+}
+.card {
+background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);
+border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+border: 1px solid rgba(255,255,255,0.7); max-width: 1200px; margin: 0 auto;
+}
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { font-size: 28px; background: linear-gradient(135deg, #854d0e, #166534); -webkit-background-clip: text; color: transparent; margin: 0 0 10px 0; }
+.tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
+.phase-item {
+padding: 10px 20px; border-radius: 20px; font-weight: bold; cursor: pointer;
+background: #e5e7eb; color: #9ca3af; transition: all 0.3s ease; display: flex; align-items: center; gap: 6px;
+}
+.phase-item.unlocked { background: #fef08a; color: #854d0e; }
+.phase-item.active { background: #854d0e; color: white; box-shadow: 0 4px 12px rgba(133,77,14,0.3); }
+.phase-item.completed { background: #166534; color: white; }
+.phase-item.locked { cursor: not-allowed; }
+.phase-item.always-unlocked { background: #3b82f6; color: white; }
+.phase-item.always-unlocked.active { background: #1d4ed8; }
+.content-section { display: none; animation: fadeIn 0.4s ease; }
+.content-section.active { display: block; }
+.hint-box {
+background: #fefce8; border-left: 6px solid #854d0e; padding: 16px; border-radius: 12px;
+margin-bottom: 24px; font-weight: bold; display: flex; align-items: center; gap: 10px; border-right: 1px solid #fef08a; border-top: 1px solid #fef08a; border-bottom: 1px solid #fef08a;
+}
+.btn-primary {
+display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 32px;
+border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer;
+background: linear-gradient(135deg, #854d0e, #a16207); color: white; transition: all 0.3s ease;
+}
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(133,77,14,0.35); }
+.btn-primary:disabled { background: #d1d5db; cursor: not-allowed; transform: none; box-shadow: none; color: #6b7280; }
+.quiz-option-group { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+.quiz-opt {
+padding: 14px 20px; border: 2px solid #e5e7eb; border-radius: 14px;
+background: white; cursor: pointer; transition: 0.3s; font-weight: 600; display: flex; align-items: center; gap: 10px;
+}
+.quiz-opt:hover { border-color: #fef08a; background: #fefce8; }
+.quiz-opt.selected { border-color: #854d0e; background: #854d0e; color: white; }
+.quiz-opt.correct { background: #166534 !important; color: white !important; border-color: #166534 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.toast {
+position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px;
+z-index: 9999; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(133,77,14,0.6); } 50% { box-shadow: 0 0 0 15px rgba(133,77,14,0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes scalePop { from { transform: scale(0); } 80% { transform: scale(1.2); } to { transform: scale(1); } }
+.pulse-btn { animation: pulse 2s infinite; }
+.success-overlay {
+position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+background: rgba(255, 255, 255, 0.9); z-index: 9000;
+display: flex; flex-direction: column; align-items: center; justify-content: center;
+animation: fadeIn 0.3s; backdrop-filter: blur(5px);
+}
+.success-icon { font-size: 100px; margin-bottom: 20px; animation: scalePop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.action-bar { display: flex; justify-content: flex-end; align-items: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #e5e7eb; }
+/* Phase 1 Sim */
+.gh-sim { background: #f0fdf4; border: 2px solid #bbf7d0; border-radius: 20px; padding: 20px; height: 350px; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+.soil { position: absolute; bottom: 0; width: 100%; height: 80px; background: #713f12; transition: 0.5s; border-radius: 0 0 18px 18px; }
+.soil.wet { background: #451a03; }
+.plant { position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%); font-size: 60px; transition: 0.5s; }
+.sprinkler { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); font-size: 40px; }
+.drops { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); color: #38bdf8; font-weight: bold; display: none; }
+.drops.active { display: block; animation: fadeIn 0.2s infinite alternate; }
+.gh-panel { background: white; padding: 10px 20px; border-radius: 12px; border: 1px solid #bbf7d0; display: flex; justify-content: space-between; align-items: center; z-index: 10; margin-bottom: 10px; }
+/* Pseudo Logic Blocks */
+.logic-builder { background: white; border: 2px solid #ca8a04; border-radius: 16px; padding: 20px; height: 100%; display: flex; flex-direction: column; }
+.block-slot { display: inline-flex; align-items: center; justify-content: center; padding: 4px; border: 2px dashed #9ca3af; border-radius: 8px; min-width: 80px; min-height: 30px; vertical-align: middle; background: #f3f4f6; }
+.logic-row { margin: 10px 0; font-family: monospace; font-size: 16px; background: #fefce8; padding: 15px; border-radius: 8px; border-left: 4px solid #eab308; flex: 1; }
+.drag-fragments { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; background: #f9fafb; padding: 10px; border-radius: 10px; }
+.frag { background: #e0f2fe; border: 2px solid #38bdf8; color: #0369a1; padding: 6px 12px; border-radius: 8px; cursor: grab; font-weight: bold; font-family: monospace; }
+/* Phase 2 Match */
+.match-container { display: flex; justify-content: space-between; position: relative; margin: 40px 0; }
+.match-col { display: flex; flex-direction: column; gap: 20px; width: 40%; }
+.m-item { padding: 15px; background: white; border: 2px solid #e5e7eb; border-radius: 12px; cursor: pointer; text-align: center; font-weight: bold; transition: 0.3s; position: relative; }
+.m-item:hover { border-color: #854d0e; }
+.m-item.active { border-color: #854d0e; background: #fef08a; }
+.m-item.matched { border-color: #166534; background: #dcfce7; color: #166534; cursor: default; }
+#matchCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+/* Phase 3 Flowchart Drag */
+.fc-drag-container { display: flex; gap: 20px; margin: 20px 0; background: #f9fafb; padding: 20px; border-radius: 16px; align-items: center; flex-direction: column; }
+.fc-toolbox { display: flex; gap: 15px; justify-content: center; margin-bottom: 20px; }
+.fc-tool { background: white; border: 2px solid #4b5563; padding: 10px 20px; border-radius: 8px; text-align: center; cursor: grab; font-size: 14px; font-weight: bold; }
+.fc-tool.diamond { transform: rotate(45deg); width: 60px; height: 60px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.fc-tool.diamond span { transform: rotate(-45deg); font-size: 12px; white-space: nowrap; }
+.fc-board { width: 400px; height: 380px; position: relative; background: white; border: 2px dashed #9ca3af; border-radius: 12px; }
+.fc-canvas { position: absolute; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.fc-node { position: absolute; padding: 10px 20px; background: white; border: 2px solid #64748b; border-radius: 8px; z-index: 2; font-weight: bold; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; text-align: center; }
+.fc-drop { position: absolute; border: 2px dashed #3b82f6; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: #eff6ff; transform: translate(-50%, -50%); z-index: 3; font-weight: bold; }
+.fc-drop.diamond { transform: translate(-50%, -50%) rotate(45deg); width: 80px; height: 80px; }
+.knowledge-panel { background: #f5f3ff; border: 2px solid #8b5cf6; border-radius: 20px; padding: 30px; }
+@media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } .action-bar { flex-direction: column; gap: 16px; } .action-bar button { width: 100%; } .fc-board { width: 100%; overflow-x: auto; } }
+</style>
+</head>
+<body>
+
+<div class="card">
+<div class="header">
+<h1>智慧农业设计师：搭建“智能灌溉”循环系统</h1>
+<p>综合运用条件和循环，解决复杂实际问题</p>
+</div>
+
+<div class="tabs" id="tabsContainer"></div>
+<div id="hintBox" class="hint-box"></div>
+
+<div id="phase1" class="content-section">
+<div class="grid-2">
+<div>
+<div class="gh-sim">
+<div class="gh-panel">
+<div><span style="font-size:24px;">💧</span> 湿度: <strong id="ghHum">40</strong>%</div>
+<div id="ghWeather"><span style="font-size:24px;">🌧️</span> 天气: <strong>下雨</strong></div>
+<div>用水量: <span id="ghWater">0</span>L</div>
+</div>
+<div class="sprinkler" id="ghSpr">🚿</div>
+<div class="drops" id="ghDrops">||||||</div>
+<div class="plant" id="ghPlant">🥀</div>
+<div class="soil" id="ghSoil"></div>
+</div>
+</div>
+<div>
+<div id="p1-builder" class="logic-builder">
+<div style="font-weight:bold; margin-bottom:10px; color:#854d0e;">搭建带有天气判断的智能灌溉算法：</div>
+<div class="drag-fragments" id="fragBox">
+<div class="frag" draggable="true" id="f-cond-rain" data-type="cond">天气 == "下雨"</div>
+<div class="frag" draggable="true" id="f-cond-hum" data-type="cond">湿度 &lt; 50%</div>
+<div class="frag" draggable="true" id="f-act-close1" data-type="act">关闭喷头</div>
+<div class="frag" draggable="true" id="f-act-open" data-type="act">打开喷头</div>
+<div class="frag" draggable="true" id="f-act-close2" data-type="act">关闭喷头</div>
+</div>
+<div class="logic-row">
+<span style="color:#ca8a04;">重复执行</span> { <br>
+&nbsp;&nbsp;<span style="color:#166534;">如果</span> [ <div class="block-slot" data-accept="cond" id="s-cond-rain"></div> ] <span style="color:#166534;">那么</span> {<br>
+&nbsp;&nbsp;&nbsp;&nbsp;[ <div class="block-slot" data-accept="act" id="s-act-rain"></div> ]<br>
+&nbsp;&nbsp;} <span style="color:#b45309;">否则</span> {<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#166534;">如果</span> [ <div class="block-slot" data-accept="cond" id="s-cond-hum"></div> ] <span style="color:#166534;">那么</span> {<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[ <div class="block-slot" data-accept="act" id="s-act-dry"></div> ]<br>
+&nbsp;&nbsp;&nbsp;&nbsp;} <span style="color:#b45309;">否则</span> {<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[ <div class="block-slot" data-accept="act" id="s-act-wet"></div> ]<br>
+&nbsp;&nbsp;&nbsp;&nbsp;}<br>
+&nbsp;&nbsp;}<br>
+}
+</div>
+<button id="btnTestLogic" class="btn-primary" style="margin-top:10px; width:100%;">⚙️ 验证并运行算法</button>
+</div>
+</div>
+</div>
+<div class="action-bar">
+<button id="btnNext1" class="btn-primary" style="display:none;" onclick="reqNextPhase(1)">✓ 本关完成，进入下一阶段</button>
+</div>
+</div>
+
+<div id="phase2" class="content-section">
+<h3>阶段二：发现规律（连线匹配）</h3>
+<p>将左边的系统目标与右边对应的循环条件或动作连线（依次点击左侧和右侧卡片）：</p>
+<div class="match-container" id="matchArea">
+<svg id="matchCanvas"></svg>
+<div class="match-col" id="mLeft">
+<div class="m-item" data-id="L1">保持土壤湿度</div>
+<div class="m-item" data-id="L2">节约用水</div>
+<div class="m-item" data-id="L3">检测是否下雨</div>
+</div>
+<div class="match-col" id="mRight">
+<div class="m-item" data-id="R1">如果 湿度&lt;50% 那么 浇水</div>
+<div class="m-item" data-id="R2">重复执行 { 检测 }</div>
+<div class="m-item" data-id="R3">如果 天气 == "下雨" 那么 不浇水</div>
+</div>
+</div>
+<div class="action-bar">
+<button id="btnNext2" class="btn-primary" onclick="reqNextPhase(2)" style="display:none;">✓ 本关完成，进入下一阶段</button>
+</div>
+</div>
+
+<div id="phase3" class="content-section">
+<h3>阶段三：归纳验证（搭建流程图）</h3>
+<p>下图是扫地机器人的工作流程图，但条件和动作被打乱了。请将上方模块拖拽到下方正确的位置。</p>
+<div class="fc-drag-container">
+<div class="fc-toolbox" id="fcSource">
+<div class="fc-tool" draggable="true" id="fc-act1" data-type="rect">执行清扫</div>
+<div class="fc-tool" draggable="true" id="fc-act2" data-type="rect">转弯避开</div>
+<div class="fc-tool diamond" draggable="true" id="fc-cond" data-type="diamond"><span>有障碍物?</span></div>
+</div>
+<div class="fc-board" id="fcBoard">
+<svg class="fc-canvas">
+<defs>
+<marker id="arrow2" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+<path d="M0,0 L0,10 L9,5 z" fill="#64748b" />
+</marker>
+</defs>
+<line x1="200" y1="40" x2="200" y2="80" stroke="#64748b" stroke-width="2" marker-end="url(#arrow2)"/>
+<path d="M160,120 L100,120 L100,200" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow2)"/>
+<text x="125" y="110" fill="#166534" font-weight="bold">是</text>
+<path d="M240,120 L300,120 L300,200" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow2)"/>
+<text x="260" y="110" fill="#b45309" font-weight="bold">否</text>
+<path d="M100,240 L100,290 L200,290" stroke="#64748b" stroke-width="2" fill="none"/>
+<path d="M300,240 L300,290 L200,290" stroke="#64748b" stroke-width="2" fill="none"/>
+<path d="M200,290 L200,340 L370,340 L370,60 L240,60" stroke="#64748b" stroke-width="2" fill="none" stroke-dasharray="5,5" marker-end="url(#arrow2)"/>
+</svg>
+<div class="fc-node" style="top:20px; left:200px; border-radius:20px;">开始</div>
+<div class="fc-drop diamond" id="slot-cond" data-accept="diamond" style="top:120px; left:200px;"></div>
+<div class="fc-drop" id="slot-yes" data-accept="rect" style="top:220px; left:100px; width:100px; min-height:40px;"></div>
+<div class="fc-drop" id="slot-no" data-accept="rect" style="top:220px; left:300px; width:100px; min-height:40px;"></div>
+<div class="fc-node" style="top:320px; left:200px; background:#fef08a; border-color:#ca8a04;">返回重复执行</div>
+</div>
+</div>
+<div class="action-bar">
+<button id="btnNext3" class="btn-primary" onclick="reqNextPhase(3)" style="display:none;">✓ 本关完成，进入下一阶段</button>
+</div>
+</div>
+
+<div id="phase4" class="content-section">
+<h3>阶段四：迁移应用</h3>
+<div style="background:#fefce8;padding:20px;border-radius:12px;margin-bottom:20px; border: 1px solid #fef08a;">
+<strong>场景：自动跟随行李箱</strong><br>
+1. 反复检测主人手机发出的蓝牙信号强度。<br>
+2. <strong>如果</strong>信号变弱（距离远了），就加速跟上去。<br>
+3. <strong>如果</strong>信号强度不变或变强，就保持或减慢速度。<br>
+4. 如果信号断开（跟丢了），就会发出报警声。
+</div>
+<div id="qGroup4">
+<p>1. 行李箱“跟随”这个动作，是一个什么结构？</p>
+<div class="quiz-option-group" data-qid="q4_1">
+<div class="quiz-opt" data-val="A">A. 顺序结构</div>
+<div class="quiz-opt" data-val="B">B. 循环结构</div>
+<div class="quiz-opt" data-val="C">C. 无法判断</div>
+</div>
+<p>2. 行李箱判断自己“跟丢了”的条件是什么？</p>
+<div class="quiz-option-group" data-qid="q4_2">
+<div class="quiz-opt" data-val="A">A. 时间超过5分钟</div>
+<div class="quiz-opt" data-val="B">B. 速度太快</div>
+<div class="quiz-opt" data-val="C">C. 蓝牙信号断开</div>
+</div>
+<p>3. 这个系统体现了算法的什么价值？</p>
+<div class="quiz-option-group" data-qid="q4_3">
+<div class="quiz-opt" data-val="A">A. 让箱子更贵</div>
+<div class="quiz-opt" data-val="B">B. 解放双手，提供便利</div>
+<div class="quiz-opt" data-val="C">C. 让箱子更重</div>
+</div>
+</div>
+<div class="action-bar">
+<button id="btnNext4" class="btn-primary" onclick="reqNextPhase(4)">✓ 提交答案，完成挑战</button>
+</div>
+</div>
+
+<div id="phase5" class="content-section">
+<div class="knowledge-panel text-center">
+<div style="font-size: 80px; margin-bottom: 20px;">🤖</div>
+<h2 style="color: #6d28d9; margin-top:0;">恭喜通关！核心知识回顾</h2>
+<ul style="text-align: left; font-size: 18px; line-height: 2; color: #4c1d95; max-width: 600px; margin: 0 auto;">
+<li><strong>循环是智慧的灵魂：</strong> 从智能灌溉到自动跟随，循环结构让机器拥有了“感知-决策-执行”的智慧。</li>
+<li><strong>循环可以很复杂：</strong> 一个循环里可以嵌套多个“如果-那么”的分支判断，处理更复杂的现实情况（如考虑天气因素）。</li>
+<li><strong>用算法改变世界：</strong> 学会用循环的眼光看问题，你就能设计出改变未来的智能系统！</li>
+</ul>
+<button class="btn-primary" style="margin-top: 40px; background: linear-gradient(135deg, #8b5cf6, #6d28d9);" onclick="resetAll()">🔄 重新体验</button>
+</div>
+</div>
+
+</div>
+
+<div id="toast" class="toast"></div>
+<div id="successOverlay" class="success-overlay" style="display:none;">
+<div class="success-icon">🏆</div>
+<div class="success-text" style="color:#854d0e;">完美达成！</div>
+</div>
+
+<script>
+const phases = [{ id: 1, name: '一. 动手探索' }, { id: 2, name: '二. 发现规律' }, { id: 3, name: '三. 归纳验证' }, { id: 4, name: '四. 迁移应用' }, { id: 5, name: '📚 知识讲堂', special: true }];
+let cp = 1; let unlockedPhases = new Set([1]); let completedPhases = new Set();
+let ast = Date.now(); let il = []; let errorCounts = {};
+const ansMap = { q4_1: 'B', q4_2: 'C', q4_3: 'B' };
+let userAns = {};
+
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function showToast(msg, type = 'info') {
+const t = document.getElementById('toast'); t.textContent = msg;
+t.style.background = type === 'error' ? '#EF4444' : type === 'success' ? '#10B981' : '#F59E0B';
+t.style.display = 'block'; t.style.animation = 'fadeIn 0.3s';
+setTimeout(() => { t.style.display = 'none'; }, 3000);
+}
+function showSuccess(cb) {
+const o = document.getElementById('successOverlay'); o.style.display = 'flex';
+setTimeout(() => { o.style.display = 'none'; if(cb) cb(); }, 1500);
+}
+function trackError(key, hintMsg) {
+errorCounts[key] = (errorCounts[key] || 0) + 1;
+if(errorCounts[key] >= 5) { setTimeout(() => showToast(hintMsg, 'info'), 500); errorCounts[key] = 0; }
+}
+
+function updateTabs() {
+const c = document.getElementById('tabsContainer'); c.innerHTML = '';
+phases.forEach(p => {
+const d = document.createElement('div');
+d.className = `phase-item ${p.special ? 'always-unlocked' : ''}`;
+if (unlockedPhases.has(p.id) || p.special) d.classList.add('unlocked');
+if (completedPhases.has(p.id)) d.classList.add('completed');
+if (cp === p.id) d.classList.add('active');
+if (!unlockedPhases.has(p.id) && !p.special) d.classList.add('locked');
+d.textContent = (completedPhases.has(p.id) && !p.special ? '✓ ' : '') + p.name;
+d.onclick = () => {
+if (p.special || unlockedPhases.has(p.id)) goPhase(p.id);
+else { showToast('🔒 请先完成当前阶段任务', 'error'); d.style.animation = 'shake 0.4s'; setTimeout(()=>d.style.animation='', 400); }
+};
+c.appendChild(d);
+});
+}
+
+function goPhase(pId) {
+document.querySelectorAll('.content-section').forEach(el => el.classList.remove('active'));
+document.getElementById('phase' + pId).classList.add('active');
+cp = pId; li('change_phase', 'phase_' + pId, ''); updateTabs(); updateHint();
+if(pId === 2) setTimeout(drawLines, 100);
+}
+
+function updateHint() {
+const hb = document.getElementById('hintBox');
+if (cp === 1) { hb.innerHTML = '💡 提示：将蓝色的代码块拖拽到虚线框内，搭建完整的逻辑。遇到下雨应关闭喷头，干旱时才打开！'; }
+else if (cp === 2) { hb.innerHTML = '💡 提示：点击左侧目标，再点击右侧对应的代码实现，完成连线匹配。'; }
+else if (cp === 3) { hb.innerHTML = '💡 提示：菱形框是条件判断，遇到障碍物应该转弯还是清扫？'; }
+else if (cp === 4) { hb.innerHTML = '💡 提示：行李箱的核心功能是“跟随”，它靠什么判断主人远近？'; }
+else if (cp === 5) { hb.innerHTML = '💡 提示：复杂场景下，多重判断让算法更聪明！'; }
+}
+
+// Phase 1 Build & Sim
+let hum = 40; let waterUse = 0; let p1Ready = false;
+let draggedP1 = null;
+document.querySelectorAll('.frag').forEach(f => {
+f.addEventListener('dragstart', (e) => { draggedP1 = e.target; e.dataTransfer.setData('text', e.target.id); });
+});
+document.querySelectorAll('.block-slot').forEach(s => {
+s.addEventListener('dragover', e => { e.preventDefault(); s.style.borderColor = '#eab308'; });
+s.addEventListener('dragleave', e => { s.style.borderColor = '#9ca3af'; });
+s.addEventListener('drop', e => {
+e.preventDefault(); s.style.borderColor = '#9ca3af';
+if(draggedP1 && s.dataset.accept === draggedP1.dataset.type && s.children.length === 0) {
+draggedP1.style.margin='0'; s.appendChild(draggedP1); li('drag_block', draggedP1.id, s.id);
+} else {
+showToast('❌ 放错位置啦！注意匹配类型（条件放入条件槽，动作放入动作槽）。', 'warning');
+trackError('p1_drag', '💡 提示：带有比较符号的是条件，描述动作的是执行代码。');
+}
+});
+});
+
+document.getElementById('btnTestLogic').onclick = () => {
+const sCondRain = document.getElementById('s-cond-rain');
+const sActRain = document.getElementById('s-act-rain');
+const sCondHum = document.getElementById('s-cond-hum');
+const sActDry = document.getElementById('s-act-dry');
+const sActWet = document.getElementById('s-act-wet');
+
+if(sCondRain.children.length===0 || sActRain.children.length===0 || sCondHum.children.length===0 || sActDry.children.length===0 || sActWet.children.length===0) {
+showToast('请将五个模块都填满后再验证！', 'warning'); return;
+}
+
+const cR = sCondRain.children[0].id; const aR = sActRain.children[0].id;
+const cH = sCondHum.children[0].id; const aD = sActDry.children[0].id; const aW = sActWet.children[0].id;
+
+if(cR === 'f-cond-rain' && (aR === 'f-act-close1' || aR === 'f-act-close2') && cH === 'f-cond-hum' && aD === 'f-act-open' && (aW === 'f-act-close1' || aW === 'f-act-close2')) {
+li('verify_logic', 'complete', 'success');
+showToast('✅ 算法完美！系统开始自动运行...', 'success');
+document.getElementById('btnTestLogic').disabled = true;
+
+let simSteps = 0;
+let simT = setInterval(()=>{
+simSteps++;
+// Weather is rain initially, so no drops
+if(simSteps === 3) {
+document.getElementById('ghWeather').innerHTML = '<span style="font-size:24px;">☀️</span> 天气: <strong>晴朗</strong>';
+showToast('天气放晴了，开始检测湿度', 'info');
+}
+if(simSteps > 3) {
+if(hum<50) {
+document.getElementById('ghDrops').classList.add('active'); hum+=5; waterUse+=1;
+} else {
+document.getElementById('ghDrops').classList.remove('active'); hum-=2;
+}
+document.getElementById('ghHum').textContent = hum; document.getElementById('ghWater').textContent = waterUse;
+if(hum>=50) { document.getElementById('ghPlant').textContent = '🌿'; document.getElementById('ghSoil').classList.add('wet'); }
+}
+
+if(simSteps >= 8) {
+clearInterval(simT); document.getElementById('ghDrops').classList.remove('active');
+p1Ready = true;
+document.getElementById('btnNext1').style.display = 'inline-block';
+document.getElementById('btnNext1').classList.add('pulse-btn');
+showSuccess();
+}
+}, 800);
+} else {
+showToast('❌ 逻辑好像不对哦。', 'error');
+trackError('p1_logic', '💡 提示：如果下雨应【关闭喷头】；如果不下雨且湿度<50%应【打开喷头】，否则【关闭喷头】。');
+}
+};
+
+
+// Phase 2 Match Logic
+let selLeft = null; let matches = 0; const correctPairs = { 'L1':'R1', 'L2':'R3', 'L3':'R2' };
+const lineMap = {};
+document.querySelectorAll('#mLeft .m-item').forEach(el => {
+el.onclick = function() {
+if(this.classList.contains('matched')) return;
+document.querySelectorAll('#mLeft .m-item').forEach(i=>i.classList.remove('active'));
+this.classList.add('active'); selLeft = this; li('match_select', 'left', this.dataset.id);
+};
+});
+document.querySelectorAll('#mRight .m-item').forEach(el => {
+el.onclick = function() {
+if(this.classList.contains('matched')) return;
+if(!selLeft) { showToast('请先点击左侧目标！', 'warning'); return; }
+const lId = selLeft.dataset.id; const rId = this.dataset.id;
+if(correctPairs[lId] === rId) {
+selLeft.classList.add('matched'); selLeft.classList.remove('active');
+this.classList.add('matched'); matches++; lineMap[lId] = rId;
+drawLines(); li('match_pair', lId, rId);
+selLeft = null;
+if(matches === 3) {
+document.getElementById('btnNext2').style.display = 'inline-block';
+document.getElementById('btnNext2').classList.add('pulse-btn');
+}
+} else {
+showToast('❌ 匹配不正确，再想一想', 'error'); selLeft.classList.remove('active'); selLeft = null;
+trackError('match', '💡 提示：保持湿度对应判断湿度<50；节约用水对应下雨不浇水。');
+}
+};
+});
+
+function drawLines() {
+const svg = document.getElementById('matchCanvas'); svg.innerHTML = '';
+const area = document.getElementById('matchArea');
+if(!area || area.offsetWidth === 0) return; // avoid drawing when hidden
+const rectA = area.getBoundingClientRect();
+for(let l in lineMap) {
+const r = lineMap[l]; const elL = document.querySelector(`[data-id="${l}"]`); const elR = document.querySelector(`[data-id="${r}"]`);
+if(!elL || !elR) continue;
+const rL = elL.getBoundingClientRect(); const rR = elR.getBoundingClientRect();
+const x1 = rL.right - rectA.left; const y1 = rL.top - rectA.top + rL.height/2;
+const x2 = rR.left - rectA.left; const y2 = rR.top - rectA.top + rR.height/2;
+const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+line.setAttribute('x1', x1); line.setAttribute('y1', y1); line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+line.setAttribute('stroke', '#166534'); line.setAttribute('stroke-width', '4'); line.setAttribute('stroke-dasharray', '8 4');
+svg.appendChild(line);
+}
+}
+window.addEventListener('resize', () => { if(cp===2) drawLines(); });
+
+// Phase 3 Flowchart Drag
+let draggedFc = null;
+document.querySelectorAll('.fc-tool').forEach(t => { t.addEventListener('dragstart', (e)=>{ draggedFc=e.target; e.dataTransfer.setData('text', e.target.id); }); });
+document.querySelectorAll('.fc-drop').forEach(s => {
+s.addEventListener('dragover', e => { e.preventDefault(); s.style.borderColor = '#854d0e'; });
+s.addEventListener('dragleave', e => { s.style.borderColor = '#3b82f6'; });
+s.addEventListener('drop', e => {
+e.preventDefault(); s.style.borderColor = '#3b82f6';
+if(draggedFc && s.dataset.accept === draggedFc.dataset.type && s.children.length===0) {
+draggedFc.style.margin='0';
+if(draggedFc.dataset.type==='diamond') { draggedFc.style.width='100%'; draggedFc.style.height='100%'; draggedFc.style.border='none'; draggedFc.style.background='transparent'; }
+s.appendChild(draggedFc); li('drag_fc', draggedFc.id, s.id);
+checkP3Ready();
+} else { showToast('❌ 类型不匹配', 'warning'); }
+});
+});
+
+function checkP3Ready() {
+const sC = document.getElementById('slot-cond'); const sY = document.getElementById('slot-yes'); const sN = document.getElementById('slot-no');
+if(sC.children.length>0 && sY.children.length>0 && sN.children.length>0) {
+if(sY.children[0].id === 'fc-act2' && sN.children[0].id === 'fc-act1') {
+document.getElementById('btnNext3').style.display = 'inline-block';
+document.getElementById('btnNext3').classList.add('pulse-btn');
+showToast('✅ 完美拼出扫地机器人循环图！', 'success');
+} else {
+showToast('❌ 遇到障碍物是该避开还是清扫？逻辑反了哦', 'error');
+trackError('fc', '💡 提示：遇到障碍物(是) -> 转弯避开；(否) -> 执行清扫');
+}
+}
+}
+
+// Phase 4
+document.querySelectorAll('.quiz-opt').forEach(opt => {
+opt.onclick = function() {
+const group = this.parentElement; const qid = group.dataset.qid; const val = this.dataset.val;
+group.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('selected', 'correct', 'wrong'));
+this.classList.add('selected'); userAns[qid] = val; li('select_option', qid, val);
+checkPhaseReady(cp);
+};
+});
+
+function checkPhaseReady(phase) {
+let ready = false;
+if(phase === 1) ready = p1Ready;
+if(phase === 2) ready = matches === 3;
+if(phase === 3) ready = document.getElementById('btnNext3').style.display === 'inline-block';
+if(phase === 4) ready = userAns.q4_1 && userAns.q4_2 && userAns.q4_3;
+const btn = document.getElementById('btnNext' + phase);
+if(btn) ready ? btn.classList.add('pulse-btn') : btn.classList.remove('pulse-btn');
+return ready;
+}
+
+function reqNextPhase(phase) {
+if(phase === 1 && !p1Ready) { showToast('请先完成所有逻辑拼搭并验证通过！', 'error'); return; }
+if(phase === 2 && matches < 3) { showToast('请完成所有连线！', 'error'); return; }
+if(phase === 3 && !checkPhaseReady(3)) { showToast('请正确搭建流程图！', 'error'); return; }
+if(phase === 4 && (!userAns.q4_1 || !userAns.q4_2 || !userAns.q4_3)) { showToast('请回答所有问题！', 'error'); return; }
+
+if(phase === 4) {
+let allCorrect = true;
+['q4_1', 'q4_2', 'q4_3'].forEach(qid => {
+if(userAns[qid] !== ansMap[qid]) {
+const el = document.querySelector(`[data-qid="${qid}"] .quiz-opt[data-val="${userAns[qid]}"]`);
+if(el) { el.classList.add('wrong'); el.classList.remove('selected'); userAns[qid] = null; }
+allCorrect = false; trackError('p4', '💡 提示：行李箱一直保持跟踪就是循环。蓝牙断开就是跟丢条件。');
+} else { document.querySelector(`[data-qid="${qid}"] .quiz-opt[data-val="${userAns[qid]}"]`).classList.add('correct'); }
+});
+if(!allCorrect) { showToast('答案有误，请检查修正后再提交！', 'error'); checkPhaseReady(4); return; }
+}
+
+li('complete_phase', phase, ''); completedPhases.add(phase);
+const btn = document.getElementById('btnNext' + phase); if(btn) btn.classList.remove('pulse-btn');
+showSuccess(() => {
+if(phase < 4) { unlockedPhases.add(phase + 1); goPhase(phase + 1); }
+else { showToast('🌟 全部挑战成功！', 'success'); setTimeout(() => goPhase(5), 3000); }
+});
+}
+
+function collectPageData() {
+const isDone = completedPhases.has(4);
+return { timeSpentSeconds: Math.floor((Date.now() - ast) / 1000), simulationData: { activityType: 'logic_build', status: isDone ? 'completed' : 'in_progress', interactions: il, finalState: { currentPhase: cp, unlocked: Array.from(unlockedPhases), ans: userAns, matchCount: matches, p1Ready }, tasks: [ { taskName: '完成逻辑搭建', isPassed: p1Ready }, { taskName: '完成连线与图表', isPassed: completedPhases.has(3) }, { taskName: '应用场景分析', isPassed: isDone } ], highlights: [ { label: '当前阶段', value: `Phase ${cp}`, type: 'info' } ] }, competencies: [{ name: '计算思维', tags: ['逻辑构建', '系统设计'] }] };
+}
+
+function rsd(d) {
+if(!d) return; let s = d.simulationData?.finalState || d;
+if(s.unlocked) unlockedPhases = new Set(s.unlocked);
+if(s.p1Ready) p1Ready = s.p1Ready;
+if(s.ans) { userAns = s.ans; Object.keys(userAns).forEach(k => { const el = document.querySelector(`[data-qid="${k}"] .quiz-opt[data-val="${userAns[k]}"]`); if(el) el.classList.add('selected', userAns[k]===ansMap[k]?'correct':'wrong'); }); }
+if(s.currentPhase) goPhase(s.currentPhase); checkPhaseReady(cp);
+}
+
+function resetAll() { location.reload(); }
+
+updateTabs(); updateHint();
+window.addEventListener('message', function(e) {
+if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

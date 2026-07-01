@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>鸡兔同笼实验室——假设法探究</title>
+<style>
+:root {
+--primary: #3B82F6;
+--primary-light: #EFF6FF;
+--text: #1F2937;
+--bg: #EFF6FF;
+--card-bg: rgba(255, 255, 255, 0.95);
+}
+body {
+background: linear-gradient(135deg, var(--bg), #DBEAFE);
+min-height: 100vh;
+font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+margin: 0; padding: 20px; line-height: 1.6; color: var(--text);
+}
+.container { max-width: 1000px; margin: 0 auto; }
+header { text-align: center; margin-bottom: 24px; }
+h1 { color: var(--primary); font-size: 28px; margin: 0 0 8px 0; }
+.hint-box {
+background: #FEF3C7; color: #92400E; padding: 12px 20px;
+border-radius: 12px; font-weight: bold; margin-bottom: 20px;
+display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+}
+.tabs { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+.tab {
+padding: 12px 24px; background: white; border-radius: 12px;
+font-weight: 600; cursor: pointer; border: 2px solid transparent;
+transition: all 0.3s; color: #6B7280;
+}
+.tab.active { background: var(--primary); color: white !important; border-color: var(--primary); }
+.tab.locked { opacity: 0.5; cursor: not-allowed; background: #E5E7EB; }
+.tab.completed { border-color: var(--primary); color: var(--primary); }
+.phase-content { display: none; animation: fadeIn 0.4s ease; }
+.phase-content.active { display: block; }
+.card {
+background: var(--card-bg); backdrop-filter: blur(10px);
+border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+border: 1px solid rgba(0,0,0,0.05); margin-bottom: 24px;
+}
+.btn {
+display: inline-block; padding: 12px 24px; border-radius: 12px;
+font-weight: 600; font-size: 16px; border: none; cursor: pointer;
+transition: all 0.3s cubic-bezier(0.4,0,0.2,1); text-align: center;
+}
+.btn-primary { background: linear-gradient(135deg, var(--primary), #2563EB); color: white; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(59,130,246,0.3); }
+.btn-primary:disabled { background: #9CA3AF; cursor: not-allowed; }
+.btn-secondary { background: white; color: var(--primary); border: 2px solid var(--primary); }
+.btn-secondary:hover { background: var(--primary-light); }
+.toast {
+position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+padding: 14px 28px; border-radius: 14px; color: white;
+font-weight: 600; font-size: 16px; z-index: 999; display: none;
+background: rgba(31, 41, 55, 0.9); box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+.mt-20 { margin-top: 20px; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(59,130,246,0.4); } 50% { box-shadow: 0 0 0 12px rgba(59,130,246,0); } }
+@keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+.pulse-btn { animation: pulse 2s infinite; }
+.round-nav { display: flex; gap: 8px; margin-bottom: 20px; }
+.round-btn {
+padding: 8px 16px; border-radius: 8px; background: #E5E7EB;
+font-weight: bold; color: #4B5563; cursor: pointer; border: none;
+}
+.round-btn.active { background: var(--primary); color: white; }
+.control-panel { display: flex; justify-content: space-around; background: #F3F4F6; padding: 20px; border-radius: 16px; margin-bottom: 20px; }
+.animal-ctrl { text-align: center; font-size: 24px; }
+.ctrl-btn { width: 40px; height: 40px; border-radius: 20px; border: none; background: white; font-size: 20px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+.ctrl-btn:hover { background: var(--primary-light); color: var(--primary); }
+.feet-display { font-size: 32px; font-weight: bold; color: var(--primary); text-align: center; margin: 20px 0; background: #DBEAFE; padding: 16px; border-radius: 16px; }
+.formula-step { margin-bottom: 12px; padding: 12px; background: white; border-radius: 8px; border-left: 4px solid var(--primary); opacity: 0; transform: translateX(-20px); transition: all 0.5s; }
+.formula-step.show { opacity: 1; transform: translateX(0); }
+.quiz-opt { padding: 12px 20px; border: 2px solid #E5E7EB; border-radius: 12px; cursor: pointer; font-weight: 600; margin-bottom: 12px; transition: 0.3s; }
+.quiz-opt:hover { border-color: var(--primary); }
+.quiz-opt.selected { background: var(--primary); color: white; border-color: var(--primary); }
+.quiz-opt.wrong { background: #EF4444; color: white; border-color: #EF4444; animation: shake 0.4s; }
+.quiz-opt.correct { background: #10B981; color: white; border-color: #10B981; }
+.bubble-wrap { display: inline-block; position: relative; }
+.bubble-target { color: var(--primary); font-weight: bold; border-bottom: 2px dashed var(--primary); cursor: pointer; padding: 0 8px; background: white; border-radius: 4px; }
+.bubble-menu { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); background: white; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); padding: 8px; display: none; gap: 8px; z-index: 10; white-space: nowrap; }
+.bubble-menu.show { display: flex; }
+.bubble-item { padding: 6px 12px; background: #F3F4F6; border-radius: 6px; cursor: pointer; font-weight: bold; }
+.bubble-item:hover { background: var(--primary-light); color: var(--primary); }
+.error-text { cursor: pointer; padding: 2px 4px; border-radius: 4px; transition: 0.2s; }
+.error-text:hover { background: #FEE2E2; }
+.error-text.found { color: #DC2626; text-decoration: line-through; background: #FEE2E2; }
+.match-container { display: flex; justify-content: space-between; gap: 40px; margin-top: 20px; }
+.match-col { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.match-item { padding: 16px; background: white; border: 2px solid #E5E7EB; border-radius: 12px; cursor: pointer; text-align: center; font-weight: bold; transition: 0.3s; }
+.match-item:hover { border-color: var(--primary); }
+.match-item.selected { border-color: var(--primary); background: var(--primary-light); }
+.match-item.matched { border-color: #10B981; background: #D1FAE5; color: #065F46; cursor: default; }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+<header>
+<h1>🔵 鸡兔同笼实验室——假设法探究</h1>
+<p>第21课 | 探索数学与计算之美</p>
+</header>
+<div class="hint-box" id="globalHint">💡 任务：请选择阶段一开始学习！</div>
+<div class="tabs" id="tabNav">
+<div class="tab active completed" data-phase="1" onclick="sp(1)">阶段一：动手探索</div>
+<div class="tab locked" data-phase="2" onclick="sp(2)">阶段二：发现规律</div>
+<div class="tab locked" data-phase="3" onclick="sp(3)">阶段三：归纳验证</div>
+<div class="tab locked" data-phase="4" onclick="sp(4)">阶段四：迁移应用</div>
+</div>
+<div id="phase1" class="phase-content active">
+<div class="card">
+<div class="round-nav" id="roundNav1">
+<button class="round-btn active" onclick="sr(1)">轮次1: 探索数据表</button>
+<button class="round-btn locked" onclick="sr(2)" disabled>轮次2: 假设全兔</button>
+<button class="round-btn locked" onclick="sr(3)" disabled>轮次3: 假设全鸡</button>
+<button class="round-btn locked" onclick="sr(4)" disabled>轮次4: 公式大对比</button>
+</div>
+<div id="r1_1">
+<h3>📊 探索数据变化</h3>
+<p>任务：共有35个头。请调整数量，使得<strong>总脚数正好等于94</strong>。</p>
+<div class="control-panel">
+<div class="animal-ctrl">
+<div>🐔 鸡</div>
+<button class="ctrl-btn" onclick="adj(-1)">-</button>
+<span id="cChicken" style="margin:0 15px; font-weight:bold;">35</span>
+<button class="ctrl-btn" onclick="adj(1)">+</button>
+</div>
+<div class="animal-ctrl">
+<div>🐰 兔</div>
+<span id="cRabbit" style="margin:0 15px; font-weight:bold;">0</span>
+</div>
+</div>
+<div class="feet-display">👣 当前总脚数: <span id="cFeet">70</span></div>
+<p class="text-center" style="color:#6B7280;">提示：鸡减少1只，兔会自动增加1只，观察脚数怎么变化？</p>
+<div class="text-center mt-20 hidden" id="r1_1_next">
+<button class="btn btn-primary pulse-btn" onclick="ur(2)">进入假设全兔</button>
+</div>
+</div>
+<div id="r1_2" class="hidden">
+<h3>🐰 假设全兔法</h3>
+<p>如果这35只动物<strong>全部都是兔子</strong>，会发生什么？</p>
+<button class="btn btn-secondary" onclick="runAni('rabbit')" id="btnR">点击开始推导</button>
+<div style="margin-top:20px; background:#F3F4F6; padding:20px; border-radius:12px;" id="animBoxR">
+<div class="formula-step" id="fsR1">Step1: 35只兔 × 4只脚 = 140只脚</div>
+<div class="formula-step" id="fsR2">Step2: 实际只有94只脚，多出了 140 - 94 = 46只脚</div>
+<div class="formula-step" id="fsR3">Step3: 每把1只兔换成1只鸡，减少2只脚</div>
+<div class="formula-step" id="fsR4">Step4: 需要换的鸡 = 46 ÷ 2 = 23只鸡</div>
+</div>
+<div class="text-center mt-20 hidden" id="r1_2_next">
+<button class="btn btn-primary pulse-btn" onclick="ur(3)">我也懂了，看假设全鸡</button>
+</div>
+</div>
+<div id="r1_3" class="hidden">
+<h3>🐔 假设全鸡法</h3>
+<p>如果这35只动物<strong>全部都是鸡</strong>，会发生什么？</p>
+<button class="btn btn-secondary" onclick="runAni('chicken')" id="btnC">点击开始推导</button>
+<div style="margin-top:20px; background:#F3F4F6; padding:20px; border-radius:12px;" id="animBoxC">
+<div class="formula-step" id="fsC1">Step1: 35只鸡 × 2只脚 = 70只脚</div>
+<div class="formula-step" id="fsC2">Step2: 实际有94只脚，少了 94 - 70 = 24只脚</div>
+<div class="formula-step" id="fsC3">Step3: 每把1只鸡换成1只兔，增加2只脚</div>
+<div class="formula-step" id="fsC4">Step4: 需要换的兔 = 24 ÷ 2 = 12只兔</div>
+</div>
+<div class="text-center mt-20 hidden" id="r1_3_next">
+<button class="btn btn-primary pulse-btn" onclick="ur(4)">公式对比挑战</button>
+</div>
+</div>
+<div id="r1_4" class="hidden">
+<h3>🔄 公式大对比</h3>
+<p>请点击填空，完成两种方法的最终公式：</p>
+<div style="background:#F9FAFB; padding:20px; border-radius:12px; margin-bottom:20px;">
+<p style="font-size:18px;"><strong>方法一（假设全兔）：</strong></p>
+<p>鸡的数量 = (
+<span class="bubble-wrap">
+<span class="bubble-target" onclick="tb(this, 'f1')">头数</span>
+<span class="bubble-menu" id="f1">
+<span class="bubble-item" onclick="sb(this, '35', true, 'f1')">35</span>
+<span class="bubble-item" onclick="sb(this, '94', false, 'f1')">94</span>
+</span>
+</span> 
+× 4 - 
+<span class="bubble-wrap">
+<span class="bubble-target" onclick="tb(this, 'f2')">脚数</span>
+<span class="bubble-menu" id="f2">
+<span class="bubble-item" onclick="sb(this, '35', false, 'f2')">35</span>
+<span class="bubble-item" onclick="sb(this, '94', true, 'f2')">94</span>
+</span>
+</span> 
+) ÷ 2</p>
+</div>
+<div style="background:#F9FAFB; padding:20px; border-radius:12px;">
+<p style="font-size:18px;"><strong>方法二（假设全鸡）：</strong></p>
+<p>兔的数量 = (
+<span class="bubble-wrap">
+<span class="bubble-target" onclick="tb(this, 'f3')">脚数</span>
+<span class="bubble-menu" id="f3">
+<span class="bubble-item" onclick="sb(this, '94', true, 'f3')">94</span>
+<span class="bubble-item" onclick="sb(this, '35', false, 'f3')">35</span>
+</span>
+</span> 
+- 
+<span class="bubble-wrap">
+<span class="bubble-target" onclick="tb(this, 'f4')">头数</span>
+<span class="bubble-menu" id="f4">
+<span class="bubble-item" onclick="sb(this, '94', false, 'f4')">94</span>
+<span class="bubble-item" onclick="sb(this, '35', true, 'f4')">35</span>
+</span>
+</span> 
+× 2) ÷ 2</p>
+</div>
+<div class="text-center mt-20 hidden" id="r1_4_next">
+<button class="btn btn-primary pulse-btn" onclick="unlockPhase(2)">太棒了！进入发现规律</button>
+</div>
+</div>
+</div>
+</div>
+<div id="phase2" class="phase-content">
+<div class="card">
+<h3>📊 发现规律</h3>
+<p>通过刚才的实验，你能归纳出假设法的特点吗？</p>
+<div style="margin-bottom: 24px;">
+<p>1. 假设全兔时，得到的是_________的数量公式。</p>
+<div class="quiz-opt" onclick="cq(this, true, 21)">A. 鸡</div>
+<div class="quiz-opt" onclick="cq(this, false, 21)">B. 兔</div>
+</div>
+<div style="margin-bottom: 24px;">
+<p>2. 假设全鸡时，得到的是_________的数量公式。</p>
+<div class="quiz-opt" onclick="cq(this, false, 22)">A. 鸡</div>
+<div class="quiz-opt" onclick="cq(this, true, 22)">B. 兔</div>
+</div>
+<div style="margin-bottom: 24px;">
+<p>3. 公式中的“÷2”是因为_________。</p>
+<div class="quiz-opt" onclick="cq(this, false, 23)">A. 每换一只减少4脚</div>
+<div class="quiz-opt" onclick="cq(this, true, 23)">B. 每换一只减少/增加2脚</div>
+<div class="quiz-opt" onclick="cq(this, false, 23)">C. 脚数的一半</div>
+</div>
+<div style="margin-bottom: 24px;">
+<p>4. 两种假设法的结果是_________的。</p>
+<div class="quiz-opt" onclick="cq(this, true, 24)">A. 互补（鸡+兔=总头数）</div>
+<div class="quiz-opt" onclick="cq(this, false, 24)">B. 完全不同</div>
+</div>
+<div id="p2Teacher" class="hidden" style="background:#FEF3C7; padding:20px; border-radius:12px; margin-top: 20px;">
+<p>💡 <strong>老师这样说：</strong></p>
+<p>“假设全兔，得到鸡；假设全鸡，得到兔。两种方法本质上是‘互补’的。你可以选择自己喜欢的方法来解题！”</p>
+<div class="text-center mt-20">
+<button class="btn btn-primary pulse-btn" onclick="unlockPhase(3)">进入归纳验证</button>
+</div>
+</div>
+</div>
+</div>
+<div id="phase3" class="phase-content">
+<div class="card">
+<h3>✅ 归纳验证</h3>
+<div style="margin-bottom: 40px;">
+<h4>任务1：纠错找茬</h4>
+<p>小明的计算过程有错误，请点击错误的地方：</p>
+<div style="background:#F9FAFB; padding:20px; font-family:monospace; font-size:16px; border-radius:12px;">
+<p>题目：头20，脚56</p>
+<p>假设全兔：20×4 = 80脚</p>
+<p>实际56脚，相差24脚</p>
+<p><span class="error-text" onclick="findErr(this, false)">每换一只减少1脚</span></p>
+<p><span class="error-text" onclick="findErr(this, true)">每换一只减少4脚</span></p>
+<p><span class="error-text" onclick="findErr(this, false)">鸡 = 24÷4 = 6只</span></p>
+</div>
+<p id="errTip" class="hidden" style="color:#10B981; font-weight:bold; margin-top:10px;">✓ 正确！每换1只应该减少2脚。正确计算是 24÷2=12只鸡。</p>
+</div>
+<div style="margin-bottom: 30px;">
+<h4>任务2：公式连线</h4>
+<p>请点击左侧公式，再点击右侧对应的用途进行配对：</p>
+<div class="match-container">
+<div class="match-col" id="mLeft">
+<div class="match-item" data-val="L1" onclick="clkMatch(this, 'left')">(头×4 - 脚) ÷ 2</div>
+<div class="match-item" data-val="L2" onclick="clkMatch(this, 'left')">(脚 - 头×2) ÷ 2</div>
+<div class="match-item" data-val="L3" onclick="clkMatch(this, 'left')">头 - 鸡</div>
+<div class="match-item" data-val="L4" onclick="clkMatch(this, 'left')">头 - 兔</div>
+</div>
+<div class="match-col" id="mRight">
+<div class="match-item" data-val="R1" onclick="clkMatch(this, 'right')">鸡的数量</div>
+<div class="match-item" data-val="R2" onclick="clkMatch(this, 'right')">兔的数量</div>
+<div class="match-item" data-val="R3" onclick="clkMatch(this, 'right')">兔的数量公式</div>
+<div class="match-item" data-val="R4" onclick="clkMatch(this, 'right')">鸡的数量公式</div>
+</div>
+</div>
+</div>
+<div id="p3Next" class="text-center hidden mt-20">
+<button class="btn btn-primary pulse-btn" onclick="unlockPhase(4)">进入迁移应用</button>
+</div>
+</div>
+</div>
+<div id="phase4" class="phase-content">
+<div class="card">
+<h3>🚀 迁移应用</h3>
+<div style="background:#F3F4F6; padding:20px; border-radius:12px; margin-bottom: 20px;">
+<p>🏫 <strong>停车场的数学题</strong></p>
+<p>停车场里有自行车（2轮）和三轮车（3轮），共12辆，31个轮子。各有多少辆？</p>
+</div>
+<div id="q4_1">
+<p>1. 如果假设12辆全是自行车，总轮子数是：</p>
+<div class="quiz-opt" onclick="cq4(this, true, 1)">A. 12×2 = 24个</div>
+<div class="quiz-opt" onclick="cq4(this, false, 1)">B. 12×3 = 36个</div>
+</div>
+<div id="q4_2" class="hidden mt-20">
+<p>2. 实际有31个轮子，比假设全自行车多了7个。每把1辆自行车换成1辆三轮车，增加几个轮子？</p>
+<div class="quiz-opt" onclick="cq4(this, true, 2)">A. 1个</div>
+<div class="quiz-opt" onclick="cq4(this, false, 2)">B. 2个</div>
+</div>
+<div id="q4_3" class="hidden mt-20">
+<p>3. 根据以上分析，三轮车有多少辆？（7÷1=？）</p>
+<div class="quiz-opt" onclick="cq4(this, false, 3)">A. 5辆</div>
+<div class="quiz-opt" onclick="cq4(this, true, 3)">B. 7辆</div>
+</div>
+<div id="finalAward" class="hidden" style="margin-top: 30px; background:linear-gradient(135deg, #EFF6FF, #DBEAFE); padding:30px; border-radius:16px; text-align:center;">
+<h2 style="color:#1D4ED8; margin:0 0 16px 0;">🎉 恭喜通关！活动2知识点回顾</h2>
+<ul style="text-align:left; display:inline-block; margin:0; padding-left:20px; font-weight:600; color:#1E40AF; line-height:2;">
+<li>✅ 鸡兔同笼问题可以用“假设法”解决</li>
+<li>✅ 假设全兔：鸡的数量 = (头×4 - 脚) ÷ 2</li>
+<li>✅ 假设全鸡：兔的数量 = (脚 - 头×2) ÷ 2</li>
+<li>✅ 两种方法结果是互补的（鸡+兔=头数）</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<script>
+let ast=Date.now(),il=[],cp=1,cr=1,fr=new Set([1]);
+let cC=35, cR=0, cF=70;
+let q2S={21:false,22:false,23:false,24:false};
+let bS={f1:false,f2:false,f3:false,f4:false}, errS=false;
+let mL=null, mPairs={'L1':'R1','L2':'R2','L3':'R3','L4':'R4'}, mCnt=0;
+let q4S=1;
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v});}
+function st(msg){
+let t=document.getElementById('toast');
+t.innerText=msg; t.style.display='block'; t.style.animation='fadeIn 0.3s';
+setTimeout(()=>{t.style.display='none';}, 2500);
+}
+function sh(msg){document.getElementById('globalHint').innerHTML='💡 提示：'+msg;}
+function sp(p){
+if(document.querySelector(`.tab[data-phase="${p}"]`).classList.contains('locked'))return;
+document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+document.querySelector(`.tab[data-phase="${p}"]`).classList.add('active');
+document.querySelectorAll('.phase-content').forEach(c=>c.classList.remove('active'));
+document.getElementById('phase'+p).classList.add('active');
+cp=p; li('switch_phase','phase'+p,'');
+if(p===1) sh('操作加减号，找出脚数等于94的组合。');
+if(p===2) sh('回顾刚刚的推导，总结规律。');
+if(p===3) sh('找出小明的错误，并完成公式配对。');
+if(p===4) sh('用假设法解决停车场的数学题！');
+}
+function unlockPhase(p){
+let currentTab = document.querySelector(`.tab[data-phase="${cp}"]`);
+if(currentTab) currentTab.classList.add('completed');
+let t=document.querySelector(`.tab[data-phase="${p}"]`);
+if(t){t.classList.remove('locked'); t.classList.add('completed'); sp(p); st('🔓 成功解锁新阶段！'); li('unlock_phase','phase'+p,'');}
+}
+function sr(r){
+if(document.querySelector(`#roundNav1 .round-btn:nth-child(${r})`).disabled)return;
+document.querySelectorAll('#roundNav1 .round-btn').forEach(b=>b.classList.remove('active'));
+document.querySelector(`#roundNav1 .round-btn:nth-child(${r})`).classList.add('active');
+for(let i=1;i<=4;i++) document.getElementById('r1_'+i).classList.add('hidden');
+document.getElementById('r1_'+r).classList.remove('hidden');
+cr=r; fr.add(r); li('switch_round','round'+r,'');
+}
+function ur(r){
+let b=document.querySelector(`#roundNav1 .round-btn:nth-child(${r})`);
+if(b){b.disabled=false; b.classList.remove('locked'); sr(r); st('🔓 解锁新轮次！');}
+}
+function adj(d){
+if(cC+d>=0 && cC+d<=35){
+cC+=d; cR=35-cC; cF=cC*2+cR*4;
+document.getElementById('cChicken').innerText=cC;
+document.getElementById('cRabbit').innerText=cR;
+document.getElementById('cFeet').innerText=cF;
+li('adjust_animal','',cC+','+cR);
+if(cF===94){st('🎉 恭喜！找到了 94 只脚的组合！'); ur(2);}
+}
+}
+function runAni(type){
+let px = type==='rabbit'?'R':'C';
+document.getElementById('btn'+px).disabled=true;
+li('run_animation',type,'');
+let i=1;
+let iv=setInterval(()=>{
+document.getElementById('fs'+px+i).classList.add('show');
+i++;
+if(i>4){
+clearInterval(iv);
+document.getElementById('r1_'+(type==='rabbit'?'2':'3')+'_next').classList.remove('hidden');
+}
+}, 1000);
+}
+function tb(el, id){
+document.querySelectorAll('.bubble-menu').forEach(m=>m.classList.remove('show'));
+document.getElementById(id).classList.add('show');
+}
+function sb(el, val, isCorrect, id){
+let w=el.closest('.bubble-wrap');
+w.querySelector('.bubble-menu').classList.remove('show');
+li('bubble_select',id,isCorrect);
+if(isCorrect){
+w.querySelector('.bubble-target').innerText=val;
+bS[id]=true; st('✅ 填对了！');
+if(bS.f1&&bS.f2&&bS.f3&&bS.f4) document.getElementById('r1_4_next').classList.remove('hidden');
+}else{st('❌ 不太对，请重新选择。');}
+}
+function cq(el, isCorrect, qid){
+let p=el.parentElement;
+p.querySelectorAll('.quiz-opt').forEach(o=>{o.classList.remove('selected','wrong','correct');});
+el.classList.add('selected'); li('answer_quiz','q'+qid,isCorrect);
+if(isCorrect){
+el.classList.add('correct'); el.classList.remove('selected'); st('✅ 回答正确！');
+q2S[qid]=true;
+if(q2S[21]&&q2S[22]&&q2S[23]&&q2S[24]) document.getElementById('p2Teacher').classList.remove('hidden');
+}else{el.classList.add('wrong'); el.classList.remove('selected'); st('❌ 不太对哦，再想想');}
+}
+function findErr(el, isCorrect){
+li('find_error','',isCorrect);
+if(isCorrect){el.classList.add('found'); errS=true; document.getElementById('errTip').classList.remove('hidden'); st('✅ 找对了！'); checkP3();}
+else{st('❌ 这个计算没有错误哦。');}
+}
+function clkMatch(el, side){
+if(el.classList.contains('matched')) return;
+if(side==='left'){
+document.querySelectorAll('#mLeft .match-item').forEach(i=>i.classList.remove('selected'));
+el.classList.add('selected'); mL=el;
+}else if(mL){
+let lval=mL.getAttribute('data-val'); let rval=el.getAttribute('data-val');
+li('match',lval,rval);
+if(mPairs[lval]===rval){
+mL.classList.add('matched'); el.classList.add('matched');
+mL.classList.remove('selected'); mL=null; mCnt++; st('✅ 配对成功！');
+if(mCnt>=4) checkP3();
+}else{
+el.style.animation='shake 0.4s'; setTimeout(()=>el.style.animation='',400);
+st('❌ 不匹配，请重试！');
+}
+}else{st('💡 请先选择左侧的公式！');}
+}
+function checkP3(){if(errS && mCnt>=4) document.getElementById('p3Next').classList.remove('hidden');}
+function cq4(el, isCorrect, qid){
+let p=el.parentElement;
+p.querySelectorAll('.quiz-opt').forEach(o=>{o.classList.remove('selected','wrong','correct');});
+if(isCorrect){
+el.classList.add('correct'); st('✅ 回答正确！'); li('q4',qid,true);
+if(qid<3){q4S++; document.getElementById('q4_'+q4S).classList.remove('hidden');}
+else{
+    document.getElementById('finalAward').classList.remove('hidden');
+    let finalTab = document.querySelector('.tab[data-phase="4"]');
+    if(finalTab) finalTab.classList.add('completed');
+}
+}else{el.classList.add('wrong'); st('❌ 选错了，请重新选择。'); li('q4',qid,false);}
+}
+document.addEventListener('click', (e)=>{if(!e.target.closest('.bubble-wrap')){document.querySelectorAll('.bubble-menu').forEach(m=>m.classList.remove('show'));}});
+function collectPageData(){
+let isDone=!document.getElementById('finalAward').classList.contains('hidden');
+return{timeSpentSeconds:Math.floor((Date.now()-ast)/1000),simulationData:{activityType:'param_tune',status:isDone?'completed':'in_progress',interactions:il,finalState:{currentPhase:cp,currentRound:cr,foundRounds:Array.from(fr)},tasks:[{taskName:'完成假设法推导',isPassed:fr.size>=4},{taskName:'掌握互补规律',isPassed:q2S[24]},{taskName:'通关迁移应用',isPassed:isDone}]}};
+}
+function rsd(d){
+if(!d)return; let s=d.simulationData?.finalState||d;
+if(s.currentPhase) sp(s.currentPhase);
+if(s.currentRound){for(let i=1;i<=s.currentRound;i++)ur(i); sr(s.currentRound);}
+if(s.foundRounds) fr=new Set(s.foundRounds);
+}
+window.addEventListener('message', function(e){
+if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');
+if(e.data?.type==='RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

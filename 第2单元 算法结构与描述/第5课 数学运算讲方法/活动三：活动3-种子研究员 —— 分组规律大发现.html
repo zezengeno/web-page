@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动3：种子研究员 —— 分组规律大发现</title>
+<style>
+body { background: linear-gradient(135deg, #27AE60, #8B4513); min-height: 100vh; font-family: 'PingFang SC', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); border: 1px solid rgba(255,255,255,0.2); margin-bottom: 20px; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #2ECC71, #27AE60); color: white; transition: 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(46,204,113,0.4); }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; background: rgba(0,0,0,0.8); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes scalePop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(46,204,113,0.6); } 50% { box-shadow: 0 0 0 15px rgba(46,204,113,0); } }
+.success-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.9); z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: fadeIn 0.3s; }
+.success-icon { font-size: 100px; margin-bottom: 20px; animation: scalePop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.success-title { font-size: 32px; color: #27AE60; font-weight: bold; }
+.container { max-width: 1000px; margin: 0 auto; }
+.tabs { display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 10px; }
+.tab { padding: 12px 20px; border-radius: 12px; font-weight: bold; background: rgba(255,255,255,0.5); cursor: pointer; transition: 0.3s; white-space: nowrap; }
+.tab.active { background: white; color: #27AE60; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border: 2px solid #27AE60; }
+.tab.locked { background: rgba(200,200,200,0.3); color: #999; cursor: not-allowed; }
+.tab.completed { background: #D5F5E3; color: #1E8449; }
+.hint-box { background: #E9F7EF; color: #1E8449; padding: 15px 20px; border-radius: 12px; margin-bottom: 20px; font-weight: bold; border-left: 6px solid #27AE60; font-size: 18px; }
+.pulse { animation: pulse 2s infinite; }
+.shake { animation: shake 0.5s; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 10px 0; }
+.quiz-opt { padding: 12px 24px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt.selected { border-color: #27AE60; background: #27AE60; color: white; }
+.quiz-opt.correct { background: #27AE60 !important; color: white !important; border-color: #27AE60 !important; }
+.quiz-opt.wrong { background: #E74C3C !important; color: white !important; border-color: #E74C3C !important; }
+.calc-panel { background: #FCF3CF; padding: 20px; border-radius: 12px; border: 2px solid #F1C40F; display: flex; flex-direction: column; gap: 15px; }
+.calc-row { display: flex; align-items: center; justify-content: space-between; font-size: 18px; font-weight: bold; }
+.val-box { background: white; border: 2px solid #D4AC0D; padding: 10px 20px; border-radius: 8px; min-width: 60px; text-align: center; }
+.arrow-anim { color: #E74C3C; font-size: 24px; animation: pulse 1s infinite; }
+.drag-container { display: flex; gap: 10px; padding: 15px; border: 2px dashed #8B4513; border-radius: 12px; min-height: 50px; justify-content: center; background: #FAE5D3; margin-top:10px; }
+.drag-item { padding: 10px 15px; background: white; border: 2px solid #8B4513; border-radius: 8px; cursor: grab; font-weight: bold; }
+.flow-box { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 20px 0; background:#F4F6F7; padding:20px; border-radius:12px; }
+.flow-drop { width: 250px; height: 45px; border: 2px dashed #95A5A6; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: white; }
+.table { width: 100%; border-collapse: collapse; margin: 20px 0; background: white; border-radius: 12px; overflow: hidden; }
+.table th, .table td { padding: 15px; border: 1px solid #E2E8F0; text-align: center; }
+.table th { background: #8B4513; color: white; }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+<div class="success-overlay hidden" id="successOverlay">
+    <div class="success-icon">🌱</div>
+    <div class="success-title" id="successText">数据获取成功！</div>
+</div>
+
+<div class="container">
+    <h1 style="color:white; text-align:center; text-shadow:0 2px 4px rgba(0,0,0,0.5);">🌱 种子研究员 —— 分组规律大发现</h1>
+    
+    <div class="tabs" id="tabs">
+        <div class="tab active" data-phase="1">1. 动手探索</div>
+        <div class="tab locked" data-phase="2">2. 发现规律</div>
+        <div class="tab locked" data-phase="3">3. 归纳验证</div>
+        <div class="tab locked" data-phase="4">4. 迁移应用</div>
+        <div class="tab" style="background:#8E44AD;color:white;" data-phase="5">📚 知识讲堂</div>
+    </div>
+
+    <div class="hint-box" id="hintBox"></div>
+
+    <div class="card" id="phase1">
+        <h2>计算大豆种子数</h2>
+        <div class="calc-panel">
+            <div class="calc-row">
+                <span>输入组号 n :</span>
+                <span class="val-box" id="nVal">10</span>
+            </div>
+            <div class="calc-row" id="step1Row" style="opacity:0.5;">
+                <span>第1步: 求该组种子数 m = n×2 + 1</span>
+                <button class="btn-primary" id="btnStep1">计算 m</button>
+                <span class="val-box" id="mVal">?</span>
+            </div>
+            <div class="calc-row hidden" id="transferRow" style="justify-content:center; color:#E74C3C;">
+                <span>(将 m 的值代入下一步公式) </span><span class="arrow-anim">↓</span>
+            </div>
+            <div class="calc-row" id="step2Row" style="opacity:0.5;">
+                <span>第2步: 求前n组总数 s = n×(3+m)÷2</span>
+                <button class="btn-primary" id="btnStep2" disabled>计算 s</button>
+                <span class="val-box" id="sVal">?</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card hidden" id="phase2">
+        <h2>观察数据传递规律</h2>
+        <table class="table">
+            <tr><th>组号 (n)</th><th>该组种子数 (m)</th><th>前n组总数 (s)</th></tr>
+            <tr><td>3</td><td>3×2+1 = 7</td><td>3×(3+7)÷2 = 15</td></tr>
+            <tr><td>5</td><td>5×2+1 = 11</td><td>5×(3+11)÷2 = 35</td></tr>
+            <tr><td>10</td><td>10×2+1 = 21</td><td>10×(3+21)÷2 = 120</td></tr>
+        </table>
+        
+        <div style="font-size:18px; margin-top:20px;">
+            在顺序结构中，后面的步骤可以依赖：
+            <div class="quiz-option-group" id="q2">
+                <div class="quiz-opt" data-val="A" data-correct="true">A. 前面步骤的计算结果</div>
+                <div class="quiz-opt" data-val="B">B. 任意位置的未知数</div>
+                <div class="quiz-opt" data-val="C">C. 最终的输出结果</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card hidden" id="phase3">
+        <h2>🧩 拖拽归类：复原多步计算流程图</h2>
+        <div class="drag-container" id="puzzSrc">
+            <div class="drag-item" draggable="true" data-id="2">计算总数 s = n×(3+m)÷2</div>
+            <div class="drag-item" draggable="true" data-id="1">计算该组数 m = n×2+1</div>
+            <div class="drag-item" draggable="true" data-id="3">输出 m 和 s</div>
+            <div class="drag-item" draggable="true" data-id="0">输入组号 n</div>
+        </div>
+        <div class="flow-box">
+            <div>起止框：开始</div><div style="font-size:24px;">↓</div>
+            <div class="flow-drop" data-step="0"></div><div style="font-size:24px;">↓</div>
+            <div class="flow-drop" data-step="1"></div><div style="font-size:24px;">↓</div>
+            <div class="flow-drop" data-step="2"></div><div style="font-size:24px;">↓</div>
+            <div class="flow-drop" data-step="3"></div><div style="font-size:24px;">↓</div>
+            <div>起止框：结束</div>
+        </div>
+    </div>
+
+    <div class="card hidden" id="phase4">
+        <h2>🍬 糖果分配（迁移应用）</h2>
+        <p>第1组3颗，第2组5颗… 第n组有 2n+1 颗。求第8组多少颗？前8组共多少颗？</p>
+        
+        <div style="margin-bottom:20px;">
+            <div style="font-weight:bold;">1. 第8组糖果数是多少？(8×2+1)</div>
+            <div class="quiz-option-group" id="q4_1">
+                <div class="quiz-opt" data-val="A" data-correct="true">17颗</div>
+                <div class="quiz-opt" data-val="B">15颗</div>
+            </div>
+        </div>
+        
+        <div style="margin-bottom:20px;">
+            <div style="font-weight:bold;">2. 算总数时，需要用到前面哪个计算结果？</div>
+            <div class="quiz-option-group" id="q4_2">
+                <div class="quiz-opt" data-val="A">第1组的糖果数</div>
+                <div class="quiz-opt" data-val="B" data-correct="true">第8组的糖果数</div>
+            </div>
+        </div>
+        
+        <div>
+            <div style="font-weight:bold;">3. 算法步骤顺序描述正确的是？</div>
+            <div class="quiz-option-group" id="q4_3">
+                <div class="quiz-opt" data-val="A" data-correct="true">先求第8组数，再求前8组总数</div>
+                <div class="quiz-opt" data-val="B">先求总数，再求第8组数</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card hidden" id="phase5">
+        <h2>🎉 恭喜完成植物研究任务！</h2>
+        <div style="background:#E9F7EF; padding:20px; border-radius:12px; border-left:5px solid #27AE60;">
+            <h3>核心提炼：顺序结构中的“数据传递”</h3>
+            <ul style="font-size:18px; line-height:2;">
+                <li>顺序结构中不仅有单一的公式，还可以包含<strong>多个顺序执行的公式</strong>。</li>
+                <li>前面的计算结果（如算出的 m）可以传递给后面的步骤（算 s 时用到 m）使用。</li>
+                <li>这就是为什么步骤的顺序绝对不能颠倒！必须先算 m 才能算 s。</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="flex-center" style="margin-top:20px; padding-bottom:40px;">
+        <button class="btn-primary" id="nextPhaseBtn">✓ 本关完成，进入下一阶段</button>
+    </div>
+</div>
+
+<script>
+let cp = 1, cr = 1, ast = Date.now(), il = [], errCount = {};
+let phaseStatus = { 1: false, 2: false, 3: false, 4: false, 5: true };
+let currentN = 10, mVal = 0, sVal = 0;
+let dragSrc = null, puzzAns = {};
+
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function showToast(msg, type = 'info') {
+    const t = document.getElementById('toast');
+    t.innerHTML = msg; t.style.display = 'block';
+    t.style.background = type === 'error' ? 'rgba(231,76,60,0.9)' : (type === 'success' ? 'rgba(39,174,96,0.9)' : 'rgba(0,0,0,0.8)');
+    setTimeout(() => { t.style.display = 'none'; }, 2500);
+}
+function showSuccess(msg) {
+    const ov = document.getElementById('successOverlay');
+    document.getElementById('successText').innerText = msg;
+    ov.classList.remove('hidden');
+    setTimeout(() => { ov.classList.add('hidden'); }, 1500);
+}
+function updateHint() {
+    const hints = {
+        1: { 1: "🧪 第1轮：当 n=10 时，请点击【计算 m】。", 1.5: "⚠️ 注意：算出的 m 值将被传递给下一步。请点击【计算 s】。", 2: "🧪 第2轮：现在 n 变为 5，请重新顺序计算 m 和 s。", 3: "✅ 数据收集完毕！请进入下一阶段看规律。" },
+        2: "💡 提示：在连续两步计算中，第二步用到了第一步的什么？", 3: "🧩 提示：把四个操作框按逻辑顺序（输入→算m→算s→输出）拖入对应虚线框。", 4: "💡 提示：同样的逻辑，换成了糖果，规律不变，请答题。", 5: "📚 知识讲堂：核心规律大公开！"
+    };
+    document.getElementById('hintBox').innerHTML = cp === 1 ? hints[1][cr] : hints[cp] || "";
+}
+
+document.getElementById('btnStep1').addEventListener('click', function() {
+    mVal = currentN * 2 + 1;
+    document.getElementById('mVal').innerText = mVal;
+    document.getElementById('step1Row').style.opacity = '1';
+    document.getElementById('transferRow').classList.remove('hidden');
+    document.getElementById('btnStep2').disabled = false;
+    this.disabled = true;
+    cr = cr === 1 ? 1.5 : 2.5;
+    li('calc_m', 'phase1', mVal);
+    updateHint();
+});
+
+document.getElementById('btnStep2').addEventListener('click', function() {
+    sVal = currentN * (3 + mVal) / 2;
+    document.getElementById('sVal').innerText = sVal;
+    document.getElementById('step2Row').style.opacity = '1';
+    this.disabled = true;
+    li('calc_s', 'phase1', sVal);
+    
+    if (cr === 1.5) {
+        showSuccess('第1轮完成！');
+        setTimeout(() => {
+            currentN = 5; document.getElementById('nVal').innerText = 5;
+            document.getElementById('mVal').innerText = '?'; document.getElementById('sVal').innerText = '?';
+            document.getElementById('step1Row').style.opacity = '0.5'; document.getElementById('step2Row').style.opacity = '0.5';
+            document.getElementById('transferRow').classList.add('hidden');
+            document.getElementById('btnStep1').disabled = false;
+            cr = 2; updateHint();
+        }, 1500);
+    } else {
+        showSuccess('探索完成！'); cr = 3; phaseStatus[1] = true; checkPhaseComplete(); updateHint();
+    }
+});
+
+document.querySelectorAll('#puzzSrc .drag-item').forEach(el => {
+    el.addEventListener('dragstart', function(e) { dragSrc = this; e.dataTransfer.effectAllowed = 'move'; });
+});
+document.querySelectorAll('.flow-drop').forEach(dst => {
+    dst.addEventListener('dragover', function(e) { e.preventDefault(); this.style.background = '#EBF5FB'; });
+    dst.addEventListener('dragleave', function(e) { this.style.background = 'white'; });
+    dst.addEventListener('drop', function(e) {
+        e.preventDefault(); this.style.background = 'white';
+        if(dragSrc) {
+            this.innerHTML = ''; this.appendChild(dragSrc);
+            puzzAns[this.dataset.step] = dragSrc.dataset.id;
+            li('drop_puzz', this.dataset.step, dragSrc.dataset.id);
+            checkPuzz();
+        }
+    });
+});
+function checkPuzz() {
+    let ok = true;
+    for(let i=0; i<=3; i++) if(puzzAns[i] != i) ok = false;
+    if(ok) { showSuccess('流程还原正确！'); phaseStatus[3] = true; checkPhaseComplete(); }
+}
+
+document.querySelectorAll('.quiz-opt').forEach(opt => {
+    opt.addEventListener('click', function() {
+        let parent = this.parentElement;
+        parent.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('selected', 'correct', 'wrong'));
+        this.classList.add('selected');
+        let isC = this.dataset.correct === 'true';
+        if(isC) { this.classList.add('correct'); showToast('✅ 答对了！', 'success'); }
+        else {
+            this.classList.add('wrong'); this.classList.add('shake');
+            setTimeout(() => this.classList.remove('shake'), 500);
+            errCount[parent.id] = (errCount[parent.id] || 0) + 1;
+            if(errCount[parent.id] >= 5) showToast('💡 提示：前一步算出的结果，后一步要用哦。', 'error');
+            else showToast('❌ 选错了，请思考后再选', 'error');
+        }
+        li('quiz', parent.id, this.dataset.val);
+        checkPhaseComplete();
+    });
+});
+
+function checkPhaseComplete() {
+    let btn = document.getElementById('nextPhaseBtn');
+    btn.classList.remove('pulse');
+    if(cp===1 && phaseStatus[1]) { btn.classList.add('pulse'); document.querySelector('.tab[data-phase="2"]').classList.remove('locked'); }
+    if(cp===2 && document.querySelector('#q2 .correct')) { phaseStatus[2] = true; btn.classList.add('pulse'); document.querySelector('.tab[data-phase="3"]').classList.remove('locked'); }
+    if(cp===3 && phaseStatus[3]) { btn.classList.add('pulse'); document.querySelector('.tab[data-phase="4"]').classList.remove('locked'); }
+    if(cp===4 && document.querySelector('#q4_1 .correct') && document.querySelector('#q4_2 .correct') && document.querySelector('#q4_3 .correct')) {
+        phaseStatus[4] = true; btn.classList.add('pulse'); btn.innerText = "进入知识讲堂";
+        setTimeout(() => { if(cp===4) goPhase(5); }, 3000);
+    }
+}
+
+function goPhase(p) {
+    if(p < 5 && document.querySelector(`.tab[data-phase="${p}"]`).classList.contains('locked')) { showToast('🔒 请先完成前置任务！', 'error'); return; }
+    document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(`phase${p}`).classList.remove('hidden');
+    document.querySelector(`.tab[data-phase="${p}"]`).classList.add('active');
+    if(cp>0 && phaseStatus[cp]) document.querySelector(`.tab[data-phase="${cp}"]`).classList.add('completed');
+    cp = p; updateHint(); li('change_phase', 'nav', p);
+    let btn = document.getElementById('nextPhaseBtn');
+    btn.classList.remove('pulse');
+    if(p===5) btn.classList.add('hidden'); else btn.classList.remove('hidden');
+    checkPhaseComplete();
+}
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', function() { goPhase(parseInt(this.dataset.phase)); }));
+document.getElementById('nextPhaseBtn').addEventListener('click', () => { if(cp < 5) goPhase(cp + 1); });
+
+function collectPageData() { return { timeSpentSeconds: Math.floor((Date.now() - ast) / 1000), simulationData: { status: phaseStatus[4]?'completed':'in_progress', finalState: { currentPhase: cp, currentRound: cr, phases: phaseStatus } } }; }
+function rsd(d) { if(d && d.simulationData) { let s = d.simulationData.finalState; if(s.phases) phaseStatus = s.phases; if(s.currentPhase) goPhase(s.currentPhase); } }
+window.addEventListener('message', function(e) {
+    if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+    if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+
+updateHint();
+</script>
+</body>
+</html>

@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>密信破译局</title>
+<style>
+:root {
+  --primary: #1E3A5F;
+  --primary-light: #2A4D7D;
+  --secondary: #F5A623;
+}
+body { background: linear-gradient(135deg, #f0f9ff, #e0f2fe); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 20px; }
+.btn-primary { display: inline-block; padding: 12px 28px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-secondary { display: inline-block; padding: 10px 24px; border-radius: 12px; font-weight: 600; font-size: 14px; cursor: pointer; background: white; color: var(--primary); border: 2px solid var(--primary); transition: all 0.3s; }
+.btn-secondary:hover { background: #f0f4f8; }
+.container { max-width: 1000px; margin: 0 auto; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.flex-wrap { display: flex; flex-wrap: wrap; gap: 16px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 9999; display: none; background: rgba(0,0,0,0.8); }
+.hint-box { background: #FFFBEB; border-left: 6px solid var(--secondary); padding: 16px 20px; border-radius: 8px; margin-bottom: 24px; font-size: 16px; font-weight: bold; color: #92400E; display: flex; align-items: center; gap: 12px; }
+.nav-tabs { display: flex; justify-content: space-between; margin-bottom: 24px; background: white; padding: 10px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); overflow-x: auto; }
+.nav-tab { padding: 12px 24px; border-radius: 12px; font-weight: 600; color: #64748B; cursor: pointer; transition: 0.3s; white-space: nowrap; }
+.nav-tab.active { background: var(--primary); color: white; }
+.nav-tab.disabled { opacity: 0.5; cursor: not-allowed; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes scaleIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(245,166,35,0.4); } 50% { box-shadow: 0 0 0 15px rgba(245,166,35,0); } }
+.pulse-btn { animation: pulse 2s infinite; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { border-color: var(--primary); background: #f0f4f8; }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; animation: shake 0.5s; }
+.phase-content { animation: fadeIn 0.4s ease-out; }
+.cipher-char { display: inline-block; padding: 10px 15px; background: #e2e8f0; border-radius: 8px; font-size: 24px; font-weight: bold; cursor: pointer; margin: 4px; transition: 0.3s; }
+.cipher-char:hover { background: var(--secondary); color: white; }
+.cipher-char.revealed { background: var(--primary); color: white; }
+.slider-container { margin: 30px 0; display: flex; align-items: center; gap: 20px; }
+input[type=range] { flex: 1; height: 8px; border-radius: 4px; background: #d1d5db; outline: none; }
+.val-display { font-size: 24px; font-weight: bold; color: var(--primary); min-width: 40px; text-align: center; }
+.result-box { background: #f8fafc; border: 2px dashed #cbd5e1; padding: 20px; border-radius: 16px; font-size: 24px; font-weight: bold; letter-spacing: 2px; min-height: 40px; }
+.enc-input { width: 100%; padding: 16px; font-size: 20px; border: 2px solid #cbd5e1; border-radius: 12px; margin-bottom: 20px; outline: none; }
+.enc-input:focus { border-color: var(--primary); }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+  <div class="text-center" style="margin-bottom:30px;">
+    <h1 style="color:var(--primary); font-size:32px;">🕵️ 密信破译局</h1>
+    <p style="color:#64748B; font-size:18px;">今天截获了一封神秘密信，需要你来破译其中的秘密！</p>
+  </div>
+  
+  <div class="nav-tabs">
+    <div class="nav-tab active" id="tab1" onclick="goPhase(1)">1. 动手探索</div>
+    <div class="nav-tab disabled" id="tab2" onclick="goPhase(2)">2. 发现规律</div>
+    <div class="nav-tab disabled" id="tab3" onclick="goPhase(3)">3. 归纳验证</div>
+    <div class="nav-tab disabled" id="tab4" onclick="goPhase(4)">4. 迁移应用</div>
+    <div class="nav-tab disabled" id="tab5" onclick="goPhase(5)">5. 知识讲堂</div>
+  </div>
+
+  <div id="globalHint" class="hint-box">💡 密信上写着：jrrg pruqlqj 是什么意思？试试点击字母查看对应关系！</div>
+
+  <div id="phase1" class="phase-content">
+    <div id="r1" class="card">
+      <h3>🔎 第1轮：发现规律</h3>
+      <div class="text-center" style="margin: 30px 0;">
+        <span class="cipher-char" data-p="g">j</span>
+        <span class="cipher-char" data-p="o">r</span>
+        <span class="cipher-char" data-p="o">r</span>
+        <span class="cipher-char" data-p="d">g</span>
+        <span style="display:inline-block; width:20px;"></span>
+        <span class="cipher-char" data-p="m">p</span>
+        <span class="cipher-char" data-p="o">r</span>
+        <span class="cipher-char" data-p="r">u</span>
+        <span class="cipher-char" data-p="n">q</span>
+        <span class="cipher-char" data-p="i">l</span>
+        <span class="cipher-char" data-p="n">q</span>
+        <span class="cipher-char" data-p="g">j</span>
+      </div>
+      <div id="mapRes" class="text-center" style="font-size:28px; font-weight:bold; color:var(--secondary); height:40px;"></div>
+      <div class="text-center" style="margin-top:20px;">
+        <button id="btnR2" class="btn-primary hidden" onclick="goRound(2)">进入第2轮验证</button>
+      </div>
+    </div>
+
+    <div id="r2" class="card hidden">
+      <h3>🎯 第2轮：验证猜想</h3>
+      <p>你觉得是向右移动了几位？用滑块调整偏移量，看看能不能得到 good morning！</p>
+      <div class="slider-container">
+        <span>偏移量：</span>
+        <input type="range" id="sl1" min="0" max="25" value="0" oninput="updateDec()">
+        <span id="v1" class="val-display">0</span>
+      </div>
+      <div class="text-center result-box" id="decRes">jrrg pruqlqj</div>
+      <div class="text-center" style="margin-top:20px;">
+        <button id="btnR3" class="btn-primary hidden" onclick="goRound(3)">进入第3轮加密</button>
+      </div>
+    </div>
+
+    <div id="r3" class="card hidden">
+      <h3>✍️ 第3轮：自主加密</h3>
+      <p>输入你想说的话（英文），选择偏移量，生成密文！</p>
+      <input type="text" id="encInp" class="enc-input" placeholder="输入英文，例如 HELLO">
+      <div class="slider-container">
+        <span>偏移量：</span>
+        <input type="range" id="sl2" min="0" max="25" value="3" oninput="document.getElementById('v2').textContent=this.value">
+        <span id="v2" class="val-display">3</span>
+      </div>
+      <div class="text-center">
+        <button class="btn-primary" onclick="doEnc()">生成密文</button>
+      </div>
+      <div class="text-center result-box hidden" id="encRes" style="margin-top:20px;"></div>
+      <div class="text-center" style="margin-top:20px;">
+        <button id="btnP2" class="btn-primary hidden" onclick="goPhase(2)">进入下一阶段：发现规律</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase2" class="phase-content hidden">
+    <div class="card" id="qBox2">
+      <h3>📝 请选择正确的词语补全句子：</h3>
+      <p>1. 凯撒密码加密时，需要把明文中的每个字母向哪个方向移动？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">右</div>
+        <div class="quiz-opt" data-ans="0">左</div>
+      </div>
+      <p>2. 凯撒密码解密时，需要把密文中的每个字母向哪个方向移动？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="0">右</div>
+        <div class="quiz-opt" data-ans="1">左</div>
+      </div>
+      <p>3. 加密和解密的移动方向是怎样的关系？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">相反</div>
+        <div class="quiz-opt" data-ans="0">相同</div>
+        <div class="quiz-opt" data-ans="0">没有关系</div>
+      </div>
+      <p>4. 当字母向右移动超过Z时，需要怎么做？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">回到A继续</div>
+        <div class="quiz-opt" data-ans="0">停止移动</div>
+        <div class="quiz-opt" data-ans="0">忽略这个字母</div>
+      </div>
+      <div class="text-center" style="margin-top:30px;">
+        <button id="btnNext3" class="btn-primary hidden" onclick="goPhase(3)">进入下一阶段：归纳验证</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase3" class="phase-content hidden">
+    <div class="card" id="qBox3">
+      <h3>✅ 知识验证</h3>
+      <p>1. 凯撒密码加密时，字母 X 向右移动3位后变成了什么？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">A</div>
+        <div class="quiz-opt" data-ans="0">B</div>
+        <div class="quiz-opt" data-ans="0">C</div>
+        <div class="quiz-opt" data-ans="0">D</div>
+      </div>
+      <p>2. 收到密文 kdy，已知是用右移3位加密的，原文是什么？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">hay</div>
+        <div class="quiz-opt" data-ans="0">ibz</div>
+        <div class="quiz-opt" data-ans="0">jca</div>
+        <div class="quiz-opt" data-ans="0">kdz</div>
+      </div>
+      <p>3. 以下哪个说法是正确的？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">加密和解密的移动方向相反</div>
+        <div class="quiz-opt" data-ans="0">加密和解密的移动方向相同</div>
+        <div class="quiz-opt" data-ans="0">凯撒密码只能移动3位</div>
+      </div>
+      <p>4. 明文中包含空格和标点，加密后应该怎么处理？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">保持不变</div>
+        <div class="quiz-opt" data-ans="0">也向右移动3位</div>
+        <div class="quiz-opt" data-ans="0">删除掉</div>
+      </div>
+      <div class="text-center" style="margin-top:30px;">
+        <button id="btnNext4" class="btn-primary hidden" onclick="goPhase(4)">进入下一阶段：迁移应用</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase4" class="phase-content hidden">
+    <div class="card" id="qBox4">
+      <h3>🚀 场景：手机密码忘了怎么办？</h3>
+      <p style="background:#f8fafc; padding:15px; border-radius:8px;">小明忘记了6位数字密码，他记得设置密码时把所有数字<b>向右移动了2位</b>（0-9循环，8变0，9变1）。</p>
+      <p>1. 原始密码第一位是1，向右移动2位后变成了多少？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="0">2</div>
+        <div class="quiz-opt" data-ans="1">3</div>
+        <div class="quiz-opt" data-ans="0">4</div>
+        <div class="quiz-opt" data-ans="0">5</div>
+      </div>
+      <p>2. 原始密码最后一位是6，向右移动2位后变成了多少？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="0">6</div>
+        <div class="quiz-opt" data-ans="0">7</div>
+        <div class="quiz-opt" data-ans="1">8</div>
+        <div class="quiz-opt" data-ans="0">9</div>
+      </div>
+      <p>3. 如果输入了密码 678901，这是原始密码 456789 经过什么操作得到的？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">向右移动2位</div>
+        <div class="quiz-opt" data-ans="0">向左移动2位</div>
+        <div class="quiz-opt" data-ans="0">向右移动1位</div>
+      </div>
+      <p>4. 小华输入 567890 成功解锁，他的原始密码最可能是？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">345678</div>
+        <div class="quiz-opt" data-ans="0">789012</div>
+        <div class="quiz-opt" data-ans="0">456789</div>
+      </div>
+      <div class="text-center" style="margin-top:30px;">
+        <button id="btnNext5" class="btn-primary hidden" onclick="goPhase(5)">完成挑战！查看知识总结</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase5" class="phase-content hidden">
+    <div class="grid-3">
+      <div class="card text-center">
+        <div style="font-size:40px; margin-bottom:10px;">🏛️</div>
+        <h3 style="color:var(--primary);">凯撒密码的由来</h3>
+        <p>古罗马军事指挥官凯撒用这种方法传递情报。即使信件被敌人截获，也看不懂内容！</p>
+      </div>
+      <div class="card text-center">
+        <div style="font-size:40px; margin-bottom:10px;">🔄</div>
+        <h3 style="color:var(--primary);">加密 vs 解密</h3>
+        <p>加密：向右移动<br>解密：向左移动<br>方向相反，互逆操作！</p>
+      </div>
+      <div class="card text-center">
+        <div style="font-size:40px; margin-bottom:10px;">🔐</div>
+        <h3 style="color:var(--primary);">为什么需要加密？</h3>
+        <p>保护隐私信息，防止被窃取。就像给你的日记本加一把锁！</p>
+      </div>
+    </div>
+    <div id="finalAward" class="text-center" style="margin-top:30px;">
+      <h2 style="color:#10B981;">🎉 恭喜完成本节课所有探索！</h2>
+    </div>
+  </div>
+</div>
+
+<script>
+let cp = 1;
+let cr = 1;
+let ast = Date.now();
+let il = [];
+let foundRounds = new Set();
+let phaseUnlocked = [true, false, false, false, false];
+
+function li(a, t, v) {
+  il.push({timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v});
+}
+
+function showToast(msg, isSuccess = true) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  t.style.background = isSuccess ? 'rgba(16, 185, 129, 0.9)' : 'rgba(239, 68, 68, 0.9)';
+  t.style.animation = 'scaleIn 0.3s ease';
+  setTimeout(() => { t.style.display = 'none'; }, 2500);
+}
+
+function setHint(msg) {
+  document.getElementById('globalHint').innerHTML = '💡 ' + msg;
+}
+
+function goPhase(p) {
+  if (!phaseUnlocked[p-1] && p > cp) {
+    showToast('请先完成当前阶段任务！', false);
+    return;
+  }
+  document.querySelectorAll('.phase-content').forEach(el => el.classList.add('hidden'));
+  document.getElementById('phase' + p).classList.remove('hidden');
+  document.querySelectorAll('.nav-tab').forEach((el, idx) => {
+    el.classList.remove('active');
+    if (idx + 1 === p) el.classList.add('active');
+  });
+  cp = p;
+  li('switch_phase', 'phase_' + p, null);
+  if(p===2) setHint('请根据刚才的发现，总结出凯撒密码的规律。');
+  if(p===3) setHint('用学到的规律来解答这些问题吧！');
+  if(p===4) setHint('数字也可以加密哦，试试破解手机密码！');
+  if(p===5) setHint('一起来回顾今天学到的核心知识。');
+}
+
+function unlockPhase(p) {
+  phaseUnlocked[p-1] = true;
+  document.getElementById('tab' + p).classList.remove('disabled');
+}
+
+let clickedLetters = new Set();
+document.querySelectorAll('.cipher-char').forEach(el => {
+  el.addEventListener('click', function() {
+    let c = this.textContent;
+    let p = this.getAttribute('data-p');
+    document.getElementById('mapRes').textContent = c + ' → ' + p;
+    this.classList.add('revealed');
+    clickedLetters.add(c);
+    li('click_letter', c, p);
+    if(clickedLetters.size >= 3 && cr === 1) {
+      foundRounds.add(1);
+      showToast('发现规律了！');
+      document.getElementById('btnR2').classList.remove('hidden');
+      document.getElementById('btnR2').classList.add('pulse-btn');
+    }
+  });
+});
+
+function goRound(r) {
+  document.getElementById('r'+cr).classList.add('hidden');
+  document.getElementById('r'+r).classList.remove('hidden');
+  cr = r;
+  li('go_round', r, null);
+  if(r===2) setHint('用滑块调整偏移量，看看当偏移量是多少时，密文会变成 good morning！');
+  if(r===3) setHint('输入你想说的话（英文），选择偏移量，生成密文！');
+}
+
+function updateDec() {
+  let v = parseInt(document.getElementById('sl1').value);
+  document.getElementById('v1').textContent = v;
+  let origin = 'jrrg pruqlqj';
+  let res = '';
+  for(let i=0; i<origin.length; i++) {
+    let c = origin.charCodeAt(i);
+    if(c >= 97 && c <= 122) {
+      let nc = c - v;
+      while(nc < 97) nc += 26;
+      res += String.fromCharCode(nc);
+    } else {
+      res += origin[i];
+    }
+  }
+  document.getElementById('decRes').textContent = res;
+  if(v === 3 && cr === 2) {
+    foundRounds.add(2);
+    showToast('猜对了！是向右移动3位！');
+    document.getElementById('btnR3').classList.remove('hidden');
+    document.getElementById('btnR3').classList.add('pulse-btn');
+  }
+}
+
+function doEnc() {
+  let txt = document.getElementById('encInp').value.toLowerCase();
+  let v = parseInt(document.getElementById('sl2').value);
+  if(!txt) { showToast('请输入要加密的英文', false); return; }
+  let res = '';
+  for(let i=0; i<txt.length; i++) {
+    let c = txt.charCodeAt(i);
+    if(c >= 97 && c <= 122) {
+      let nc = c + v;
+      while(nc > 122) nc -= 26;
+      res += String.fromCharCode(nc);
+    } else {
+      res += txt[i];
+    }
+  }
+  document.getElementById('encRes').textContent = res;
+  document.getElementById('encRes').classList.remove('hidden');
+  foundRounds.add(3);
+  showToast('密文已生成！');
+  document.getElementById('btnP2').classList.remove('hidden');
+  document.getElementById('btnP2').classList.add('pulse-btn');
+  unlockPhase(2);
+}
+
+function initQuiz(phaseId, nextPhase) {
+  let container = document.getElementById(phaseId);
+  let groups = container.querySelectorAll('.quiz-option-group');
+  groups.forEach(group => {
+    let opts = group.querySelectorAll('.quiz-opt');
+    opts.forEach(opt => {
+      opt.addEventListener('click', function() {
+        opts.forEach(o => {o.classList.remove('selected'); o.classList.remove('correct'); o.classList.remove('wrong');});
+        this.classList.add('selected');
+        li('quiz_select', this.textContent, null);
+        if(this.getAttribute('data-ans') === '1') {
+          this.classList.add('correct');
+          showToast('回答正确！');
+        } else {
+          this.classList.add('wrong');
+          showToast('再想想看哦', false);
+        }
+        let corrects = container.querySelectorAll('.quiz-opt.correct').length;
+        if(corrects === groups.length) {
+          document.getElementById('btnNext' + nextPhase).classList.remove('hidden');
+          document.getElementById('btnNext' + nextPhase).classList.add('pulse-btn');
+          unlockPhase(nextPhase);
+        }
+      });
+    });
+  });
+}
+
+initQuiz('qBox2', 3);
+initQuiz('qBox3', 4);
+initQuiz('qBox4', 5);
+
+function collectPageData() {
+  let t = Math.floor((Date.now() - ast) / 1000);
+  let isDone = phaseUnlocked[4];
+  return {
+    timeSpentSeconds: t,
+    simulationData: {
+      activityType: 'quiz_challenge',
+      status: isDone ? 'completed' : 'in_progress',
+      interactions: il,
+      finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) },
+      tasks: [
+        { taskName: '完成三轮探索', isPassed: foundRounds.size >= 3 },
+        { taskName: '通过迁移应用', isPassed: isDone }
+      ],
+      highlights: [
+        { label: '探索轮次', value: foundRounds.size + '/3', type: 'info' },
+        { label: '掌握程度', value: isDone ? '精通' : '探究中', type: isDone ? 'success' : 'warning' }
+      ]
+    },
+    competencies: [{ name: '计算思维', tags: ['移位加密'] }]
+  };
+}
+
+function rsd(d) {
+  if(!d) return;
+  let s = d.simulationData ? d.simulationData.finalState : d;
+  if(s.currentPhase) goPhase(s.currentPhase);
+  if(s.foundRounds) foundRounds = new Set(s.foundRounds);
+}
+
+window.addEventListener('message', function(e) {
+  if(e.data && e.data.type === 'REQUEST_SUBMISSION') {
+    window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+  }
+  if(e.data && e.data.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

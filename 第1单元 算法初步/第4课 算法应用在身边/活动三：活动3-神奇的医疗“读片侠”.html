@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动3：神奇的医疗“读片侠”</title>
+<style>
+:root {
+--primary: #50E3C2;
+--primary-dark: #059669;
+--bg-color: #F0FDF4;
+--text-main: #333333;
+}
+body { background: linear-gradient(135deg, var(--bg-color), #D1FAE5); min-height: 100vh; font-family: sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: var(--text-main); user-select: none; }
+.container { max-width: 1200px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { color: var(--primary-dark); margin: 0; font-size: 28px; }
+.tabs { display: flex; justify-content: center; gap: 12px; margin-bottom: 24px; }
+.tab { padding: 12px 24px; border-radius: 20px; font-weight: 600; cursor: pointer; background: white; border: 2px solid #E2E8F0; color: #94A3B8; transition: all 0.3s; }
+.tab.active { background: var(--primary-dark); color: white; border-color: var(--primary-dark); }
+.tab.completed { border-color: var(--primary-dark); color: var(--primary-dark); }
+.hint-box { background: #ECFDF5; border-left: 4px solid var(--primary-dark); padding: 16px 20px; border-radius: 12px; margin-bottom: 24px; font-weight: bold; display: flex; align-items: center; gap: 12px; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); margin-bottom: 24px; }
+.btn-primary { display: inline-block; padding: 12px 28px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: var(--primary-dark); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(5, 150, 105, 0.4); }
+.btn-primary.pulse { animation: pulse 2s infinite; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; background: rgba(0,0,0,0.8); }
+.hidden { display: none !important; }
+
+.xray-container { position: relative; width: 300px; height: 300px; background: #222; margin: 0 auto; border-radius: 16px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: white; border: 4px solid #333;}
+.lung-shape { width: 200px; height: 250px; background: radial-gradient(circle, #555 0%, #111 80%); border-radius: 50% 50% 20% 20%; opacity: 0.8;}
+.scan-bar { position: absolute; top: 0; left: 0; width: 100%; height: 4px; background: var(--primary); box-shadow: 0 0 15px var(--primary); display: none; }
+.target-circle { position: absolute; top: 120px; left: 160px; width: 30px; height: 30px; border: 3px solid red; border-radius: 50%; display: none; cursor: pointer; animation: blink 1s infinite; }
+@keyframes scanDown { 0% { top: 0; } 100% { top: 100%; } }
+@keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(5,150,105,0.4); } 50% { box-shadow: 0 0 0 15px rgba(5,150,105,0); } }
+
+.db-panel { display: flex; justify-content: center; gap: 16px; margin-top: 20px; }
+.db-item { width: 80px; height: 80px; background: #333; border: 2px solid #999; border-radius: 8px; color: white; font-size: 12px; display: flex; align-items: center; justify-content: center; text-align: center; }
+.db-item.matched { border-color: red; box-shadow: 0 0 10px red; }
+
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 16px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+
+.drag-zone { display: flex; justify-content: space-around; margin: 20px 0; }
+.role-box { padding: 20px; background: #F8FAFC; border: 2px dashed #CBD5E1; border-radius: 12px; width: 40%; text-align: center; }
+.role-box.filled { border-style: solid; border-color: var(--primary-dark); background: #ECFDF5; }
+.source-items { display: flex; gap: 12px; justify-content: center; margin-bottom: 20px; }
+.s-item { padding: 10px 16px; background: white; border: 2px solid var(--primary-dark); color: var(--primary-dark); border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+.s-item.selected { background: var(--primary-dark); color: white; transform: scale(1.05); }
+
+.stamp-btn { font-size: 24px; padding: 10px 20px; border-radius: 12px; border: 2px solid #ccc; background: white; cursor: pointer; margin: 0 10px; }
+.stamp-btn:hover { background: #f0f0f0; }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+<div class="header"><h1>神奇的医疗“读片侠”</h1></div>
+<div class="tabs">
+<div class="tab active" id="tab1">1. 动手探索</div>
+<div class="tab" id="tab2">2. 发现规律</div>
+<div class="tab" id="tab3">3. 归纳验证</div>
+<div class="tab" id="tab4">4. 迁移应用</div>
+</div>
+<div class="hint-box" id="hintBox"><span>💡</span><div id="hintText"></div></div>
+
+<div id="phase1" class="phase-content card">
+<div class="xray-container">
+<div class="lung-shape"></div>
+<div class="scan-bar" id="scanBar"></div>
+<div class="target-circle" id="targetBtn" onclick="clickTarget()"></div>
+</div>
+<div id="dbPanel" class="db-panel hidden">
+<div class="db-item">正常肺部</div>
+<div class="db-item" id="dbMatch">肺炎影像<br>(78%相似)</div>
+<div class="db-item">肿瘤影像</div>
+</div>
+<div style="text-align:center; margin-top:24px;" id="actionArea">
+<button class="btn-primary" id="btnAction" onclick="doAction()">🔬 启动算法</button>
+</div>
+<div id="decisionArea" class="hidden" style="text-align:center; margin-top:20px;">
+<p style="font-weight:bold; color:var(--primary-dark);">算法建议完毕，请医生(你)做最终诊断：</p>
+<button class="btn-primary" style="background:#F59E0B;" onclick="makeDecision()">建议进一步CT检查</button>
+<button class="btn-primary" style="background:#10B981;" onclick="makeDecision()">判断为良性定期观察</button>
+</div>
+<div style="text-align:center; margin-top:20px;">
+<button id="nextPhase1Btn" class="btn-primary hidden" onclick="nextPhase()">进入发现规律</button>
+</div>
+</div>
+
+<div id="phase2" class="phase-content card hidden">
+<h3 style="text-align:center;">谁的工作？(先点上方标签，再点下方框)</h3>
+<div class="source-items">
+<div class="s-item" data-id="A" onclick="selRole(this)">A. 提供精准的辅助分析数据</div>
+<div class="s-item" data-id="B" onclick="selRole(this)">B. 做出最终的人性化诊断</div>
+</div>
+<div class="drag-zone">
+<div class="role-box" id="boxAlg" onclick="putRole('boxAlg', 'A')">算法的作用：<br><span style="color:#999">(点此放置)</span></div>
+<div class="role-box" id="boxDoc" onclick="putRole('boxDoc', 'B')">医生的作用：<br><span style="color:#999">(点此放置)</span></div>
+</div>
+<div id="teacherNote" class="hidden" style="background: #ECFDF5; padding: 16px; border-radius: 12px; border-left: 4px solid var(--primary-dark); margin-bottom: 20px;">
+<strong>👩‍🏫 老师点睛：</strong>算法是医生的“超级助手”，能看遍千万张片子找可疑点，但最终的决策和关怀由医生完成。
+</div>
+<div style="text-align:center;"><button id="nextPhase2Btn" class="btn-primary hidden" onclick="nextPhase()">进入归纳验证</button></div>
+</div>
+
+<div id="phase3" class="phase-content card hidden">
+<h3 style="text-align:center;">工程师盖章</h3>
+<div id="stampArea">
+<div style="margin-bottom:20px; padding:16px; border:1px solid #ddd; border-radius:8px;">
+<p>描述1：医疗影像算法可以直接给病人开药方。</p>
+<button class="stamp-btn" onclick="stamp(this, false, 1)">✅ 合格</button><button class="stamp-btn" onclick="stamp(this, true, 1)">❌ 不合格</button>
+</div>
+<div style="margin-bottom:20px; padding:16px; border:1px solid #ddd; border-radius:8px;">
+<p>描述2：算法可以帮助医生快速找到X光片上的病变位置。</p>
+<button class="stamp-btn" onclick="stamp(this, true, 2)">✅ 合格</button><button class="stamp-btn" onclick="stamp(this, false, 2)">❌ 不合格</button>
+</div>
+</div>
+<div style="text-align:center;"><button id="nextPhase3Btn" class="btn-primary hidden" onclick="nextPhase()">进入迁移应用</button></div>
+</div>
+
+<div id="phase4" class="phase-content card hidden">
+<div class="q-block" style="margin-bottom: 20px;">
+<p>1. 拍皮肤痣App的主要作用是？</p>
+<div class="quiz-option-group">
+<div class="quiz-opt" onclick="checkP4(1, this, false)">A. 娱乐游戏</div>
+<div class="quiz-opt" onclick="checkP4(1, this, true)">B. 辅助初步筛查</div>
+</div>
+</div>
+<div class="q-block" style="margin-bottom: 20px;">
+<p>2. 算法分析痣的特征，属于哪种类型？</p>
+<div class="quiz-option-group">
+<div class="quiz-opt" onclick="checkP4(2, this, false)">A. 推荐算法</div>
+<div class="quiz-opt" onclick="checkP4(2, this, true)">B. 图像识别算法</div>
+</div>
+</div>
+<div class="q-block" style="margin-bottom: 20px;">
+<p>3. 提示异常特征相似度高，你应该？</p>
+<div class="quiz-option-group">
+<div class="quiz-opt" onclick="checkP4(3, this, false)">A. 自己切掉</div>
+<div class="quiz-opt" onclick="checkP4(3, this, true)">C. 去医院请医生诊断</div>
+</div>
+</div>
+<div style="text-align:center;"><button id="finishBtn" class="btn-primary hidden" onclick="finishActivity()">完成活动</button></div>
+</div>
+</div>
+
+<script>
+let ast = Date.now(), il = []; let cp = 1, cr = 1;
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function showToast(msg, isErr=false) { let t = document.getElementById('toast'); t.textContent = msg; t.style.display='block'; t.style.background = isErr ? '#EF4444' : '#10B981'; setTimeout(()=>t.style.display='none', 2000); }
+function setHint(t) { document.getElementById('hintText').innerHTML = t; }
+
+function doAction() {
+let btn = document.getElementById('btnAction');
+if(cr === 1) {
+btn.disabled = true; document.getElementById('scanBar').style.display = 'block'; document.getElementById('scanBar').style.animation = 'scanDown 2s linear';
+setTimeout(() => { document.getElementById('scanBar').style.display = 'none'; cr=2; btn.disabled=false; btn.textContent = "查看分析结果"; setHint("点击X光片上闪烁的红圈。"); document.getElementById('targetBtn').style.display = 'block'; }, 2000);
+} else if (cr === 3) {
+document.getElementById('dbPanel').classList.remove('hidden'); btn.disabled = true; btn.textContent = "比对中...";
+setTimeout(() => { document.getElementById('dbMatch').classList.add('matched'); cr=4; setHint("算法已给出建议，请医生(你)做决定。"); document.getElementById('actionArea').classList.add('hidden'); document.getElementById('decisionArea').classList.remove('hidden'); }, 1500);
+}
+li('action_P1', cr, '');
+}
+function clickTarget() {
+if(cr===2) { showToast("🔈 检测到疑似结节，可疑度 78%"); cr=3; document.getElementById('btnAction').textContent = "去数据库比对"; setHint("点击下方按钮开始比对历史病例。"); li('click_target', '', ''); }
+}
+function makeDecision() {
+showToast("📝 你的诊断已记录。算法是助手，最终决策者是人。"); document.getElementById('decisionArea').classList.add('hidden'); document.getElementById('nextPhase1Btn').classList.remove('hidden'); document.getElementById('nextPhase1Btn').classList.add('pulse'); li('make_decision', '', '');
+}
+
+let selItem = null, p2Score=0;
+function selRole(el) { document.querySelectorAll('.s-item').forEach(i=>i.classList.remove('selected')); el.classList.add('selected'); selItem = el; li('select_role', el.dataset.id, ''); }
+function putRole(boxId, targetId) {
+if(!selItem) return;
+if(selItem.dataset.id === targetId) {
+let b = document.getElementById(boxId); b.innerHTML = b.innerHTML.split('<br>')[0] + '<br><b>' + selItem.textContent + '</b>'; b.classList.add('filled'); selItem.style.display='none'; selItem=null; p2Score++; showToast("✔️ 放置正确"); li('put_role_ok', targetId, '');
+if(p2Score===2){ document.getElementById('teacherNote').classList.remove('hidden'); document.getElementById('nextPhase2Btn').classList.remove('hidden'); document.getElementById('nextPhase2Btn').classList.add('pulse'); }
+} else { showToast("❌ 不对哦，再想想", true); li('put_role_fail', targetId, ''); }
+}
+
+let stampScore = 0;
+function stamp(btn, isCorrect, q) {
+let group = btn.parentElement; Array.from(group.querySelectorAll('button')).forEach(b=>b.disabled=true);
+li('stamp', q, isCorrect);
+if(isCorrect) { btn.style.background = '#10B981'; btn.style.color='white'; showToast("✔️ 判断正确！"); stampScore++; }
+else { btn.style.background = '#EF4444'; btn.style.color='white'; showToast("❌ 再想想，算法只是辅助。", true); setTimeout(()=>{Array.from(group.querySelectorAll('button')).forEach(b=>{b.disabled=false; b.style.background='white'; b.style.color='black'});}, 1500); }
+if(stampScore===2){ document.getElementById('nextPhase3Btn').classList.remove('hidden'); document.getElementById('nextPhase3Btn').classList.add('pulse'); }
+}
+
+let p4Score = 0;
+function checkP4(q, el, isCorrect) {
+let group = el.parentElement; Array.from(group.children).forEach(c=>c.classList.remove('correct','wrong')); li('p4_ans', q, isCorrect);
+if(isCorrect) { el.classList.add('correct'); showToast("✔️ 正确！"); if(!group.dataset.p) {group.dataset.p=1; p4Score++;} }
+else { el.classList.add('wrong'); showToast("❌ 再仔细看题", true); }
+if(p4Score===3){ document.getElementById('finishBtn').classList.remove('hidden'); document.getElementById('finishBtn').classList.add('pulse'); }
+}
+
+function nextPhase() {
+if(cp<4){ document.getElementById('tab'+cp).classList.add('completed','active'); document.getElementById('phase'+cp).classList.add('hidden'); cp++; document.getElementById('tab'+cp).classList.add('active'); document.getElementById('phase'+cp).classList.remove('hidden'); li('phase_change', cp, ''); }
+if(cp===1) setHint("点击启动算法观察工作流程。");
+if(cp===2) setHint("先点击上方的标签，再点击下方对应的方框。");
+if(cp===3) setHint("给描述盖章，判断是否正确。");
+if(cp===4) setHint("回答3个迁移选择题。");
+}
+function finishActivity() { showToast("🎉 恭喜通关！"); document.getElementById('tab4').classList.add('completed'); cp=5; li('finish', '', ''); }
+
+function collectPageData() { return { timeSpentSeconds: Math.floor((Date.now()-ast)/1000), simulationData: { finalState: { cp: cp } } }; }
+function rsd(d) { let s = d.simulationData?.finalState || d; if(s.cp && s.cp>1) { /* 简易恢复逻辑 */ cp=s.cp; } }
+window.addEventListener('message', e => { if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*'); });
+setHint("点击【🔬 启动算法】观察工作流程。");
+</script>
+</body>
+</html>

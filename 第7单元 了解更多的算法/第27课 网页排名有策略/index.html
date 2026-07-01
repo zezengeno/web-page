@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第27课 网页排名有策略 - 全流程互动大课件</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;color:#162033;background:#f5f7fb}
+body{overflow:hidden}
+button{font-family:inherit}
+.app{height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#fff8ef 0%,#eefcf8 35%,#edf4ff 70%,#fffaf2 100%);position:relative}
+.topbar{position:relative;height:92px;display:grid;grid-template-columns:310px 1fr auto;gap:18px;align-items:center;padding:12px 18px;background:rgba(255,255,255,.94);box-shadow:0 12px 30px rgba(15,23,42,.07);z-index:20}
+.topbar::after{content:"";position:absolute;bottom:-3px;left:0;right:0;height:3px;background:linear-gradient(90deg,#ef5d5d,#f59e0b,#14b8a6,#6366f1,#ef5d5d);background-size:200% 100%;animation:gradientMove 4s linear infinite;z-index:21}
+@keyframes gradientMove{0%{background-position:0 0}100%{background-position:200% 0}}
+.brand h1{margin:0;font-size:20px;line-height:1.2;color:#102033}
+.brand p{margin:6px 0 0;font-size:12px;color:#64748b}
+.progress{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;align-items:center}
+.node{min-height:58px;border:0;border-radius:14px;background:#eef4f8;color:#475569;padding:7px 5px;cursor:pointer;box-shadow:inset 0 0 0 1px #d7e2ec;transition:all .3s cubic-bezier(.25,.8,.25,1)}
+.node:hover{transform:translateY(-2px);background:#e2eff8;box-shadow:0 8px 16px rgba(15,23,42,.05)}
+.node b{display:block;font-size:17px;line-height:1}
+.node span{display:block;margin-top:5px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.active{background:#ef5d5d;color:#fff;box-shadow:0 12px 22px rgba(239,93,93,.24)}
+.node.done{background:#1fae74;color:#fff;box-shadow:0 12px 22px rgba(31,174,116,.2)}
+.tools{display:flex;gap:10px;justify-content:flex-end;align-items:center;white-space:nowrap}
+.tool-btn{height:42px;border:1px solid #dbe5ef;background:#fff;color:#334155;border-radius:13px;padding:0 18px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .25s}
+.tool-btn:hover{border-color:#ef5d5d;color:#ef5d5d;transform:translateY(-2px);box-shadow:0 6px 12px rgba(239,93,93,.15)}
+.mode-btn{min-width:120px}
+.stage-viewport{position:relative;flex:1;min-height:0;padding:18px 72px 62px;overflow:hidden;z-index:10}
+.stage{display:none;height:100%}
+.stage.active{display:block}
+.rich-layout{position:relative;height:100%;overflow:hidden;background:rgba(255,255,255,.92);border:1px solid rgba(148,163,184,.28);border-radius:26px;box-shadow:0 28px 76px rgba(15,23,42,.13)}
+.rich-layout::before{content:"✨";position:absolute;top:20px;left:24px;font-size:24px;opacity:.6;animation:floatObj 3s ease-in-out infinite alternate;z-index:1}
+.rich-layout::after{content:"🌿";position:absolute;bottom:30px;right:30px;font-size:30px;opacity:.4;animation:floatObj 4s ease-in-out infinite alternate-reverse;z-index:1}
+@keyframes floatObj{from{transform:translateY(0)}to{transform:translateY(-15px)}}
+.stage-page{display:none;height:100%;padding:30px 34px;overflow:hidden;position:relative;z-index:2}
+.stage-page.active{display:block}
+.stage-page.active>*{animation:springUp .65s cubic-bezier(.175,.885,.32,1.275) both}
+.stage-page.active>*:nth-child(1){animation-delay:.05s}
+.stage-page.active>*:nth-child(2){animation-delay:.15s}
+.stage-page.active>*:nth-child(3){animation-delay:.25s}
+.stage-page.active>*:nth-child(4){animation-delay:.35s}
+@keyframes springUp{0%{opacity:0;transform:translateY(30px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.scroll-mode .stage-viewport{overflow:auto;padding-bottom:28px}
+.scroll-mode .stage{height:auto;display:block;margin-bottom:30px}
+.scroll-mode .rich-layout{height:auto;overflow:visible}
+.scroll-mode .stage-page{display:block;min-height:70vh;height:auto;overflow:visible;border-bottom:1px solid #e5edf5}
+.scroll-mode .pager{display:none}
+.page-center{display:flex;flex-direction:column;justify-content:center;min-height:100%}
+.scroll-mode .page-center{min-height:70vh}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:#fff0f0;color:#b42323;padding:7px 12px;font-size:13px;font-weight:900;width:max-content}
+h2{font-size:38px;line-height:1.2;margin:16px 0 30px;color:#101827;font-weight:900;letter-spacing:0}
+h3{font-size:23px;margin:0 0 10px;color:#142033}
+p,ul,li{font-size:max(16px,1.01vw);line-height:1.7;color:#334155}
+.two-col{display:grid;grid-template-columns:1.04fr .96fr;gap:24px;align-items:stretch}
+.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.four-col{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:20px;box-shadow:0 12px 30px rgba(15,23,42,.06);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+.card:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 20px 40px rgba(15,23,42,.1)}
+.accent-red{border-left:5px solid #ef5d5d}.accent-teal{border-left:5px solid #14b8a6}.accent-amber{border-left:5px solid #f59e0b}.accent-indigo{border-left:5px solid #6366f1}.accent-green{border-left:5px solid #22c55e}
+.hl-red{color:#ef5d5d;font-weight:bold;padding:0 4px}.hl-teal{color:#14b8a6;font-weight:bold;padding:0 4px}.hl-amber{color:#f59e0b;font-weight:bold;padding:0 4px}.hl-indigo{color:#6366f1;font-weight:bold;padding:0 4px}.hl-green{color:#16a34a;font-weight:bold;padding:0 4px}
+.theme-red h2{color:#ef5d5d}.theme-teal h2{color:#14b8a6}.theme-amber h2{color:#d97706}.theme-indigo h2{color:#6366f1}.theme-green h2{color:#16a34a}
+.teacher-note{background:#f8fafc;border:1px solid #dbe5ef;border-radius:18px;padding:18px}
+.discovery{background:#fffbeb;border:2px dashed #f59e0b}
+.img-placeholder{width:100%;min-height:270px;border-radius:22px;background:linear-gradient(135deg,#f8fbff,#e8f5ff);border:2px dashed #93c5fd;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;overflow:hidden;color:#1e3a8a;transition:transform .3s}
+.img-placeholder:hover{transform:scale(1.02);box-shadow:0 15px 35px rgba(59,130,246,.15)}
+.img-placeholder .icon{font-size:60px;animation:floatObj 3s ease-in-out infinite alternate}
+.img-placeholder code{display:block;margin-top:10px;white-space:normal;color:#475569}
+.intro-slide{height:100%;display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:stretch;background:#edf3f8;border-radius:24px;padding:18px;overflow:hidden}
+.intro-letter{background:#fff;border:1px solid #cfe0f3;border-radius:16px;padding:22px;box-shadow:0 8px 18px rgba(15,23,42,.06)}
+.intro-letter h2{font-size:28px;margin:0 0 30px;color:#0f3fae}
+.letter-badge{background:#eef5ff;border-radius:12px;padding:14px 16px;color:#0f3fae;font-weight:900;margin-bottom:18px}
+.intro-cases{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:16px;height:100%;min-height:0}
+.intro-card{background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 18px rgba(15,23,42,.06);border:1px solid #e5eef8;height:100%;position:relative;overflow:hidden;transition:all .3s}
+.intro-card:hover{transform:translateY(-4px);box-shadow:0 15px 25px rgba(15,23,42,.1)}
+.intro-img-placeholder{width:100%;flex:1;min-height:0;border-radius:12px;background:linear-gradient(135deg,#fff7ed,#e0f2fe);border:1px dashed #bfdbfe;display:flex;align-items:center;justify-content:center;font-size:44px}
+.speech-bubble{position:relative;border:0;background:#eef6ff;color:#0f4bd4;border-radius:12px;padding:12px 14px;min-height:44px;font-size:14px;font-weight:900;line-height:1.3;cursor:pointer;transition:.22s;text-align:left}
+.speech-bubble::before{content:"";position:absolute;top:-8px;left:20px;border-width:0 8px 8px 8px;border-style:solid;border-color:transparent transparent #eef6ff transparent}
+.speech-bubble:hover{transform:translateY(-2px);background:#e2efff;box-shadow:0 8px 16px rgba(37,99,235,.14)}
+.keyword-pill{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.5);border-radius:999px;padding:12px 28px;color:#fff;font-size:22px;font-weight:900;box-shadow:0 15px 35px rgba(15,23,42,.3);opacity:0;pointer-events:none;transition:all .4s cubic-bezier(.34,1.56,.64,1)}
+.intro-card.revealed .keyword-pill{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.intro-card.revealed .intro-img-placeholder,.intro-card.revealed .speech-bubble{filter:blur(3px) opacity(.6)}
+.keyword-a{background:linear-gradient(135deg,#f97316,#ea580c)}.keyword-b{background:linear-gradient(135deg,#14b8a6,#0d9488)}.keyword-c{background:linear-gradient(135deg,#6366f1,#4f46e5)}.keyword-d{background:linear-gradient(135deg,#22c55e,#16a34a)}
+.explain-layout{display:flex;flex-direction:column;height:100%;gap:30px}
+.explain-top{text-align:center}
+.explain-top h2{margin-bottom:16px}
+.explain-top .conclusion{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,#f0f4ff,#e0e7ff);border-radius:999px;font-weight:900;color:#3730a3;font-size:20px;margin:0 0 30px;border:2px solid #c7d2fe;box-shadow:0 10px 25px rgba(99,102,241,.15)}
+.theme-red .explain-top .conclusion{background:linear-gradient(135deg,#fff0f0,#ffe4e6);color:#be123c;border-color:#fecdd3}
+.theme-teal .explain-top .conclusion{background:linear-gradient(135deg,#f0fdfa,#ccfbf1);color:#0f766e;border-color:#99f6e4}
+.theme-amber .explain-top .conclusion{background:linear-gradient(135deg,#fffbeb,#fef3c7);color:#b45309;border-color:#fde68a}
+.theme-green .explain-top .conclusion{background:linear-gradient(135deg,#f0fdf4,#dcfce7);color:#15803d;border-color:#bbf7d0}
+.explain-body{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:flex-start;flex:1}
+.explain-media{display:flex;align-items:flex-start;justify-content:center;height:auto;padding-top:0}
+.explain-media .img-placeholder{min-height:0;max-height:320px}
+.flowline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0}
+.chain-step{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px 18px;font-weight:900;color:#102033;box-shadow:0 6px 12px rgba(15,23,42,.04);transition:transform .2s}
+.chain-step:hover{transform:translateY(-3px);border-color:#93c5fd}
+.arrow{font-weight:900;color:#ef5d5d;font-size:20px}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:8px 12px;font-size:14px;font-weight:900}
+.pill-red{background:#fee2e2;color:#b91c1c}.pill-teal{background:#ccfbf1;color:#0f766e}.pill-blue{background:#dbeafe;color:#1d4ed8}.pill-amber{background:#ffedd5;color:#c2410c}.pill-green{background:#dcfce7;color:#15803d}.pill-indigo{background:#e0e7ff;color:#4338ca}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.bad{border-left:5px solid #ef4444}.good{border-left:5px solid #22c55e}
+.quiz{display:grid;gap:12px;margin-top:14px}
+.choice{border:2px solid #dbe5ef;background:#fff;border-radius:15px;padding:14px 18px;text-align:left;font-size:16px;line-height:1.45;cursor:pointer;color:#334155;transition:all .3s cubic-bezier(.25,.8,.25,1);font-weight:bold}
+.choice:hover{border-color:#ef5d5d;transform:translateX(8px);box-shadow:0 8px 20px rgba(239,93,93,.15)}
+.choice.correct{background:#ecfdf5;border-color:#22c55e;color:#14532d;transform:scale(1.02)}
+.choice.wrong{background:#fef2f2;border-color:#ef4444;color:#991b1b;animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.mini-table{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:180px 1fr;gap:14px;align-items:stretch}
+.row b{background:#f1f5f9;border-radius:14px;padding:14px;color:#102033;text-align:center;font-size:18px}
+.row span{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;color:#334155;box-shadow:0 4px 10px rgba(15,23,42,.03)}
+.def-stack{display:flex;flex-direction:column;gap:18px}
+.def-banner{display:flex;align-items:center;gap:14px;padding:18px 22px;border-radius:20px;color:#fff;font-size:30px;font-weight:900;box-shadow:0 14px 28px rgba(15,23,42,.12)}
+.def-banner .icon{font-size:34px}
+.theme-indigo .def-banner{background:linear-gradient(135deg,#6366f1,#8b5cf6)}
+.theme-teal .def-banner{background:linear-gradient(135deg,#14b8a6,#0ea5e9)}
+.theme-green .def-banner{background:linear-gradient(135deg,#22c55e,#16a34a)}
+.theme-red .def-banner{background:linear-gradient(135deg,#ef5d5d,#f97316)}
+.def-meaning{background:#fff;border-left:6px solid #22c55e;border-radius:18px;padding:18px 22px;border-top:1px solid #dcfce7;border-right:1px solid #dcfce7;border-bottom:1px solid #dcfce7;box-shadow:0 10px 24px rgba(34,197,94,.08)}
+.def-examples{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.def-examples .card{min-height:150px}
+.def-flow{display:grid;grid-template-columns:1fr 60px 1fr 60px 1fr;gap:10px;align-items:center}
+.flow-box{background:#fff;border:1px solid #dbe5ef;border-radius:16px;padding:16px 14px;text-align:center;box-shadow:0 10px 20px rgba(15,23,42,.05)}
+.flow-box b{display:block;font-size:18px;margin-bottom:6px}
+.flow-arrow{text-align:center;font-size:26px;font-weight:900;color:#ef5d5d}
+.def-stack.compact{gap:12px;transform:scale(.92);transform-origin:top center}
+.def-stack.compact .def-banner{padding:14px 18px;font-size:26px}
+.def-stack.compact .def-banner .icon{font-size:28px}
+.def-stack.compact .def-meaning{padding:14px 18px;font-size:18px;line-height:1.55}
+.def-stack.compact .def-examples{gap:10px}
+.def-stack.compact .def-examples .card{min-height:118px;padding:14px}
+.def-stack.compact .def-examples h3{font-size:20px;margin-bottom:6px}
+.def-stack.compact .def-examples p{font-size:15px;line-height:1.55}
+.def-stack.compact .flow-box{padding:12px 10px}
+.def-stack.compact .flow-box b{font-size:16px;margin-bottom:4px}
+.def-stack.compact .flow-box p{font-size:14px;line-height:1.45}
+.def-stack.compact .flow-arrow{font-size:22px}
+.activity-shell{height:100%;background:#fff;border:1px solid #dbe5ef;border-radius:26px;overflow:hidden;box-shadow:0 28px 76px rgba(15,23,42,.13);display:flex;flex-direction:column}
+.activity-brief{min-height:116px;padding:14px 18px;background:#102033;color:#fff;display:grid;grid-template-columns:1.1fr 1fr 168px;gap:16px;align-items:center}
+.activity-brief h2{font-size:22px;margin:0 0 8px;color:#fff}
+.activity-brief p{font-size:14px;line-height:1.5;color:#dbeafe;margin:0}
+.brief-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px;color:#fff}
+.brief-card b{display:block;margin-bottom:4px}
+.activity-actions{display:flex;flex-direction:column;gap:8px}
+.activity-actions button{border:0;border-radius:12px;background:#fff;color:#102033;padding:10px 12px;font-weight:900;cursor:pointer;white-space:nowrap;transition:.2s}
+.activity-actions button:hover{background:#ef5d5d;color:#fff}
+iframe{border:0;width:100%;flex:1;background:#fff}
+.side-nav{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:78px;border:0;border-radius:17px;background:#102033;color:#fff;font-size:28px;cursor:pointer;z-index:30;box-shadow:0 14px 30px rgba(15,23,42,.23);display:flex;align-items:center;justify-content:center;transition:.2s}
+.side-nav:hover{background:#ef5d5d;transform:translateY(-50%) scale(1.1)}
+.side-nav.left{left:14px}.side-nav.right{right:14px}
+.pager{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);height:42px;background:rgba(255,255,255,.95);border:1px solid #dbe5ef;border-radius:999px;display:flex;align-items:center;gap:11px;padding:0 15px;z-index:60;box-shadow:0 10px 30px rgba(15,23,42,.12);pointer-events:auto}
+.page-btn{width:32px;height:32px;border:0;border-radius:999px;background:#f1f5f9;cursor:pointer;white-space:nowrap;font-weight:900}
+.dots{display:flex;gap:7px}.dot{width:12px;height:12px;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:.3s;border:0;padding:0}.dot.seen{background:#22c55e}.dot.current{width:30px;background:#ef5d5d}
+.toast{position:fixed;top:104px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 24px;border-radius:999px;z-index:70;display:none;box-shadow:0 14px 42px rgba(15,23,42,.28);font-weight:800;font-size:16px;animation:springUp .4s}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:80}
+.music-spectrum{position:fixed;bottom:0;left:0;right:0;height:35px;display:flex;gap:4px;padding:0 5%;align-items:flex-end;z-index:5;pointer-events:none;opacity:.25}
+.s-bar{flex:1;background:linear-gradient(to top,#a78bfa,#34d399);border-radius:4px 4px 0 0;min-height:4px;animation:spectrum 1.2s ease-in-out infinite alternate}
+.s-bar:nth-child(2n){animation-delay:.2s;animation-duration:.9s}.s-bar:nth-child(3n){animation-delay:.5s;animation-duration:1.1s;background:linear-gradient(to top,#60a5fa,#f472b6)}.s-bar:nth-child(5n){animation-delay:.8s;animation-duration:.7s}.s-bar:nth-child(7n){animation-delay:.1s;animation-duration:1.3s;background:linear-gradient(to top,#fbbf24,#fb7185)}
+@keyframes spectrum{0%{height:4px}100%{height:100%}}
+.k-map{display:flex;flex-direction:column;align-items:center;gap:18px;padding:28px;background:linear-gradient(to bottom,#f8fafc,#eff6ff);border-radius:24px;border:1px solid #dbeafe}
+.k-root{background:#1e293b;color:#fff;padding:16px 36px;border-radius:14px;font-size:22px;font-weight:900;box-shadow:0 10px 25px rgba(15,23,42,.15);position:relative;text-align:center}
+.k-branches{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;width:100%}
+.k-branch{background:#fff;border-top:6px solid;border-radius:16px;padding:18px 14px;box-shadow:0 10px 20px rgba(15,23,42,.06);text-align:center;transition:.3s}
+.k-branch:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(15,23,42,.1)}
+.k-branch b{display:block;font-size:19px;margin-bottom:8px}.k-branch p{font-size:15px;margin:0}
+.k-branch.red{border-color:#ef5d5d}.k-branch.teal{border-color:#14b8a6}.k-branch.amber{border-color:#f59e0b}.k-branch.indigo{border-color:#6366f1}.k-branch.green{border-color:#22c55e}
+.hw-list{display:grid;gap:18px}
+.hw-item{display:grid;grid-template-columns:110px 1fr;gap:18px;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:16px;box-shadow:0 10px 20px rgba(15,23,42,.06)}
+.hw-level{border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;color:#fff;min-height:92px}.l1{background:#14b8a6}.l2{background:#f59e0b}.l3{background:#ef5d5d}
+.hw-content p{margin:0}
+@media (max-width:1100px){
+  .topbar{grid-template-columns:1fr;height:auto}
+  .progress{grid-template-columns:repeat(5,1fr)}
+  .tools{justify-content:flex-start}
+  .stage-viewport{padding:14px 54px 62px}
+  .two-col,.explain-body,.intro-slide,.def-flow{grid-template-columns:1fr}
+  .three-col,.compare,.def-examples,.k-branches,.four-col{grid-template-columns:1fr}
+  .activity-brief{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>第27课 网页排名有策略</h1>
+      <p>第7单元 了解更多的算法 · 全流程互动大课件</p>
+    </div>
+    <nav class="progress" id="progress" aria-label="课件环节导航"></nav>
+    <div class="tools">
+      <button class="tool-btn" onclick="moveStage(-1)">← 环节</button>
+      <button class="tool-btn mode-btn" id="modeBtn" onclick="toggleMode()">📖 幻灯片</button>
+      <button class="tool-btn" onclick="moveStage(1)">环节 →</button>
+    </div>
+  </header>
+
+  <button class="side-nav left" onclick="sideMove(-1)">‹</button>
+  <main class="stage-viewport" id="viewport">
+    <section class="stage theme-amber" data-title="导入" data-icon="🎬" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active">
+          <div class="intro-slide">
+            <div class="intro-letter">
+              <div class="letter-badge">排序问题开场</div>
+              <h2>为什么同样搜一个词，不同网页、视频或商品会排出先后顺序？</h2>
+              <p>我们每天都在接触搜索结果、视频推荐和商品榜单，但排序并不是随机出现的。它背后往往藏着一套会判断“谁更值得先被看到”的<span class="hl-amber">排名算法</span>。</p>
+              <p><b class="hl-amber">本课挑战：</b>从“看到排名”走到“理解排名为什么这样排”。</p>
+            </div>
+            <div class="img-placeholder" data-src="assets/img_stage1_search.png" style="min-height:100%">
+              <div class="icon">🔎</div>
+              <b>img_stage1_search.png</b>
+              <code>搜索框、视频推荐、商品排序同屏的课堂科技插画，孩子在思考为什么排序不同</code>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page">
+          <div class="intro-slide">
+            <div class="intro-letter">
+              <div class="letter-badge">点击四个情境</div>
+              <h2>先别急着看结果，先看网页排名背后最关键的四个词</h2>
+              <p>先不急着背定义，先通过问题把今天这节课真正的核心词点亮出来。每点亮一个词，都是在帮我们搭建后面的理解台阶。</p>
+              <p class="teacher-note"><b>观察提示：</b>这些关键词不是并列摆着的，它们会组成一条完整的学习路线。</p>
+            </div>
+            <div class="intro-cases">
+
+              <div class="intro-card" data-keyword="投票">
+                <div class="intro-img-placeholder">🗳️</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">为什么网页之间的链接，像是在互相投票？</button>
+                <span class="keyword-pill keyword-a">投票</span>
+              </div>
+              <div class="intro-card" data-keyword="数量">
+                <div class="intro-img-placeholder">🔢</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">为什么被链接次数变多，网页通常更容易排前面？</button>
+                <span class="keyword-pill keyword-b">数量</span>
+              </div>
+              <div class="intro-card" data-keyword="权重">
+                <div class="intro-img-placeholder">⭐</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">为什么不是所有“票”都一样重要？</button>
+                <span class="keyword-pill keyword-c">权重</span>
+              </div>
+              <div class="intro-card" data-keyword="迭代">
+                <div class="intro-img-placeholder">🌊</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">为什么 PageRank 要让访问者反复流动很多轮？</button>
+                <span class="keyword-pill keyword-d">迭代</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">本课路线</span>
+          <h2>这一课不是只会说“谁排第一”，而是完整经历一次“先理解投票、再统计、再流动、再反思”</h2>
+          <div class="four-col">
+            <div class="card accent-amber"><h3>1 建立直觉</h3><p>先把链接理解成一种投票关系。</p></div><div class="card accent-green"><h3>2 学会统计</h3><p>看清入链数量怎样影响基础排序。</p></div><div class="card accent-indigo"><h3>3 理解PageRank</h3><p>让访客流动起来，体会质量与迭代。</p></div><div class="card accent-teal"><h3>4 思考影响</h3><p>看到算法的价值，也看到它的局限。</p></div>
+          </div>
+          <div class="flowline" style="margin-top:24px;justify-content:center">
+            <span class="pill pill-amber">先体验</span>
+            <span class="arrow">→</span>
+            <span class="pill pill-green">再命名</span>
+            <span class="arrow">→</span>
+            <span class="pill pill-indigo">后理解</span>
+            <span class="arrow">→</span>
+            <span class="pill pill-teal">会迁移</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动一" data-icon="🔍" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>活动一：谁是班级“人气王”？</h2>
+            <p>任务：通过“谁被更多同学写到”的游戏，建立“链接就像投票”的直觉。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>活动中要抓：为什么被更多人提到的人更容易被注意到？这和网页被链接有什么像的地方？</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(1)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动一：谁是班级“人气王”？.html" title="活动一：谁是班级“人气王”？"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-amber" data-title="讲解一" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动一回收</span>
+              <h2>网页之间的链接，像是在说：“我愿意把你推荐给别人看”</h2>
+              <div class="conclusion">先理解“链接像投票”，才能真正走进网页排名算法。</div>
+            </div>
+            <div class="explain-body">
+              <div>
+              <div class="card accent-amber"><h3>为什么“人气王”游戏特别适合做导入？</h3><p>因为它让我们直观感受到：谁被更多人提到，谁就更容易被大家注意到。网页之间的链接关系，也有点像这种“被提名、被推荐”的感觉。</p></div>
+            </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage3_vote.png">
+                  <div class="icon">🗳️</div>
+                  <b>img_stage3_vote.png</b>
+                  <code>网页链接像投票的卡通示意图，箭头从多个网页指向目标网页</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动一回收</span>
+          <h2>网页之间的链接，像是在说：“我愿意把你推荐给别人看”</h2>
+          <div class="def-stack">
+            <div class="def-banner"><span class="icon">🔗</span><span>链接像投票</span></div>
+            <div class="def-meaning">一个网页如果链接到另一个网页，就像在说“这个网页值得去看看”。被更多网页链接，通常表示这个网页更受关注，也更可能在搜索中排得靠前。</div>
+            <div class="def-examples"><div class="card"><h3>班级类比</h3><p>被更多同学写到的人，更容易成为“人气王”。</p></div><div class="card"><h3>网页类比</h3><p>被更多网页指向的页面，更容易被算法注意到。</p></div><div class="card"><h3>作用</h3><p>帮助搜索引擎初步判断谁更值得先展示。</p></div></div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动一回收</span>
+          <h2>为什么“被提到”能影响排序？</h2>
+          <div class="compare">
+            <div class="card good"><h3>结构化理解</h3><p>链接是一种推荐信号，说明这个页面与别的页面有价值关联。</p></div>
+            <div class="card bad"><h3>容易误会</h3><p>以为网页自己说自己好就行，忽略外部链接才更有参考意义。</p></div>
+          </div>
+          <p class="teacher-note" style="margin-top:20px">排名算法常常更相信<span class="hl-amber">别人怎么指向你</span>，而不是你自己怎么介绍自己。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动一回收</span>
+          <h2>从“同学联系方式”迁移到“网页链接”，可以这样理解</h2>
+          <div class="flowline" style="justify-content:center"><span class="chain-step">有人提到你</span><span class="arrow">→</span><span class="chain-step">你被更多人看到</span><span class="arrow">→</span><span class="chain-step">你更受关注</span><span class="arrow">→</span><span class="chain-step">排序更可能靠前</span></div>
+          <p class="teacher-note" style="margin-top:24px">这只是排名的第一层直觉，后面还要进入真正可计算的统计层。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动一回收</span>
+          <h2>小判断：下面哪一句最符合“链接像投票”？</h2>
+          <div class="quiz" data-answer="b"><button class="choice" data-v="a" type="button">网页自己写得越长，排名就一定越高。</button><button class="choice" data-v="b" type="button">越多网页愿意链接到你，你通常越容易被注意到。</button><button class="choice" data-v="c" type="button">网页颜色越好看，排名越前。</button></div>
+          <p class="teacher-note" style="margin-top:22px">有了这个直觉，下一步就能进入真正的入链统计与基础排序。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动二" data-icon="🧪" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>活动二：小小票数统计员</h2>
+            <p>任务：统计网页入链次数，并完成基础排名排序。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>活动中要抓：被链接次数越多，就一定越重要吗？基础排名先看的是哪一层信息？</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(3)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动二：小小票数统计员 (2).html" title="活动二：小小票数统计员"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-green" data-title="讲解二" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动二回收</span>
+              <h2>基础排名常常先看“票数”，因为数量能快速反映关注度</h2>
+              <div class="conclusion">被链接次数越多，往往越有机会先出现在结果前排。</div>
+            </div>
+            <div class="explain-body">
+              <div>
+              <div class="card accent-green"><h3>为什么活动二要认真数入链？</h3><p>因为基础排名最容易计算的一层，就是“有多少网页把票投给了你”。这相当于先看<span class="hl-green">数量信号</span>，帮助搜索引擎快速完成第一轮排序。</p></div>
+            </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage5_count.png">
+                  <div class="icon">📊</div>
+                  <b>img_stage5_count.png</b>
+                  <code>四个网页入链数量统计和基础排名信息图</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动二回收</span>
+          <h2>基础排名常常先看“票数”，因为数量能快速反映关注度</h2>
+          <div class="def-stack">
+            <div class="def-banner"><span class="icon">📈</span><span>数量排序</span></div>
+            <div class="def-meaning">网页被链接的次数，也叫入链数量。入链数量越多，通常说明这个网页越被关注，因此在基础排序中更容易排在前面。</div>
+            <div class="def-examples"><div class="card"><h3>入链多</h3><p>说明很多网页愿意指向它。</p></div><div class="card"><h3>基础排序</h3><p>搜索引擎可以先用入链数做初步判断。</p></div><div class="card"><h3>注意</h3><p>数量高很重要，但还不是全部答案。</p></div></div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动二回收</span>
+          <h2>为什么“票多”很有用，但还不够？</h2>
+          <div class="compare">
+            <div class="card good"><h3>数量的价值</h3><p>它能快速告诉算法：哪些网页被更多人提及、值得先关注。</p></div>
+            <div class="card bad"><h3>数量的局限</h3><p>如果只看票数，可能忽略“谁投的票更重要”这个关键差别。</p></div>
+          </div>
+          <p class="teacher-note" style="margin-top:20px">基础排名像一次粗筛，后面还要用更精细的方法来补充。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动二回收</span>
+          <h2>活动二里，搜索引擎其实在做一件很像“计票”的事</h2>
+          <div class="flowline" style="justify-content:center"><span class="chain-step">看谁指向谁</span><span class="arrow">→</span><span class="chain-step">统计入链次数</span><span class="arrow">→</span><span class="chain-step">按数量初排</span><span class="arrow">→</span><span class="chain-step">准备进一步细分</span></div>
+          <p class="teacher-note" style="margin-top:24px">当入链数量接近时，就不能只看“多少”，还得看“谁在投”。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动二回收</span>
+          <h2>小判断：如果A网页被3个网页链接，B网页被1个网页链接，只看数量时谁更可能排前面？</h2>
+          <div class="quiz" data-answer="a"><button class="choice" data-v="a" type="button">A网页</button><button class="choice" data-v="b" type="button">B网页</button><button class="choice" data-v="c" type="button">无法判断，数量完全没用</button></div>
+          <p class="teacher-note" style="margin-top:22px">下一步我们就要进入更聪明的部分：为什么有些“票”比别的票更值钱。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动三" data-icon="🧩" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>活动三：访问者流动实验室</h2>
+            <p>任务：模拟100个访客在网页间流动，理解 PageRank 的多轮迭代。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>活动中要抓：为什么访客第一次流动后还不能立刻下结论？稳定结果是怎么慢慢出现的？</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(5)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动三：访问者流动实验室 (3).html" title="活动三：访问者流动实验室"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-indigo" data-title="讲解三" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动三回收</span>
+              <h2>PageRank 更聪明的地方，在于它不只看票数，还看“票从哪儿来”</h2>
+              <div class="conclusion">访客流动和多轮迭代，让网页重要性慢慢稳定下来。</div>
+            </div>
+            <div class="explain-body">
+              <div>
+              <div class="card accent-indigo"><h3>为什么活动三里要让100个访客一轮轮流动？</h3><p>因为 PageRank 不是只做一次静态计票，而是模拟“人们真的会顺着链接继续去哪里”。访客不断流动后，重要网页会慢慢吸引到更多访客，排名也会逐渐稳定。</p></div>
+            </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage7_rank.png">
+                  <div class="icon">🌊</div>
+                  <b>img_stage7_rank.png</b>
+                  <code>100个访客在4个网页间流动并多轮迭代的视觉示意</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动三回收</span>
+          <h2>PageRank 更聪明的地方，在于它不只看票数，还看“票从哪儿来”</h2>
+          <div class="def-stack">
+            <div class="def-banner"><span class="icon">🌐</span><span>PageRank</span></div>
+            <div class="def-meaning">PageRank 会把网页看成互相连接的网络，先给网页平均分配访问者，再根据链接关系不断重新分配。经过多轮迭代后，访问者更多的网页通常说明更重要。</div>
+            <div class="def-examples"><div class="card"><h3>先平均分</h3><p>给每个网页一个相同起点。</p></div><div class="card"><h3>再按链接流动</h3><p>访问者会顺着链接转移到别的网页。</p></div><div class="card"><h3>反复迭代</h3><p>多轮更新后，重要网页更容易沉淀出更高权重。</p></div></div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动三回收</span>
+          <h2>为什么一次流动不够，要反复多轮？</h2>
+          <div class="compare">
+            <div class="card good"><h3>多轮迭代</h3><p>前一轮流动会影响后一轮结果，只有重复多次，网页权重才会逐渐稳定。</p></div>
+            <div class="card bad"><h3>只算一次</h3><p>只看第一轮，很多网页的真实影响力还没完全显现出来。</p></div>
+          </div>
+          <p class="teacher-note" style="margin-top:20px">这就像水流要流动一段时间，最终水位才会慢慢平衡。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动三回收</span>
+          <h2>用最简单的话说，PageRank 可以理解成这4步</h2>
+          <div class="flowline" style="justify-content:center"><span class="chain-step">平均分配访客</span><span class="arrow">→</span><span class="chain-step">按链接重新流动</span><span class="arrow">→</span><span class="chain-step">更新各页人数</span><span class="arrow">→</span><span class="chain-step">重复直到稳定</span></div>
+          <p class="teacher-note" style="margin-top:24px">“重要网页的票更有分量”这件事，正是在多轮流动中慢慢显现出来。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动三回收</span>
+          <h2>小判断：PageRank 为什么不能只算一次？</h2>
+          <div class="quiz" data-answer="c"><button class="choice" data-v="a" type="button">因为网页名字太难记。</button><button class="choice" data-v="b" type="button">因为第一次结果一定是错的。</button><button class="choice" data-v="c" type="button">因为网页之间互相影响，要经过多轮流动后结果才会更稳定。</button></div>
+          <p class="teacher-note" style="margin-top:22px">懂了机制后，最后还要问一句：这样的排名一定完全公平吗？</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动四" data-icon="🏆" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>活动四：搜索引擎排序设计师</h2>
+            <p>任务：站在设计者角度，思考怎样提升新网站机会，并讨论算法公平问题。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>活动中要抓：排名高为什么不等于绝对公平？新内容为什么可能被埋没？</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(7)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动四：搜索引擎排序设计师 (2).html" title="活动四：搜索引擎排序设计师"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-teal" data-title="讲解四" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动四回收</span>
+              <h2>排名算法很有用，但也需要面对“新内容难被看见”这样的现实问题</h2>
+              <div class="conclusion">真正负责任的算法，不只追求效率，也要考虑机会与公平。</div>
+            </div>
+            <div class="explain-body">
+              <div>
+              <div class="card accent-teal"><h3>为什么活动四要让我们站到“设计师”角度看问题？</h3><p>因为会用算法还不够，我们还要会思考：如果一个新网页内容很好，但一开始没人链接它，它是不是会很难被看见？这就是冷启动问题。</p></div>
+            </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage9_fair.png">
+                  <div class="icon">⚖️</div>
+                  <b>img_stage9_fair.png</b>
+                  <code>新网站冷启动与热门旧网站对比的教育插画，带公平讨论氛围</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动四回收</span>
+          <h2>排名算法很有用，但也需要面对“新内容难被看见”这样的现实问题</h2>
+          <div class="def-stack">
+            <div class="def-banner"><span class="icon">🚀</span><span>冷启动</span></div>
+            <div class="def-meaning">冷启动问题是指一个新网页、新作品或新内容刚出现时，因为缺少链接、点击或历史数据，很难立刻获得高排名和曝光机会。</div>
+            <div class="def-examples"><div class="card"><h3>旧网页优势</h3><p>已有很多链接和访问记录，更容易继续排前面。</p></div><div class="card"><h3>新网页困难</h3><p>内容再好，开始时也可能很少人看到。</p></div><div class="card"><h3>改进方向</h3><p>给新内容一定展示机会，定期调整排序规则。</p></div></div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动四回收</span>
+          <h2>为什么“排名高”不等于“绝对最好”？</h2>
+          <div class="compare">
+            <div class="card good"><h3>算法的价值</h3><p>它能在大量网页里快速帮我们筛出更可能有价值的内容。</p></div>
+            <div class="card bad"><h3>算法的局限</h3><p>它也可能偏向已有优势的网页，让新内容不容易被看到。</p></div>
+          </div>
+          <p class="teacher-note" style="margin-top:20px">学算法不能只会夸它快，还要会看到它需要不断改进的地方。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动四回收</span>
+          <h2>更成熟的排序思考，往往要同时考虑这4件事</h2>
+          <div class="flowline" style="justify-content:center"><span class="chain-step">相关度</span><span class="arrow">→</span><span class="chain-step">被链接数量</span><span class="arrow">→</span><span class="chain-step">链接来源质量</span><span class="arrow">→</span><span class="chain-step">新内容机会</span></div>
+          <p class="teacher-note" style="margin-top:24px">算法设计者既要追求准确，也要尽量避免“强者越来越强”的单一路线。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动四回收</span>
+          <h2>小判断：下面哪种做法更能帮助解决新网页冷启动问题？</h2>
+          <div class="quiz" data-answer="b"><button class="choice" data-v="a" type="button">永远只推荐已经最热门的网页。</button><button class="choice" data-v="b" type="button">给新内容一定的展示机会，再根据后续表现调整排名。</button><button class="choice" data-v="c" type="button">让所有网页永远按创建时间排序。</button></div>
+          <p class="teacher-note" style="margin-top:22px">到这里，我们已经不只是会看排名，更开始会思考算法该怎样负责任地工作。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage theme-indigo" data-title="总结" data-icon="📚" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active page-center">
+          <span class="eyebrow">核心概括</span>
+          <h2 style="text-align:center">网页排名有策略：从投票直觉走到权重、迭代与算法责任</h2>
+          <div class="two-col" style="align-items:flex-start">
+            <div>
+              <div class="def-stack">
+                <div class="def-banner"><span class="icon">🎯</span><span>本课核心</span></div>
+                <div class="def-meaning">网页排名有策略：从投票直觉走到权重、迭代与算法责任</div>
+              </div>
+              <ul style="font-weight:900"><li><b class="hl-amber">链接像投票：</b>被更多网页指向，更容易受关注。</li><li><b class="hl-green">数量先初排：</b>入链数能帮助快速排序。</li><li><b class="hl-indigo">权重与迭代：</b>PageRank 让重要网页的影响被放大。</li><li><b class="hl-teal">看到局限：</b>新内容冷启动、公平与机会都要考虑。</li></ul>
+            </div>
+            <div class="img-placeholder" data-src="assets/img_summary_web.png" style="min-height:330px">
+              <div class="icon">🌐</div>
+              <b>img_summary_web.png</b>
+              <code>投票、权重、迭代、冷启动、应用组成的网页排名知识海报</code>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">知识脉络图</span>
+          <h2 style="text-align:center">从情境体验，到完整算法理解</h2>
+          <div class="k-map">
+            <div class="k-root">🎯 网页排名算法像一位看不见的排序员：先看谁被推荐，再看推荐来自谁</div>
+            <div class="k-branches"><div class="k-branch amber"><b>1 链接投票</b><p>被更多网页指向更容易受关注</p></div><div class="k-branch green"><b>2 数量排序</b><p>入链数帮助完成基础初排</p></div><div class="k-branch indigo"><b>3 权重提升</b><p>重要网页的票更有分量</p></div><div class="k-branch teal"><b>4 多轮迭代</b><p>访客流动后结果才会稳定</p></div><div class="k-branch red"><b>5 局限反思</b><p>新网页冷启动与公平问题</p></div></div>
+            <div class="k-root" style="background:linear-gradient(135deg,#14b8a6,#6366f1)">✨ 真正理解排名算法，不只是知道谁排前面，更是知道它为什么这样排、还有什么要改进</div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <div style="max-width:900px;margin:0 auto;width:100%">
+            <span class="eyebrow">课后作业</span>
+            <h2 style="text-align:center">由浅到深三项挑战</h2>
+            <div class="hw-list"><div class="hw-item">
+                <div class="hw-level l1">⭐<br>基础</div>
+                <div class="hw-content"><p><strong>观察一下：</strong>记录一次你在搜索或推荐里看到的前3条结果，想想它们为什么可能排在前面。</p></div>
+              </div><div class="hw-item">
+                <div class="hw-level l2">⭐⭐<br>进阶</div>
+                <div class="hw-content"><p><strong>比一比：</strong>用“链接像投票”的想法，解释为什么一个网页会比另一个网页更容易被看见。</p></div>
+              </div><div class="hw-item">
+                <div class="hw-level l3">⭐⭐⭐<br>挑战</div>
+                <div class="hw-content"><p><strong>想一想：</strong>如果你来设计一个更公平的推荐规则，你会怎样帮助优质新内容被看到？</p></div>
+              </div></div>
+            <button class="tool-btn" style="height:60px;background:linear-gradient(135deg,#ef5d5d,#dc2626);color:#fff;border:0;margin-top:32px;width:100%;font-size:22px;border-radius:18px;box-shadow:0 12px 24px rgba(239,93,93,.3)" onclick="celebrate()">✨ 完成本课通关 ✨</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <button class="side-nav right" onclick="sideMove(1)">›</button>
+  <div class="music-spectrum">
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+  </div>
+  <div class="pager" id="pager"></div>
+  <div class="toast" id="toast"></div>
+  <canvas class="confetti" id="confetti"></canvas>
+</div>
+
+<script>
+const stageMeta=[['🎬','导入'],['🔍','活动一'],['📖','讲解一'],['🧪','活动二'],['📖','讲解二'],['🧩','活动三'],['📖','讲解三'],['🏆','活动四'],['📖','讲解四'],['📚','总结']];
+let stageIndex=0;
+let pageIndex=0;
+let mode='slide';
+const completed=new Set();
+function buildProgress(){
+  const box=document.getElementById('progress');
+  box.innerHTML=stageMeta.map((m,i)=>`<button class="node ${i===stageIndex?'active':''} ${completed.has(i)?'done':''}" onclick="goStage(${i})"><b>${m[0]}</b><span>${m[1]}</span></button>`).join('');
+}
+function stages(){return Array.from(document.querySelectorAll('.stage'))}
+function currentStage(){return stages()[stageIndex]}
+function pages(){return Array.from(currentStage().querySelectorAll('.stage-page'))}
+function render(){
+  stages().forEach((s,i)=>{
+    const show=i===stageIndex;
+    s.classList.toggle('active',show);
+    s.hidden=!show;
+    s.style.display=show?'block':'none';
+  });
+  if(currentStage().dataset.kind==='activity') loadIframe();
+  updatePages();
+  updatePager();
+  buildProgress();
+  bindQuizzes();
+  checkImages();
+}
+function goStage(i){
+  completed.add(stageIndex);
+  stageIndex=Math.max(0,Math.min(stages().length-1,i));
+  pageIndex=0;
+  render();
+  toast('进入：'+currentStage().dataset.title);
+}
+function moveStage(delta){goStage(stageIndex+delta)}
+function sideMove(delta){
+  if(mode==='scroll'){
+    document.getElementById('viewport').scrollBy({top:delta*440,behavior:'smooth'});
+    return;
+  }
+  const ps=pages();
+  if(ps.length){
+    const next=pageIndex+delta;
+    if(next>=0&&next<ps.length){setPage(next);return;}
+  }
+  moveStage(delta);
+}
+function setPage(i){
+  const ps=pages();
+  if(!ps.length)return;
+  pageIndex=Math.max(0,Math.min(ps.length-1,i));
+  updatePages();
+  updatePager();
+}
+function updatePages(){
+  const ps=pages();
+  if(!ps.length)return;
+  if(pageIndex>=ps.length)pageIndex=ps.length-1;
+  if(pageIndex<0)pageIndex=0;
+  ps.forEach((p,i)=>{
+    const show=mode==='scroll'||i===pageIndex;
+    p.classList.toggle('active',show);
+    p.hidden=!show;
+    p.style.display=show?'block':'none';
+    p.setAttribute('aria-hidden',show?'false':'true');
+  });
+}
+function updatePager(){
+  const pager=document.getElementById('pager');
+  const ps=pages();
+  if(mode==='scroll'||!ps.length){pager.style.display='none';return;}
+  pager.style.display='flex';
+  pager.innerHTML=`<button class="page-btn" type="button" onclick="sideMove(-1)">‹</button><span>${pageIndex+1}/${ps.length}</span><div class="dots">${ps.map((_,i)=>`<button class="dot ${i<pageIndex?'seen':''} ${i===pageIndex?'current':''}" type="button" onclick="setPage(${i})" aria-label="第${i+1}页"></button>`).join('')}</div><button class="page-btn" type="button" onclick="sideMove(1)">›</button>`;
+}
+function toggleMode(){
+  mode=mode==='slide'?'scroll':'slide';
+  document.getElementById('app').classList.toggle('scroll-mode',mode==='scroll');
+  document.getElementById('modeBtn').textContent=mode==='slide'?'📖 幻灯片':'📜 长滚动';
+  updatePages();
+  updatePager();
+  toast(mode==='slide'?'已切换到幻灯片模式':'已切换到长滚动模式');
+}
+function loadIframe(){
+  const iframe=currentStage().querySelector('iframe');
+  if(iframe&&!iframe.src)iframe.src=iframe.dataset.src;
+}
+function askIframe(){
+  const iframe=currentStage().querySelector('iframe');
+  if(iframe&&iframe.contentWindow){
+    iframe.contentWindow.postMessage({type:'REQUEST_SUBMISSION'},'*');
+    toast('已向活动页请求进度');
+  }
+}
+function markActivityDone(index){
+  completed.add(index);
+  buildProgress();
+  toast('活动证据已记录，返回主线继续提炼');
+}
+function revealIntroKeyword(btn){
+  const card=btn.closest('.intro-card');
+  if(!card)return;
+  card.classList.add('revealed');
+  toast('点亮关键词：'+card.dataset.keyword);
+}
+function bindQuizzes(){
+  document.querySelectorAll('.quiz').forEach(q=>{
+    q.querySelectorAll('.choice').forEach(btn=>{
+      if(btn.dataset.bound)return;
+      btn.dataset.bound='1';
+      btn.addEventListener('click',()=>{
+        const ok=btn.dataset.v===q.dataset.answer;
+        btn.classList.add(ok?'correct':'wrong');
+        toast(ok?'判断正确：抓住了决策树这页重点':'再想想：这一步是在问什么、分什么、得到什么');
+      });
+    });
+  });
+}
+function checkImages(){document.querySelectorAll('.img-placeholder').forEach(box=>{if(box.dataset.checked)return;box.dataset.checked='1';const src=box.dataset.src;if(!src)return;const img=new Image();img.onload=()=>{box.style.aspectRatio=img.naturalWidth/img.naturalHeight;box.style.minHeight='0';box.style.padding='0';box.innerHTML='<img src="'+src+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:18px;display:block">'};img.onerror=()=>{console.log('pic not found:',src)};img.src=src})}
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight')sideMove(1);
+  if(e.key==='ArrowLeft')sideMove(-1);
+});
+render();
+</script>
+</body>
+</html>

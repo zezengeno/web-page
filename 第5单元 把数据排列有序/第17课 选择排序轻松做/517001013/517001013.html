@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我是排序小侦探</title>
+<style>
+body { background: linear-gradient(135deg, #EFF6FF, #DBEAFE); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.container { max-width: 1000px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { color: #1D4ED8; margin: 0 0 8px 0; font-size: 28px; }
+.header p { color: #1E40AF; margin: 0; font-size: 16px; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(37,99,235,0.1); margin-bottom: 20px; }
+.tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #BFDBFE; padding-bottom: 10px; }
+.tab-btn { flex: 1; padding: 12px; border: none; background: transparent; font-size: 16px; font-weight: bold; color: #1E40AF; cursor: pointer; border-radius: 12px; transition: 0.3s; }
+.tab-btn.active { background: #2563EB; color: white; box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+.tab-btn.disabled { opacity: 0.5; cursor: not-allowed; }
+.tab-btn .check { display: none; margin-left: 8px; }
+.tab-btn.done .check { display: inline; }
+.hint-box { background: #DBEAFE; border-left: 6px solid #3B82F6; padding: 16px 20px; border-radius: 8px; margin-bottom: 24px; font-size: 18px; font-weight: bold; color: #1E40AF; display: flex; align-items: center; gap: 12px; }
+.phase-content { display: none; animation: fadeIn 0.4s ease; }
+.phase-content.active { display: block; }
+.rounds-nav { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; }
+.round-btn { padding: 8px 24px; border-radius: 20px; border: 2px solid #3B82F6; background: white; color: #3B82F6; font-weight: bold; cursor: pointer; transition: 0.3s; }
+.round-btn.active { background: #3B82F6; color: white; }
+.round-btn.done { background: #10B981; border-color: #10B981; color: white; }
+.round-area { display: none; }
+.round-area.active { display: block; }
+.btn-primary { display: inline-block; padding: 12px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #3B82F6, #2563EB); color: white; transition: all 0.3s; box-shadow: 0 4px 12px rgba(37,99,235,0.3); margin: 0 5px; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(37,99,235,0.4); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-next-phase { display: block; margin: 30px auto 0; font-size: 18px; padding: 14px 40px; animation: pulse 2s infinite; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+.toast.success { background: #10B981; }
+.toast.error { background: #EF4444; animation: shake 0.4s; }
+.arena { background: #EFF6FF; border: 2px solid #BFDBFE; border-radius: 16px; padding: 20px; margin-bottom: 20px; text-align: center; position: relative; }
+.champion { font-size: 48px; font-weight: bold; color: #DC2626; margin: 10px 0; }
+.vs-area { display: flex; justify-content: center; align-items: center; gap: 30px; margin: 30px 0; }
+.vs-box { width: 80px; height: 100px; background: white; border: 3px solid #93C5FD; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 28px; font-weight: bold; position: relative; }
+.vs-box.highlight { border-color: #F59E0B; box-shadow: 0 0 15px rgba(245,158,11,0.5); }
+.vs-label { position: absolute; bottom: -25px; font-size: 12px; color: #64748B; font-weight: normal; white-space: nowrap; }
+.array-view { display: flex; justify-content: center; gap: 10px; margin: 20px 0; }
+.arr-item { width: 60px; height: 60px; border: 2px solid #93C5FD; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; background: white; cursor: pointer; transition: 0.3s; position: relative; }
+.arr-item:hover { transform: translateY(-3px); }
+.arr-item.selected { border-color: #2563EB; background: #DBEAFE; }
+.table-wrap { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+.table-wrap th, .table-wrap td { border: 1px solid #BFDBFE; padding: 12px; text-align: center; }
+.table-wrap th { background: #EFF6FF; color: #1E40AF; }
+.quiz-group { margin: 15px 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.quiz-opt { padding: 8px 16px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; color: #475569; }
+.quiz-opt.selected { border-color: #2563EB; background: #2563EB; color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.code-log { background: #1E293B; color: #E2E8F0; padding: 20px; border-radius: 12px; font-family: monospace; line-height: 2; font-size: 14px; }
+.log-line { cursor: pointer; padding: 4px 8px; border-radius: 4px; transition: 0.3s; }
+.log-line:hover { background: #334155; }
+.log-line.error-fixed { background: #064E3B; color: #34D399; text-decoration: line-through; }
+.log-line.error-fixed::after { content: " ✅ 修改正确！"; }
+.mcq-card { border: 2px solid #BFDBFE; border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+.mcq-opts { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+.text-center { text-align: center; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(-50%); } 25% { transform: translateX(calc(-50% - 10px)); } 75% { transform: translateX(calc(-50% + 10px)); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(37,99,235,0.4); } 70% { box-shadow: 0 0 0 15px rgba(37,99,235,0); } 100% { box-shadow: 0 0 0 0 rgba(37,99,235,0); } }
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header">
+<h1>第17课 选择排序轻松做</h1>
+<p>活动2：我是排序小侦探 🔵</p>
+</div>
+<div class="tabs" id="tabs">
+<button class="tab-btn active" onclick="goPhase(1)">阶段一：动手探索<span class="check">✅</span></button>
+<button class="tab-btn disabled" id="tab2" onclick="goPhase(2)">阶段二：发现规律<span class="check">✅</span></button>
+<button class="tab-btn disabled" id="tab3" onclick="goPhase(3)">阶段三：归纳验证<span class="check">✅</span></button>
+<button class="tab-btn disabled" id="tab4" onclick="goPhase(4)">阶段四：迁移应用<span class="check">✅</span></button>
+</div>
+<div class="hint-box" id="hintBox">🎯 提示：进行擂台赛，比较找出最大数！</div>
+<div class="card">
+<div id="p1" class="phase-content active">
+<div class="rounds-nav" id="roundsNav">
+<button class="round-btn active" onclick="goRound(1)">第1轮：擂台争霸赛</button>
+<button class="round-btn" onclick="goRound(2)" disabled>第2轮：交换谜案</button>
+<button class="round-btn" onclick="goRound(3)" disabled>第3轮：组合出击</button>
+</div>
+<div id="r1-area" class="round-area active">
+<div class="arena">
+<div>🏆 当前擂主(最大数) 🏆</div>
+<div class="champion" id="r1-champ">35</div>
+<div class="vs-area">
+<div class="vs-box highlight" id="r1-vs1">35<div class="vs-label">当前擂主</div></div>
+<div style="font-size:32px; font-weight:bold; color:#F59E0B;">VS</div>
+<div class="vs-box highlight" id="r1-vs2">108<div class="vs-label">挑战者</div></div>
+</div>
+</div>
+<div class="text-center">
+<button class="btn-primary" onclick="r1Compare('left')">左边大</button>
+<button class="btn-primary" onclick="r1Compare('right')">右边大</button>
+</div>
+</div>
+<div id="r2-area" class="round-area">
+<p class="text-center">已知冠军是 108。请点击冠军，再点击1号位置进行交换。</p>
+<div class="array-view" id="r2-arr"></div>
+</div>
+<div id="r3-area" class="round-area">
+<p class="text-center">完整操作一次：点击找出最大数，然后再把它和1号位置交换。</p>
+<div class="array-view" id="r3-arr"></div>
+<div class="text-center" style="margin-top:20px;" id="r3-btn-area">
+<button class="btn-primary" onclick="r3Action()">我完成了</button>
+</div>
+</div>
+<button id="btn-next-p1" class="btn-primary btn-next-phase" style="display:none;" onclick="unlockPhase(2)">进入下一阶段 ➔</button>
+</div>
+
+<div id="p2" class="phase-content">
+<table class="table-wrap">
+<tr><th>操作</th><th>第1轮(擂台赛)</th><th>第2轮(交换)</th><th>第3轮(组合)</th></tr>
+<tr><td>比较次数</td><td>4次</td><td>—</td><td>4次</td></tr>
+<tr><td>交换次数</td><td>—</td><td>1次</td><td>1次</td></tr>
+</table>
+<div style="background:#EFF6FF; padding:20px; border-radius:12px;">
+<p>在“找最大数”的过程中，我们采用的是 <span id="p2-b1">________</span> 的方法：先假设第一个数是最大的，然后依次和后面的数比较，遇到更大的就 <span id="p2-b2">________</span>。</p>
+<div class="quiz-group" id="qg-1"></div>
+<div class="quiz-group" id="qg-2"></div>
+</div>
+<button id="btn-next-p2" class="btn-primary btn-next-phase" style="display:none;" onclick="unlockPhase(3)">进入下一阶段 ➔</button>
+</div>
+
+<div id="p3" class="phase-content">
+<p>下面是一位同学写的操作记录，有<strong>两处错误</strong>，请点击找出来！</p>
+<div class="code-log" id="errorLog">
+<div class="log-line" onclick="checkLog(this, false)">1. 假设1号盒子里的35是最大值</div>
+<div class="log-line" onclick="checkLog(this, false)">2. 和2号盒子(108)比较 → 108更大，最大值更新为108</div>
+<div class="log-line" onclick="checkLog(this, true, 1)">3. 和3号盒子(12)比较 → 12更大，最大值更新为12 🔍</div>
+<div class="log-line" onclick="checkLog(this, false)">4. 和4号盒子(91)比较 → 91更大，最大值更新为91</div>
+<div class="log-line" onclick="checkLog(this, false)">5. 和5号盒子(24)比较 → 24更大，最大值更新为24</div>
+<div class="log-line" onclick="checkLog(this, true, 2)">6. 把最大值(24)和1号盒子交换 → 1号变成24 🔍</div>
+</div>
+<button id="btn-next-p3" class="btn-primary btn-next-phase" style="display:none;" onclick="unlockPhase(4)">进入下一阶段 ➔</button>
+</div>
+
+<div id="p4" class="phase-content">
+<p>🛒 <strong>新场景：超市价格排序 (从贵到便宜，即从大到小)</strong></p>
+<table class="table-wrap">
+<tr><th>商品</th><th>牛奶</th><th>面包</th><th>鸡蛋</th><th>苹果</th><th>可乐</th><th>薯片</th></tr>
+<tr><td>价格</td><td>15</td><td>8</td><td>20</td><td>6</td><td>5</td><td>12</td></tr>
+</table>
+<div id="mcq-container"></div>
+<div id="finalAward" class="text-center" style="display:none; margin-top:30px;">
+<h2 style="color:#10B981;">🎉 恭喜通关！</h2>
+<p>你已成为合格的排序小侦探！</p>
+</div>
+</div>
+</div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+let ast=Date.now(), il=[], cp=1, cr=1, foundRounds=new Set();
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v});}
+function showToast(msg, type='success'){
+const t=document.getElementById('toast'); t.textContent=msg; t.className='toast '+type; t.style.display='block';
+setTimeout(()=>t.style.display='none', 2500);
+}
+function setHint(msg){document.getElementById('hintBox').innerHTML='🎯 提示：'+msg;}
+
+function goPhase(p){
+if(document.getElementById('tab'+p)?.classList.contains('disabled'))return;
+document.querySelectorAll('.phase-content').forEach(e=>e.classList.remove('active'));
+document.querySelectorAll('.tab-btn').forEach(e=>e.classList.remove('active'));
+document.getElementById('p'+p).classList.add('active');
+document.querySelectorAll('.tab-btn')[p-1].classList.add('active');
+cp=p;
+if(p===1) setHint(cr===1?'进行擂台赛，比较找出最大数！':cr===2?'交换冠军和第1个数字。':'自己完成找最大和交换！');
+if(p===2) setHint('填补空白，总结找最大和交换的方法。');
+if(p===3) setHint('点击记录中有错误的那行代码。');
+if(p===4) setHint('结合超市场景，回答排序问题。');
+li('switch_phase','phase_'+p,'');
+}
+function unlockPhase(p){ document.getElementById('tab'+p).classList.remove('disabled'); document.getElementById('tab'+(p-1)).classList.add('done'); goPhase(p); }
+function goRound(r){
+cr=r;
+document.querySelectorAll('.round-btn').forEach((b,i)=>b.classList.toggle('active',i===r-1));
+document.querySelectorAll('.round-area').forEach((el,i)=>el.classList.toggle('active',i===r-1));
+setHint(cr===1?'进行擂台赛，比较找出最大数！':cr===2?'交换冠军和第1个数字。':'自己完成找最大和交换！');
+li('switch_round','round_'+r,'');
+}
+
+// Phase 1 R1
+let r1Arr=[35,108,12,91,24], r1Idx=1, r1Max=r1Arr[0];
+function r1Compare(side){
+let rightVal = r1Arr[r1Idx];
+let correctSide = rightVal > r1Max ? 'right' : 'left';
+if(side === correctSide){
+if(side==='right') r1Max=rightVal;
+showToast('判断正确！当前冠军是 '+r1Max);
+r1Idx++;
+if(r1Idx < r1Arr.length){
+document.getElementById('r1-champ').textContent=r1Max;
+document.getElementById('r1-vs1').innerHTML=`${r1Max}<div class="vs-label">当前擂主</div>`;
+document.getElementById('r1-vs2').innerHTML=`${r1Arr[r1Idx]}<div class="vs-label">挑战者</div>`;
+} else {
+document.getElementById('r1-champ').textContent=r1Max;
+document.getElementById('r1-vs1').innerHTML=`-`; document.getElementById('r1-vs2').innerHTML=`-`;
+showToast('全部比较完成！最大数是 '+r1Max);
+foundRounds.add(1); document.querySelectorAll('.round-btn')[0].classList.add('done'); document.querySelectorAll('.round-btn')[1].removeAttribute('disabled'); goRound(2); initR2();
+}
+li('r1_compare','side_'+side,'correct');
+} else {
+showToast('判断错了，再仔细看看谁更大？','error');
+li('r1_compare','side_'+side,'wrong');
+}
+}
+
+// Phase 1 R2
+let r2Arr=[35,108,12,91,24], r2Sel=[];
+function initR2(){
+const c=document.getElementById('r2-arr'); c.innerHTML='';
+r2Arr.forEach((n,i)=>{
+let b=document.createElement('div'); b.className='arr-item';
+b.innerHTML=`${n}<div style="position:absolute;bottom:-20px;font-size:12px;">${i===0?'1号':''}</div>`;
+b.onclick=()=>{
+if(r2Sel.includes(i)){ r2Sel=r2Sel.filter(x=>x!==i); b.classList.remove('selected'); return; }
+if(r2Sel.length<2){ r2Sel.push(i); b.classList.add('selected'); }
+if(r2Sel.length===2){
+if((r2Sel.includes(0)&&r2Sel.includes(1))){
+let t=r2Arr[r2Sel[0]]; r2Arr[r2Sel[0]]=r2Arr[r2Sel[1]]; r2Arr[r2Sel[1]]=t;
+showToast('交换成功！'); initR2();
+foundRounds.add(2); document.querySelectorAll('.round-btn')[1].classList.add('done'); document.querySelectorAll('.round-btn')[2].removeAttribute('disabled'); goRound(3); initR3();
+li('r2_swap','success','');
+}else{ showToast('应该交换冠军(108)和1号位置！','error'); r2Sel=[]; initR2(); li('r2_swap','wrong',''); }
+}
+};
+c.appendChild(b);
+});
+}
+
+// Phase 1 R3
+let r3Arr=[35,108,12,91,24], r3Sel=[];
+function initR3(){
+const c=document.getElementById('r3-arr'); c.innerHTML='';
+r3Arr.forEach((n,i)=>{
+let b=document.createElement('div'); b.className='arr-item'; b.textContent=n;
+b.onclick=()=>{
+if(r3Sel.includes(i)){ r3Sel=r3Sel.filter(x=>x!==i); b.classList.remove('selected'); return; }
+if(r3Sel.length<2){ r3Sel.push(i); b.classList.add('selected'); }
+if(r3Sel.length===2){
+let t=r3Arr[r3Sel[0]]; r3Arr[r3Sel[0]]=r3Arr[r3Sel[1]]; r3Arr[r3Sel[1]]=t;
+r3Sel=[]; initR3(); li('r3_swap','step','');
+}
+};
+c.appendChild(b);
+});
+}
+function r3Action(){
+if(r3Arr[0]===108 && r3Arr[1]===35){
+showToast('组合出击成功！'); foundRounds.add(3); document.querySelectorAll('.round-btn')[2].classList.add('done');
+document.getElementById('r3-btn-area').innerHTML='<p style="color:#10B981;font-weight:bold;">✅ 完整一轮完成！</p>';
+document.getElementById('btn-next-p1').style.display='block';
+li('r3_finish','correct','');
+}else{ showToast('还没有正确完成找最大和交换哦。','error'); li('r3_finish','wrong',''); }
+}
+
+// Phase 2
+function initP2(){
+const q1Opts=['擂台赛','淘汰赛','接力赛'];
+const q2Opts=['淘汰它','更新冠军','跳过它'];
+const qg1=document.getElementById('qg-1');
+q1Opts.forEach(o=>{ let b=document.createElement('button'); b.className='quiz-opt'; b.textContent=o; b.onclick=()=>p2Check(1,b,o); qg1.appendChild(b); });
+const qg2=document.getElementById('qg-2');
+q2Opts.forEach(o=>{ let b=document.createElement('button'); b.className='quiz-opt'; b.textContent=o; b.onclick=()=>p2Check(2,b,o); qg2.appendChild(b); });
+}
+let p2Ans={1:false,2:false};
+function p2Check(q,btn,val){
+let container = document.getElementById('qg-'+q);
+container.querySelectorAll('.quiz-opt').forEach(b=>b.className='quiz-opt');
+let correct = (q===1&&val==='擂台赛')||(q===2&&val==='更新冠军');
+if(correct){ btn.classList.add('correct'); p2Ans[q]=true; showToast('选择正确！'); }
+else{ btn.classList.add('wrong'); p2Ans[q]=false; showToast('再想想？','error'); }
+if(q===1&&correct) document.getElementById('p2-b1').textContent='[擂台赛]';
+if(q===2&&correct) document.getElementById('p2-b2').textContent='[更新冠军]';
+li('p2_quiz','q'+q,val);
+if(p2Ans[1]&&p2Ans[2]) document.getElementById('btn-next-p2').style.display='block';
+}
+
+// Phase 3
+let errFound=0;
+function checkLog(el, isErr, errId){
+if(el.classList.contains('error-fixed')) return;
+if(isErr){
+el.classList.add('error-fixed'); errFound++; showToast('找到一处错误！'); li('p3_find_err','err'+errId,'correct');
+if(errFound===2){ showToast('太棒了，两处错误都找到了！'); document.getElementById('btn-next-p3').style.display='block'; }
+}else{
+el.style.animation = 'shake 0.4s'; setTimeout(()=>el.style.animation='', 400); showToast('这行似乎没错哦。','error'); li('p3_find_err','line','wrong');
+}
+}
+
+// Phase 4
+const mcqs=[
+{q:'第一轮找出的最贵商品(20元)目前在哪个位置？',opts:['第1个(牛奶)','第2个(面包)','第3个(鸡蛋)','第4个(苹果)'],ans:2,exp:'20元是鸡蛋，在第3个位置。'},
+{q:'执行交换后，鸡蛋应该和谁交换？',opts:['牛奶(第1个)','面包(第2个)','薯片(第6个)'],ans:0,exp:'最大数要和未排序的第一个(牛奶)交换！'},
+{q:'排好第一轮后，第二轮应该在哪些商品中找最贵的？',opts:['全部6个','牛奶、面包、苹果、可乐、薯片','只有面包和薯片'],ans:1,exp:'第一轮的冠军已经排好在1号位，剩下的5个继续比。'},
+{q:'完成全部6个商品的排序，需要几轮？',opts:['6轮','5轮','4轮'],ans:1,exp:'6个数需要5轮，最后一个自然排好。'}
+];
+let p4Ans=[];
+function initP4(){
+const c=document.getElementById('mcq-container');
+mcqs.forEach((m,i)=>{
+p4Ans[i]=false; let d=document.createElement('div'); d.className='mcq-card';
+let h=document.createElement('h3'); h.textContent=(i+1)+'. '+m.q; d.appendChild(h);
+let opts=document.createElement('div'); opts.className='mcq-opts';
+m.opts.forEach((o,j)=>{
+let b=document.createElement('button'); b.className='quiz-opt'; b.textContent=o;
+b.onclick=()=>{
+opts.querySelectorAll('.quiz-opt').forEach(x=>x.className='quiz-opt');
+if(j===m.ans){ b.classList.add('correct'); showToast('正确！'+m.exp); p4Ans[i]=true; }
+else{ b.classList.add('wrong'); showToast('不对哦，'+m.exp,'error'); p4Ans[i]=false; }
+li('p4_mcq','q'+i,j);
+if(p4Ans.every(x=>x)){ document.getElementById('finalAward').style.display='block'; document.getElementById('tab4').classList.add('done'); li('complete_all','',''); }
+};
+opts.appendChild(b);
+});
+d.appendChild(opts); c.appendChild(d);
+});
+}
+
+initP2(); initP4();
+
+function collectPageData(){
+let t=Math.floor((Date.now()-ast)/1000); let isDone=!document.getElementById('finalAward').style.display==='none';
+return { timeSpentSeconds:t, simulationData:{ activityType:'quiz_challenge', status:isDone?'completed':'in_progress', interactions:il, finalState:{ currentPhase:cp, currentRound:cr, foundRounds:Array.from(foundRounds) }, tasks:[ {taskName:'完成组合操作',isPassed:foundRounds.size>=3}, {taskName:'发现找最大规律',isPassed:p2Ans[1]&&p2Ans[2]}, {taskName:'通过迁移应用',isPassed:p4Ans.every(x=>x)} ] } };
+}
+function rsd(d){
+if(!d)return; let s=d.simulationData?.finalState||d; if(s.currentPhase) unlockPhase(s.currentPhase);
+}
+window.addEventListener('message',function(e){
+if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');
+if(e.data?.type==='RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

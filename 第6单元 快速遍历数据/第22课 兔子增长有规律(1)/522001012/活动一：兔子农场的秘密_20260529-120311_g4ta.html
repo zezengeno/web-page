@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动1：兔子农场的秘密</title>
+<style>
+body{background:linear-gradient(135deg,#e8f5e9,#c8e6c9);min-height:100vh;font-family:'PingFang SC','Microsoft YaHei',sans-serif;margin:0;padding:20px;line-height:1.6;color:#333}
+.container{max-width:1200px;margin:0 auto}
+.card{background:rgba(255,255,255,0.92);backdrop-filter:blur(10px);border-radius:24px;padding:30px;box-shadow:0 10px 40px rgba(0,0,0,0.06);border:1px solid rgba(0,0,0,0.04);margin-bottom:20px}
+.header{text-align:center;color:#2e7d32;margin-bottom:20px}
+.tabs{display:flex;justify-content:space-around;background:#fff;border-radius:16px;padding:10px;margin-bottom:20px;box-shadow:0 4px 15px rgba(0,0,0,0.05)}
+.tab{padding:12px 24px;border-radius:12px;font-weight:600;cursor:pointer;color:#666;transition:all .3s}
+.tab.active{background:#4CAF50;color:#fff}
+.tab.disabled{opacity:0.5;cursor:not-allowed}
+.hint-box{background:#fff3cd;color:#856404;padding:16px;border-radius:12px;margin-bottom:20px;font-weight:bold;display:flex;align-items:center;gap:10px}
+.hidden{display:none!important}
+.flex-center{display:flex;align-items:center;justify-content:center}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.btn-primary{display:inline-block;padding:12px 24px;border-radius:12px;font-weight:600;border:none;cursor:pointer;background:linear-gradient(135deg,#4CAF50,#2E7D32);color:#fff;transition:all .3s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(76,175,80,0.3)}
+.btn-primary:disabled{background:#ccc;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-secondary{padding:10px 20px;border-radius:12px;font-weight:600;cursor:pointer;background:#fff;color:#4CAF50;border:2px solid #4CAF50;transition:all .3s}
+.btn-secondary:hover{background:#e8f5e9}
+.toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);padding:14px 28px;border-radius:14px;color:#fff;font-weight:600;z-index:999;display:none;background:rgba(0,0,0,0.8)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(76,175,80,0.4)}50%{box-shadow:0 0 0 15px rgba(76,175,80,0)}}
+.shake{animation:shake .5s}
+.pulse{animation:pulse 2s infinite}
+.phase-content{animation:fadeIn .5s}
+.tree-container{position:relative;width:100%;min-height:480px;display:flex;justify-content:center;padding-top:20px;background:#dcedc8;border-radius:16px;margin-bottom:20px;overflow:hidden}
+.tree-canvas{position:relative;width:900px;height:100%;min-height:480px}
+.rabbit-node{position:absolute;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);transition:all 0.6s cubic-bezier(0.34,1.56,0.64,1);z-index:50;background:rgba(255,255,255,0.8);border-radius:50%;width:44px;height:44px;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.15)}
+.connector-arrow{stroke:#000000;stroke-width:3;fill:none;marker-end:url(#arrowhead);transition:all 0.6s ease}
+.stage-tag{position:absolute;left:10px;background:rgba(255,255,255,0.95);color:#2e7d32;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:bold;border:1px solid #81c784;transform:translateY(-50%);box-shadow:0 2px 4px rgba(0,0,0,0.05)}
+.stats-board{background:#fff;border-radius:12px;padding:15px;font-size:18px;font-weight:bold;text-align:center}
+.action-bar{display:flex;gap:10px;justify-content:center;margin-top:20px}
+.quiz-group{margin:20px 0;padding:15px;background:#f8f9fa;border-radius:12px}
+.quiz-opt{display:inline-block;padding:8px 16px;border:2px solid #ddd;border-radius:12px;cursor:pointer;margin:5px;background:#fff;font-weight:bold;transition:.3s}
+.quiz-opt.selected{border-color:#4CAF50;background:#4CAF50;color:#fff}
+.quiz-opt.correct{background:#4CAF50;color:#fff;border-color:#4CAF50}
+.quiz-opt.wrong{background:#f44336;color:#fff;border-color:#f44336}
+.bubble-select{position:relative;display:inline-block;cursor:pointer;border-bottom:2px dashed #4CAF50;padding:0 5px;color:#4CAF50;font-weight:bold}
+.bubble-menu{position:absolute;top:100%;left:50%;transform:translateX(-50%);background:#fff;border:1px solid #ddd;border-radius:8px;box-shadow:0 4px 10px rgba(0,0,0,0.1);z-index:10;display:flex;flex-direction:column;min-width:60px}
+.bubble-item{padding:8px 15px;text-align:center;border-bottom:1px solid #eee;color:#333}
+.bubble-item:last-child{border-bottom:none}
+.bubble-item:hover{background:#f0f0f0}
+.data-table{width:100%;border-collapse:collapse;margin:20px 0;text-align:center}
+.data-table th,.data-table td{border:1px solid #ddd;padding:12px;background:#fff}
+.data-table th{background:#4CAF50;color:#fff}
+.highlight{background:#ffeb3b!important;transition:background .3s}
+.progress-bar{height:8px;background:#e0e0e0;border-radius:4px;margin-top:20px;overflow:hidden}
+.progress-inner{height:100%;background:#4CAF50;width:0%;transition:width .3s}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="container">
+<div class="card header">
+<h2>🐰 活动1：兔子农场的秘密</h2>
+<p>发现数据变化的规律，认识兔子数列！</p>
+</div>
+<div class="tabs" id="tabs">
+<div class="tab active" data-phase="1">1. 动手探索</div>
+<div class="tab disabled" data-phase="2">2. 发现规律</div>
+<div class="tab disabled" data-phase="3">3. 归纳验证</div>
+<div class="tab disabled" data-phase="4">4. 迁移应用</div>
+</div>
+<div class="hint-box" id="hint">💡 提示：点击1月和2月，观察初始兔子的状态。</div>
+
+<div id="phase1" class="card phase-content">
+<h3 id="p1-title">第1轮：🌱 初识兔群</h3>
+<div class="grid-3" style="margin-bottom:20px">
+<div class="stats-board">📅 当前月份：<span id="m-val">1</span>月</div>
+<div class="stats-board">🐇 大兔：<span id="b-val">0</span>对</div>
+<div class="stats-board">🐰 小兔：<span id="s-val">1</span>对</div>
+</div>
+<div class="tree-container" id="farm">
+<div class="tree-canvas" id="tree-canvas">
+<svg id="svg-layer" style="position:absolute;top:0;left:0;width:100%;height:100%;min-height:480px;pointer-events:none;overflow:visible;">
+<defs>
+<marker id="arrowhead" markerWidth="6" markerHeight="4" refX="5" refY="2" orient="auto">
+<polygon points="0 0, 6 2, 0 4" fill="#000000" />
+</marker>
+</defs>
+</svg>
+<div id="nodes-layer" style="width:100%;height:100%;position:relative;"></div>
+</div>
+</div>
+<div class="stats-board" style="margin-bottom:20px">总对数：<span id="t-val">1</span>对</div>
+<div class="action-bar" id="p1-actions">
+<button class="btn-secondary pulse" id="btn-m2">查看2月</button>
+<button class="btn-primary hidden" id="btn-birth">繁衍下月</button>
+<button class="btn-primary hidden" id="btn-nextm">连续推演</button>
+<button class="btn-secondary hidden" id="btn-show-table">观察表格</button>
+</div>
+<div class="hidden" id="p1-table-area">
+<table class="data-table" id="p1-table">
+<tr><th>1月</th><th>2月</th><th>3月</th><th>4月</th><th>5月</th></tr>
+<tr><td id="td-1">1</td><td id="td-2">1</td><td id="td-3">2</td><td id="td-4">3</td><td id="td-5">5</td></tr>
+</table>
+</div>
+<div class="progress-bar"><div class="progress-inner" id="p1-prog"></div></div>
+<div class="text-center" style="margin-top:20px">
+<button class="btn-primary hidden" id="btn-to-p2">进入下一阶段</button>
+</div>
+</div>
+
+<div id="phase2" class="card phase-content hidden">
+<h3>规律总结</h3>
+<div class="quiz-group" data-qid="q1">
+<p>从第 <span class="quiz-opts"><span class="quiz-opt" data-v="1">1月</span><span class="quiz-opt" data-v="2">2月</span><span class="quiz-opt" data-v="3" data-ans="1">3月</span></span> 开始，每个月的兔子数量等于</p>
+<p><span class="quiz-opts"><span class="quiz-opt" data-v="1">上个月</span><span class="quiz-opt" data-v="2" data-ans="1">前两个月</span><span class="quiz-opt" data-v="3">后两个月</span></span> 的兔子数量</p>
+<p><span class="quiz-opts"><span class="quiz-opt" data-v="1" data-ans="1">相加</span><span class="quiz-opt" data-v="2">相减</span><span class="quiz-opt" data-v="3">相乘</span></span>。</p>
+</div>
+<div class="quiz-group" data-qid="q2">
+<p>这个数列在数学上被称为 <span class="quiz-opts"><span class="quiz-opt" data-v="1">等差数列</span><span class="quiz-opt" data-v="2">等比数列</span><span class="quiz-opt" data-v="3" data-ans="1">斐波那契数列</span></span>。</p>
+</div>
+<div class="hint-box hidden" id="teacher-msg1">💡 老师的话：从3月开始，每月兔子数=前两月相加。这就是斐波那契数列！</div>
+<div class="text-center" style="margin-top:20px">
+<button class="btn-primary hidden pulse" id="btn-to-p3">进入归纳验证</button>
+</div>
+</div>
+
+<div id="phase3" class="card phase-content hidden">
+<h3>补全兔子规律</h3>
+<p style="font-size:18px;line-height:2">
+兔子农场问题中，1月有 <span class="bubble-select" data-ans="1">___<div class="bubble-menu hidden"><div class="bubble-item" data-v="1">1</div><div class="bubble-item" data-v="2">2</div><div class="bubble-item" data-v="0">0</div></div></span> 对兔子，2月有 <span class="bubble-select" data-ans="1">___<div class="bubble-menu hidden"><div class="bubble-item" data-v="1">1</div><div class="bubble-item" data-v="2">2</div><div class="bubble-item" data-v="0">0</div></div></span> 对兔子。<br>
+从第 <span class="bubble-select" data-ans="3">___<div class="bubble-menu hidden"><div class="bubble-item" data-v="1">1</div><div class="bubble-item" data-v="2">2</div><div class="bubble-item" data-v="3">3</div><div class="bubble-item" data-v="4">4</div></div></span> 月开始，每个月兔子的数量 = 前 <span class="bubble-select" data-ans="2">___<div class="bubble-menu hidden"><div class="bubble-item" data-v="1">1</div><div class="bubble-item" data-v="2">2</div><div class="bubble-item" data-v="3">3</div></div></span> 个月的兔子数量之和。<br>
+按照规律，6月应有 <span class="bubble-select" data-ans="8">___<div class="bubble-menu hidden"><div class="bubble-item" data-v="5">5</div><div class="bubble-item" data-v="8">8</div><div class="bubble-item" data-v="13">13</div></div></span> 对，7月应有 <span class="bubble-select" data-ans="13">___<div class="bubble-menu hidden"><div class="bubble-item" data-v="8">8</div><div class="bubble-item" data-v="13">13</div><div class="bubble-item" data-v="21">21</div></div></span> 对。
+</p>
+<div class="text-center" style="margin-top:20px">
+<button class="btn-primary hidden pulse" id="btn-to-p4">进入迁移应用</button>
+</div>
+</div>
+
+<div id="phase4" class="card phase-content hidden">
+<h3>新挑战：小明摆棋子</h3>
+<div style="background:#e3f2fd;padding:15px;border-radius:12px;margin-bottom:20px">
+第1排：⚪ 1颗<br>第2排：⚪ 1颗<br>第3排：⚪⚪ 2颗<br>第4排：⚪⚪⚪ 3颗<br>第5排：⚪⚪⚪⚪⚪ 5颗<br>第6排：? 颗
+</div>
+<div class="quiz-group" data-qid="q3">
+<p>1. 第3排的棋子数是怎么得到的？</p>
+<div class="quiz-opts"><span class="quiz-opt" data-v="1" data-ans="1">A. 第1排+第2排</span><span class="quiz-opt" data-v="2">B. 第2排+第4排</span><span class="quiz-opt" data-v="3">C. 第1排×2</span></div>
+</div>
+<div class="quiz-group" data-qid="q4">
+<p>2. 按照规律，第6排有多少颗棋子？</p>
+<div class="quiz-opts"><span class="quiz-opt" data-v="1">A. 6颗</span><span class="quiz-opt" data-v="2" data-ans="1">B. 8颗</span><span class="quiz-opt" data-v="3">C. 10颗</span></div>
+</div>
+<div class="quiz-group" data-qid="q5">
+<p>3. 这个规律和兔子问题有什么相同点？</p>
+<div class="quiz-opts"><span class="quiz-opt" data-v="1" data-ans="1">A. 都是加法规律</span><span class="quiz-opt" data-v="2">B. 都是乘法规律</span><span class="quiz-opt" data-v="3">C. 都是随机规律</span></div>
+</div>
+<div class="hint-box hidden" id="finalAward">🎉 恭喜通关！你已经掌握了发现规律和递推思想。</div>
+</div>
+</div>
+
+<script>
+let ast=Date.now(),il=[];let cp=1,cr=1;let foundRounds=new Set();let mState={m:1,b:0,s:1,t:1};
+let rabbits = [{ id: 1, type: 'small', step: 1, parentId: null }];
+const ROW_Y_GAP = 90;
+
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v})}
+function showToast(m){let t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2000)}
+function updateHint(m){document.getElementById('hint').innerHTML=m}
+function goPhase(p){cp=p;document.querySelectorAll('.phase-content').forEach(e=>e.classList.add('hidden'));document.getElementById('phase'+p).classList.remove('hidden');document.querySelectorAll('.tab').forEach((e,i)=>{if(i+1<=p){e.classList.remove('disabled')}if(i+1===p){e.classList.add('active')}else{e.classList.remove('active')}});li('enter_phase','phase'+p,'')}
+document.querySelectorAll('.tab').forEach((t,i)=>{t.onclick=()=>{if(!t.classList.contains('disabled')) goPhase(i+1)}});
+
+function renderTree(){
+const currentStep = mState.m;
+const currentNodes = rabbits.filter(r => r.step === currentStep);
+mState.b = currentNodes.filter(r => r.type === 'big').length;
+mState.s = currentNodes.filter(r => r.type === 'small').length;
+mState.t = mState.b + mState.s;
+
+document.getElementById('m-val').textContent = mState.m;
+document.getElementById('b-val').textContent = mState.b;
+document.getElementById('s-val').textContent = mState.s;
+document.getElementById('t-val').textContent = mState.t;
+
+const container = document.getElementById('nodes-layer');
+const svg = document.getElementById('svg-layer');
+const canvasWidth = document.getElementById('tree-canvas').clientWidth || 900;
+const centerX = canvasWidth / 2;
+
+container.innerHTML = '';
+// 修复渲染Bug：只删除之前的连线，保留箭头定义
+const paths = svg.querySelectorAll('path');
+paths.forEach(p => p.remove());
+
+const treeData = {};
+rabbits.forEach(f => {
+if (!treeData[f.step]) treeData[f.step] = [];
+treeData[f.step].push(f);
+});
+
+// 第一遍遍历：计算坐标并渲染所有节点
+rabbits.forEach(rabbit => {
+const div = document.createElement('div');
+div.className = 'rabbit-node';
+
+const stepNodes = treeData[rabbit.step];
+const totalNodesInStep = stepNodes.length;
+const dynamicGap = Math.max(900 / Math.pow(1.5, rabbit.step - 1), 60);
+const totalWidth = (totalNodesInStep - 1) * dynamicGap;
+const indexInStep = stepNodes.indexOf(rabbit);
+
+const x = centerX + (indexInStep * dynamicGap) - (totalWidth / 2);
+const y = (rabbit.step - 1) * ROW_Y_GAP + 45;
+
+rabbit.actualX = x;
+rabbit.actualY = y;
+
+div.style.left = `${x}px`;
+div.style.top = `${y}px`;
+div.innerHTML = `<div style="font-size:24px;filter:drop-shadow(0 2px 2px rgba(0,0,0,0.1));">${rabbit.type === 'big' ? '🐇' : '🐰'}</div>`;
+container.appendChild(div);
+
+if (indexInStep === 0) {
+const tag = document.createElement('div');
+tag.className = 'stage-tag';
+tag.style.top = `${y}px`;
+tag.innerText = `第 ${rabbit.step} 月`;
+container.appendChild(tag);
+}
+});
+
+// 第二遍遍历：在节点坐标完全确立后，统一绘制黑色连线
+rabbits.forEach(rabbit => {
+if (rabbit.parentId !== null) {
+const parent = rabbits.find(f => f.id === rabbit.parentId && f.step === rabbit.step - 1);
+if (parent && parent.actualX !== undefined) {
+const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+const startX = parent.actualX;
+const startY = parent.actualY + 22;
+const endX = rabbit.actualX;
+const endY = rabbit.actualY - 22;
+path.setAttribute("d", `M ${startX} ${startY} L ${endX} ${endY}`);
+path.setAttribute("class", "connector-arrow");
+svg.appendChild(path);
+}
+}
+});
+}
+
+function nextMonthData() {
+const prevNodes = rabbits.filter(r => r.step === mState.m);
+const nextStepIdx = mState.m + 1;
+prevNodes.forEach(r => {
+if (r.type === 'small') {
+rabbits.push({ id: r.id, type: 'big', step: nextStepIdx, parentId: r.id });
+} else {
+rabbits.push({ id: r.id, type: 'big', step: nextStepIdx, parentId: r.id });
+const newId = Math.max(...rabbits.map(x => x.id)) + 1;
+rabbits.push({ id: newId, type: 'small', step: nextStepIdx, parentId: r.id });
+}
+});
+mState.m++;
+}
+
+document.getElementById('btn-m2').onclick=()=>{
+nextMonthData();
+renderTree();
+li('click','m2','');
+document.getElementById('btn-m2').classList.add('hidden');
+document.getElementById('btn-birth').classList.remove('hidden');
+cr=2;
+updateHint('💡 提示：第3月了，点击"繁衍下月"让大兔生小兔');
+document.getElementById('p1-prog').style.width='25%';
+document.getElementById('p1-title').textContent='第2轮：👶 新生命诞生';
+document.getElementById('btn-birth').classList.add('pulse');
+};
+
+document.getElementById('btn-birth').onclick=()=>{
+nextMonthData();
+renderTree();
+document.getElementById('btn-birth').classList.add('hidden');
+document.getElementById('btn-nextm').classList.remove('hidden');
+cr=3;
+updateHint('💡 提示：点击"连续推演"，推演到第5月');
+document.getElementById('p1-prog').style.width='50%';
+document.getElementById('p1-title').textContent='第3轮：📈 连续增长';
+document.getElementById('btn-nextm').classList.add('pulse');
+li('click','birth','');
+};
+
+document.getElementById('btn-nextm').onclick=()=>{
+if(mState.m<5){
+nextMonthData();
+renderTree();
+li('click','nextm',mState.m);
+if(mState.m===5){
+document.getElementById('btn-nextm').classList.add('hidden');
+document.getElementById('btn-show-table').classList.remove('hidden');
+cr=4;
+updateHint('💡 提示：点击"观察表格"，寻找规律');
+document.getElementById('p1-prog').style.width='75%';
+document.getElementById('p1-title').textContent='第4轮：🔍 找规律';
+document.getElementById('btn-show-table').classList.add('pulse');
+}
+}
+};
+
+document.getElementById('btn-show-table').onclick=()=>{
+document.getElementById('p1-table-area').classList.remove('hidden');document.getElementById('btn-show-table').classList.add('hidden');
+setTimeout(()=>{document.getElementById('td-1').classList.add('highlight');document.getElementById('td-2').classList.add('highlight');document.getElementById('td-3').classList.add('highlight');},500);
+setTimeout(()=>{document.getElementById('td-1').classList.remove('highlight');document.getElementById('td-2').classList.remove('highlight');document.getElementById('td-3').classList.remove('highlight');document.getElementById('td-2').classList.add('highlight');document.getElementById('td-3').classList.add('highlight');document.getElementById('td-4').classList.add('highlight');},2000);
+document.getElementById('btn-to-p2').classList.remove('hidden');document.getElementById('btn-to-p2').classList.add('pulse');document.getElementById('p1-prog').style.width='100%';updateHint('💡 提示：你发现了吗？3=1+1, 5=2+3。点击进入下一阶段');li('click','show_table','')
+};
+
+// Initial render
+window.onload = () => renderTree();
+
+document.getElementById('btn-to-p2').onclick=()=>{goPhase(2);document.getElementById('tabs').children[1].classList.remove('disabled');updateHint('💡 提示：根据刚才的表格，完成规律总结')};
+document.getElementById('btn-to-p3').onclick=()=>{goPhase(3);document.getElementById('tabs').children[2].classList.remove('disabled');updateHint('💡 提示：点击横线，选择正确的数字补全句子')};
+document.getElementById('btn-to-p4').onclick=()=>{goPhase(4);document.getElementById('tabs').children[3].classList.remove('disabled');updateHint('💡 提示：用你学到的知识解决新问题')};
+
+function checkPhase2(){let all=true;document.querySelectorAll('#phase2 .quiz-opts').forEach(g=>{if(!g.querySelector('.correct'))all=false});if(all){document.getElementById('teacher-msg1').classList.remove('hidden');document.getElementById('btn-to-p3').classList.remove('hidden')}}
+document.querySelectorAll('#phase2 .quiz-opt').forEach(opt=>{
+opt.onclick=function(){
+let p=this.parentElement;p.querySelectorAll('.quiz-opt').forEach(o=>o.classList.remove('selected','correct','wrong'));
+this.classList.add('selected');li('select','p2_quiz',this.textContent);
+if(this.dataset.ans==='1'){this.classList.add('correct');showToast('✅ 选择正确！');checkPhase2()}else{this.classList.add('wrong');this.parentElement.classList.add('shake');setTimeout(()=>this.parentElement.classList.remove('shake'),500);showToast('❌ 再想想看哦~','error')}
+}
+});
+
+let bSelects=document.querySelectorAll('.bubble-select');
+bSelects.forEach(s=>{
+s.onclick=function(e){e.stopPropagation();document.querySelectorAll('.bubble-menu').forEach(m=>m.classList.add('hidden'));this.querySelector('.bubble-menu').classList.remove('hidden')};
+s.querySelectorAll('.bubble-item').forEach(i=>{
+i.onclick=function(e){e.stopPropagation();let p=this.closest('.bubble-select');p.querySelector('.bubble-menu').classList.add('hidden');
+if(this.dataset.v===p.dataset.ans){p.innerHTML=this.dataset.v+'<div class="bubble-menu hidden"></div>';p.style.color='#fff';p.style.background='#4CAF50';p.style.padding='2px 8px';p.style.borderRadius='8px';p.style.border='none';showToast('✅ 填对了！');li('select','bubble',this.dataset.v);
+let allOk=true;bSelects.forEach(bs=>{if(bs.innerHTML.includes('___'))allOk=false});if(allOk)document.getElementById('btn-to-p4').classList.remove('hidden');
+}else{p.classList.add('shake');setTimeout(()=>p.classList.remove('shake'),500);showToast('❌ 数字不对哦')}
+}
+})
+});
+document.onclick=()=>document.querySelectorAll('.bubble-menu').forEach(m=>m.classList.add('hidden'));
+
+function checkPhase4(){let all=true;document.querySelectorAll('#phase4 .quiz-group').forEach(g=>{if(!g.querySelector('.correct'))all=false});if(all){document.getElementById('finalAward').classList.remove('hidden');updateHint('🌟 挑战成功！')}}
+document.querySelectorAll('#phase4 .quiz-opt').forEach(opt=>{
+opt.onclick=function(){
+let p=this.parentElement;p.querySelectorAll('.quiz-opt').forEach(o=>o.classList.remove('selected','correct','wrong'));
+this.classList.add('selected');li('select','p4_quiz',this.textContent);
+if(this.dataset.ans==='1'){this.classList.add('correct');showToast('✅ 回答正确！');checkPhase4()}else{this.classList.add('wrong');this.parentElement.classList.add('shake');setTimeout(()=>this.parentElement.classList.remove('shake'),500);showToast('❌ 不对哦，看清楚规律')}
+}
+});
+
+function collectPageData(){let isDone=!document.getElementById('finalAward').classList.contains('hidden');return{timeSpentSeconds:Math.floor((Date.now()-ast)/1000),simulationData:{activityType:'discovery',status:isDone?'completed':'in_progress',interactions:il,finalState:{currentPhase:cp,currentRound:cr,mState:mState,rabbits:rabbits}},competencies:[{name:'数据抽象',tags:['发现规律','归纳总结']}]}}
+function rsd(d){if(!d)return;let s=d.simulationData?.finalState||d;if(s.currentPhase)goPhase(s.currentPhase);if(s.rabbits){rabbits=s.rabbits;mState=s.mState;renderTree()}}
+window.addEventListener('message',function(e){if(e.data?.type==='REQUEST_SUBMISSION')window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');if(e.data?.type==='RESTORE_DATA')rsd(e.data.data)});
+</script>
+</body>
+</html>

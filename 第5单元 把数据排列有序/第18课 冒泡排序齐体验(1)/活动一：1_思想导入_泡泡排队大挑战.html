@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1_思想导入_泡泡排队大挑战</title>
+<style>
+body{background:linear-gradient(135deg,#e0f2fe,#bae6fd);min-height:100vh;font-family:'PingFang SC','Microsoft YaHei',sans-serif;margin:0;padding:20px;line-height:1.6;color:#333}
+.card{background:rgba(255,255,255,0.92);backdrop-filter:blur(10px);border-radius:24px;padding:30px;box-shadow:0 10px 40px rgba(0,0,0,0.06);border:1px solid rgba(0,0,0,0.04);margin-bottom:20px}
+.header{text-align:center;margin-bottom:20px}
+.header h1{color:#0284c7;margin:0 0 10px 0;font-size:28px}
+.nav-tabs{display:flex;justify-content:center;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.tab-btn{padding:10px 20px;border-radius:20px;border:none;background:#f1f5f9;color:#64748b;font-weight:bold;cursor:pointer;transition:all .3s}
+.tab-btn.active{background:#0284c7;color:#fff;box-shadow:0 4px 12px rgba(2,132,199,0.3)}
+.tab-btn.disabled{opacity:0.5;cursor:not-allowed}
+.phase-content{display:none}
+.phase-content.active{display:block;animation:fadeIn .5s}
+.hint-box{background:#fef3c7;border-left:4px solid #f59e0b;padding:12px 20px;border-radius:8px;margin-bottom:20px;font-weight:bold;color:#b45309}
+.btn-primary{display:inline-block;padding:12px 28px;border-radius:14px;font-weight:600;font-size:16px;border:none;cursor:pointer;background:linear-gradient(135deg,#3B82F6,#2563EB);color:#fff;transition:all .3s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(37,99,235,0.3)}
+.btn-primary:disabled{background:#cbd5e1;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-secondary{display:inline-block;padding:10px 24px;border-radius:14px;font-weight:600;font-size:14px;cursor:pointer;background:#fff;color:#0284c7;border:2px solid #0284c7;transition:all .3s}
+.btn-secondary:hover{background:#f0f9ff}
+.toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);padding:14px 28px;border-radius:14px;color:#fff;font-weight:600;font-size:16px;z-index:999;display:none;box-shadow:0 4px 12px rgba(0,0,0,0.15)}
+.toast.success{background:#10b981}
+.toast.error{background:#ef4444}
+.toast.info{background:#3b82f6}
+.flex-center{display:flex;align-items:center;justify-content:center;gap:15px;flex-wrap:wrap}
+.pulse{animation:pulse 2s infinite}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(37,99,235,0.4)}70%{box-shadow:0 0 0 10px rgba(37,99,235,0)}100%{box-shadow:0 0 0 0 rgba(37,99,235,0)}}
+.person-container{display:flex;justify-content:center;gap:20px;margin:30px 0;height:120px;position:relative}
+.person{width:80px;height:100px;background:#fff;border:3px solid #cbd5e1;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px;font-weight:bold;position:absolute;transition:all .5s cubic-bezier(0.4,0,0.2,1);box-shadow:0 4px 6px rgba(0,0,0,0.05)}
+.person .emoji{font-size:32px;margin-bottom:5px}
+.person .num{color:#0284c7}
+.person.highlight{border-color:#f59e0b;background:#fef3c7;transform:scale(1.1);z-index:10}
+.person.fixed{border-color:#10b981;background:#d1fae5;opacity:0.8}
+.round-nav{display:flex;justify-content:center;gap:10px;margin-bottom:20px}
+.round-btn{padding:8px 16px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer}
+.round-btn.active{background:#0284c7;color:#fff;border-color:#0284c7}
+.quiz-group{margin:20px 0}
+.quiz-title{font-weight:bold;margin-bottom:10px}
+.quiz-options{display:flex;gap:10px;flex-wrap:wrap}
+.quiz-opt{padding:10px 20px;border:2px solid #e2e8f0;border-radius:12px;background:#fff;cursor:pointer;transition:all .3s;font-weight:bold}
+.quiz-opt.selected{border-color:#3b82f6;background:#3b82f6;color:#fff}
+.quiz-opt.correct{background:#10b981;border-color:#10b981;color:#fff}
+.quiz-opt.wrong{background:#ef4444;border-color:#ef4444;color:#fff}
+.drag-area{display:flex;gap:20px;margin-top:20px;flex-wrap:wrap}
+.drag-col{flex:1;min-width:250px;background:#f8fafc;border-radius:16px;padding:20px;min-height:300px}
+.drag-item{padding:15px;background:#fff;border:2px solid #cbd5e1;border-radius:8px;margin-bottom:10px;cursor:grab;font-weight:bold;display:flex;align-items:center;gap:10px}
+.drag-item:active{cursor:grabbing}
+.drop-slot{padding:15px;border:2px dashed #94a3b8;border-radius:8px;margin-bottom:10px;height:24px;display:flex;align-items:center;color:#64748b}
+.drop-slot.filled{border:2px solid #10b981;background:#d1fae5;color:#065f46}
+.log-box{background:#1e293b;color:#a5b4fc;padding:15px;border-radius:12px;font-family:monospace;height:120px;overflow-y:auto;margin-top:20px;font-size:14px}
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container" style="max-width:1000px;margin:0 auto">
+    <div class="header">
+        <h1>🫧 泡泡排队大挑战</h1>
+        <p>探索冒泡排序的奥秘：比较与交换</p>
+    </div>
+    
+    <div class="nav-tabs" id="tabs">
+        <button class="tab-btn active" data-target="phase1">探索：动手排队</button>
+        <button class="tab-btn disabled" data-target="phase2">发现：寻找规律</button>
+        <button class="tab-btn disabled" data-target="phase3">验证：归纳步骤</button>
+        <button class="tab-btn disabled" data-target="phase4">应用：挑战新场景</button>
+    </div>
+
+    <div class="hint-box" id="global-hint">💡 准备开始！请在“探索”阶段完成4轮操作。</div>
+
+    <div id="phase1" class="phase-content active">
+        <div class="card">
+            <div class="round-nav" id="round-nav">
+                <button class="round-btn active" data-r="1">1. 初次尝试</button>
+                <button class="round-btn" data-r="2" disabled>2. 追踪泡泡</button>
+                <button class="round-btn" data-r="3" disabled>3. 范围缩小</button>
+                <button class="round-btn" data-r="4" disabled>4. 完整排序</button>
+            </div>
+            
+            <div id="p1-desc" style="text-align:center;margin-bottom:20px;font-weight:bold;color:#475569">
+                第1轮：请点击“下一步”，从前往后比较相邻两位同学，左边大于右边则交换！
+            </div>
+
+            <div class="person-container" id="pc"></div>
+            
+            <div class="flex-center" style="margin-top:30px">
+                <button id="action-btn" class="btn-primary pulse">开始比较第一对</button>
+            </div>
+            
+            <div class="log-box" id="log-box"></div>
+        </div>
+        <div class="flex-center"><button id="to-p2" class="btn-primary hidden">进入“发现规律”阶段 ➡️</button></div>
+    </div>
+
+    <div id="phase2" class="phase-content">
+        <div class="card">
+            <h3 style="margin-top:0">🔍 规律探索：答对以下三题解锁下一阶段</h3>
+            <table style="width:100%;border-collapse:collapse;margin-bottom:20px;text-align:center;background:#fff">
+                <tr style="background:#f1f5f9"><th style="padding:10px;border:1px solid #cbd5e1">轮次</th><th style="padding:10px;border:1px solid #cbd5e1">比较次数</th><th style="padding:10px;border:1px solid #cbd5e1">固定位置</th></tr>
+                <tr><td style="padding:10px;border:1px solid #cbd5e1">第1轮</td><td style="padding:10px;border:1px solid #cbd5e1">4次</td><td style="padding:10px;border:1px solid #cbd5e1">第5位</td></tr>
+                <tr><td style="padding:10px;border:1px solid #cbd5e1">第2轮</td><td style="padding:10px;border:1px solid #cbd5e1">3次</td><td style="padding:10px;border:1px solid #cbd5e1">第4位</td></tr>
+            </table>
+
+            <div class="quiz-group" id="q2-1">
+                <div class="quiz-title">1. 冒泡排序中，每一轮比较会把当前未排序部分中的____数固定到最后。</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="0">A. 最小</div>
+                    <div class="quiz-opt" data-a="1">B. 最大</div>
+                    <div class="quiz-opt" data-a="0">C. 中间</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q2-2">
+                <div class="quiz-title">2. 如果有5个数需要排序，第1轮需要比较____次。</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="0">A. 5次</div>
+                    <div class="quiz-opt" data-a="1">B. 4次</div>
+                    <div class="quiz-opt" data-a="0">C. 3次</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q2-3">
+                <div class="quiz-title">3. 第2轮比较时可以少比较1次，因为____。</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="0">A. 最小的数已经固定了</div>
+                    <div class="quiz-opt" data-a="1">B. 最大的数已经在最后，不需要再比</div>
+                    <div class="quiz-opt" data-a="0">C. 比较累了可以休息</div>
+                </div>
+            </div>
+        </div>
+        <div class="flex-center"><button id="to-p3" class="btn-primary hidden">进入“归纳验证”阶段 ➡️</button></div>
+    </div>
+
+    <div id="phase3" class="phase-content">
+        <div class="card">
+            <h3 style="margin-top:0">✅ 排序步骤复原</h3>
+            <p>下面是一“轮”冒泡排序的步骤，但顺序乱了。请将左侧卡片拖拽到右侧正确的步骤槽位中。</p>
+            <div class="drag-area">
+                <div class="drag-col" id="drag-source">
+                    <div class="drag-item" draggable="true" data-id="4">d. 重复直到比较完最后一对</div>
+                    <div class="drag-item" draggable="true" data-id="2">b. 如果左边的数比右边的大，交换位置</div>
+                    <div class="drag-item" draggable="true" data-id="1">c. 从第一对相邻数开始比较</div>
+                    <div class="drag-item" draggable="true" data-id="3">a. 继续比较下一对相邻数</div>
+                </div>
+                <div class="drag-col" id="drag-target">
+                    <div class="drop-slot" data-slot="1">步骤 1 放在这里</div>
+                    <div class="drop-slot" data-slot="2">步骤 2 放在这里</div>
+                    <div class="drop-slot" data-slot="3">步骤 3 放在这里</div>
+                    <div class="drop-slot" data-slot="4">步骤 4 放在这里</div>
+                </div>
+            </div>
+        </div>
+        <div class="flex-center"><button id="to-p4" class="btn-primary hidden">进入“迁移应用”阶段 ➡️</button></div>
+    </div>
+
+    <div id="phase4" class="phase-content">
+        <div class="card">
+            <h3 style="margin-top:0">🚀 班级跳绳排序挑战</h3>
+            <p>5位同学跳绳次数为：[42, 35, 50, 28, 39]，按从小到大排队。</p>
+            
+            <div class="quiz-group" id="q4-1">
+                <div class="quiz-title">1. 第一轮比较中，第一对(42和35)应该怎么做？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="1">A. 42比35大，需要交换</div>
+                    <div class="quiz-opt" data-a="0">B. 不需要交换</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4-2">
+                <div class="quiz-title">2. 第一轮结束后，哪个数会被固定到最后一位？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="0">A. 28</div>
+                    <div class="quiz-opt" data-a="0">B. 35</div>
+                    <div class="quiz-opt" data-a="1">C. 50</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4-3">
+                <div class="quiz-title">3. 第二轮比较时，需要比较几次？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="0">A. 4次</div>
+                    <div class="quiz-opt" data-a="1">B. 3次</div>
+                    <div class="quiz-opt" data-a="0">C. 2次</div>
+                </div>
+            </div>
+        </div>
+        <div class="card hidden" id="final-award" style="text-align:center;background:#fffbeb;border-color:#fcd34d">
+            <h2 style="color:#d97706;margin:0 0 10px 0">🏆 恭喜通关！</h2>
+            <p>你掌握了冒泡排序的基本规则：相邻比较，大的向右交换，每轮固定一个最大值！</p>
+        </div>
+    </div>
+
+</div>
+
+<script>
+let ast=Date.now(),il=[];
+let cp=1,cr=1,foundRounds=new Set();
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v});}
+function collectPageData(){return{timeSpentSeconds:Math.floor((Date.now()-ast)/1000),simulationData:{activityType:'quiz_challenge',status:document.getElementById('final-award').classList.contains('hidden')?'in_progress':'completed',interactions:il,finalState:{currentPhase:cp,currentRound:cr,foundRounds:Array.from(foundRounds)}},competencies:[{name:'计算思维',tags:['算法','逻辑']}]};}
+function rsd(d){if(!d)return;}
+window.addEventListener('message',e=>{if(e.data?.type==='REQUEST_SUBMISSION')window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');if(e.data?.type==='RESTORE_DATA')rsd(e.data.data);});
+function showToast(m,type='info'){let t=document.getElementById('toast');t.textContent=m;t.className='toast '+type;t.style.display='block';t.style.animation='fadeIn 0.3s ease';setTimeout(()=>{t.style.animation='fadeIn 0.3s ease reverse';setTimeout(()=>{t.style.display='none';},280)},2000);}
+function updateHint(m){document.getElementById('global-hint').innerHTML='💡 '+m;}
+
+let arr=[{id:1,e:'👧',n:'小红',v:5},{id:2,e:'👦',n:'小明',v:3},{id:3,e:'👩',n:'小丽',v:8},{id:4,e:'👨',n:'小刚',v:1},{id:5,e:'🧒',n:'小华',v:4}];
+let pos=[],w=100;
+let curIdx=0,curRoundLimit=4;
+let r1done=false,r2done=false,r3done=false,r4done=false;
+
+function renderArr(){
+    const pc=document.getElementById('pc');
+    pc.innerHTML='';
+    pos=[];
+    arr.forEach((a,i)=>{
+        let d=document.createElement('div');
+        d.className='person';
+        d.id='p_'+a.id;
+        d.style.left=(i*w)+'px';
+        d.innerHTML=`<div class="emoji">${a.e}</div><div class="num">${a.v}</div>`;
+        if(i>=curRoundLimit) d.classList.add('fixed');
+        pc.appendChild(d);
+        pos.push(a.id);
+    });
+}
+
+function logMsg(m){
+    let b=document.getElementById('log-box');
+    b.innerHTML+=`<div>> ${m}</div>`;
+    b.scrollTop=b.scrollHeight;
+}
+
+function swapArr(i,j){
+    let t=arr[i];arr[i]=arr[j];arr[j]=t;
+    let d1=document.getElementById('p_'+arr[i].id),d2=document.getElementById('p_'+arr[j].id);
+    d1.style.left=(i*w)+'px';d2.style.left=(j*w)+'px';
+}
+
+function clearHighlight(){
+    document.querySelectorAll('.person').forEach(e=>e.classList.remove('highlight'));
+}
+
+async function doStep(){
+    const btn=document.getElementById('action-btn');
+    btn.disabled=true;
+    if(curIdx>=curRoundLimit-1){
+        curRoundLimit--;
+        renderArr();
+        logMsg(`[第${5-curRoundLimit}轮] 完成！第${curRoundLimit+1}位已固定。`);
+        foundRounds.add(cr);
+        if(cr===1){
+            showToast('第一轮完成！最大值8浮到最后！','success');
+            document.querySelector('[data-r="2"]').disabled=false;
+            document.querySelector('[data-r="2"]').click();
+            btn.disabled=false;
+            return;
+        }else if(cr===4 && curRoundLimit<=1){
+            showToast('全部排序完成！','success');
+            document.getElementById('to-p2').classList.remove('hidden');
+            document.getElementById('to-p2').classList.add('pulse');
+            foundRounds.add(4);
+            return;
+        }
+    }
+    
+    let a=arr[curIdx],b=arr[curIdx+1];
+    document.getElementById('p_'+a.id).classList.add('highlight');
+    document.getElementById('p_'+b.id).classList.add('highlight');
+    logMsg(`比较 ${a.v} 和 ${b.v}...`);
+    
+    await new Promise(r=>setTimeout(r,800));
+    
+    if(a.v>b.v){
+        logMsg(`${a.v} > ${b.v}，交换位置`);
+        swapArr(curIdx,curIdx+1);
+    }else{
+        logMsg(`${a.v} <= ${b.v}，不交换`);
+    }
+    
+    await new Promise(r=>setTimeout(r,800));
+    clearHighlight();
+    curIdx++;
+    btn.textContent=(curIdx>=curRoundLimit-1)?'完成本轮':'下一步比较';
+    btn.disabled=false;
+}
+
+document.getElementById('action-btn').onclick=()=>{
+    li('click','action_btn',cr);
+    if(cr===1){
+        doStep();
+    }else if(cr===2){
+        autoPlay();
+    }else if(cr===3){
+        logMsg("注意观察：第5位同学已变成绿色背景，本轮只比到第4位。");
+        autoPlay();
+    }else if(cr===4){
+        autoPlayAll();
+    }
+};
+
+async function autoPlay(){
+    const btn=document.getElementById('action-btn');
+    btn.disabled=true;
+    while(curIdx<curRoundLimit-1){
+        await doStep();
+    }
+    if(cr===2){
+        foundRounds.add(2);
+        showToast('发现最大值的移动规律！','success');
+        document.querySelector('[data-r="3"]').disabled=false;
+        document.querySelector('[data-r="3"]').click();
+    }else if(cr===3){
+        foundRounds.add(3);
+        showToast('发现范围缩小规律！','success');
+        document.querySelector('[data-r="4"]').disabled=false;
+        document.querySelector('[data-r="4"]').click();
+    }
+    btn.disabled=false;
+}
+
+async function autoPlayAll(){
+    const btn=document.getElementById('action-btn');
+    btn.disabled=true;
+    while(curRoundLimit>1){
+        if(curIdx>=curRoundLimit-1){curIdx=0;curRoundLimit--;renderArr();}
+        if(curRoundLimit<=1)break;
+        await doStep();
+    }
+    renderArr();
+    foundRounds.add(4);
+    showToast('全部排序完成！','success');
+    document.getElementById('to-p2').classList.remove('hidden');
+    document.getElementById('to-p2').classList.add('pulse');
+}
+
+document.querySelectorAll('.round-btn').forEach(btn=>{
+    btn.onclick=()=>{
+        document.querySelectorAll('.round-btn').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        cr=parseInt(btn.getAttribute('data-r'));
+        curIdx=0;
+        const b=document.getElementById('action-btn');
+        const desc=document.getElementById('p1-desc');
+        if(cr===1){
+            arr=[{id:1,e:'👧',n:'小红',v:5},{id:2,e:'👦',n:'小明',v:3},{id:3,e:'👩',n:'小丽',v:8},{id:4,e:'👨',n:'小刚',v:1},{id:5,e:'🧒',n:'小华',v:4}];
+            curRoundLimit=5;renderArr();b.textContent='开始比较第一对';
+            desc.textContent="第1轮：请点击按钮，从前往后比较相邻同学，大者交换。";
+        }else if(cr===2){
+            b.textContent='自动播放追踪';
+            desc.textContent="第2轮：请点击自动播放，观察数字8如何移动。";
+        }else if(cr===3){
+            b.textContent='观察范围变化';
+            desc.textContent="第3轮：最后一位已固定，本轮只比较前3对。";
+        }else if(cr===4){
+            b.textContent='自动完成所有排序';
+            desc.textContent="第4轮：继续执行，直到全部排好。";
+        }
+    };
+});
+
+renderArr();
+
+function checkP2(){
+    if(document.querySelectorAll('#phase2 .quiz-opt.correct').length===3){
+        document.getElementById('to-p3').classList.remove('hidden');
+        document.getElementById('to-p3').classList.add('pulse');
+        updateHint('规律探索完成！进入下一阶段。');
+    }
+}
+document.querySelectorAll('#phase2 .quiz-opt').forEach(opt=>{
+    opt.onclick=()=>{
+        let p=opt.parentElement;
+        p.querySelectorAll('.quiz-opt').forEach(o=>o.classList.remove('selected','correct','wrong'));
+        opt.classList.add('selected');
+        li('answer_q2',p.parentElement.id,opt.innerText);
+        if(opt.getAttribute('data-a')==='1'){
+            opt.classList.add('correct');
+            showToast('回答正确！','success');
+        }else{
+            opt.classList.add('wrong');
+            showToast('再想一想，根据规律来判断。','error');
+        }
+        checkP2();
+    };
+});
+
+let draggedItem=null;
+document.querySelectorAll('.drag-item').forEach(i=>{
+    i.ondragstart=(e)=>{draggedItem=i;e.dataTransfer.setData('text/plain',i.getAttribute('data-id'));};
+});
+document.querySelectorAll('.drop-slot').forEach(s=>{
+    s.ondragover=e=>e.preventDefault();
+    s.ondrop=e=>{
+        e.preventDefault();
+        if(draggedItem){
+            let sid=s.getAttribute('data-slot');
+            let iid=draggedItem.getAttribute('data-id');
+            if(sid===iid){
+                s.innerHTML='';
+                s.appendChild(draggedItem);
+                s.classList.add('filled');
+                draggedItem.draggable=false;
+                showToast('放置正确！','success');
+                li('drop_correct',sid,iid);
+                if(document.querySelectorAll('#drag-target .drag-item').length===4){
+                    document.getElementById('to-p4').classList.remove('hidden');
+                    document.getElementById('to-p4').classList.add('pulse');
+                    updateHint('步骤复原成功！进入最后挑战。');
+                }
+            }else{
+                showToast('顺序不对哦，再想想这是第几步？','error');
+                li('drop_wrong',sid,iid);
+            }
+        }
+    };
+});
+
+function checkP4(){
+    if(document.querySelectorAll('#phase4 .quiz-opt.correct').length===3){
+        document.getElementById('final-award').classList.remove('hidden');
+        updateHint('挑战完成！你已经完全掌握了本课知识！');
+        showToast('恭喜通关！','success');
+        collectPageData();
+    }
+}
+document.querySelectorAll('#phase4 .quiz-opt').forEach(opt=>{
+    opt.onclick=()=>{
+        let p=opt.parentElement;
+        p.querySelectorAll('.quiz-opt').forEach(o=>o.classList.remove('selected','correct','wrong'));
+        opt.classList.add('selected');
+        li('answer_q4',p.parentElement.id,opt.innerText);
+        if(opt.getAttribute('data-a')==='1'){
+            opt.classList.add('correct');
+            showToast('回答正确！','success');
+        }else{
+            opt.classList.add('wrong');
+            showToast('回答错误，请重试。','error');
+        }
+        checkP4();
+    };
+});
+
+function switchPhase(p){
+    cp=p;
+    document.querySelectorAll('.phase-content').forEach(c=>c.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.getElementById('phase'+p).classList.add('active');
+    document.querySelector(`[data-target="phase${p}"]`).classList.add('active');
+    document.querySelector(`[data-target="phase${p}"]`).classList.remove('disabled');
+    if(p===2) updateHint('通过答题，总结比较次数和固定位置的规律。');
+    if(p===3) updateHint('拖拽卡片，将冒泡排序的步骤恢复成正确顺序。');
+    if(p===4) updateHint('运用学到的知识，解决跳绳排序问题。');
+    li('switch_phase',p,'');
+}
+
+document.getElementById('to-p2').onclick=()=>switchPhase(2);
+document.getElementById('to-p3').onclick=()=>switchPhase(3);
+document.getElementById('to-p4').onclick=()=>switchPhase(4);
+
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.onclick=()=>{
+        if(!btn.classList.contains('disabled')){
+            switchPhase(parseInt(btn.getAttribute('data-target').replace('phase','')));
+        }
+    };
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动2：小小气象员 —— 华氏温度转换器</title>
+<style>
+body { background: linear-gradient(135deg, #F39C12, #3498DB); min-height: 100vh; font-family: 'PingFang SC', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); border: 1px solid rgba(255,255,255,0.2); margin-bottom: 20px; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #E67E22, #D35400); color: white; transition: all 0.3s cubic-bezier(0.4,0,0.2,1); }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(230,126,34,0.4); }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; background: rgba(0,0,0,0.8); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes scalePop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(230,126,34,0.6); } 50% { box-shadow: 0 0 0 15px rgba(230,126,34,0); } }
+.success-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.9); z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: fadeIn 0.3s; }
+.success-icon { font-size: 100px; margin-bottom: 20px; animation: scalePop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.success-title { font-size: 32px; color: #D35400; font-weight: bold; }
+.container { max-width: 1000px; margin: 0 auto; }
+.tabs { display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 10px; }
+.tab { padding: 12px 20px; border-radius: 12px; font-weight: bold; background: rgba(255,255,255,0.5); cursor: pointer; transition: 0.3s; white-space: nowrap; }
+.tab.active { background: white; color: #D35400; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border: 2px solid #D35400; }
+.tab.locked { background: rgba(200,200,200,0.3); color: #999; cursor: not-allowed; }
+.tab.completed { background: #D5F5E3; color: #27AE60; }
+.hint-box { background: #EAF2F8; color: #2980B9; padding: 15px 20px; border-radius: 12px; margin-bottom: 20px; font-weight: bold; border-left: 6px solid #3498DB; font-size: 18px; }
+.pulse { animation: pulse 2s infinite; }
+.shake { animation: shake 0.5s; }
+.slider-container { margin: 20px 0; padding: 20px; background: #FDEBD0; border-radius: 12px; text-align: center; }
+input[type=range] { width: 80%; margin: 10px 0; cursor: pointer; }
+.flow-box { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 20px 0; }
+.flow-node { padding: 10px 20px; background: #3498DB; color: white; border-radius: 8px; font-weight: bold; width: 200px; text-align: center; }
+.flow-arrow { font-size: 24px; color: #7F8C8D; }
+.temp-result { font-size: 48px; color: #E74C3C; font-weight: bold; text-align: center; margin: 20px 0; }
+.drag-container { display: flex; gap: 10px; padding: 15px; border: 2px dashed #3498DB; border-radius: 12px; min-height: 50px; justify-content: center; background: #EBF5FB; }
+.drag-item { padding: 10px 15px; background: white; border: 2px solid #2980B9; border-radius: 8px; cursor: grab; font-weight: bold; }
+.flow-drop { width: 200px; height: 40px; border: 2px dashed #95A5A6; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: white; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 10px 0; }
+.quiz-opt { padding: 12px 24px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt.selected { border-color: #E67E22; background: #E67E22; color: white; }
+.quiz-opt.correct { background: #27AE60 !important; color: white !important; border-color: #27AE60 !important; }
+.quiz-opt.wrong { background: #E74C3C !important; color: white !important; border-color: #E74C3C !important; }
+.err-node { cursor: pointer; transition: 0.3s; }
+.err-node:hover { transform: scale(1.05); box-shadow: 0 0 10px red; }
+.fixed-node { background: #27AE60 !important; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+<div class="success-overlay hidden" id="successOverlay">
+    <div class="success-icon">🌤️</div>
+    <div class="success-title" id="successText">操作成功！</div>
+</div>
+
+<div class="container">
+    <h1 style="color:white; text-align:center; text-shadow:0 2px 4px rgba(0,0,0,0.3);">🌤️ 小小气象员 —— 华氏温度转换器</h1>
+    
+    <div class="tabs" id="tabs">
+        <div class="tab active" data-phase="1">1. 动手探索</div>
+        <div class="tab locked" data-phase="2">2. 发现规律</div>
+        <div class="tab locked" data-phase="3">3. 归纳验证</div>
+        <div class="tab locked" data-phase="4">4. 迁移应用</div>
+        <div class="tab" style="background:#8E44AD;color:white;" data-phase="5">📚 知识讲堂</div>
+    </div>
+
+    <div class="hint-box" id="hintBox"></div>
+
+    <div class="card" id="phase1">
+        <div class="slider-container" id="sCont1">
+            <h3>输入华氏温度: <span id="fVal">68</span> °F</h3>
+            <input type="range" id="fSlider" min="32" max="212" value="68" disabled>
+            
+            <div style="margin-top:15px; display:flex; justify-content:center; gap:10px;">
+                <label id="swapWrap" class="hidden"><input type="checkbox" id="swapSeq"> 顺序交换 (乘5→减32→除9)</label>
+            </div>
+            
+            <button class="btn-primary" id="calcBtn" style="margin-top:15px;">开始计算</button>
+        </div>
+        
+        <div class="flow-box" id="calcFlow">
+            <div class="flow-node">① 输入 (68)</div><div class="flow-arrow">↓</div>
+            <div class="flow-node">② 减32</div><div class="flow-arrow">↓</div>
+            <div class="flow-node">③ 乘5</div><div class="flow-arrow">↓</div>
+            <div class="flow-node">④ 除9</div>
+        </div>
+        
+        <div class="temp-result" id="cResult">-- ℃</div>
+
+        <div id="puzzBox" class="hidden" style="margin-top:20px; border-top:2px solid #EEE; padding-top:20px;">
+            <h3>请将流程拼图拖入正确位置 (自上而下)</h3>
+            <div class="drag-container" id="puzzSrc">
+                <div class="drag-item" draggable="true" data-id="1">开始</div>
+                <div class="drag-item" draggable="true" data-id="5">结束</div>
+                <div class="drag-item" draggable="true" data-id="2">输入华氏度</div>
+                <div class="drag-item" draggable="true" data-id="4">输出摄氏度</div>
+                <div class="drag-item" draggable="true" data-id="3">计算摄氏度</div>
+            </div>
+            <div class="flow-box" style="background:#F4F6F7; padding:20px; border-radius:12px;" id="puzzDst">
+                <div class="flow-drop" data-step="1"></div><div class="flow-arrow">↓</div>
+                <div class="flow-drop" data-step="2"></div><div class="flow-arrow">↓</div>
+                <div class="flow-drop" data-step="3"></div><div class="flow-arrow">↓</div>
+                <div class="flow-drop" data-step="4"></div><div class="flow-arrow">↓</div>
+                <div class="flow-drop" data-step="5"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card hidden" id="phase2">
+        <h2>总结顺序结构的特点</h2>
+        <div style="font-size:18px; line-height:2.5;">
+            顺序结构的三大步骤是：
+            <br>
+            第一步： <div class="quiz-option-group" style="display:inline-flex;" id="q2_1">
+                <div class="quiz-opt" data-val="1" data-correct="true">输入</div>
+                <div class="quiz-opt" data-val="2">输出</div>
+            </div>
+            <br>
+            第二步： <div class="quiz-option-group" style="display:inline-flex;" id="q2_2">
+                <div class="quiz-opt" data-val="1">显示</div>
+                <div class="quiz-opt" data-val="2" data-correct="true">处理(计算)</div>
+            </div>
+            <br>
+            第三步： <div class="quiz-option-group" style="display:inline-flex;" id="q2_3">
+                <div class="quiz-opt" data-val="1">思考</div>
+                <div class="quiz-opt" data-val="2" data-correct="true">输出</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card hidden" id="phase3">
+        <h2>🔍 纠错找茬</h2>
+        <p>下面这个流程图中有一个框写错了内容，请找出并点击它修复！</p>
+        <div class="flow-box">
+            <div class="flow-node">输入华氏温度</div><div class="flow-arrow">↓</div>
+            <div class="flow-node err-node" id="errNode" style="background:#E74C3C;">输入摄氏温度 = 5×(F-32)÷9</div><div class="flow-arrow">↓</div>
+            <div class="flow-node">输出摄氏温度</div>
+        </div>
+    </div>
+
+    <div class="card hidden" id="phase4">
+        <h2>💰 货币转换（迁移应用）</h2>
+        <p>人民币转美元（1美元 ≈ 7人民币）。步骤：① 输入人民币金额，② 除以7，③ 输出美元金额。</p>
+        
+        <div style="margin-bottom:20px;">
+            <div style="font-weight:bold;">1. 正确的顺序是？</div>
+            <div class="quiz-option-group" id="q4_1">
+                <div class="quiz-opt" data-val="A" data-correct="true">①→②→③</div>
+                <div class="quiz-opt" data-val="B">②→①→③</div>
+            </div>
+        </div>
+        
+        <div style="margin-bottom:20px;">
+            <div style="font-weight:bold;">2. 如果先输出再计算，会怎样？</div>
+            <div class="quiz-option-group" id="q4_2">
+                <div class="quiz-opt" data-val="A">正常输出</div>
+                <div class="quiz-opt" data-val="B" data-correct="true">没有计算出数值可输出</div>
+            </div>
+        </div>
+        
+        <div>
+            <div style="font-weight:bold;">3. 这属于什么结构？</div>
+            <div class="quiz-option-group" id="q4_3">
+                <div class="quiz-opt" data-val="A" data-correct="true">顺序结构</div>
+                <div class="quiz-opt" data-val="B">循环结构</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card hidden" id="phase5">
+        <h2>🎉 优秀气象员诞生！</h2>
+        <div style="background:#FDEBD0; padding:20px; border-radius:12px; border-left:5px solid #F39C12;">
+            <h3>核心提炼：顺序结构的 3 个标准件</h3>
+            <ul style="font-size:18px; line-height:2;">
+                <li><strong>📥 输入：</strong> 给定初始条件（如给定的华氏温度）。</li>
+                <li><strong>⚙️ 处理：</strong> 按照公式或规则进行计算（如套用温度公式）。</li>
+                <li><strong>📤 输出：</strong> 显示或返回最终结果。</li>
+                <li>用流程图表示时，一定是自上而下，箭头不回头。</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="flex-center" style="margin-top:20px; padding-bottom:40px;">
+        <button class="btn-primary" id="nextPhaseBtn">✓ 本关完成，进入下一阶段</button>
+    </div>
+</div>
+
+<script>
+let cp = 1, cr = 1, ast = Date.now(), il = [], errCount = {};
+let phaseStatus = { 1: false, 2: false, 3: false, 4: false, 5: true };
+let dragSrc = null;
+let puzzAns = {};
+
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function showToast(msg, type = 'info') {
+    const t = document.getElementById('toast');
+    t.innerHTML = msg; t.style.display = 'block';
+    t.style.background = type === 'error' ? 'rgba(231,76,60,0.9)' : (type === 'success' ? 'rgba(39,174,96,0.9)' : 'rgba(0,0,0,0.8)');
+    setTimeout(() => { t.style.display = 'none'; }, 2500);
+}
+function showSuccess(msg) {
+    const ov = document.getElementById('successOverlay');
+    document.getElementById('successText').innerText = msg;
+    ov.classList.remove('hidden');
+    setTimeout(() => { ov.classList.add('hidden'); }, 1500);
+}
+function updateHint() {
+    const hints = {
+        1: { 1: "🧪 第1轮：固定68°F，点击【开始计算】。", 2: "🎚️ 第2轮：尝试滑动上方滑块，改变华氏度并计算。", 3: "⚠️ 第3轮：勾选“顺序交换”开关，看看乱序会发生什么？", 4: "🧩 第4轮：将下方5个拼图拖入对应的框中构成完整流程图。" },
+        2: "💡 提示：点击正确的词语填空。", 3: "🔍 提示：图中有个框“名不副实”，该框是计算用的，却写成了输入。点击它！", 4: "💡 提示：货币转换也是典型的顺序结构，请答题。", 5: "📚 知识讲堂：温故而知新！"
+    };
+    document.getElementById('hintBox').innerHTML = cp === 1 ? hints[1][cr] : hints[cp] || "";
+}
+
+document.getElementById('fSlider').addEventListener('input', function() { document.getElementById('fVal').innerText = this.value; });
+
+document.getElementById('calcBtn').addEventListener('click', () => {
+    let f = parseFloat(document.getElementById('fSlider').value);
+    let isSwap = document.getElementById('swapSeq').checked;
+    let res = document.getElementById('cResult');
+    
+    if(!isSwap) {
+        let c = (f - 32) * 5 / 9;
+        res.innerText = c.toFixed(1) + ' ℃';
+        res.style.color = '#27AE60';
+        li('calc', `round${cr}`, f);
+        
+        if(cr === 1) { showSuccess('计算正确！解锁滑动功能。'); document.getElementById('fSlider').disabled = false; cr = 2; updateHint(); }
+        else if(cr === 2) { showSuccess('滑动测试完成！解锁顺序交换测试。'); document.getElementById('swapWrap').classList.remove('hidden'); cr = 3; updateHint(); }
+    } else {
+        let c = f * 5 - 32 / 9;
+        res.innerText = c.toFixed(1) + ' ℃ (错误结果)';
+        res.style.color = '#E74C3C';
+        li('calc_wrong_order', `round${cr}`, f);
+        showToast('❌ 顺序错误！必须先减32。进入拼图环节！', 'error');
+        document.getElementById('puzzBox').classList.remove('hidden');
+        document.getElementById('sCont1').classList.add('hidden');
+        document.getElementById('calcFlow').classList.add('hidden');
+        cr = 4; updateHint(); initPuzz();
+    }
+});
+
+function initPuzz() {
+    document.querySelectorAll('#puzzSrc .drag-item').forEach(el => {
+        el.addEventListener('dragstart', function(e) { dragSrc = this; e.dataTransfer.effectAllowed = 'move'; });
+    });
+    document.querySelectorAll('.flow-drop').forEach(dst => {
+        dst.addEventListener('dragover', function(e) { e.preventDefault(); this.style.background = '#EBF5FB'; });
+        dst.addEventListener('dragleave', function(e) { this.style.background = 'white'; });
+        dst.addEventListener('drop', function(e) {
+            e.preventDefault(); this.style.background = 'white';
+            if(dragSrc) {
+                this.innerHTML = ''; this.appendChild(dragSrc);
+                puzzAns[this.dataset.step] = dragSrc.dataset.id;
+                li('drop_puzz', this.dataset.step, dragSrc.dataset.id);
+                checkPuzz();
+            }
+        });
+    });
+}
+
+function checkPuzz() {
+    let ok = true;
+    for(let i=1; i<=5; i++) if(puzzAns[i] != i) ok = false;
+    if(ok) {
+        showSuccess('流程图拼接完全正确！');
+        phaseStatus[1] = true; checkPhaseComplete(); updateHint();
+    }
+}
+
+document.querySelectorAll('.quiz-opt').forEach(opt => {
+    opt.addEventListener('click', function() {
+        let parent = this.parentElement;
+        parent.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('selected', 'correct', 'wrong'));
+        this.classList.add('selected');
+        let isC = this.dataset.correct === 'true';
+        if(isC) { this.classList.add('correct'); showToast('✅ 答对了！', 'success'); }
+        else {
+            this.classList.add('wrong'); this.classList.add('shake');
+            setTimeout(() => this.classList.remove('shake'), 500);
+            showToast('❌ 选错了，请思考后再选', 'error');
+        }
+        li('quiz', parent.id, this.dataset.val);
+        checkPhaseComplete();
+    });
+});
+
+document.getElementById('errNode').addEventListener('click', function() {
+    this.innerText = '计算摄氏温度 = 5×(F-32)÷9';
+    this.classList.add('fixed-node');
+    this.classList.remove('err-node');
+    showSuccess('✅ 修复成功！处理框应该写计算过程。');
+    li('fix_error', 'phase3', 'fixed');
+    phaseStatus[3] = true; checkPhaseComplete();
+});
+
+function checkPhaseComplete() {
+    let btn = document.getElementById('nextPhaseBtn');
+    btn.classList.remove('pulse');
+    
+    if(cp===1 && phaseStatus[1]) { btn.classList.add('pulse'); document.querySelector('.tab[data-phase="2"]').classList.remove('locked'); }
+    if(cp===2) {
+        if(document.querySelector('#q2_1 .correct') && document.querySelector('#q2_2 .correct') && document.querySelector('#q2_3 .correct')) {
+            phaseStatus[2] = true; btn.classList.add('pulse'); document.querySelector('.tab[data-phase="3"]').classList.remove('locked');
+        }
+    }
+    if(cp===3 && phaseStatus[3]) { btn.classList.add('pulse'); document.querySelector('.tab[data-phase="4"]').classList.remove('locked'); }
+    if(cp===4) {
+        if(document.querySelector('#q4_1 .correct') && document.querySelector('#q4_2 .correct') && document.querySelector('#q4_3 .correct')) {
+            phaseStatus[4] = true; btn.classList.add('pulse'); btn.innerText = "进入知识讲堂";
+            setTimeout(() => { if(cp===4) goPhase(5); }, 3000);
+        }
+    }
+}
+
+function goPhase(p) {
+    if(p < 5 && document.querySelector(`.tab[data-phase="${p}"]`).classList.contains('locked')) { showToast('🔒 请先完成前置任务！', 'error'); return; }
+    document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(`phase${p}`).classList.remove('hidden');
+    document.querySelector(`.tab[data-phase="${p}"]`).classList.add('active');
+    if(cp>0 && phaseStatus[cp]) document.querySelector(`.tab[data-phase="${cp}"]`).classList.add('completed');
+    cp = p; updateHint(); li('change_phase', 'nav', p);
+    let btn = document.getElementById('nextPhaseBtn');
+    btn.classList.remove('pulse');
+    if(p===5) btn.classList.add('hidden'); else btn.classList.remove('hidden');
+    checkPhaseComplete();
+}
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', function() { goPhase(parseInt(this.dataset.phase)); }));
+document.getElementById('nextPhaseBtn').addEventListener('click', () => { if(cp < 5) goPhase(cp + 1); });
+
+function collectPageData() { return { timeSpentSeconds: Math.floor((Date.now() - ast) / 1000), simulationData: { status: phaseStatus[4]?'completed':'in_progress', finalState: { currentPhase: cp, currentRound: cr, phases: phaseStatus } } }; }
+function rsd(d) { if(d && d.simulationData) { let s = d.simulationData.finalState; if(s.phases) phaseStatus = s.phases; if(s.currentPhase) goPhase(s.currentPhase); } }
+window.addEventListener('message', function(e) {
+    if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+    if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+
+updateHint();
+</script>
+</body>
+</html>

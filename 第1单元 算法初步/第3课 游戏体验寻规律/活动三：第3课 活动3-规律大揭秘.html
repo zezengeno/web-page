@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第3课 活动3：规律大揭秘</title>
+<style>
+body { background: linear-gradient(135deg, #f3e8ff, #faf5ff); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 40px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 20px; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #8b5cf6, #7c3aed); color: white; transition: all 0.3s ease; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(139,92,246,0.35); }
+.container { max-width: 1200px; margin: 0 auto; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; background: #8b5cf6; }
+.toast.error { background: #EF4444; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes scaleIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(139,92,246,0.4); } 50% { box-shadow: 0 0 0 15px rgba(139,92,246,0); } }
+.pulse { animation: pulse 2s infinite; }
+.shake-anim { animation: shake 0.4s ease-in-out; }
+.tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; overflow-x: auto; }
+.tab { padding: 10px 20px; border-radius: 8px 8px 0 0; cursor: pointer; font-weight: bold; color: #888; transition: 0.3s; }
+.tab.active { color: #8b5cf6; border-bottom: 3px solid #8b5cf6; }
+.tab.completed { color: #10B981; }
+.hint-box { background: #f3e8ff; border-left: 4px solid #8b5cf6; padding: 16px; border-radius: 0 8px 8px 0; margin-bottom: 24px; font-weight: 500; color: #5b21b6; display: flex; align-items: center; gap: 12px; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.quiz-opt { padding: 12px 24px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { border-color: #8b5cf6; background: #f3e8ff; }
+.quiz-opt.selected { border-color: #8b5cf6; background: #8b5cf6; color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.table-ui { width: 100%; border-collapse: collapse; margin: 20px 0; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+.table-ui th, .table-ui td { padding: 16px; text-align: center; border-bottom: 1px solid #eee; }
+.table-ui th { background: #ede9fe; color: #5b21b6; }
+.bubble-slot { display: inline-block; min-width: 60px; text-align: center; border-bottom: 2px dashed #8b5cf6; color: #8b5cf6; cursor: pointer; padding: 0 8px; font-weight: bold; position: relative; }
+.bubble-menu { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); background: white; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); padding: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 10; min-width: 100px; }
+.bubble-item { padding: 8px; border-radius: 8px; cursor: pointer; transition: 0.2s; text-align: center; }
+.bubble-item:hover { background: #f3e8ff; color: #8b5cf6; }
+.sel-box { padding: 8px; border-radius: 8px; border: 2px solid #ddd; font-size: 16px; outline: none; }
+.error-cell { cursor: pointer; background: #fee2e2; border: 2px dashed #ef4444; transition: 0.3s; position: relative; }
+.error-cell::after { content: '🔍 点击纠错'; position: absolute; font-size: 10px; color: #ef4444; bottom: 2px; right: 2px; }
+.fixed-cell { background: #d1fae5; color: #065f46; font-weight: bold; animation: scaleIn 0.3s; }
+.big-btn { padding: 20px 40px; font-size: 24px; border-radius: 16px; cursor: pointer; border: 2px solid #8b5cf6; background: white; color: #8b5cf6; font-weight: bold; transition: 0.2s; }
+.big-btn:hover { background: #f3e8ff; transform: scale(1.05); }
+.text-center { text-align: center; }
+@media (max-width: 768px) { .big-btn { padding: 15px 20px; font-size: 18px; } }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+
+<div class="container">
+  <div class="card" style="text-align: center; padding: 24px;">
+    <h1 style="margin: 0; color: #5b21b6; font-size: 28px;">📊 规律大揭秘 —— 算一算最少步骤</h1>
+    <p style="color: #666; margin-top: 8px;">移动64个金盘需要几千亿年！真的吗？找出公式就算出来了。</p>
+  </div>
+
+  <div class="tabs" id="tabContainer">
+    <div class="tab active" onclick="navTo(1)">阶段一：动手探索</div>
+    <div class="tab" onclick="navTo(2)">阶段二：发现规律</div>
+    <div class="tab" onclick="navTo(3)">阶段三：归纳验证</div>
+    <div class="tab" onclick="navTo(4)">阶段四：迁移应用</div>
+  </div>
+  
+  <div class="hint-box" id="globalHint">
+    <span style="font-size: 24px;">🎯</span> <span id="hintText">提示：回忆之前学习的内容，填写1~4环的最少步骤。</span>
+  </div>
+
+  <div id="phase1" class="card">
+    <div id="r1">
+      <h2 style="color: #8b5cf6;">第1轮：步数收集员</h2>
+      <table class="table-ui">
+        <tr><th>圆环数</th><th>最少步数</th></tr>
+        <tr><td>1环</td><td><select id="s1" class="sel-box" onchange="chkR1()"><option value="0">-</option><option value="1">1步</option><option value="2">2步</option></select></td></tr>
+        <tr><td>2环</td><td><select id="s2" class="sel-box" onchange="chkR1()"><option value="0">-</option><option value="3">3步</option><option value="4">4步</option></select></td></tr>
+        <tr><td>3环</td><td><select id="s3" class="sel-box" onchange="chkR1()"><option value="0">-</option><option value="6">6步</option><option value="7">7步</option></select></td></tr>
+        <tr><td>4环</td><td><select id="s4" class="sel-box" onchange="chkR1()"><option value="0">-</option><option value="15">15步</option><option value="16">16步</option></select></td></tr>
+      </table>
+      <div class="text-center"><button class="btn-primary hidden" id="nr1" onclick="nR(2)">进入下一轮</button></div>
+    </div>
+
+    <div id="r2" class="hidden">
+      <h2 style="color: #8b5cf6;">第2轮：数字魔术师</h2>
+      <p style="font-size: 18px;">观察步数规律：1, 3, 7, 15。你能预测5环的最少步数吗？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" onclick="ansR2(this, false)">30步</div>
+        <div class="quiz-opt" onclick="ansR2(this, true)">31步</div>
+        <div class="quiz-opt" onclick="ansR2(this, false)">32步</div>
+      </div>
+      <div class="text-center" style="margin-top: 20px;"><button class="btn-primary hidden" id="nr2" onclick="nR(3)">进入下一轮</button></div>
+    </div>
+
+    <div id="r3" class="hidden">
+      <h2 style="color: #8b5cf6;">第3轮：第一步指挥官</h2>
+      <div style="background: #f8fafc; padding: 20px; border-radius: 12px; margin-bottom: 20px; text-align: center;">
+        <div style="font-size: 24px; margin-bottom: 10px;">当前任务：<b id="qRingText" style="color:#ef4444; font-size: 32px;">5个圆环 (奇数)</b></div>
+        <p>第一步，最小圆环应该移往哪根柱子？ (需连对3题，当前进度：<span id="streak">0</span>/3)</p>
+      </div>
+      <div style="display: flex; justify-content: center; gap: 40px;">
+        <button class="big-btn" onclick="ansR3('柱2')">辅助柱 (柱2)</button>
+        <button class="big-btn" onclick="ansR3('柱3')">目标柱 (柱3)</button>
+      </div>
+      <div class="text-center" style="margin-top: 30px;"><button class="btn-primary hidden" id="toP2" onclick="unlockPhase(2)">进入发现规律</button></div>
+    </div>
+  </div>
+
+  <div id="phase2" class="card hidden">
+    <h2 style="color: #8b5cf6;">🔬 对比数据，发现公式</h2>
+    <table class="table-ui">
+      <tr><th>圆环数(n)</th><th>最少步数</th><th>2ⁿ 的值</th><th>2ⁿ - 1</th></tr>
+      <tr><td>1</td><td>1</td><td>2</td><td>1</td></tr>
+      <tr><td>2</td><td>3</td><td>4</td><td>3</td></tr>
+      <tr><td>3</td><td>7</td><td>8</td><td>7</td></tr>
+      <tr><td>4</td><td>15</td><td>16</td><td>15</td></tr>
+    </table>
+    
+    <div style="margin-top: 30px; font-size: 18px; line-height: 2.5;">
+      📌 <b>归纳结论：</b><br>
+      最少步数 = <span class="bubble-slot" id="b1" onclick="openB('b1',['2×n','2^n - 1','n^2'],'2^n - 1')">选择</span> <br>
+      如果圆环数是奇数，第一步最小环应该移往 <span class="bubble-slot" id="b2" onclick="openB('b2',['目标柱','辅助柱'],'目标柱')">选择</span> <br>
+      如果圆环数是偶数，第一步最小环应该移往 <span class="bubble-slot" id="b3" onclick="openB('b3',['目标柱','辅助柱'],'辅助柱')">选择</span>
+    </div>
+
+    <div id="tCard2" class="hidden" style="background: #fdf4ff; border: 2px solid #f0abfc; padding: 20px; border-radius: 16px; margin-top: 20px;">
+      <h3 style="margin-top:0; color: #a21caf;">💡 老师点睛</h3>
+      <p style="margin:0;">最少移动次数是 2^n - 1。当n为奇数时，第一步把最小环移到目标柱；n为偶数时，第一步移到辅助柱，这样步骤最少。</p>
+      <div class="text-center" style="margin-top: 20px;"><button class="btn-primary pulse" onclick="unlockPhase(3)">进入归纳验证</button></div>
+    </div>
+  </div>
+
+  <div id="phase3" class="card hidden">
+    <h2 style="color: #8b5cf6;">✅ 纠错找茬</h2>
+    <p>这是小明做的一份步骤表，里面有3处错误。请点击找出并修正！</p>
+    <table class="table-ui">
+      <tr><th>圆环数</th><th>最少步数</th><th>第一步方向</th></tr>
+      <tr><td>2环</td><td>3步</td><td>辅助柱</td></tr>
+      <tr><td>3环</td><td class="error-cell" onclick="fixE(this, '7步')">8步</td><td>目标柱</td></tr>
+      <tr><td>4环</td><td>15步</td><td>辅助柱</td></tr>
+      <tr><td>5环</td><td class="error-cell" onclick="fixE(this, '31步')">24步</td><td>目标柱</td></tr>
+      <tr><td>7环(奇数)</td><td>127步</td><td class="error-cell" onclick="fixE(this, '目标柱')">辅助柱</td></tr>
+    </table>
+    <div id="p3S" class="hidden text-center" style="margin-top: 30px;">
+      <h3 style="color: #10B981;">🎉 全部纠错成功！火眼金睛！</h3>
+      <button class="btn-primary pulse" onclick="unlockPhase(4)">进入迁移应用</button>
+    </div>
+  </div>
+
+  <div id="phase4" class="card hidden">
+    <h2 style="color: #8b5cf6;">🚀 挑战新场景：数字游戏</h2>
+    <div style="background: #f0fdf4; padding: 20px; border-radius: 16px; margin-bottom: 24px;">
+      <p style="margin:0;">🎲 <b>游戏规则：</b>你有一个数，每次可以把它加1或者乘2。想从1变到100。这有点像汉诺塔的步数增长。</p>
+    </div>
+
+    <div class="quiz-block" id="q1">
+      <p style="font-weight: bold;">1. 汉诺塔步数公式 2^n - 1 说明步数增长是？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" onclick="ans4(1,0,0)">A. 加法增长</div><div class="quiz-opt" onclick="ans4(1,1,0)">B. 乘法增长</div><div class="quiz-opt" onclick="ans4(1,2,1)">C. 指数爆炸</div>
+      </div>
+    </div>
+    <div class="quiz-block hidden" id="q2">
+      <p style="font-weight: bold;">2. 移动6个圆环最少需要几步？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" onclick="ans4(2,0,0)">A. 31</div><div class="quiz-opt" onclick="ans4(2,1,1)">B. 63</div><div class="quiz-opt" onclick="ans4(2,2,0)">C. 127</div>
+      </div>
+    </div>
+    <div class="quiz-block hidden" id="q3">
+      <p style="font-weight: bold;">3. 7个圆环，第一步最小环应该移往？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" onclick="ans4(3,0,0)">A. 柱2</div><div class="quiz-opt" onclick="ans4(3,1,1)">B. 柱3</div><div class="quiz-opt" onclick="ans4(3,2,0)">C. 任意</div>
+      </div>
+    </div>
+    <div id="finalA" class="hidden text-center" style="background: #ecfdf5; padding: 30px; border-radius: 20px; margin-top: 30px;">
+      <h2 style="margin: 0 0 10px 0; color: #065f46;">📈 恭喜掌握数学规律！</h2>
+      <p style="color: #047857; font-size: 18px; margin: 0;">以后遇到类似“翻倍加一”的问题，可以联想到 2^n-1 的指数规律。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+let ast=Date.now(), il=[], cp=1, cr=1, fR=new Set();
+let bS=[0,0,0], eF=0, q4S=[0,0,0];
+let r3q={n:5, type:'奇数', ans:'柱3'}, streak=0;
+
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v});}
+function showT(m,t='success'){
+  let el=document.getElementById('toast');
+  el.textContent=m; el.className='toast '+t; el.style.display='block'; el.style.animation='fadeIn 0.3s forwards';
+  setTimeout(()=>el.style.display='none',2500);
+}
+function navTo(p){
+  if(p>cp && !fR.has(p-1)){ showT('请先完成当前任务！','error'); return; }
+  document.querySelectorAll('.tab').forEach((t,i)=>t.className='tab'+(i+1===p?' active':(i+1<cp||fR.has(i+1)?' completed':'')));
+  document.querySelectorAll('.card:not(.hint-box)').forEach(c=>c.classList.add('hidden'));
+  document.getElementById('phase'+p).classList.remove('hidden'); cp=p;
+  let h=document.getElementById('hintText');
+  if(p===1) h.textContent = cr===1?'填写表格':'预测规律';
+  if(p===2) h.textContent = '结合表格，总结公式';
+  if(p===3) h.textContent = '找出表格中的3处错误并点击修正。';
+}
+function unlockPhase(p){ fR.add(cp); navTo(p); }
+
+function chkR1(){
+  if(document.getElementById('s1').value=='1' && document.getElementById('s2').value=='3' && document.getElementById('s3').value=='7' && document.getElementById('s4').value=='15'){
+    document.getElementById('nr1').classList.remove('hidden'); document.getElementById('nr1').classList.add('pulse'); showT('✅ 全部填写正确！');
+  }
+}
+function nR(r){
+  document.getElementById('r'+cr).classList.add('hidden'); cr=r; document.getElementById('r'+cr).classList.remove('hidden');
+  if(r===3) genR3();
+}
+function ansR2(el, isC){
+  Array.from(el.parentElement.children).forEach(c=>c.className='quiz-opt');
+  el.classList.add(isC?'correct':'wrong');
+  if(isC){ showT('✅ 正确！15*2+1=31'); document.getElementById('nr2').classList.remove('hidden'); document.getElementById('nr2').classList.add('pulse'); }
+  else showT('❌ 记得之前的倍数加1规律哦', 'error');
+}
+function genR3(){
+  let n = Math.floor(Math.random()*6)+3;
+  let type = n%2===0 ? '偶数' : '奇数';
+  let ans = n%2===0 ? '柱2' : '柱3';
+  r3q = {n, type, ans};
+  document.getElementById('qRingText').textContent = `${n}个圆环 (${type})`;
+}
+function ansR3(ans){
+  if(ans===r3q.ans){
+    streak++; document.getElementById('streak').textContent=streak; showT('✅ 正确！');
+    if(streak>=3){ document.getElementById('toP2').classList.remove('hidden'); document.getElementById('toP2').classList.add('pulse'); showT('🎉 连续答对3题，通关！'); }
+    else genR3();
+  } else { streak=0; document.getElementById('streak').textContent=streak; showT('❌ 错了，连击清零', 'error'); genR3(); }
+}
+
+function openB(id, opts, cAns){
+  let el=document.getElementById(id); if(document.getElementById('bb_'+id)) return;
+  let m=document.createElement('div'); m.id='bb_'+id; m.className='bubble-menu';
+  opts.forEach(o=>{
+    let d=document.createElement('div'); d.className='bubble-item'; d.textContent=o;
+    d.onclick=(e)=>{
+      e.stopPropagation(); m.remove();
+      if(o===cAns){
+        el.textContent=o; el.style.color='#10B981'; el.style.borderColor='#10B981'; showT('✅ 正确！');
+        bS[parseInt(id.replace('b',''))-1]=1;
+        if(bS[0]&&bS[1]&&bS[2]) document.getElementById('tCard2').classList.remove('hidden');
+      } else showT('❌ 再看看表格的数据', 'error');
+    }; m.appendChild(d);
+  }); el.appendChild(m);
+}
+document.addEventListener('click', e=>{ document.querySelectorAll('.bubble-menu').forEach(m=>{ if(!m.parentElement.contains(e.target)) m.remove(); }); });
+
+function fixE(el, text){
+  if(el.classList.contains('fixed-cell')) return;
+  el.className='fixed-cell'; el.textContent='✅ '+text; eF++; showT('✅ 纠错成功！');
+  if(eF>=3) document.getElementById('p3S').classList.remove('hidden');
+}
+
+function ans4(q, opt, isC){
+  let c=document.getElementById('q'+q).querySelector('.quiz-option-group');
+  Array.from(c.children).forEach(el=>el.className='quiz-opt');
+  c.children[opt].classList.add(isC?'correct':'wrong');
+  if(isC){
+    showT('✅ 正确！'); q4S[q-1]=1;
+    if(q<3) document.getElementById('q'+(q+1)).classList.remove('hidden');
+    if(q4S[0]&&q4S[1]&&q4S[2]) document.getElementById('finalA').classList.remove('hidden');
+  } else showT('❌ 再算算看', 'error');
+}
+function collectPageData(){
+  return { timeSpentSeconds: Math.floor((Date.now()-ast)/1000), simulationData:{ activityType:'quiz_challenge', status:q4S[2]?'completed':'in_progress', finalState:{ currentPhase:cp } } };
+}
+function rsd(d){ if(d?.simulationData?.finalState?.currentPhase){ fR=new Set([1,2,3]); navTo(d.simulationData.finalState.currentPhase); } }
+window.addEventListener('message',e=>{
+  if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');
+  if(e.data?.type==='RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

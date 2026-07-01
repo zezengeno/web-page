@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>结构学习2：过马路的选择</title>
+<style>
+body { background: linear-gradient(135deg, #fef3c7, #fef08a); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; user-select: none; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 40px; box-shadow: 0 10px 40px rgba(0,0,0,0.08); border: 1px solid rgba(0,0,0,0.05); margin-bottom: 20px; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #F59E0B, #D97706); color: white; transition: all 0.3s cubic-bezier(0.4,0,0.2,1); }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(245,158,11,0.35); }
+.container { max-width: 1000px; margin: 0 auto; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes scalePop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(245,158,11,0.4); } 50% { box-shadow: 0 0 0 15px rgba(245,158,11,0); } }
+.pulse { animation: pulse 2s infinite; }
+.success-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.9); z-index: 100; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: fadeIn 0.5s; backdrop-filter: blur(4px); }
+.success-icon { font-size: 80px; margin-bottom: 20px; animation: scalePop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.tabs { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; justify-content: center; }
+.tab { padding: 10px 20px; border-radius: 12px; font-weight: bold; cursor: pointer; transition: 0.3s; background: #E2E8F0; color: #64748B; border: 2px solid transparent; }
+.tab.unlocked { background: white; color: #F59E0B; border-color: #FDE68A; }
+.tab.active { background: #F59E0B; color: white; border-color: #F59E0B; }
+.tab.completed { background: #10B981; color: white; border-color: #10B981; }
+.tab.completed::after { content: ' ✓'; }
+.tab.locked { cursor: not-allowed; opacity: 0.6; }
+.hint-box { background: #FEF3C7; border: 1px solid #F59E0B; padding: 16px; border-radius: 16px; margin-bottom: 20px; font-weight: bold; color: #B45309; display: flex; align-items: center; gap: 12px; font-size: 18px; }
+
+/* Scenario Styles */
+.scenario-box { background: #FFFBEB; border: 2px solid #FCD34D; border-radius: 16px; padding: 30px; display: flex; gap: 30px; align-items: center; margin-bottom: 20px; transition: 0.3s; }
+.scenario-img { width: 180px; height: 180px; background: white; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 80px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+.scenario-content { flex: 1; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.quiz-opt { padding: 12px 24px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: bold; font-size: 16px; }
+.quiz-opt:hover { border-color: #F59E0B; background: #FFFBEB; color: #D97706; transform: translateY(-2px); }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; transform: none; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; animation: shake 0.5s; }
+
+/* Node Flow Styles */
+.flow-diagram { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 20px; background: #F8FAFC; border-radius: 16px; }
+.f-cond { width: 180px; height: 60px; background: #EFF6FF; border: 2px solid #3B82F6; border-radius: 30px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #1E40AF; }
+.f-branch { display: flex; justify-content: space-between; width: 400px; position: relative; margin-top: 20px; }
+.f-line-yes { position: absolute; left: 50%; top: -20px; width: 2px; height: 40px; background: #94A3B8; transform: translateX(-100px) rotate(-45deg); }
+.f-line-no { position: absolute; left: 50%; top: -20px; width: 2px; height: 40px; background: #94A3B8; transform: translateX(100px) rotate(45deg); }
+.f-action { width: 160px; padding: 15px; background: white; border: 2px solid #94A3B8; border-radius: 8px; text-align: center; font-weight: bold; cursor: pointer; transition: 0.3s; }
+.f-action:hover { border-color: #F59E0B; transform: scale(1.05); }
+.f-action.selected { border-color: #10B981; background: #ECFCCB; color: #065F46; }
+
+.knowledge-content { background: #F8FAFC; padding: 24px; border-radius: 16px; border-left: 6px solid #F59E0B; font-size: 18px; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="success-overlay hidden" id="successOverlay">
+<div class="success-icon">🎯</div>
+<h2 style="font-size: 28px; color: #10B981; margin:0;">选择正确，安全通过！</h2>
+</div>
+
+<div class="container">
+<div class="card" style="padding: 20px 40px;">
+<h1 class="text-center" style="margin: 0; background-clip: text; -webkit-text-fill-color: transparent; background-image: linear-gradient(135deg, #B45309, #F59E0B);">结构学习2：过马路的分支选择</h1>
+<div class="tabs" id="tabs">
+<div class="tab active unlocked" onclick="goPhase(1)" id="tab1">1. 场景一判断</div>
+<div class="tab locked" onclick="goPhase(2)" id="tab2">2. 场景二判断</div>
+<div class="tab unlocked" onclick="goPhase(5)" id="tab5" style="margin-left: auto; background: #FEF3C7; color: #D97706; border-color: #FCD34D;">📚 知识讲堂</div>
+</div>
+</div>
+
+<div class="hint-box" id="hintBox">
+<span>💡</span> <span id="hintText">观察当前路口的情况，选择最安全的过马路方式。</span>
+</div>
+
+<div id="phase1" class="phase-container">
+<div class="scenario-box">
+<div class="scenario-img">🌉🚦</div>
+<div class="scenario-content">
+<h2 style="margin-top:0;">场景一：到达路口</h2>
+<p style="font-size: 18px; color: #475569;">你走到一个十字路口，抬头看到前方有一座<strong>过街天桥</strong>，旁边也有红绿灯。</p>
+<div style="font-weight: bold; color: #B45309; margin-top: 10px;">判断条件：有过街天桥或地下通道吗？</div>
+<div class="quiz-option-group" id="opts1">
+<button class="quiz-opt" onclick="checkChoice(1, true, this)">✅ 是，走过街天桥</button>
+<button class="quiz-opt" onclick="checkChoice(1, false, this)">❌ 否，等红绿灯过马路</button>
+</div>
+</div>
+</div>
+<div class="text-center" style="margin-top: 24px;">
+<button id="nextBtn1" class="btn-primary hidden" onclick="goNextPhase()">✓ 本关完成，进入下一阶段</button>
+</div>
+</div>
+
+<div id="phase2" class="phase-container hidden">
+<div class="scenario-box">
+<div class="scenario-img">🚦🚗</div>
+<div class="scenario-content">
+<h2 style="margin-top:0;">场景二：到达路口</h2>
+<p style="font-size: 18px; color: #475569;">你走到另一个路口，四处观察了一下，<strong>只有红绿灯</strong>，没有天桥也没有地下通道。</p>
+<div style="font-weight: bold; color: #B45309; margin-top: 10px;">判断条件：有过街天桥或地下通道吗？</div>
+<div class="quiz-option-group" id="opts2">
+<button class="quiz-opt" onclick="checkChoice(2, false, this)">✅ 是，找找天桥在哪</button>
+<button class="quiz-opt" onclick="checkChoice(2, true, this)">❌ 否，按红绿灯指示过马路</button>
+</div>
+</div>
+</div>
+<div class="text-center" style="margin-top: 24px;">
+<button id="nextBtn2" class="btn-primary hidden" onclick="goNextPhase()">进入知识讲堂</button>
+</div>
+</div>
+
+<div id="phase5" class="phase-container hidden">
+<div class="card">
+<h2 style="color: #D97706; margin-top:0;">📚 知识讲堂：生活中的算法灵活性</h2>
+<div class="knowledge-content">
+<p>在现实生活中，算法（解决问题的步骤）往往不是固定的，而是要根据<strong>外部条件</strong>来确定下一步怎么做。</p>
+<p>过马路就是一个典型的<strong>分支结构</strong>应用：</p>
+<div class="flow-diagram" style="margin: 20px 0;">
+<div class="f-cond">有过街天桥/通道吗？</div>
+<div class="f-branch">
+<div style="position: absolute; left: 15%; top: -15px; font-weight:bold; color: #10B981;">是</div>
+<div style="position: absolute; right: 15%; top: -15px; font-weight:bold; color: #EF4444;">否</div>
+<div class="f-action selected" style="border-color:#10B981;">走过街天桥/通道</div>
+<div class="f-action selected" style="border-color:#3B82F6;">按红绿灯过马路</div>
+</div>
+</div>
+<p>条件判断使得算法的执行有了<strong>选择性</strong>，能够根据实际情况灵活地解决问题，而不是死板地执行一条路。</p>
+</div>
+</div>
+</div>
+
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+let cp = 1, cr = 1, errorCount = {};
+let p1Done = false, p2Done = false;
+
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function showToast(msg, type='info') {
+let t = document.getElementById('toast'); t.textContent = msg;
+t.style.background = type === 'success' ? '#10B981' : (type === 'error' ? '#EF4444' : '#F59E0B');
+t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 3000);
+}
+function updateHint(txt) { document.getElementById('hintText').innerHTML = txt; }
+function showSuccess(cb) {
+let o = document.getElementById('successOverlay'); o.classList.remove('hidden');
+setTimeout(() => { o.classList.add('hidden'); if(cb) cb(); }, 1500);
+}
+
+function checkChoice(scenario, isCorrect, btn) {
+li('make_choice', 'scenario_'+scenario, isCorrect);
+let optsDiv = document.getElementById('opts'+scenario);
+let btns = optsDiv.querySelectorAll('.quiz-opt');
+btns.forEach(b => { b.classList.remove('correct', 'wrong'); });
+
+if(isCorrect) {
+btn.classList.add('correct');
+showToast('判断正确，做法很安全！', 'success');
+if(scenario === 1) {
+p1Done = true;
+showSuccess(() => {
+document.getElementById('tab1').classList.add('completed');
+document.getElementById('nextBtn1').classList.remove('hidden');
+document.getElementById('nextBtn1').classList.add('pulse');
+updateHint('很好，请点击按钮进入下一个路口场景。');
+});
+} else {
+p2Done = true;
+showSuccess(() => {
+document.getElementById('tab2').classList.add('completed');
+document.getElementById('nextBtn2').classList.remove('hidden');
+document.getElementById('nextBtn2').classList.add('pulse');
+updateHint('灵活运用分支结构，你已经掌握了！');
+});
+}
+} else {
+btn.classList.add('wrong');
+errorCount['s'+scenario] = (errorCount['s'+scenario] || 0) + 1;
+showToast('再仔细观察一下场景图片和描述哦。', 'error');
+if(errorCount['s'+scenario] >= 3) {
+if(scenario===1) setTimeout(()=>showToast('💡 提示：图片里明显有天桥，走天桥最安全。', 'info'), 1000);
+else setTimeout(()=>showToast('💡 提示：图片里只有红绿灯，没有天桥。', 'info'), 1000);
+}
+}
+}
+
+function goPhase(p) {
+if(document.getElementById('tab'+p).classList.contains('locked')) { showToast('请先完成当前阶段的任务哦！', 'info'); return; }
+document.querySelectorAll('.phase-container').forEach(c => c.classList.add('hidden'));
+document.getElementById('phase'+p).classList.remove('hidden');
+document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+document.getElementById('tab'+p).classList.add('active');
+cp = p; 
+document.getElementById('nextBtn1').classList.remove('pulse');
+document.getElementById('nextBtn2').classList.remove('pulse');
+
+if(p === 1) {
+updateHint('观察当前路口的情况，选择最安全的过马路方式。');
+if(p1Done) document.getElementById('nextBtn1').classList.add('pulse');
+} else if(p === 2) {
+updateHint('换了一个新路口，条件变化了，你的选择是什么？');
+if(p2Done) document.getElementById('nextBtn2').classList.add('pulse');
+} else if(p === 5) {
+updateHint('阅读知识卡片，体会算法在生活中的灵活性。');
+}
+li('change_phase', p, '');
+}
+
+function goNextPhase() {
+if(cp === 1) {
+document.getElementById('tab2').classList.remove('locked');
+document.getElementById('tab2').classList.add('unlocked');
+goPhase(2);
+} else if(cp === 2) { goPhase(5); }
+}
+
+function collectPageData() { return { timeSpentSeconds: Math.floor((Date.now() - ast) / 1000), simulationData: { currentPhase: cp, p1Done: p1Done, p2Done: p2Done, interactions: il } }; }
+function rsd(d) {
+if(!d) return; let s = d.simulationData || d;
+if(s.p1Done) { p1Done=true; document.getElementById('tab1').classList.add('completed'); document.getElementById('tab2').classList.remove('locked'); document.getElementById('tab2').classList.add('unlocked'); document.getElementById('nextBtn1').classList.remove('hidden'); }
+if(s.p2Done) { p2Done=true; document.getElementById('tab2').classList.add('completed'); document.getElementById('nextBtn2').classList.remove('hidden'); }
+if(s.currentPhase) goPhase(s.currentPhase);
+}
+window.addEventListener('message', function(e) {
+if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

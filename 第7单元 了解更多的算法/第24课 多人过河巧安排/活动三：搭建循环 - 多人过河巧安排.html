@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>搭建循环 - 多人过河巧安排</title>
+    <style>
+        :root { --primary: #0288D1; --bg: #e1f5fe; --text: #333; }
+        body { font-family: 'PingFang SC', sans-serif; background: var(--bg); margin: 0; padding: 0; color: var(--text); user-select: none; }
+        
+        .navbar { background: white; box-shadow: 0 2px 8px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 100; }
+        .nav-container { display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: 0 auto; padding: 0 20px; height: 64px; }
+        .nav-title { font-size: 22px; color: var(--primary); margin: 0; }
+        .nav-menu { list-style: none; display: flex; gap: 10px; margin: 0; padding: 0; }
+        .nav-menu a { text-decoration: none; color: #555; font-weight: bold; padding: 8px 16px; border-radius: 6px; transition: 0.3s; }
+        .nav-menu a:hover { background: #b3e5fc; color: var(--primary); }
+        .nav-menu a.active { background: var(--primary); color: white; }
+        
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        section { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 24px; }
+        .activity-header h2 { margin-top: 0; color: #333; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        
+        .dual-display { display: flex; gap: 24px; margin-top: 20px; }
+        .animation-panel, .flowchart-panel { flex: 1; background: #f8fafc; border: 2px solid #cbd5e1; border-radius: 12px; padding: 20px; }
+        
+        /* 简化的纯CSS流程图结构 */
+        .fc-node { background: white; border: 2px solid var(--primary); padding: 12px 20px; border-radius: 8px; text-align: center; margin: 0 auto 20px auto; width: 60%; font-weight: bold; position: relative; transition: 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .fc-node.rounded { border-radius: 30px; }
+        .fc-node.diamond { transform: rotate(45deg); padding: 20px; width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; }
+        .fc-node.diamond > span { transform: rotate(-45deg); display: block; width: 120px; margin-left: -20px; }
+        
+        .fc-arrow { width: 2px; height: 20px; background: #94a3b8; margin: -20px auto 0 auto; position: relative; }
+        .fc-arrow::after { content: ''; position: absolute; bottom: -5px; left: -4px; border-width: 5px; border-style: solid; border-color: #94a3b8 transparent transparent transparent; }
+        
+        .active-node { background: #ffeb3b !important; border-color: #fbc02d !important; transform: scale(1.05); }
+        
+        /* 运行监控 */
+        .run-monitor { font-family: monospace; font-size: 16px; margin-top: 20px; }
+        .progress-bar { height: 16px; background: #e2e8f0; border-radius: 8px; overflow: hidden; margin: 10px 0; }
+        .progress-inner { height: 100%; background: #4caf50; width: 0%; transition: width 0.3s; }
+        
+        .sim-btn { padding: 12px 30px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; background: var(--primary); color: white; margin-top: 20px; }
+        .sim-btn:hover { background: #0277bd; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1 class="nav-title">🚣 多人过河巧安排</h1>
+            <ul class="nav-menu">
+             
+                <li><a href="#" class="active">搭建循环</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <section class="activity-header">
+            <h2>🎯 学习活动3：算法工程师·搭建循环系统</h2>
+            <p style="font-size: 16px; color:#555;">只需要把送1个成年人过河的过程放入循环结构中，重复执行，就能解决10人过河的问题！让我们用流程图来观察计算机是如何自动运行的。</p>
+        </section>
+
+        <section class="interactive-flowchart">
+            <h3>🎮 互动体验：跟着流程图过河</h3>
+            <div class="dual-display">
+                
+                <!-- 流程图面板 -->
+                <div class="flowchart-panel">
+                    <h4 style="margin-top:0; color:var(--primary); text-align:center;">自动化流程图</h4>
+                    
+                    <div id="node1" class="fc-node rounded">开始</div>
+                    <div class="fc-arrow"></div>
+                    
+                    <div id="node2" class="fc-node">设定：待过河人数 = 10</div>
+                    <div class="fc-arrow"></div>
+                    
+                    <div id="node3" class="fc-node diamond"><span>人数 > 0 ?</span></div>
+                    <div class="fc-arrow"></div>
+                    
+                    <div id="node4" class="fc-node" style="background:#e3f2fd; border-style:dashed;">
+                        执行"送1个成年人"的4个步骤
+                    </div>
+                    <div class="fc-arrow"></div>
+                    
+                    <div id="node5" class="fc-node">待过河人数 减 1</div>
+                    
+                    <div style="width: 2px; height: 160px; border-left: 2px dashed #94a3b8; position: absolute; left: 15%; top: 45%;"></div>
+                    <div style="font-size:12px; color:#94a3b8; text-align:center;">↑ 循环回到判断条件 (Yes)</div>
+                </div>
+
+                <!-- 监控面板 -->
+                <div class="animation-panel">
+                    <h4 style="margin-top:0; color:var(--primary);">运行控制台</h4>
+                    
+                    <div class="run-monitor">
+                        <div>已循环次数：<span id="loopCnt" style="font-size:24px; color:var(--primary); font-weight:bold;">0</span> / 10</div>
+                        <div class="progress-bar"><div class="progress-inner" id="progressInner"></div></div>
+                        <div style="margin-top:15px; font-size:18px;">
+                            👨 左岸剩余：<span id="leftCount" style="color:#d32f2f; font-weight:bold;">10</span> 人<br><br>
+                            👨 右岸到达：<span id="rightCount" style="color:#388e3c; font-weight:bold;">0</span> 人
+                        </div>
+                    </div>
+                    
+                    <button class="sim-btn" id="btnRun" onclick="runSimulation()">▶️ 开始自动执行</button>
+                    <p style="color:#666; font-size:14px; margin-top:10px;">💡 观察左侧流程图的高亮变化，理解循环结构。</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+<script>
+let timer = null;
+
+function highlightNode(id) {
+    document.querySelectorAll('.fc-node').forEach(n => n.classList.remove('active-node'));
+    if(id) document.getElementById('node' + id).classList.add('active-node');
+}
+
+function runSimulation() {
+    document.getElementById('btnRun').disabled = true;
+    let loopCount = 0;
+    
+    // 初始化流程
+    highlightNode(1);
+    
+    setTimeout(() => highlightNode(2), 500);
+    
+    setTimeout(() => {
+        timer = setInterval(() => {
+            if(loopCount >= 10) {
+                clearInterval(timer);
+                highlightNode(3); // 判断 = No
+                setTimeout(() => {
+                    highlightNode(null);
+                    alert("✅ 循环执行完毕，10个人全部过河！");
+                    document.getElementById('btnRun').innerText = "🔄 重新运行";
+                    document.getElementById('btnRun').disabled = false;
+                    document.getElementById('btnRun').onclick = () => location.reload();
+                }, 800);
+                return;
+            }
+            
+            // 模拟循环步骤的高亮动画
+            highlightNode(3); // 判断条件
+            setTimeout(() => highlightNode(4), 300); // 执行4步骤
+            setTimeout(() => {
+                loopCount++;
+                document.getElementById('loopCnt').innerText = loopCount;
+                document.getElementById('progressInner').style.width = (loopCount * 10) + '%';
+                
+                highlightNode(5); // 人数减1
+                document.getElementById('leftCount').innerText = 10 - loopCount;
+                document.getElementById('rightCount').innerText = loopCount;
+            }, 600);
+            
+        }, 1000);
+    }, 1000);
+}
+</script>
+
+<script>
+// 【系统自动注入的通用收集代码】
+window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'REQUEST_SUBMISSION') {
+        const autoCollectedData = {};
+        document.querySelectorAll('input, textarea, select').forEach((el, index) => {
+            const key = el.name || el.id || ('input_' + index);
+            if (el.type === 'checkbox' || el.type === 'radio') {
+                if (el.checked) {
+                    autoCollectedData[key] = el.value || true;
+                    el.setAttribute('checked', 'checked'); 
+                } else {
+                    el.removeAttribute('checked');
+                }
+            } else {
+                autoCollectedData[key] = el.value;
+                el.setAttribute('value', el.value);
+                if(el.tagName === 'TEXTAREA') el.innerHTML = el.value;
+            }
+        });
+        const finalHtmlSnapshot = document.documentElement.outerHTML;
+        window.parent.postMessage({
+            type: 'SUBMIT_ACTIVITY_DATA',
+            data: autoCollectedData,
+            html: finalHtmlSnapshot
+        }, '*');
+    }
+});
+</script>
+</body>
+</html>

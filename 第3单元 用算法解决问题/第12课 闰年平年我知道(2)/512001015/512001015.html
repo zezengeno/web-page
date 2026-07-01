@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动4：小小购票员——新场景综合应用</title>
+<style>
+:root {
+  --primary: #059669;
+  --primary-light: #D1FAE5;
+  --primary-dark: #047857;
+  --text-main: #1F2937;
+  --text-sub: #6B7280;
+  --bg-color: #F3F4F6;
+  --white: #FFFFFF;
+  --success: #10B981;
+  --danger: #EF4444;
+}
+* { box-sizing: border-box; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+body { background: linear-gradient(135deg, #ECFDF5, #D1FAE5); min-height: 100vh; margin: 0; padding: 20px; line-height: 1.6; color: var(--text-main); }
+.container { max-width: 1200px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { font-size: 32px; margin: 0 0 10px 0; background: linear-gradient(90deg, #059669, #34D399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.hint-box { background: rgba(255,255,255,0.9); border-left: 6px solid var(--primary); padding: 16px 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 24px; display: flex; align-items: center; gap: 12px; font-weight: bold; font-size: 18px; }
+.tabs { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+.tab-btn { flex: 1; min-width: 150px; padding: 14px 0; border: none; background: var(--white); border-radius: 16px; font-size: 16px; font-weight: bold; color: var(--text-sub); cursor: pointer; transition: all 0.3s; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+.tab-btn.active { background: var(--primary); color: var(--white); box-shadow: 0 8px 20px rgba(5,150,105,0.3); }
+.tab-btn.locked { background: #E5E7EB; color: #9CA3AF; cursor: not-allowed; }
+.tab-btn.completed::after { content: ' ✓'; color: var(--white); }
+.phase-content { display: none; animation: fadeIn 0.5s ease; }
+.phase-content.active { display: block; }
+.card { background: rgba(255,255,255,0.95); border-radius: 24px; padding: 32px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); margin-bottom: 24px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.interactive-zone { background: #F8FAFC; border: 2px dashed #CBD5E1; border-radius: 16px; padding: 24px; text-align: center; margin-bottom: 20px; }
+.btn-primary { padding: 14px 32px; border-radius: 14px; font-weight: bold; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; transition: 0.3s; display: block; margin: 24px auto 0; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(5,150,105,0.3); }
+.btn-pulse { animation: pulse 2s infinite; }
+.quiz-option-group { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.quiz-opt { padding: 12px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: bold; display: flex; align-items: center; justify-content: space-between; }
+.quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: var(--success) !important; color: white !important; border-color: var(--success) !important; }
+.quiz-opt.wrong { background: var(--danger) !important; color: white !important; border-color: var(--danger) !important; animation: shake 0.5s; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; background: rgba(0,0,0,0.8); color: white; font-weight: bold; z-index: 999; display: none; }
+
+.block-list { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; min-height: 200px; padding: 10px; border: 2px dashed #CBD5E1; border-radius: 12px; background: #fff; }
+.block-item { padding: 12px 20px; background: var(--primary-light); border: 2px solid var(--primary); border-radius: 8px; cursor: grab; font-family: monospace; font-size: 16px; font-weight: bold; color: var(--primary-dark); }
+.block-item:active { cursor: grabbing; }
+.block-item.dragging { opacity: 0.5; }
+.block-target { border-color: var(--primary); background: #f0fdf4; }
+
+.hidden { display: none !important; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(5,150,105,0.4); } 50% { box-shadow: 0 0 0 15px rgba(5,150,105,0); } }
+@media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="container">
+  <div class="header">
+    <h1>第12课 闰年平年我知道（2）</h1>
+    <p>活动4：🎫 小小购票员——新场景综合应用</p>
+  </div>
+  
+  <div class="hint-box" id="globalHint">💡 智慧景区需要一个智能购票系统，请帮他们设计！</div>
+
+  <nav class="tabs" id="mainTabs">
+    <button class="tab-btn active" data-target="phase1">1. 需求分析</button>
+    <button class="tab-btn locked" data-target="phase2">2. 发现规律</button>
+    <button class="tab-btn locked" data-target="phase3">3. 积木拼搭</button>
+    <button class="tab-btn locked" data-target="phase4">4. 迁移应用</button>
+  </nav>
+
+  <main>
+    <div id="phase1" class="phase-content active">
+      <div class="card">
+        <h3>📖 第1步：条件转换测试</h3>
+        <p>将自然语言转换为Python条件表达式。</p>
+        <div class="interactive-zone" style="text-align: left;">
+          <p><strong>1. "年龄大于等于6岁，且身高小于120cm" 怎么写？</strong></p>
+          <div class="quiz-option-group" data-q="p1q1">
+            <button class="quiz-opt" data-v="A">A. age >= 6 or height < 120</button>
+            <button class="quiz-opt" data-v="B" data-ans="true">B. age >= 6 and height < 120</button>
+          </div>
+          <p><strong>2. "有学生证" (变量 has_student_card 是布尔值) 怎么判断？</strong></p>
+          <div class="quiz-option-group" data-q="p1q2">
+            <button class="quiz-opt" data-v="A" data-ans="true">A. has_student_card == True</button>
+            <button class="quiz-opt" data-v="B">B. has_student_card = True</button>
+          </div>
+        </div>
+        <button class="btn-primary hidden" id="finishP1" onclick="unlockPhase(2)">分析完成，总结规律</button>
+      </div>
+    </div>
+
+    <div id="phase2" class="phase-content">
+      <div class="card">
+        <h3>🔬 发现规律：多分支设计原则</h3>
+        <div class="interactive-zone" style="text-align: left;">
+          <p><strong>【填空1】</strong> 编写多分支结构时，应该把条件范围最 ______ 的情况放在最前面。</p>
+          <div class="quiz-option-group" data-q="p2q1">
+            <button class="quiz-opt" data-v="A">A. 大 / 宽松</button>
+            <button class="quiz-opt" data-v="B" data-ans="true">B. 小 / 特殊</button>
+          </div>
+          <p><strong>【填空2】</strong> 所有条件都不满足时，会执行 ______ 分支。</p>
+          <div class="quiz-option-group" data-q="p2q2">
+            <button class="quiz-opt" data-v="A" data-ans="true">A. else</button>
+            <button class="quiz-opt" data-v="B">B. elif</button>
+          </div>
+        </div>
+        <button class="btn-primary hidden" id="finishP2" onclick="unlockPhase(3)">规律掌握，开始拼搭</button>
+      </div>
+    </div>
+
+    <div id="phase3" class="phase-content">
+      <div class="card">
+        <h3>🧩 积木拼搭：组装购票系统</h3>
+        <p>请按照【免费 -> 老人 -> 儿童 -> 学生 -> 标准】的优先级，将下方代码块<strong>上下拖拽排序</strong>。</p>
+        <div class="grid-2">
+          <div class="interactive-zone" style="padding: 12px;">
+            <div class="block-list" id="blockList">
+              <div class="block-item" draggable="true" data-id="5">else: 输出 80元</div>
+              <div class="block-item" draggable="true" data-id="2">elif age>=65: 输出 40元</div>
+              <div class="block-item" draggable="true" data-id="4">elif age>=6 and height>=120 and card: 输出 50元</div>
+              <div class="block-item" draggable="true" data-id="1">if age<6: 输出 免费</div>
+              <div class="block-item" draggable="true" data-id="3">elif age>=6 and height<120: 输出 30元</div>
+            </div>
+          </div>
+          <div class="interactive-zone" style="display:flex; align-items:center; justify-content:center; flex-direction:column;">
+             <p>正确的顺序(ID)应该是：1, 2, 3, 4, 5</p>
+             <button class="btn-primary" onclick="checkBlocks()">检查顺序</button>
+          </div>
+        </div>
+        <button class="btn-primary hidden" id="finishP3" onclick="unlockPhase(4)">程序组装成功，去应用！</button>
+      </div>
+    </div>
+
+    <div id="phase4" class="phase-content">
+      <div class="card">
+        <h3>🎬 迁移应用：电影院会员系统</h3>
+        <p>VIP享5折；普通会员享7折；儿童一律3折；老人享6折（冲突时取最低价）。</p>
+        <div class="interactive-zone" style="text-align: left;">
+          <p><strong>1. 哪个条件应该排在最前面判断？</strong></p>
+          <div class="quiz-option-group" data-q="p4q1">
+            <button class="quiz-opt" data-v="A">A. VIP会员 (5折)</button>
+            <button class="quiz-opt" data-v="B" data-ans="true">B. 儿童 (3折，最便宜，最特殊)</button>
+          </div>
+          <p><strong>2. 李奶奶65岁，是普通会员。原价100，票价是多少？</strong></p>
+          <div class="quiz-option-group" data-q="p4q2">
+            <button class="quiz-opt" data-v="A">A. 70元 (普通会员价)</button>
+            <button class="quiz-opt" data-v="B" data-ans="true">B. 60元 (老人价更低，取最低价)</button>
+          </div>
+        </div>
+        <div id="finalSummary" class="hidden">
+          <div style="background: var(--primary-light); padding: 24px; border-radius: 16px; margin-top: 24px; border: 2px solid var(--primary); text-align: center;">
+            <h2 style="color: var(--primary-dark); margin-top: 0;">🎉 你已经是多分支结构专家了！</h2>
+            <p><strong>总结：</strong>多分支结构 <code>if-elif-else</code> 就像交通分流，为每种情况规划执行路径！</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now()-ast)/1000), action: a, target: t, value: v }); }
+function showToast(msg) { let t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2000); }
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    if(e.target.classList.contains('locked')) return showToast("⚠️ 请先完成当前阶段！");
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.phase-content').forEach(c => c.classList.remove('active'));
+    e.target.classList.add('active');
+    document.getElementById(e.target.dataset.target).classList.add('active');
+    li('switch_phase', e.target.dataset.target, 'view');
+  });
+});
+
+function unlockPhase(p) {
+  let btn = document.querySelector(`.tab-btn[data-target="phase${p}"]`);
+  btn.classList.remove('locked'); document.querySelector(`.tab-btn[data-target="phase${p-1}"]`).classList.add('completed');
+  btn.click(); showToast("🎉 阶段解锁成功！");
+}
+
+let p1Correct = 0, p2Correct = 0, p4Correct = 0;
+document.querySelectorAll('.quiz-option-group').forEach(group => {
+  group.querySelectorAll('.quiz-opt').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      if(e.target.classList.contains('correct')) return;
+      let isCorrect = e.target.dataset.ans === 'true';
+      group.querySelectorAll('.quiz-opt').forEach(b => { b.classList.remove('selected'); b.style.pointerEvents = 'none'; });
+      if(isCorrect) {
+        e.target.classList.add('correct'); showToast("✅ 回答正确！");
+        if(group.dataset.q.startsWith('p1')) { p1Correct++; if(p1Correct>=2) document.getElementById('finishP1').classList.remove('hidden'); }
+        if(group.dataset.q.startsWith('p2')) { p2Correct++; if(p2Correct>=2) document.getElementById('finishP2').classList.remove('hidden'); }
+        if(group.dataset.q.startsWith('p4')) { p4Correct++; if(p4Correct>=2) document.getElementById('finalSummary').classList.remove('hidden'); }
+      } else {
+        e.target.classList.add('wrong'); showToast("❌ 选错了，再想想~");
+        setTimeout(() => { e.target.classList.remove('wrong'); group.querySelectorAll('.quiz-opt').forEach(b => b.style.pointerEvents = 'auto'); }, 1000);
+      }
+      li('answer_quiz', group.dataset.q, isCorrect);
+    });
+  });
+});
+
+let draggedItem = null;
+const list = document.getElementById('blockList');
+list.addEventListener('dragstart', e => { draggedItem = e.target; e.target.classList.add('dragging'); });
+list.addEventListener('dragend', e => { e.target.classList.remove('dragging'); });
+list.addEventListener('dragover', e => {
+  e.preventDefault();
+  const afterElement = getDragAfterElement(list, e.clientY);
+  if (afterElement == null) list.appendChild(draggedItem);
+  else list.insertBefore(draggedItem, afterElement);
+});
+function getDragAfterElement(container, y) {
+  const draggableElements = [...container.querySelectorAll('.block-item:not(.dragging)')];
+  return draggableElements.reduce((closest, child) => {
+    const box = child.getBoundingClientRect();
+    const offset = y - box.top - box.height / 2;
+    if (offset < 0 && offset > closest.offset) return { offset: offset, element: child };
+    else return closest;
+  }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
+function checkBlocks() {
+  let ids = [...list.querySelectorAll('.block-item')].map(i => i.dataset.id).join('');
+  if(ids === '12345') {
+    showToast("✅ 完美！逻辑顺序完全正确！");
+    list.querySelectorAll('.block-item').forEach(i => { i.style.borderColor = 'var(--success)'; i.style.background = '#d1fae5'; });
+    document.getElementById('finishP3').classList.remove('hidden');
+    document.getElementById('finishP3').classList.add('btn-pulse');
+    li('block_sort', 'p3', 'success');
+  } else {
+    showToast("❌ 顺序不对哦，记得最特殊的放前面，else放最后！");
+    li('block_sort', 'p3', 'fail');
+  }
+}
+
+function collectPageData() { return { timeSpentSeconds: Math.floor((Date.now() - ast) / 1000), simulationData: { activityType: 'assembly', status: document.getElementById('finalSummary').classList.contains('hidden')?'in_progress':'completed', interactions: il } }; }
+function rsd(d) {}
+window.addEventListener('message', e => { if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA', data:collectPageData(), html:document.documentElement.outerHTML}, '*'); if(e.data?.type==='RESTORE_DATA') rsd(e.data.data); });
+</script>
+</body>
+</html>

@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>递推工坊</title>
+<style>
+body {
+    background: linear-gradient(135deg, #E3F2FD, #BBDEFB);
+    min-height: 100vh;
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    margin: 0;
+    padding: 20px;
+    line-height: 1.6;
+    color: #333;
+}
+.container { max-width: 1200px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 24px; }
+.title { font-size: 32px; font-weight: 700; color: #1565C0; margin: 0; }
+.subtitle { font-size: 18px; color: #5C6BC0; margin-top: 8px; font-weight: 600; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 32px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); margin-bottom: 24px; }
+.tabs { display: flex; justify-content: center; gap: 16px; margin-bottom: 24px; }
+.tab-btn { padding: 12px 24px; border-radius: 12px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: #E0E0E0; color: #757575; transition: 0.3s; }
+.tab-btn.active { background: #1565C0; color: white; }
+.tab-btn.locked { cursor: not-allowed; opacity: 0.6; }
+.phase-content { display: none; animation: fadeIn 0.4s ease forwards; }
+.phase-content.active { display: block; }
+.hint-box { background: #E8EAF6; border-left: 6px solid #3F51B5; padding: 16px; border-radius: 8px; margin-bottom: 24px; font-size: 16px; font-weight: bold; }
+.grid-layout { display: grid; grid-template-columns: 280px 1fr; gap: 24px; }
+.round-sidebar { background: #E3F2FD; border-radius: 16px; padding: 16px; }
+.round-btn { width: 100%; text-align: left; padding: 14px 16px; border-radius: 12px; border: 2px solid #BBDEFB; background: white; margin-bottom: 12px; cursor: pointer; font-weight: 600; color: #1976D2; transition: 0.2s; }
+.round-btn:hover { background: #E1F5FE; }
+.round-btn.active { background: #1976D2; color: white; border-color: #1976D2; }
+.round-btn.completed::after { content: ' ✅'; }
+.round-panel { display: none; }
+.round-panel.active { display: block; animation: scaleIn 0.3s ease; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #1E88E5, #1565C0); color: white; transition: 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(21,101,192,0.35); }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; background: #333; }
+.toast.success { background: #4CAF50; }
+.toast.error { background: #F44336; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #90CAF9; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { background: #E3F2FD; }
+.quiz-opt.selected { border-color: #1565C0; background: #1565C0; color: white; }
+.quiz-opt.correct { background: #4CAF50 !important; color: white !important; border-color: #4CAF50 !important; }
+.quiz-opt.wrong { background: #F44336 !important; color: white !important; border-color: #F44336 !important; animation: shake 0.4s; }
+.hidden { display: none !important; }
+.formula-box { background: #F5F5F5; padding: 20px; border-radius: 16px; text-align: center; font-size: 24px; font-weight: bold; font-family: monospace; letter-spacing: 2px; }
+.formula-part { display: inline-block; padding: 8px 12px; background: white; border: 2px solid #90CAF9; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+.formula-part:hover { background: #E3F2FD; }
+.table-wrap { width: 100%; border-collapse: collapse; margin: 20px 0; }
+.table-wrap th, .table-wrap td { border: 1px solid #90CAF9; padding: 12px; text-align: center; }
+.table-wrap th { background: #E3F2FD; color: #1565C0; }
+.match-container { display: flex; justify-content: space-around; margin: 30px 0; }
+.match-col { display: flex; flex-direction: column; gap: 16px; width: 40%; }
+.match-item { padding: 16px; border: 2px solid #90CAF9; border-radius: 12px; text-align: center; cursor: pointer; background: white; font-weight: bold; transition: 0.3s; }
+.match-item.selected { background: #FFF9C4; border-color: #FBC02D; }
+.match-item.matched { background: #E8F5E9; border-color: #4CAF50; color: #2E7D32; cursor: default; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scaleIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(21,101,192,0.6); } 70% { box-shadow: 0 0 0 15px rgba(21,101,192,0); } 100% { box-shadow: 0 0 0 0 rgba(21,101,192,0); } }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div class="container">
+    <div class="header">
+        <h1 class="title">🔧 递推工坊</h1>
+        <div class="subtitle">用递推公式建造兔子数量计算器</div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" id="tab1" onclick="switchPhase(1)">🔍 阶段一：动手探索</button>
+        <button class="tab-btn locked" id="tab2" onclick="switchPhase(2)">🔬 阶段二：发现规律</button>
+        <button class="tab-btn locked" id="tab3" onclick="switchPhase(3)">✅ 阶段三：归纳验证</button>
+        <button class="tab-btn locked" id="tab4" onclick="switchPhase(4)">🚀 阶段四：迁移应用</button>
+    </div>
+
+    <div id="phase1" class="phase-content active card">
+        <div class="hint-box">💡 操作引导：完成左侧的递推计算器调试任务。</div>
+        
+        <div class="grid-layout">
+            <div class="round-sidebar">
+                <button class="round-btn active" onclick="switchRound(1)" id="btn-r1">📐 第1轮：公式拆解</button>
+                <button class="round-btn" onclick="switchRound(2)" id="btn-r2">✏️ 第2轮：我来算一算</button>
+                <button class="round-btn" onclick="switchRound(3)" id="btn-r3">🕵️ 第3轮：错误侦探</button>
+                <button class="round-btn" onclick="switchRound(4)" id="btn-r4">🚀 第4轮：超级计算器</button>
+            </div>
+            
+            <div class="round-content">
+                <div id="r1" class="round-panel active">
+                    <h3>📐 公式拆解</h3>
+                    <p>F[5] = F[4] + F[3] 是什么意思？点击公式的各部分查看解释。</p>
+                    <div class="formula-box">
+                        <span class="formula-part" onclick="showTip(this, '第5月的兔子总数')">F[5]</span> = 
+                        <span class="formula-part" onclick="showTip(this, '第4月的大兔子数')">F[4]</span> + 
+                        <span class="formula-part" onclick="showTip(this, '第3月生出的新小兔')">F[3]</span>
+                    </div>
+                    <div id="f-tip" style="margin-top:16px; color:#1565C0; font-weight:bold; height:24px;"></div>
+                    <button class="btn-primary hidden" id="next-r1" onclick="completeRound(1)" style="margin-top: 20px">进入第2轮</button>
+                </div>
+                
+                <div id="r2" class="round-panel">
+                    <h3>✏️ 我来算一算</h3>
+                    <p>已知 F[3]=4, F[4]=6，那么 F[5] 是多少？</p>
+                    <div class="quiz-option-group">
+                        <div class="quiz-opt" onclick="checkR2(8, this)">8</div>
+                        <div class="quiz-opt" onclick="checkR2(10, this)">10</div>
+                        <div class="quiz-opt" onclick="checkR2(12, this)">12</div>
+                    </div>
+                    <button class="btn-primary hidden" id="next-r2" onclick="completeRound(2)" style="margin-top: 20px">进入第3轮</button>
+                </div>
+                
+                <div id="r3" class="round-panel">
+                    <h3>🕵️ 错误侦探</h3>
+                    <p>计算器出错了！下面哪个公式写错了？点击找出来。</p>
+                    <div class="quiz-option-group" style="flex-direction:column">
+                        <div class="quiz-opt" onclick="checkR3(false, this)">F[4] = F[3] + F[2]</div>
+                        <div class="quiz-opt" onclick="checkR3(false, this)">F[5] = F[4] + F[3]</div>
+                        <div class="quiz-opt" onclick="checkR3(true, this)">F[6] = F[4] + F[3] ⚠️</div>
+                    </div>
+                    <button class="btn-primary hidden" id="next-r3" onclick="completeRound(3)" style="margin-top: 20px">进入第4轮</button>
+                </div>
+
+                <div id="r4" class="round-panel">
+                    <h3>🚀 超级计算器</h3>
+                    <p>滑动滑块计算任意月份的兔子数。</p>
+                    <div style="display:flex; align-items:center; gap:16px; margin-bottom:20px;">
+                        <span>月份 n:</span>
+                        <input type="range" id="slider-n" min="3" max="20" value="3" oninput="calcF()" style="flex:1">
+                        <span id="val-n" style="font-weight:bold; font-size:20px; color:#1565C0">3</span>
+                    </div>
+                    <div class="formula-box" id="calc-result">F[3] = F[2] + F[1] = 2</div>
+                    <button class="btn-primary hidden pulse-btn" id="next-phase1" onclick="completePhase(1)" style="margin-top: 20px">🎉 进入阶段二</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase2" class="phase-content card">
+        <div class="hint-box">💡 归纳递推公式。</div>
+        <table class="table-wrap">
+            <tr><th>月份 n</th><th>F[n-2]</th><th>F[n-1]</th><th>F[n] = F[n-1] + F[n-2]</th><th>结果</th></tr>
+            <tr><td>3</td><td>F[1]=1</td><td>F[2]=1</td><td>1 + 1</td><td>2</td></tr>
+            <tr><td>4</td><td>F[2]=1</td><td>F[3]=2</td><td>2 + 1</td><td>3</td></tr>
+        </table>
+        
+        <div style="background:#F5F5F5; padding:20px; border-radius:12px; margin-top:20px;">
+            <p>递推公式：F[n] = F[ <span id="b2-1" style="color:#1976D2;font-weight:bold">_</span> - 1 ] + F[ <span id="b2-2" style="color:#1976D2;font-weight:bold">_</span> - 2 ]</p>
+            <div class="quiz-option-group">
+                <div class="quiz-opt" onclick="checkP2(1, 'n', this)">填入 n</div>
+                <div class="quiz-opt" onclick="checkP2(1, 'm', this)">填入 m</div>
+            </div>
+            
+            <p style="margin-top:20px">初始值：F[1] = <span id="b2-3" style="color:#1976D2;font-weight:bold">_</span> , F[2] = <span id="b2-4" style="color:#1976D2;font-weight:bold">_</span></p>
+            <div class="quiz-option-group">
+                <div class="quiz-opt" onclick="checkP2(2, 0, this)">0</div>
+                <div class="quiz-opt" onclick="checkP2(2, 1, this)">1</div>
+            </div>
+        </div>
+
+        <div id="teacher-card" class="hint-box hidden" style="background:#E8F5E9;border-color:#4CAF50;margin-top:20px;flex-direction:column;align-items:flex-start">
+            <h4 style="color:#2E7D32;margin:0 0 10px 0">📚 教材原话</h4>
+            <p style="margin:0">“F[1]和F[2]的初始值都设为1。用循环变量n表示月份。建立循环结构：F[n] = F[n-1] + F[n-2]”</p>
+            <button class="btn-primary pulse-btn" style="margin-top:16px" onclick="completePhase(2)">进入阶段三</button>
+        </div>
+    </div>
+
+    <div id="phase3" class="phase-content card">
+        <div class="hint-box">💡 将左侧的月份与右侧正确的递推公式配对。（点击左侧，再点击右侧）</div>
+        
+        <div class="match-container">
+            <div class="match-col" id="col-left">
+                <div class="match-item" data-id="4" onclick="selectMatch(this, 'left')">第4月</div>
+                <div class="match-item" data-id="5" onclick="selectMatch(this, 'left')">第5月</div>
+                <div class="match-item" data-id="6" onclick="selectMatch(this, 'left')">第6月</div>
+            </div>
+            <div class="match-col" id="col-right">
+                <div class="match-item" data-id="6" onclick="selectMatch(this, 'right')">F[6] = F[5] + F[4]</div>
+                <div class="match-item" data-id="4" onclick="selectMatch(this, 'right')">F[4] = F[3] + F[2]</div>
+                <div class="match-item" data-id="5" onclick="selectMatch(this, 'right')">F[5] = F[4] + F[3]</div>
+            </div>
+        </div>
+
+        <button class="btn-primary hidden pulse-btn" id="next-phase3" onclick="completePhase(3)" style="margin-top: 20px; width:100%">🚀 进入阶段四</button>
+    </div>
+
+    <div id="phase4" class="phase-content card">
+        <div class="hint-box" style="background:#E8F5E9;border-color:#4CAF50">
+            <span>🌳 <b>树木年轮问题：</b>第3年开始，每年长出的年轮数等于前两年之和。</span>
+        </div>
+        
+        <div class="quiz-box" style="margin-bottom:20px">
+            <h4>1. 根据 F[8] = F[7] + F[6]，已知 F[6]=8, F[7]=13，那么 F[8] 是多少？</h4>
+            <div class="quiz-option-group" id="q-p4-1">
+                <div class="quiz-opt" onclick="checkP4(1, 'A', this)">20</div>
+                <div class="quiz-opt" onclick="checkP4(1, 'B', this)">21</div>
+                <div class="quiz-opt" onclick="checkP4(1, 'C', this)">22</div>
+            </div>
+        </div>
+        
+        <div class="quiz-box" style="margin-bottom:20px">
+            <h4>2. 如果 F[1]=1, F[2]=1，那么 F[10] 是多少？</h4>
+            <div class="quiz-option-group" id="q-p4-2">
+                <div class="quiz-opt" onclick="checkP4(2, 'A', this)">34</div>
+                <div class="quiz-opt" onclick="checkP4(2, 'B', this)">55</div>
+                <div class="quiz-opt" onclick="checkP4(2, 'C', this)">89</div>
+            </div>
+        </div>
+        
+        <div class="quiz-box" style="margin-bottom:20px">
+            <h4>3. 下面哪个递推公式是正确的？</h4>
+            <div class="quiz-option-group" id="q-p4-3" style="flex-direction:column;align-items:flex-start">
+                <div class="quiz-opt" onclick="checkP4(3, 'A', this)">A. F[n] = F[n-1] + F[n-2] + 1</div>
+                <div class="quiz-opt" onclick="checkP4(3, 'B', this)">B. F[n] = F[n-1] × F[n-2]</div>
+                <div class="quiz-opt" onclick="checkP4(3, 'C', this)">C. F[n] = F[n-1] + F[n-2]</div>
+            </div>
+        </div>
+
+        <div id="finalAward" class="hint-box hidden" style="background:#FFF8E1;border-color:#FFC107;flex-direction:column;align-items:center;text-align:center;margin-top:30px">
+            <h2 style="color:#F57F17;margin:0 0 10px 0">🎉 恭喜通关！</h2>
+            <p>你已经掌握了递推公式的使用方法！</p>
+        </div>
+    </div>
+</div>
+
+<script>
+let cp = 1, cr = 1, foundRounds = new Set();
+let r1clicks = 0;
+let p2ans = {1:false, 2:false};
+let p4ans = {1:false, 2:false, 3:false};
+let matchState = { left: null, right: null, count: 0 };
+
+function showToast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast ' + type;
+    t.style.display = 'block';
+    setTimeout(()=>t.style.display='none', 2000);
+}
+
+function switchPhase(p) {
+    if(document.getElementById('tab'+p).classList.contains('locked')) {
+        showToast('请先完成当前阶段！', 'error'); return;
+    }
+    cp = p;
+    document.querySelectorAll('.tab-btn').forEach(el=>el.classList.remove('active'));
+    document.getElementById('tab'+p).classList.add('active');
+    document.querySelectorAll('.phase-content').forEach(el=>el.classList.remove('active'));
+    document.getElementById('phase'+p).classList.add('active');
+    li('switch_phase', p, null);
+}
+
+function completePhase(p) {
+    if(p < 4) {
+        let np = p + 1;
+        document.getElementById('tab'+np).classList.remove('locked');
+        switchPhase(np);
+        showToast('阶段解锁成功！');
+    }
+}
+
+function switchRound(r) {
+    cr = r;
+    document.querySelectorAll('.round-btn').forEach(el=>el.classList.remove('active'));
+    document.getElementById('btn-r'+r).classList.add('active');
+    document.querySelectorAll('.round-panel').forEach(el=>el.classList.remove('active'));
+    document.getElementById('r'+r).classList.add('active');
+    li('switch_round', r, null);
+}
+
+function completeRound(r) {
+    foundRounds.add(r);
+    document.getElementById('btn-r'+r).classList.add('completed');
+    if(r < 4) switchRound(r+1);
+}
+
+function showTip(el, tip) {
+    document.getElementById('f-tip').innerText = tip;
+    r1clicks++;
+    li('view_formula_tip', tip, null);
+    if(r1clicks >= 3) document.getElementById('next-r1').classList.remove('hidden');
+}
+
+function checkR2(val, el) {
+    Array.from(el.parentElement.children).forEach(c=>c.classList.remove('selected', 'wrong'));
+    el.classList.add('selected');
+    li('answer_r2', val, val===10);
+    if(val === 10) {
+        el.classList.add('correct');
+        document.getElementById('next-r2').classList.remove('hidden');
+        completeRound(2);
+        showToast('正确！');
+    } else {
+        el.classList.add('wrong');
+        showToast('计算错误：4+6=?', 'error');
+    }
+}
+
+function checkR3(isCorrect, el) {
+    Array.from(el.parentElement.children).forEach(c=>c.classList.remove('selected', 'wrong'));
+    el.classList.add('selected');
+    li('answer_r3', isCorrect, isCorrect);
+    if(isCorrect) {
+        el.classList.add('correct');
+        document.getElementById('next-r3').classList.remove('hidden');
+        completeRound(3);
+        showToast('侦探好眼力！');
+    } else {
+        el.classList.add('wrong');
+        showToast('这个公式是对的哦~', 'error');
+    }
+}
+
+function calcF() {
+    let n = parseInt(document.getElementById('slider-n').value);
+    document.getElementById('val-n').innerText = n;
+    let f = [0,1,1];
+    for(let i=3; i<=n; i++) f[i] = f[i-1]+f[i-2];
+    document.getElementById('calc-result').innerText = `F[${n}] = F[${n-1}] + F[${n-2}] = ${f[n]}`;
+    li('calc_slider', n, f[n]);
+    if(n === 20) {
+        document.getElementById('next-phase1').classList.remove('hidden');
+        foundRounds.add(4);
+        document.getElementById('btn-r4').classList.add('completed');
+    }
+}
+
+function checkP2(q, val, el) {
+    Array.from(el.parentElement.children).forEach(c=>c.classList.remove('selected', 'wrong'));
+    el.classList.add('selected');
+    let isCorrect = (q===1 && val==='n') || (q===2 && val===1);
+    li('answer_p2_'+q, val, isCorrect);
+    if(isCorrect) {
+        el.classList.add('correct');
+        p2ans[q] = true;
+        if(q===1) { document.getElementById('b2-1').innerText='n'; document.getElementById('b2-2').innerText='n'; }
+        if(q===2) { document.getElementById('b2-3').innerText='1'; document.getElementById('b2-4').innerText='1'; }
+        if(p2ans[1] && p2ans[2]) document.getElementById('teacher-card').classList.remove('hidden');
+    } else {
+        el.classList.add('wrong');
+        showToast('❌ 再仔细看看教材怎么说的~', 'error');
+    }
+}
+
+function selectMatch(el, side) {
+    if(el.classList.contains('matched')) return;
+    
+    document.querySelectorAll('#col-'+side+' .match-item:not(.matched)').forEach(e=>e.classList.remove('selected'));
+    el.classList.add('selected');
+    matchState[side] = el;
+    
+    if(matchState.left && matchState.right) {
+        let idL = matchState.left.getAttribute('data-id');
+        let idR = matchState.right.getAttribute('data-id');
+        li('match_try', idL+'-'+idR, idL===idR);
+        if(idL === idR) {
+            matchState.left.classList.remove('selected'); matchState.left.classList.add('matched');
+            matchState.right.classList.remove('selected'); matchState.right.classList.add('matched');
+            showToast('✅ 配对成功！');
+            matchState.count++;
+            if(matchState.count === 3) document.getElementById('next-phase3').classList.remove('hidden');
+        } else {
+            matchState.left.classList.remove('selected');
+            matchState.right.classList.remove('selected');
+            showToast('❌ 配对失败，F[n]应该对应F[n-1]+F[n-2]', 'error');
+        }
+        matchState.left = null; matchState.right = null;
+    }
+}
+
+function checkP4(q, val, el) {
+    Array.from(el.parentElement.children).forEach(c=>c.classList.remove('selected', 'wrong'));
+    el.classList.add('selected');
+    let isCorrect = (q===1 && val==='B') || (q===2 && val==='B') || (q===3 && val==='C');
+    li('answer_p4_'+q, val, isCorrect);
+    if(isCorrect) {
+        el.classList.add('correct');
+        p4ans[q] = true;
+        if(p4ans[1] && p4ans[2] && p4ans[3]) {
+            document.getElementById('finalAward').classList.remove('hidden');
+            showToast('🎉 恭喜完成所有任务！', 'success');
+        }
+    } else {
+        el.classList.add('wrong');
+        showToast('❌ 再试一次！', 'error');
+    }
+}
+
+let ast = Date.now(), il = [];
+function li(a, t, v){ il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function collectPageData(){
+    let isDone = !document.getElementById('finalAward').classList.contains('hidden');
+    return {
+        timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+        simulationData: {
+            activityType: 'quiz_challenge',
+            status: isDone ? 'completed' : 'in_progress',
+            interactions: il,
+            finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) },
+            tasks: [ { taskName: '完成阶段1', isPassed: cp > 1 || (cp===1 && isDone) }, { taskName: '通过迁移应用', isPassed: isDone } ]
+        }
+    };
+}
+function rsd(d){
+    if(!d) return;
+    let s = d.simulationData?.finalState || d;
+    if(s.currentPhase) switchPhase(s.currentPhase);
+    if(s.currentRound) switchRound(s.currentRound);
+    if(s.foundRounds) foundRounds = new Set(s.foundRounds);
+}
+window.addEventListener('message', function(e){
+    if(e.data?.type === 'REQUEST_SUBMISSION'){
+        window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+    }
+    if(e.data?.type === 'RESTORE_DATA'){ rsd(e.data.data); }
+});
+</script>
+</body>
+</html>

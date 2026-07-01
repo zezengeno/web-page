@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第20课 化大为小桶排序 - 全流程互动大课件</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;color:#162033;background:#f5f7fb}
+body{overflow:hidden}
+button{font-family:inherit}
+.app{height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#eff6ff 0%,#f0fdfa 30%,#fff7ed 55%,#f0fdfa 80%,#eff6ff 100%);position:relative}
+
+.topbar{position:relative;height:92px;display:grid;grid-template-columns:310px 1fr auto;gap:18px;align-items:center;padding:12px 18px;background:rgba(255,255,255,.94);box-shadow:0 12px 30px rgba(15,23,42,.07);z-index:20}
+.topbar::after{content:'';position:absolute;bottom:-3px;left:0;right:0;height:3px;background:linear-gradient(90deg,#FF8C42,#4A90E2,#9B59B6,#27AE60,#FF8C42);background-size:200% 100%;animation:gradientMove 4s linear infinite;z-index:21}
+@keyframes gradientMove{0%{background-position:0% 0%}100%{background-position:200% 0%}}
+
+.brand h1{margin:0;font-size:20px;line-height:1.2;color:#102033}
+.brand p{margin:6px 0 0;font-size:12px;color:#64748b}
+.progress{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;align-items:center}
+.node{min-height:58px;border:0;border-radius:14px;background:#eef4f8;color:#475569;padding:7px 5px;cursor:pointer;box-shadow:inset 0 0 0 1px #d7e2ec;transition:all .3s cubic-bezier(.25,.8,.25,1)}
+.node:hover{transform:translateY(-2px);background:#e2eff8;box-shadow:0 8px 16px rgba(15,23,42,.05)}
+.node b{display:block;font-size:17px;line-height:1}
+.node span{display:block;margin-top:5px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.active{background:#FF8C42;color:white;box-shadow:0 12px 22px rgba(255,140,66,.24)}
+.node.done{background:#27AE60;color:white;box-shadow:0 12px 22px rgba(39,174,96,.2)}
+
+.tools{display:flex;gap:10px;justify-content:flex-end;align-items:center;white-space:nowrap}
+.tool-btn{height:42px;border:1px solid #dbe5ef;background:white;color:#334155;border-radius:13px;padding:0 18px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .25s}
+.tool-btn:hover{border-color:#FF8C42;color:#FF8C42;transform:translateY(-2px);box-shadow:0 6px 12px rgba(255,140,66,.15)}
+.mode-btn{min-width:120px}
+
+.stage-viewport{position:relative;flex:1;min-height:0;padding:18px 72px 62px;overflow:hidden;z-index:10}
+.stage{display:none;height:100%}
+.stage.active{display:block}
+.rich-layout{position:relative;height:100%;overflow:hidden;background:rgba(255,255,255,.92);border:1px solid rgba(148,163,184,.28);border-radius:26px;box-shadow:0 28px 76px rgba(15,23,42,.13)}
+.rich-layout::before{content:'🪣';position:absolute;top:20px;left:24px;font-size:24px;opacity:0.6;animation:floatObj 3s ease-in-out infinite alternate}
+.rich-layout::after{content:'📦';position:absolute;bottom:30px;right:30px;font-size:32px;opacity:0.4;animation:floatObj 4s ease-in-out infinite alternate-reverse}
+@keyframes floatObj{from{transform:translateY(0)}to{transform:translateY(-15px)}}
+
+.stage-page{display:none;height:100%;padding:30px 34px;overflow-y:auto;overflow-x:hidden}
+.stage-page.active{display:block}
+.stage-page.active>*{animation:springUp 0.65s cubic-bezier(0.175,0.885,0.32,1.275) both}
+.stage-page.active>:nth-child(1){animation-delay:0.05s}
+.stage-page.active>:nth-child(2){animation-delay:0.15s}
+.stage-page.active>:nth-child(3){animation-delay:0.25s}
+.stage-page.active>:nth-child(4){animation-delay:0.35s}
+@keyframes springUp{0%{opacity:0;transform:translateY(30px) scale(0.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+
+.scroll-mode .stage-viewport{overflow:auto;padding-bottom:28px}
+.scroll-mode .stage{height:auto;display:block;margin-bottom:30px}
+.scroll-mode .rich-layout{height:auto;overflow:visible}
+.scroll-mode .stage-page{display:block;min-height:70vh;height:auto;border-bottom:1px solid #e5edf5}
+.scroll-mode .pager{display:none}
+
+.page-center{display:flex;flex-direction:column;justify-content:center;min-height:100%}
+.scroll-mode .page-center{min-height:70vh}
+
+.eyebrow{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:#eff6ff;color:#1e40af;padding:7px 12px;font-size:13px;font-weight:900}
+h2{font-size:38px;line-height:1.2;margin:16px 0 30px;color:#101827;letter-spacing:0;font-weight:900}
+h3{font-size:23px;margin:0 0 10px;color:#142033}
+p,ul,li{font-size:max(16px,1.05vw);line-height:1.74;color:#334155}
+.two-col .img-placeholder{max-height:100%;overflow:hidden}
+.two-col{display:grid;grid-template-columns:1.05fr .95fr;gap:24px;align-items:stretch;min-height:0}
+.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.four-col{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.quad-grid{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:24px}
+.quad-grid .card{min-height:160px;display:flex;flex-direction:column;justify-content:center}
+
+.explain-layout{display:flex;flex-direction:column;height:100%;gap:30px}
+.explain-top{text-align:center}
+.explain-top h2{margin-bottom:16px}
+.explain-top .conclusion{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,#eff6ff,#dbeafe);border-radius:999px;font-weight:900;color:#1e40af;font-size:20px;margin:0 0 30px 0;border:2px solid #93c5fd;box-shadow:0 10px 25px rgba(59,130,246,.15)}
+.theme-orange .explain-top .conclusion{background:linear-gradient(135deg,#fff7ed,#fed7aa);color:#9a3412;border-color:#fdba74;box-shadow:0 10px 25px rgba(255,140,66,.15)}
+.theme-green .explain-top .conclusion{background:linear-gradient(135deg,#f0fdfa,#ccfbf1);color:#0f766e;border-color:#5eead4;box-shadow:0 10px 25px rgba(39,174,96,.15)}
+.explain-body{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;flex:1;min-height:0}
+.explain-media{display:flex;align-items:center;justify-content:center;height:100%;min-height:0;overflow:hidden}
+.explain-media .img-placeholder{width:100%;max-height:100%;min-height:0;overflow:hidden}
+
+.card{background:white;border:1px solid #e2e8f0;border-radius:18px;padding:20px;box-shadow:0 12px 30px rgba(15,23,42,.06);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+.card:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 20px 40px rgba(15,23,42,.1)}
+.accent-blue{border-left:5px solid #2563eb}.accent-orange{border-left:5px solid #FF8C42}.accent-green{border-left:5px solid #27AE60}.accent-purple{border-left:5px solid #9B59B6}
+.hl-blue{color:#2563eb;font-weight:bold;padding:0 4px}.hl-orange{color:#c2410c;font-weight:bold;padding:0 4px}.hl-green{color:#0f766e;font-weight:bold;padding:0 4px}.hl-purple{color:#7c3aed;font-weight:bold;padding:0 4px}
+.theme-blue h2{color:#2563eb}.theme-orange h2{color:#c2410c}.theme-green h2{color:#0f766e}
+
+.def-box{display:flex;align-items:stretch;border-radius:18px;overflow:hidden;background:#eff6ff;margin-bottom:30px;box-shadow:0 12px 30px rgba(59,130,246,.12);border:2px solid #2563eb;transition:transform .3s}
+.def-box:hover{transform:scale(1.01)}
+.def-term{background:linear-gradient(135deg,#FF8C42,#e67e22);color:white;padding:24px 36px;font-size:36px;font-weight:900;display:flex;align-items:center;justify-content:center;min-width:220px;text-align:center;letter-spacing:2px}
+.def-desc{padding:24px 36px;font-size:22px;line-height:1.6;color:#1e40af;display:flex;align-items:center;font-weight:bold;flex:1}
+.theme-blue .def-box{border-color:#2563eb;background:#eff6ff}.theme-blue .def-term{background:linear-gradient(135deg,#2563eb,#1d4ed8)}.theme-blue .def-desc{color:#1e40af}
+.theme-orange .def-box{border-color:#FF8C42;background:#fff7ed}.theme-orange .def-term{background:linear-gradient(135deg,#FF8C42,#c2410c)}.theme-orange .def-desc{color:#7c2d12}
+.theme-green .def-box{border-color:#27AE60;background:#f0fdfa}.theme-green .def-term{background:linear-gradient(135deg,#27AE60,#15803d)}.theme-green .def-desc{color:#115e59}
+
+.discovery{background:#fffbeb;border:2px dashed #f59e0b}
+.img-placeholder{width:100%;min-height:270px;overflow:hidden;border-radius:22px;background:linear-gradient(135deg,#f8fbff,#e8f5ff);border:2px dashed #93c5fd;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;color:#1e3a8a;transition:transform .3s}
+.img-placeholder:hover{transform:scale(1.02);box-shadow:0 15px 35px rgba(255,140,66,.15)}
+.img-placeholder .icon{font-size:60px;animation:floatObj 3s ease-in-out infinite alternate}
+.img-placeholder code{display:block;margin-top:10px;white-space:normal;color:#475569}
+
+.intro-slide{height:100%;display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:stretch;background:#edf3f8;border-radius:24px;padding:18px;overflow:hidden}
+.intro-letter{background:#fff;border:1px solid #cfe0f3;border-radius:16px;padding:22px;box-shadow:0 8px 18px rgba(15,23,42,.06)}
+.intro-letter h2{font-size:28px;margin:0 0 30px;color:#2563eb}
+.letter-badge{background:#eff6ff;border-radius:12px;padding:14px 16px;color:#1e40af;font-weight:900;margin-bottom:18px}
+
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.bad{border-left:5px solid #ef4444}.good{border-left:5px solid #22c55e}
+
+.quiz{display:grid;gap:12px;margin-top:14px}
+.choice{border:2px solid #dbe5ef;background:white;border-radius:15px;padding:14px 18px;text-align:left;font-size:16px;line-height:1.45;cursor:pointer;color:#334155;transition:all .3s cubic-bezier(.25,.8,.25,1);font-weight:bold}
+.choice:hover{border-color:#FF8C42;transform:translateX(8px);box-shadow:0 8px 20px rgba(255,140,66,.15)}
+.choice.correct{background:#ecfdf5;border-color:#22c55e;color:#14532d;transform:scale(1.02)}
+.choice.wrong{background:#fef2f2;border-color:#ef4444;color:#991b1b;animation:shake 0.4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+.bar-race{display:flex;flex-direction:column;gap:18px;width:100%;max-width:700px}
+.bar-track{display:flex;align-items:center;gap:14px}
+.bar-label{width:140px;font-weight:900;font-size:16px;text-align:right;flex-shrink:0}
+.bar-fill-wrap{flex:1;height:38px;background:#f1f5f9;border-radius:19px;overflow:hidden}
+.bar-fill{height:100%;border-radius:19px;display:flex;align-items:center;justify-content:flex-end;padding-right:14px;color:white;font-weight:900;font-size:15px}
+.bar-fill.bubble{background:linear-gradient(90deg,#2563eb,#60a5fa);width:100%}
+.bar-fill.bucket{background:linear-gradient(90deg,#FF8C42,#27AE60);width:18%}
+
+.flowline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0}
+.chain-step{background:white;border:1px solid #e2e8f0;border-radius:16px;padding:14px 18px;font-weight:900;color:#102033;box-shadow:0 6px 12px rgba(15,23,42,.04);transition:transform .2s}
+.chain-step:hover{transform:translateY(-3px);border-color:#93c5fd}
+.arrow{font-weight:900;color:#FF8C42;font-size:20px}
+
+.data-table{width:100%;border-collapse:collapse;margin:10px 0}
+.data-table th,.data-table td{border:2px solid #dbe5ef;padding:14px 16px;text-align:center;font-size:16px}
+.data-table th{background:#f8fafc;font-weight:900;color:#102033}
+.data-table td{background:white;color:#334155}
+.data-table .highlight{background:#f0fdf4;font-weight:bold;color:#166534}
+
+.bucket-demo{display:flex;gap:20px;justify-content:center;margin:20px 0}
+.bucket{min-width:140px;background:white;border:3px solid #FF8C42;border-radius:18px;padding:18px;text-align:center;box-shadow:0 10px 25px rgba(255,140,66,.12)}
+.bucket .range{background:#fff7ed;border-radius:10px;padding:8px;font-weight:900;color:#c2410c;margin-bottom:10px}
+.bucket .items{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.bucket .item{background:#FF8C42;color:white;border-radius:8px;padding:6px 12px;font-weight:bold}
+
+.activity-shell{height:100%;background:white;border:1px solid #dbe5ef;border-radius:26px;overflow:hidden;box-shadow:0 28px 76px rgba(15,23,42,.13);display:flex;flex-direction:column}
+.activity-brief{min-height:116px;padding:14px 18px;background:#102033;color:white;display:grid;grid-template-columns:1.1fr 1fr 168px;gap:16px;align-items:center}
+.activity-brief h2{font-size:22px;margin:0 0 8px;color:white}
+.activity-brief p{font-size:14px;line-height:1.5;color:#dbeafe;margin:0}
+.brief-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px;color:white}
+.brief-card b{display:block;margin-bottom:4px}
+.activity-actions{display:flex;flex-direction:column;gap:8px}
+.activity-actions button{border:0;border-radius:12px;background:white;color:#102033;padding:10px 12px;font-weight:900;cursor:pointer;white-space:nowrap;transition:.2s}
+.activity-actions button:hover{background:#FF8C42;color:white}
+iframe{border:0;width:100%;flex:1;background:white}
+
+.side-nav{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:78px;border:0;border-radius:17px;background:#102033;color:white;font-size:28px;cursor:pointer;z-index:30;box-shadow:0 14px 30px rgba(15,23,42,.23);display:flex;align-items:center;justify-content:center;transition:.2s}
+.side-nav:hover{background:#FF8C42;transform:translateY(-50%) scale(1.1)}
+.side-nav.left{left:14px}.side-nav.right{right:14px}
+.pager{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);height:42px;background:rgba(255,255,255,.95);border:1px solid #dbe5ef;border-radius:999px;display:flex;align-items:center;gap:11px;padding:0 15px;z-index:60;box-shadow:0 10px 30px rgba(15,23,42,.12)}
+.page-btn{width:32px;height:32px;border:0;border-radius:999px;background:#f1f5f9;cursor:pointer;white-space:nowrap;font-weight:900}
+.dots{display:flex;gap:7px}.dot{width:12px;height:12px;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:.3s;border:0;padding:0}.dot.seen{background:#22c55e}.dot.current{width:30px;background:#FF8C42}
+.toast{position:fixed;top:104px;left:50%;transform:translateX(-50%);background:#111827;color:white;padding:12px 24px;border-radius:999px;z-index:70;display:none;box-shadow:0 14px 42px rgba(15,23,42,.28);font-weight:800;font-size:16px;animation:springUp .4s}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:80}
+.music-spectrum{position:fixed;bottom:0;left:0;right:0;height:35px;display:flex;gap:4px;padding:0 5%;align-items:flex-end;z-index:5;pointer-events:none;opacity:0.25}
+.s-bar{flex:1;background:linear-gradient(to top,#FF8C42,#e67e22);border-radius:4px 4px 0 0;min-height:4px;animation:spectrum 1.2s ease-in-out infinite alternate}
+.s-bar:nth-child(2n){animation-delay:0.2s;animation-duration:0.9s}.s-bar:nth-child(3n){animation-delay:0.5s;animation-duration:1.1s;background:linear-gradient(to top,#27AE60,#15803d)}.s-bar:nth-child(5n){animation-delay:0.8s;animation-duration:0.7s}.s-bar:nth-child(7n){animation-delay:0.1s;animation-duration:1.3s;background:linear-gradient(to top,#2563eb,#60a5fa)}@keyframes spectrum{0%{height:4px}100%{height:100%}}
+.k-map{display:flex;flex-direction:column;align-items:center;gap:18px;padding:30px;background:linear-gradient(to bottom,#eff6ff,#f0fdfa);border-radius:24px;border:1px solid #93c5fd}
+.k-root{background:#1e293b;color:white;padding:16px 36px;border-radius:14px;font-size:22px;font-weight:900;box-shadow:0 10px 25px rgba(15,23,42,.15);z-index:2;position:relative}
+.k-branches{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;width:100%;position:relative}
+.k-branches::before{content:"";position:absolute;top:-28px;left:12.5%;right:12.5%;height:2px;background:#cbd5e1;z-index:1}
+.k-branch{background:white;border-top:6px solid;border-radius:16px;padding:20px 16px;box-shadow:0 10px 20px rgba(15,23,42,.06);text-align:center;position:relative;transition:.3s}
+.k-branch:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(15,23,42,.1)}
+.k-branch::before{content:"";position:absolute;top:-28px;left:50%;width:2px;height:22px;background:#cbd5e1;transform:translateX(-50%)}
+.k-branch b{display:block;font-size:20px;margin-bottom:8px}
+.k-branch.blue{border-color:#2563eb}.k-branch.orange{border-color:#FF8C42}.k-branch.green{border-color:#27AE60}
+.hw-list{display:flex;flex-direction:column;gap:18px}
+.hw-item{display:flex;gap:20px;align-items:stretch;background:white;border:1px solid #e2e8f0;border-radius:20px;padding:20px;box-shadow:0 10px 25px rgba(15,23,42,.04);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+.hw-item:hover{transform:translateY(-6px) scale(1.01);border-color:#cbd5e1;box-shadow:0 20px 40px rgba(15,23,42,.08)}
+.hw-level{display:flex;flex-direction:column;align-items:center;justify-content:center;width:80px;border-radius:14px;font-weight:900;color:white;font-size:15px;line-height:1.4;flex-shrink:0}
+.hw-level.l1{background:linear-gradient(135deg,#34d399,#10b981)}.hw-level.l2{background:linear-gradient(135deg,#fbbf24,#f59e0b)}.hw-level.l3{background:linear-gradient(135deg,#f87171,#ef4444)}
+.hw-content{display:flex;align-items:center}.hw-content p{margin:0;font-size:18px}.hw-content strong{color:#0f172a;font-size:20px;display:inline-block;margin-bottom:6px}
+
+@media(max-width:1100px){.topbar{grid-template-columns:1fr}.progress{grid-template-columns:repeat(3,1fr)}.stage-viewport{padding:12px 12px 76px}.hero-grid,.two-col,.three-col,.four-col,.quad-grid,.compare,.activity-brief,.intro-slide,.k-branches,.explain-body{grid-template-columns:1fr}.k-branches::before,.k-branch::before{display:none}.side-nav{display:none}body{overflow:auto}.app{height:auto;min-height:100vh}.stage-viewport{min-height:780px}.activity-shell{height:780px}h2{font-size:30px}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<header class="topbar"><div class="brand"><h1>第20课 化大为小桶排序</h1><p>五年级 · 第五单元 把数据排列有序 · 40分钟全流程互动课</p></div><nav class="progress" id="progress"></nav><div class="tools"><button class="tool-btn" onclick="moveStage(-1)">← 环节</button><button class="tool-btn mode-btn" id="modeBtn" onclick="toggleMode()">📖 幻灯片</button><button class="tool-btn" onclick="moveStage(1)">环节 →</button></div></header>
+<button class="side-nav left" onclick="sideMove(-1)">‹</button>
+<main class="stage-viewport" id="viewport">
+
+<!-- 环节1：情景导入 -->
+<section class="stage theme-blue active" data-title="情景导入" data-icon="🎬" data-kind="native"><div class="rich-layout">
+<article class="stage-page active"><div class="intro-slide"><aside class="intro-letter"><h2>🪣 环节一：50份报名表怎么排？</h2><div class="letter-badge">📋 求助：老师收到了50份乱序报名表！</div><p>年龄从<strong>6岁到12岁</strong>，全堆在桌上！</p><p>如果用冒泡排序——50个数需要<strong>49轮，1225次比较</strong>！太累了！</p><p>小智说："<strong>化大为小，分而治之</strong>！按年龄段分桶，每个桶再分别排序——这就是桶排序的思想！"</p></aside><div style="background:#fff;border-radius:16px;display:flex;align-items:center;justify-content:center"><div class="img-placeholder" data-src="assets/img_stage1_hero.png" style="min-height:420px"><div class="icon">📋</div><b>img_stage1_hero.png</b><code>桌上50份乱序报名表堆叠，橙色主题卡通风格</code></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow" style="background:#fff7ed;color:#c2410c">四种排序思路对比</span><h2 style="text-align:center">50份报名表，哪种办法最高效？</h2><div class="quad-grid"><div class="card accent-orange"><h3>① 冒泡排序</h3><p>相邻比较交换<br>49轮×1225次比较<br>大量数据时效率低</p></div><div class="card accent-blue"><h3>② 选择排序</h3><p>每轮找极值交换<br>同样需50轮操作<br>逐轮递减但耗时</p></div><div class="card accent-purple"><h3>③ 凭感觉乱排</h3><p>无章法不可靠<br>结果不保证正确<br>绝对不能用</p></div><div class="card accent-orange" style="background:#fff7ed;border:2px solid #FF8C42"><h3>④ 桶排序</h3><p>按年龄分5个桶<br>每桶约10个数<br>化大为小，分而治之！</p></div></div><p style="text-align:center;margin-top:30px;font-size:22px;font-weight:900;color:#c2410c">桶排序：<span style="font-size:34px;color:#FF8C42">把大数据切成小块，分别处理再合并！</span></p></article>
+<article class="stage-page page-center"><span class="eyebrow">冒泡排序 vs 桶排序</span><h2 style="text-align:center">分而治之——工作量大不相同的秘密</h2><div class="bar-race" style="margin:0 auto"><div class="bar-track"><span class="bar-label">冒泡排序（50个数）</span><div class="bar-fill-wrap"><div class="bar-fill bubble">49轮·1225次比较</div></div><span style="font-weight:900;color:#2563eb;font-size:14px;min-width:60px">慢</span></div><div class="bar-track"><span class="bar-label">桶排序（50个数）</span><div class="bar-fill-wrap"><div class="bar-fill bucket">5桶·每桶约10个</div></div><span style="font-weight:900;color:#22c55e;font-size:14px;min-width:60px">快</span></div></div><p style="text-align:center;margin-top:36px;font-size:22px;font-weight:900;color:#c2410c">化大为小：50个数→5个桶→每个桶只需排约10个数→效率大幅提升！</p></article>
+<article class="stage-page page-center"><span class="eyebrow">先埋一个定义</span><h2>桶排序 = 分桶→入桶→排序→合并</h2><div class="def-box"><div class="def-term">桶排序</div><div class="def-desc">将大量数据按范围分散到多个"桶"中→每个桶内数据分别排序→按桶的顺序将数据取出合并。核心思想：化大为小、分而治之！</div></div><div class="two-col" style="align-items:center"><p style="font-size:20px;font-weight:bold;line-height:1.8">今天要探究四个核心问题：<br>① 什么是"桶"？桶代表什么？<br>② 桶排序的四步执行流程是什么？<br>③ 桶排序有哪些优缺点？<br>④ 什么情况下桶排序效率高/低？</p><div class="card discovery"><h3>🪣 课堂追问</h3><p>50个数分5个桶，数据分布均匀时每桶大约几个？</p><div class="quiz" data-answer="b"><button class="choice" data-v="a">A. 5个</button><button class="choice" data-v="b">B. 约10个</button><button class="choice" data-v="c">C. 约20个</button></div></div></div></article>
+</div></section>
+
+<!-- 环节2：活动一 -->
+<section class="stage" data-title="活动一" data-icon="🔍" data-kind="activity"><div class="activity-shell"><div class="activity-brief"><div><h2>🔍 活动一：小小整理师——认识桶排序</h2><p>认知任务：通过"按年龄段分桶整理报名表"的体验，直观理解桶排序的基本思想和"桶"的概念。</p></div><div class="brief-card"><b>进入活动时想</b>"桶"是什么？为什么要分桶？一个大问题如何变成小问题？</div><div class="activity-actions"><button onclick="markActivityDone(1)">标记活动完成</button><button onclick="askIframe()">收集活动进度</button></div></div><iframe data-src="活动一：小小整理师——认识桶排序.html" title="小小整理师"></iframe></div></section>
+
+<!-- 环节3：讲解一 -->
+<section class="stage theme-blue" data-title="讲解一" data-icon="📖" data-kind="native"><div class="rich-layout">
+<article class="stage-page active page-center"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">活动一证据回收</span><h2>"桶"不是物理容器，而是数据区间范围！</h2><p class="conclusion">桶 = 数据区间范围。像分类盒子，可以存放一个或多个属于该区间的数据。区间不重叠且覆盖全范围。</p></div><div class="explain-body"><div><p style="font-size:18px;line-height:1.8;margin-bottom:20px">活动一中你体验了按年龄段分桶：</p><div class="bucket-demo"><div class="bucket"><div class="range">6-7岁桶</div><div class="items"><span class="item">6岁</span><span class="item">6.5</span><span class="item">7岁</span></div></div><div class="bucket"><div class="range">7-8岁桶</div><div class="items"><span class="item">7.5</span><span class="item">8岁</span></div></div><div class="bucket"><div class="range">8-9岁桶</div><div class="items"><span class="item">8.5</span><span class="item">9岁</span></div></div></div><p style="font-size:18px;line-height:1.8;margin-top:16px;font-weight:bold;color:#2563eb">每个桶有明确的区间范围，区间之间不重叠（6-7, 7-8, 8-9...），且覆盖全部年龄。</p></div><div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage3_bucketconcept.png"><div class="icon">🪣</div><b>img_stage3_bucketconcept.png</b><code>桶排序：蓝色桶标注区间范围，数据流入对应桶</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">教材定义</span><h2>"桶"的三要素</h2><div class="def-box"><div class="def-term">桶的概念</div><div class="def-desc">桶代表一个连续的数据区间范围。每个桶可存放一个或多个属于该区间的数据。多个桶的区间不重叠且合起来覆盖整个数据范围。</div></div><table class="data-table" style="margin-top:20px"><thead><tr><th>要素</th><th>说明</th><th>示例（0-100分）</th></tr></thead><tbody><tr><td>桶的区间</td><td>每个桶覆盖的数据范围</td><td>桶1:0-33分</td></tr><tr><td>桶的数量</td><td>一共需要几个桶</td><td>3个桶</td></tr><tr><td>桶的关系</td><td>区间不重叠且覆盖全范围</td><td>0-33/34-66/67-100</td></tr></tbody></table></article>
+<article class="stage-page page-center"><span class="eyebrow">易错辨析</span><h2>关于"桶"，这些容易搞错！</h2><div class="compare"><div class="card bad"><h3>❌ 桶只能放一个数据</h3><p style="color:#1e40af;font-weight:bold">修正：桶可以放一个或多个数据，只要数据值在桶的区间范围内。</p></div><div class="card bad"><h3>❌ 桶是真实的物理容器</h3><p style="color:#1e40af;font-weight:bold">修正：桶是数据区间的抽象概念，不是真的容器。程序里桶就是数组或列表。</p></div><div class="card bad"><h3>❌ 桶的数量必须是固定值</h3><p style="color:#1e40af;font-weight:bold">修正：桶数量可灵活调整。常用规则是桶数≈√n（n为数据个数）。</p></div><div class="card good"><h3>✅ 正确理解</h3><p>桶 = 区间范围标记，类似分类标签。一个桶可以装多个数据。桶之间区间不重叠。</p></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">互动测验</span><h2>检验一下：桶的概念</h2><div class="two-col" style="align-items:start"><div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">1. 桶排序中的"桶"代表什么？</p><button class="choice" data-v="a">A. 物理水桶</button><button class="choice" data-v="b">B. 数据区间范围</button><button class="choice" data-v="c">C. 单个数据</button><button class="choice" data-v="d">D. 排序结果</button></div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">2. 一个桶能放几个数据？</p><button class="choice" data-v="a">A. 只能放1个</button><button class="choice" data-v="b">B. 可以放一或多个</button><button class="choice" data-v="c">C. 不能放数据</button><button class="choice" data-v="d">D. 必须放满</button></div></div><div><div class="quiz" data-answer="c"><p style="font-weight:900;margin-bottom:8px">3. 桶之间区间应该？</p><button class="choice" data-v="a">A. 重叠</button><button class="choice" data-v="b">B. 随机</button><button class="choice" data-v="c">C. 不重叠且覆盖全范围</button><button class="choice" data-v="d">D. 只覆盖部分</button></div><div class="quiz" data-answer="a"><p style="font-weight:900;margin-bottom:8px">4. 成绩0-100分，分3个桶，范围是？</p><button class="choice" data-v="a">A. 0-33/34-66/67-100</button><button class="choice" data-v="b">B. 0-30/30-60/60-100</button><button class="choice" data-v="c">C. 0-20/40-60/80-100</button><button class="choice" data-v="d">D. 随机3段</button></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">过渡引导</span><h2>从认识桶到四步执行</h2><div class="two-col" style="align-items:center"><p style="font-size:22px;font-weight:bold;line-height:1.8">理解了什么是桶！但桶排序具体怎么做？分为哪几个步骤？去活动二化身<strong>桶排序实验员</strong>，亲手完成创建桶→分数据→排序→取出的全部流程！</p><div class="card discovery" style="text-align:center"><div class="icon" style="font-size:48px">🔬</div><h3>下一站：活动二</h3><p>桶排序实验室——动手分一分！</p></div></div></article>
+</div></section>
+
+<!-- 环节4：活动二 -->
+<section class="stage" data-title="活动二" data-icon="🔬" data-kind="activity"><div class="activity-shell"><div class="activity-brief"><div><h2>🔬 活动二：桶排序实验室——动手分一分</h2><p>认知任务：亲身体验桶排序的四步流程：创建桶→判断数据归属→将数据放入桶→在每个桶内排序→按顺序取出。建立完整流程认知。</p></div><div class="brief-card"><b>活动中要抓</b>四步分别是什么？桶内需要排序吗？取出顺序是什么？</div><div class="activity-actions"><button onclick="markActivityDone(3)">标记活动完成</button><button onclick="askIframe()">收集活动进度</button></div></div><iframe data-src="活动二：桶排序实验室——动手分一分 (2).html" title="桶排序实验室"></iframe></div></section>
+
+<!-- 环节5：讲解二 -->
+<section class="stage theme-orange" data-title="讲解二" data-icon="📖" data-kind="native"><div class="rich-layout">
+<article class="stage-page active page-center"><div class="explain-layout"><div class="explain-top"><span class="eyebrow" style="background:#fff7ed;color:#c2410c">活动二证据回收</span><h2>创建桶→数据入桶→桶内排序→按序取出，四步完成！</h2><p class="conclusion">桶排序口诀：一步创建桶和区，二步数据往里入。三步桶内排排序，四步取出按顺序！</p></div><div class="explain-body"><div><p style="font-size:18px;line-height:1.8;margin-bottom:20px">活动二中你完成的[32,15,88,7,45,91,23,67,53,78]桶排序：</p><p style="font-size:18px;line-height:1.8">第一步：0-33/34-66/67-100三个桶<br>第二步：数据入桶→桶1{15,7,23,32} 桶2{45,53,67} 桶3{88,91,78}<br>第三步：每桶内排序→桶1:[7,15,23,32] 桶2:[45,53,67] 桶3:[78,88,91]<br>第四步：按桶1→桶2→桶3取出→[7,15,23,32,45,53,67,78,88,91]</p></div><div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage5_foursteps.png"><div class="icon">🔄</div><b>img_stage5_foursteps.png</b><code>桶排序四步骤流程图：创建桶→入桶→排序→取出</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow" style="background:#fff7ed;color:#c2410c">定义深化</span><h2>桶排序四步详解</h2><div class="def-box"><div class="def-term">四步流程</div><div class="def-desc">①创建桶(确定区间和数量)→②数据入桶(判断归属)→③桶内排序(每个桶独立排序)→④按序取出(桶号从小到大合并)。</div></div><table class="data-table" style="margin-top:20px"><thead><tr><th>步骤</th><th>操作</th><th>数据状态</th><th>关键点</th></tr></thead><tbody><tr><td>1.创建桶</td><td>确定区间范围</td><td>空桶就绪</td><td>区间不重叠</td></tr><tr><td>2.数据入桶</td><td>数据分散到各桶</td><td>数据分散</td><td>判断归属</td></tr><tr><td>3.桶内排序</td><td>每桶内分别排序</td><td>桶内有序</td><td>可用任意排序法</td></tr><tr><td>4.按序取出</td><td>合并各桶数据</td><td>全部有序</td><td>桶号从小到大</td></tr></tbody></table></article>
+<article class="stage-page page-center"><span class="eyebrow" style="background:#fff7ed;color:#c2410c">步骤追踪演示</span><h2>以 [32,15,88,7,45,91,23,67,53,78] 为例</h2><table class="data-table"><thead><tr><th>步骤</th><th>桶1(0-33)</th><th>桶2(34-66)</th><th>桶3(67-100)</th></tr></thead><tbody><tr><td>②入桶后</td><td>{15,7,23,32}</td><td>{45,53,67}</td><td>{88,91,78}</td></tr><tr><td>③排序后</td><td>[7,15,23,32]</td><td>[45,53,67]</td><td>[78,88,91]</td></tr><tr><td>④合并</td><td colspan="3">[7,15,23,32,45,53,67,78,88,91]</td></tr></tbody></table><p style="text-align:center;margin-top:20px;font-size:18px;font-weight:bold;color:#c2410c">关键：桶内仍需排序！分桶只是化大为小，桶内数据仍然无序。</p></article>
+<article class="stage-page page-center"><span class="eyebrow" style="background:#fff7ed;color:#c2410c">易错辨析</span><h2>关于四步流程，这些最容易出错！</h2><div class="compare"><div class="card bad"><h3>❌ 分完桶就结束了，忘记桶内排序</h3><p style="color:#c2410c;font-weight:bold">修正：分桶只是把数据分散，桶内数据仍是无序的，必须第三步排序！</p></div><div class="card bad"><h3>❌ 桶的区间有重叠</h3><p style="color:#c2410c;font-weight:bold">修正：区间必须不重叠，否则同一个数据可能属于多个桶，造成混乱。</p></div><div class="card bad"><h3>❌ 取出时桶的顺序乱了</h3><p style="color:#c2410c;font-weight:bold">修正：必须按桶号从小到大取出，否则整体顺序就乱了。</p></div><div class="card good"><h3>✅ 正确口诀</h3><p>"创建桶→数据入桶→桶内排序→按序取出。四步缺一不可！"</p></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow" style="background:#fff7ed;color:#c2410c">互动测验</span><h2>检验一下：四步流程</h2><div class="two-col" style="align-items:start"><div><div class="quiz" data-answer="c"><p style="font-weight:900;margin-bottom:8px">1. 桶排序第一步是什么？</p><button class="choice" data-v="a">A. 数据入桶</button><button class="choice" data-v="b">B. 桶内排序</button><button class="choice" data-v="c">C. 创建桶（确定区间）</button><button class="choice" data-v="d">D. 取出数据</button></div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">2. 数据分到桶后桶内数据是？</p><button class="choice" data-v="a">A. 已经有序</button><button class="choice" data-v="b">B. 仍然无序</button><button class="choice" data-v="c">C. 半有序</button><button class="choice" data-v="d">D. 消失了</button></div></div><div><div class="quiz" data-answer="c"><p style="font-weight:900;margin-bottom:8px">3. 取出数据时按什么顺序？</p><button class="choice" data-v="a">A. 随机取出</button><button class="choice" data-v="b">B. 从大到小</button><button class="choice" data-v="c">C. 桶号从小到大</button><button class="choice" data-v="d">D. 哪个桶满先取哪个</button></div><div class="quiz" data-answer="a"><p style="font-weight:900;margin-bottom:8px">4. 桶排序四步总共有几步？</p><button class="choice" data-v="a">A. 4步</button><button class="choice" data-v="b">B. 3步</button><button class="choice" data-v="c">C. 5步</button><button class="choice" data-v="d">D. 2步</button></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow" style="background:#fff7ed;color:#c2410c">过渡引导</span><h2>从会做到会分析——桶排序真的总是比冒泡快吗？</h2><div class="two-col" style="align-items:center"><p style="font-size:22px;font-weight:bold;line-height:1.8">四步流程已掌握！但桶排序有没有弱点？什么情况效率高、什么情况效率低？化身<strong>桶侦探</strong>，去活动三调查桶排序的优缺点！</p><div class="card discovery" style="text-align:center"><div class="icon" style="font-size:48px">🕵️</div><h3>下一站：活动三</h3><p>桶侦探——分析优缺点！</p></div></div></article>
+</div></section>
+
+<!-- 环节6：活动三 -->
+<section class="stage" data-title="活动三" data-icon="🕵️" data-kind="activity"><div class="activity-shell"><div class="activity-brief"><div><h2>🕵️ 活动三：桶侦探——分析优缺点</h2><p>认知任务：通过对比"数据均匀分布"和"数据集中分布"两种场景的桶排序效率，理解桶排序的适用条件和局限性。对比冒泡排序、选择排序、桶排序的适用场景。</p></div><div class="brief-card"><b>活动中要抓</b>什么条件效率高？什么条件效率低？桶排序总比冒泡快？</div><div class="activity-actions"><button onclick="markActivityDone(5)">标记活动完成</button><button onclick="askIframe()">收集活动进度</button></div></div><iframe data-src="活动三：桶侦探——分析优缺点 (2).html" title="桶侦探"></iframe></div></section>
+
+<!-- 环节7：讲解三 -->
+<section class="stage theme-blue" data-title="讲解三" data-icon="📖" data-kind="native"><div class="rich-layout">
+<article class="stage-page active page-center"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">活动三证据回收</span><h2>数据均匀分布时桶排序效率极高，集中分布时效率下降！</h2><p class="conclusion">优势：化大为小、均匀高效、灵活调整。不足：需知数据范围、不均匀时效率下降。</p></div><div class="explain-body"><div><p style="font-size:18px;line-height:1.8;margin-bottom:20px">活动三中你的侦探发现：</p><p style="font-size:18px;line-height:1.8">场景A（均匀分布）：成绩均匀在0-100→每桶约10个→每个桶排序很快→总效率⭐⭐⭐⭐⭐</p><p style="font-size:18px;line-height:1.8">场景B（集中分布）：成绩集中在90-100→其他桶空着→一桶装了40个→几乎等于冒泡→总效率⭐</p><p style="font-size:18px;line-height:1.8;margin-top:16px;font-weight:bold;color:#2563eb">结论：桶排序效率取决于数据分布是否均匀！</p></div><div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage7_proscons.png"><div class="icon">⚖️</div><b>img_stage7_proscons.png</b><code>桶排序优缺点对比：均匀高效 vs 集中低效可视化</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">对比分析表</span><h2>不同数据分布下桶排序效率对比</h2><div class="def-box"><div class="def-term">效率因素</div><div class="def-desc">桶排序效率取决于数据分布。均匀分布→每桶数据量相当→高效。集中分布→一个桶过载→效率下降至接近普通排序。</div></div><table class="data-table" style="margin-top:20px"><thead><tr><th>数据分布情况</th><th>效率</th><th>原因</th><th>示例</th></tr></thead><tbody><tr><td>均匀分布</td><td>⭐⭐⭐⭐⭐</td><td>每桶数据量相近</td><td>成绩均匀在0-100</td></tr><tr><td>略微偏斜</td><td>⭐⭐⭐⭐</td><td>个别桶多一些</td><td>成绩偏中上</td></tr><tr><td>集中分布</td><td>⭐⭐</td><td>一个桶过载</td><td>集中在90-100</td></tr><tr><td>未知范围</td><td>⭐</td><td>无法合理设桶</td><td>不知数据最小最大值</td></tr></tbody></table></article>
+<article class="stage-page page-center"><span class="eyebrow">适用场景举例</span><h2>哪些场景适合用桶排序？</h2><div class="three-col"><div class="card accent-blue"><h3>📊 成绩统计</h3><p>按分数段(0-33/34-66/67-100)分桶，学生成绩分布通常均匀</p></div><div class="card accent-orange"><h3>📦 快递分拣</h3><p>按城市邮编范围分桶，各城市快递量相对均匀</p></div><div class="card accent-green"><h3>📚 图书编号</h3><p>按编号区间(001-333/334-666/667-999)分桶，编号分布均匀</p></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">易错辨析</span><h2>关于优缺点，这些容易混淆！</h2><div class="compare"><div class="card bad"><h3>❌ 桶排序总是比冒泡排序快</h3><p style="color:#1e40af;font-weight:bold">修正：数据集中分布时，桶排序和冒泡效率差不多。</p></div><div class="card bad"><h3>❌ 桶越多效率一定越高</h3><p style="color:#1e40af;font-weight:bold">修正：桶太多增加开销，常用规则桶数≈√n。</p></div><div class="card bad"><h3>❌ 桶排序不需要知道数据范围</h3><p style="color:#1e40af;font-weight:bold">修正：必须先知道数据最小值和最大值才能合理设桶。</p></div><div class="card good"><h3>✅ 正确认知</h3><p>桶排序适合数据量大、范围已知、分布均匀的场景。优势是化大为小。</p></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">互动测验</span><h2>检验一下：优缺点与场景</h2><div class="two-col" style="align-items:start"><div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">1. 桶排序效率最高的条件是？</p><button class="choice" data-v="a">A. 数据集中分布</button><button class="choice" data-v="b">B. 数据均匀分布</button><button class="choice" data-v="c">C. 数据未知范围</button><button class="choice" data-v="d">D. 数据非常少</button></div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">2. 全班成绩集中在90-100，桶排序？</p><button class="choice" data-v="a">A. 效率极高</button><button class="choice" data-v="b">B. 效率大幅下降</button><button class="choice" data-v="c">C. 无法排序</button><button class="choice" data-v="d">D. 无影响</button></div></div><div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">3. 桶排序的不足是？</p><button class="choice" data-v="a">A. 太简单</button><button class="choice" data-v="b">B. 需预先知道数据范围</button><button class="choice" data-v="c">C. 无法排序数字</button><button class="choice" data-v="d">D. 不能用于学校</button></div><div class="quiz" data-answer="c"><p style="font-weight:900;margin-bottom:8px">4. 以下最适合用桶排序的是？</p><button class="choice" data-v="a">A. 5个数排序</button><button class="choice" data-v="b">B. 随机10个数</button><button class="choice" data-v="c">C. 1000个学生成绩排序</button><button class="choice" data-v="d">D. 未知范围的数字</button></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">过渡引导</span><h2>从会分析到会设计——综合应用</h2><div class="two-col" style="align-items:center"><p style="font-size:22px;font-weight:bold;line-height:1.8">优缺点已了然于胸！现在把你学到的所有知识综合起来——去活动四化身<strong>算法设计师</strong>，用桶排序解决全新的应用场景！</p><div class="card discovery" style="text-align:center"><div class="icon" style="font-size:48px">🎨</div><h3>下一站：活动四</h3><p>算法设计师——综合应用！</p></div></div></article>
+</div></section>
+
+<!-- 环节8：活动四 -->
+<section class="stage" data-title="活动四" data-icon="🎨" data-kind="activity"><div class="activity-shell"><div class="activity-brief"><div><h2>🎨 活动四：小小算法设计师——综合应用</h2><p>认知任务：面对新数据场景，亲自完成"确定桶数→设定区间→分配数据→桶内排序→合并输出"的全流程，并回答综合选择题验证理解。</p></div><div class="brief-card"><b>活动中要抓</b>能否独立设计？四步是否正确？是否理解效率和分布关系？</div><div class="activity-actions"><button onclick="markActivityDone(7)">标记活动完成</button><button onclick="askIframe()">收集活动进度</button></div></div><iframe data-src="活动四：小小算法设计师——综合应用 (2).html" title="算法设计师"></iframe></div></section>
+
+<!-- 环节9：讲解四 -->
+<section class="stage theme-green" data-title="讲解四" data-icon="📖" data-kind="native"><div class="rich-layout">
+<article class="stage-page active page-center"><div class="explain-layout"><div class="explain-top"><span class="eyebrow" style="background:#f0fdfa;color:#0f766e">活动四证据回收</span><h2>桶排序 = 分而治之思想 + 四步流程 + 适用场景判断！</h2><p class="conclusion">完整掌握桶排序：什么是桶、四步怎么做、什么时候用、有什么优缺点。</p></div><div class="explain-body"><div><p style="font-size:18px;line-height:1.8;margin-bottom:20px">活动四中你独立完成了新场景的桶排序：</p><p style="font-size:18px;line-height:1.8;font-weight:bold;color:#0f766e">确定数据范围→计算桶数→设定区间→数据入桶→桶内排序→合并输出</p><p style="font-size:18px;line-height:1.8;margin-top:16px">从理论到实践，你已经能独立使用桶排序解决排序问题了！</p></div><div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage9_full.png"><div class="icon">🪣</div><b>img_stage9_full.png</b><code>三种排序算法（冒泡/选择/桶）卡通对比图</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow" style="background:#f0fdfa;color:#0f766e">三种排序算法对比</span><h2>冒泡、选择、桶——各有所长</h2><table class="data-table"><thead><tr><th>算法</th><th>核心思想</th><th>适合场景</th><th>适合数据量</th></tr></thead><tbody><tr><td>冒泡排序</td><td>相邻比较交换</td><td>少量数据、教学理解</td><td>≤20个</td></tr><tr><td>选择排序</td><td>每轮找极值交换</td><td>少量数据、教学理解</td><td>≤20个</td></tr><tr><td>桶排序</td><td>分而治之</td><td>大量数据、范围已知</td><td>≥50个</td></tr></tbody></table></article>
+<article class="stage-page page-center"><span class="eyebrow" style="background:#f0fdfa;color:#0f766e">关键公式</span><h2>桶数怎么确定？</h2><table class="data-table"><thead><tr><th>数据个数N</th><th>建议桶数≈√N</th><th>每桶大约数据量</th></tr></thead><tbody><tr><td>10个数</td><td>≈3桶</td><td>每桶约3-4个</td></tr><tr><td>50个数</td><td>≈7桶</td><td>每桶约7个</td></tr><tr><td>100个数</td><td>≈10桶</td><td>每桶约10个</td></tr><tr><td>1000个数</td><td>≈32桶</td><td>每桶约31个</td></tr></tbody></table><p style="text-align:center;margin-top:20px;font-size:18px;font-weight:bold;color:#0f766e">桶数≈√N。桶太少→每桶数据多→效率低；桶太多→管理开销大。</p></article>
+<article class="stage-page page-center"><span class="eyebrow" style="background:#f0fdfa;color:#0f766e">过渡到总结</span><h2>桶排序——分而治之的智慧</h2><div class="two-col" style="align-items:center"><div class="card discovery" style="text-align:center"><div class="icon" style="font-size:48px">💡</div><p style="font-size:20px;font-weight:bold">桶排序的精髓：大问题拆成小问题，小问题逐个解决，最后合并答案。这种"分而治之"的思想是计算机科学中最强大的思维方式之一！</p></div><p style="font-size:22px;font-weight:bold;line-height:1.8;color:#0f766e">化大为小→分桶处理→桶内排序→按序合并。四步构成桶排序的完整拼图！</p></div></article>
+</div></section>
+
+<!-- 环节10：总结 -->
+<section class="stage theme-blue" data-title="总结拓展" data-icon="📚" data-kind="native"><div class="rich-layout">
+<article class="stage-page active page-center"><span class="eyebrow">核心概括</span><h2 style="text-align:center">桶排序：化大为小、分而治之的排序新思想</h2><div class="def-box"><div class="def-term">桶排序</div><div class="def-desc">创建桶（确定区间范围）→数据入桶（判断归属）→桶内排序（每个桶分别排序）→按序取出（桶号从小到大合并）。适用于大量数据、范围已知、分布均匀的场景。</div></div><div class="two-col" style="align-items:center;margin-top:20px"><div><p style="font-size:20px;font-weight:bold">通过四个活动掌握了：</p><ul style="font-size:19px;font-weight:bold;padding-left:20px"><li style="color:#2563eb;margin-bottom:12px">桶的概念：数据区间范围，可放多个数据</li><li style="color:#c2410c;margin-bottom:12px">四步流程：建桶→入桶→排序→合并</li><li style="color:#2563eb;margin-bottom:12px">优缺点：均匀高效集中低效</li><li style="color:#0f766e">对比应用：大量数据+已知范围→桶排序最合适</li></ul></div><div class="img-placeholder" data-src="assets/img_stage10_summary.png" style="min-height:300px"><div class="icon">🧾</div><b>img_stage10_summary.png</b><code>全课知识地图：桶概念→四步流程→优缺点，三色汇聚</code></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">知识脉络梳理</span><h2 style="text-align:center">桶排序知识全景图</h2><div class="k-map"><div class="k-root">🪣 桶排序 = 化大为小→分而治之→四步执行→适用场景判断</div><div style="width:2px;height:24px;background:#cbd5e1;position:relative;z-index:1"></div><div class="k-branches"><div class="k-branch orange"><b class="hl-orange">1. 桶的概念</b><p>数据区间范围<br>可放一或多个数据</p></div><div class="k-branch blue"><b class="hl-blue">2. 四步流程</b><p>建桶→入桶<br>→排序→合并</p></div><div class="k-branch green"><b class="hl-green">3. 优缺点</b><p>均匀高效<br>需知范围</p></div><div class="k-branch purple" style="border-color:#9B59B6"><b class="hl-purple">4. 分而治之</b><p>化大为小<br>大数据变高效</p></div></div><div style="width:2px;height:24px;background:#cbd5e1;position:relative;z-index:1;margin-top:20px"></div><div class="k-root" style="background:linear-gradient(135deg,#FF8C42,#e67e22)">✨ 核心口诀：创建桶→数据入桶→桶内排序→按序取出</div></div></article>
+<article class="stage-page page-center"><div style="max-width:900px;margin:0 auto;width:100%"><span class="eyebrow">课后作业</span><h2 style="text-align:center">桶排序探究：课后挑战</h2><div class="hw-list"><div class="hw-item"><div class="hw-level l1">⭐<br>基础</div><div class="hw-content"><p><strong>四步填空：</strong>将[35,12,78,5,45,92,23,67]用桶排序排序，写出<b class="hl-orange">四个步骤的操作</b>和最终结果。（范围0-100，分3桶）</p></div></div><div class="hw-item"><div class="hw-level l2">⭐⭐<br>进阶</div><div class="hw-content"><p><strong>场景分析：</strong>这两种情况，哪种<b class="hl-blue">桶排序效率高</b>？说明原因。A)全班成绩均匀在60-95分  B)全班成绩集中在85-95分</p></div></div><div class="hw-item"><div class="hw-level l3">⭐⭐⭐<br>挑战</div><div class="hw-content"><p><strong>对比设计师：</strong>有100个0-1000的随机数，<b class="hl-green">用桶排序怎么设计桶</b>（几个桶？每桶范围？）并和冒泡排序对比<b class="hl-green">效率差异</b>的大致估算。</p></div></div></div><button class="tool-btn" style="height:60px;background:linear-gradient(135deg,#FF8C42,#e67e22);color:white;border:0;margin-top:40px;width:100%;font-size:22px;border-radius:18px;box-shadow:0 12px 24px rgba(255,140,66,.3)" onclick="celebrate()">🪣 完成本课通关 🪣</button></div></article>
+</div></section></main>
+<button class="side-nav right" onclick="sideMove(1)">›</button>
+<div class="music-spectrum"><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div></div>
+<div class="pager" id="pager"></div><div class="toast" id="toast"></div><canvas class="confetti" id="confetti"></canvas></div>
+<script>const stageMeta=[["🎬","导入"],["🔍","活动一"],["📖","讲解一"],["🔬","活动二"],["📖","讲解二"],["🕵","活动三"],["📖","讲解三"],["🎨","活动四"],["📖","讲解四"],["📚","总结"]];let stageIndex=0,pageIndex=0,mode="slide";const completed=new Set();function buildProgress(){document.getElementById("progress").innerHTML=stageMeta.map((m,i)=>`<button class="node ${i===stageIndex?"active":""} ${completed.has(i)?"done":""}" onclick="goStage(${i})"><b>${m[0]}</b><span>${m[1]}</span></button>`).join("")}function stages(){return Array.from(document.querySelectorAll(".stage"))}function currentStage(){return stages()[stageIndex]}function pages(){return Array.from(currentStage().querySelectorAll(".stage-page"))}function render(){stages().forEach((s,i)=>{s.classList.toggle("active",i===stageIndex);s.hidden=i!==stageIndex;s.style.display=i===stageIndex?"block":"none"});if(currentStage().dataset.kind==="activity")loadIframe();updatePages();updatePager();buildProgress();bindQuizzes();checkImages()}function goStage(i){completed.add(stageIndex);stageIndex=Math.max(0,Math.min(stages().length-1,i));pageIndex=0;render();toast("进入："+currentStage().dataset.title)}function moveStage(delta){goStage(stageIndex+delta)}function sideMove(delta){if(mode==="scroll"){document.getElementById("viewport").scrollBy({top:delta*440,behavior:"smooth"});return}const ps=pages();if(ps.length){const next=pageIndex+delta;if(next>=0&&next<ps.length){setPage(next);return}}moveStage(delta)}function setPage(i){const ps=pages();if(!ps.length)return;pageIndex=Math.max(0,Math.min(ps.length-1,i));updatePages();updatePager()}function updatePages(){const ps=pages();if(!ps.length)return;if(pageIndex>=ps.length)pageIndex=ps.length-1;if(pageIndex<0)pageIndex=0;ps.forEach((p,i)=>{const show=mode==="scroll"||i===pageIndex;p.classList.toggle("active",show);p.hidden=!show;p.style.display=show?"block":"none"})}function updatePager(){const pager=document.getElementById("pager"),ps=pages();if(mode==="scroll"||!ps.length){pager.style.display="none";return}pager.style.display="flex";const dots=ps.map((_,i)=>{let cls="dot";if(i===pageIndex)cls="dot current";else if(i<pageIndex)cls="dot seen";return`<button class="${cls}" onclick="setPage(${i})"></button>`}).join("");pager.innerHTML=`<button class="page-btn" onclick="setPage(${pageIndex-1})">◀</button>${dots}<button class="page-btn" onclick="setPage(${pageIndex+1})">▶</button>`}function bindQuizzes(){document.querySelectorAll(".quiz").forEach(q=>{const ans=q.dataset.answer;q.querySelectorAll(".choice").forEach(b=>{if(b.dataset.v===ans){b.classList.add("correct");b.style.pointerEvents="none"}else{b.classList.add("wrong");b.style.pointerEvents="none"}})})}function loadIframe(){const s=currentStage();const ifr=s.querySelector("iframe");if(ifr&&!ifr.src&&ifr.dataset.src){ifr.src=ifr.dataset.src;toast("正在加载活动……")}}function markActivityDone(idx){completed.add(idx);goStage(idx+1);toast("✅ 活动完成！进入讲解环节")}function askIframe(){toast("活动进行中，请在iframe内操作")}function toggleMode(){mode=mode==="slide"?"scroll":"slide";document.getElementById("modeBtn").textContent=mode==="slide"?"📖 幻灯片":"📜 滚屏";document.getElementById("app").classList.toggle("scroll-mode",mode==="scroll");updatePager();updatePages();toast(mode==="scroll"?"已切换为滚屏模式":"已切换为幻灯片模式")}function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._tid);t._tid=setTimeout(()=>{t.style.display="none"},2000)}function celebrate(){const c=document.getElementById("confetti"),ctx=c.getContext("2d");c.width=window.innerWidth;c.height=window.innerHeight;let particles=[],frame=0;for(let i=0;i<180;i++){particles.push({x:Math.random()*c.width,y:Math.random()*c.height*-0.5,r:Math.random()*6+2,color:["#FF8C42","#2563eb","#27AE60","#9B59B6","#fb7185","#a78bfa"][i%6],vy:Math.random()*5+2,vx:Math.random()*3-1.5,w:Math.random()*0.05+0.02})}function draw(){ctx.clearRect(0,0,c.width,c.height);particles.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=p.color;ctx.fill();p.y+=p.vy;p.x+=p.vx;p.vy+=0.06;p.r=Math.max(0.3,p.r-p.w);if(p.y>c.height+20)p.y=-20,p.x=Math.random()*c.width,p.r=Math.random()*6+2});frame++;if(frame<180)requestAnimationFrame(draw)}draw();toast("🎉 恭喜完成第20课！桶排序已通关！")}function checkImages(){document.querySelectorAll('.img-placeholder').forEach(box=>{if(box.dataset.checked)return;box.dataset.checked='1';const src=box.dataset.src;if(!src)return;box.style.minHeight='0';box.style.padding='0';box.innerHTML='<img src="'+src+'" alt="" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:18px;display:block">'})}document.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")sideMove(-1);if(e.key==="ArrowRight")sideMove(1);if(e.key==="Home")goStage(0);if(e.key==="End")goStage(stages().length-1)});render()</script>
+</body>
+</html>

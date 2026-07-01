@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第19课 冒泡排序齐体验 - 代码小侦探</title>
+<style>
+body {
+    background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+    min-height: 100vh;
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    margin: 0; padding: 20px; line-height: 1.6; color: #333;
+}
+.container { max-width: 1200px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { color: #43A047; margin: 0 0 10px 0; font-size: 28px; }
+.tabs { display: flex; justify-content: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+.tab {
+    padding: 12px 24px; border-radius: 16px; background: rgba(255, 255, 255, 0.6);
+    cursor: pointer; font-weight: bold; color: #555; transition: all 0.3s; border: 2px solid transparent;
+}
+.tab.active { background: white; color: #43A047; border-color: #43A047; box-shadow: 0 4px 12px rgba(67,160,71,0.2); }
+.tab.disabled { opacity: 0.5; cursor: not-allowed; }
+.card {
+    background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px);
+    border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); margin-bottom: 24px;
+}
+.hidden { display: none !important; }
+.hint-box {
+    background: #E8F5E9; border-left: 6px solid #43A047; padding: 16px; border-radius: 8px;
+    margin-bottom: 24px; font-size: 18px; font-weight: bold;
+}
+.code-box {
+    background: #282c34; color: #abb2bf; padding: 20px; border-radius: 12px; font-family: monospace; font-size: 18px;
+    line-height: 2; margin-bottom: 20px;
+}
+.c-kw { color: #c678dd; } .c-fn { color: #61afef; } .c-str { color: #98c379; } .c-num { color: #d19a66; }
+.c-hl { background: rgba(97, 175, 239, 0.2); border-radius: 4px; padding: 2px 4px; cursor: pointer; transition: 0.3s; }
+.c-hl:hover { background: rgba(97, 175, 239, 0.5); }
+.c-err { background: rgba(229, 57, 53, 0.3); border-bottom: 2px dashed #E53935; cursor: pointer; }
+.c-fix { background: rgba(67, 160, 71, 0.3); color: #98c379; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.quiz-box { margin-bottom: 24px; padding: 20px; background: #F5F7FA; border-radius: 16px; }
+.quiz-title { font-size: 18px; font-weight: bold; margin-bottom: 16px; }
+.quiz-options { display: flex; flex-direction: column; gap: 12px; }
+.quiz-opt {
+    padding: 14px 20px; border: 2px solid #E2E8F0; border-radius: 12px;
+    background: white; cursor: pointer; transition: 0.3s; font-size: 16px;
+}
+.quiz-opt:hover { border-color: #43A047; background: #E8F5E9; }
+.quiz-opt.selected { border-color: #43A047; background: #43A047; color: white; }
+.quiz-opt.correct { background: #43A047 !important; color: white !important; border-color: #43A047 !important; }
+.quiz-opt.wrong { background: #E53935 !important; color: white !important; border-color: #E53935 !important; }
+.toast {
+    position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+    padding: 16px 32px; border-radius: 16px; color: white; font-weight: bold; font-size: 18px;
+    z-index: 999; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+.btn-next {
+    background: linear-gradient(135deg, #43A047, #2E7D32); color: white;
+    padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 18px; border: none;
+    cursor: pointer; display: block; margin: 20px auto 0; animation: pulse 2s infinite;
+}
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(67,160,71,0.6); } 50% { box-shadow: 0 0 0 15px rgba(67,160,71,0); } }
+.animate-fade { animation: fadeIn 0.5s ease forwards; }
+.animate-shake { animation: shake 0.4s ease; }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div class="container animate-fade">
+    <div class="header">
+        <h1>💻 第19课 冒泡排序齐体验（2）</h1>
+        <p>代码小侦探——程序逻辑配对</p>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" id="tab1" onclick="sp(1)">1. 动手探索</div>
+        <div class="tab disabled" id="tab2" onclick="sp(2)">2. 发现规律</div>
+        <div class="tab disabled" id="tab3" onclick="sp(3)">3. 归纳验证</div>
+        <div class="tab disabled" id="tab4" onclick="sp(4)">4. 迁移应用</div>
+    </div>
+
+    <div id="p1" class="card">
+        <div class="hint-box">🎯 请回答右侧关于代码的问题，理解每一行的作用。</div>
+        <div class="grid-2">
+            <div class="code-box">
+                <div>data = [<span class="c-num">7</span>, <span class="c-num">5</span>, <span class="c-num">9</span>, <span class="c-num">3</span>, <span class="c-num">6</span>, <span class="c-num">8</span>]</div>
+                <div class="c-hl" id="l2"><span class="c-kw">for</span> i <span class="c-kw">in</span> <span class="c-fn">range</span>(<span class="c-fn">len</span>(data)-<span class="c-num">1</span>):</div>
+                <div class="c-hl" id="l3">&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-kw">for</span> j <span class="c-kw">in</span> <span class="c-fn">range</span>(<span class="c-fn">len</span>(data)-i-<span class="c-num">1</span>):</div>
+                <div class="c-hl" id="l4">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-kw">if</span> data[j] > data[j+<span class="c-num">1</span>]:</div>
+                <div class="c-hl" id="l5">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;data[j], data[j+<span class="c-num">1</span>] = data[j+<span class="c-num">1</span>], data[j]</div>
+                <div><span class="c-fn">print</span>(data)</div>
+            </div>
+            <div>
+                <div class="quiz-box" id="q1_1">
+                    <div class="quiz-title">第2行 for i in range(len(data)-1) 作用？</div>
+                    <div class="quiz-options">
+                        <div class="quiz-opt" onclick="cq(1, this, false)">A. 控制每轮比较次数</div>
+                        <div class="quiz-opt" onclick="cq(1, this, true)">B. 控制排序的轮数</div>
+                    </div>
+                </div>
+                <div class="quiz-box hidden" id="q1_2">
+                    <div class="quiz-title">第3行 range(len(data)-i-1) 为什么减i？</div>
+                    <div class="quiz-options">
+                        <div class="quiz-opt" onclick="cq(2, this, true)">A. 每完成一轮有数归位，比较减少</div>
+                        <div class="quiz-opt" onclick="cq(2, this, false)">B. Python语法要求必须减</div>
+                    </div>
+                </div>
+                <div class="quiz-box hidden" id="q1_3">
+                    <div class="quiz-title">第5行代码做了什么？</div>
+                    <div class="quiz-options">
+                        <div class="quiz-opt" onclick="cq(3, this, true)">A. 交换两个数的位置</div>
+                        <div class="quiz-opt" onclick="cq(3, this, false)">B. 输出排序结果</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <button class="btn-next hidden" id="n1" onclick="np()">🎉 前往发现规律</button>
+    </div>
+
+    <div id="p2" class="card hidden">
+        <div class="hint-box">💡 程序是算法的翻译官！</div>
+        <div class="quiz-box">
+            <div class="quiz-title">冒泡排序中，外层循环变量 i 控制 ______，内层循环变量 j 控制 ______。</div>
+            <div class="quiz-options" style="flex-direction:row;">
+                <div class="quiz-opt" onclick="cq2(1, this, false)">A. 比较次数, 轮数</div>
+                <div class="quiz-opt" onclick="cq2(1, this, true)">B. 轮数, 比较次数</div>
+            </div>
+        </div>
+        <div class="quiz-box">
+            <div class="quiz-title">内层范围 range(n-i-1)，因为每完成一轮，就有 ______ 个数归位。</div>
+            <div class="quiz-options" style="flex-direction:row;">
+                <div class="quiz-opt" onclick="cq2(2, this, false)">A. 0</div>
+                <div class="quiz-opt" onclick="cq2(2, this, false)">B. 1</div>
+                <div class="quiz-opt" onclick="cq2(2, this, true)">C. i+1</div>
+            </div>
+        </div>
+        <button class="btn-next hidden" id="n2" onclick="np()">🎉 前往归纳验证</button>
+    </div>
+
+    <div id="p3" class="card hidden">
+        <div class="hint-box">🔧 纠错找茬：下面程序有错误，请点击错误行并修复！</div>
+        <div class="grid-2">
+            <div class="code-box">
+                <div>data = [<span class="c-num">7</span>, <span class="c-num">5</span>, <span class="c-num">9</span>, <span class="c-num">3</span>, <span class="c-num">6</span>, <span class="c-num">8</span>]</div>
+                <div class="c-err" id="e1" onclick="showF(1)"><span class="c-kw">for</span> i <span class="c-kw">in</span> <span class="c-fn">range</span>(<span class="c-fn">len</span>(data)):</div>
+                <div class="c-err" id="e2" onclick="showF(2)">&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-kw">for</span> j <span class="c-kw">in</span> <span class="c-fn">range</span>(<span class="c-fn">len</span>(data)-<span class="c-num">1</span>):</div>
+                <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-kw">if</span> data[j] > data[j+<span class="c-num">1</span>]:</div>
+                <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;data[j], data[j+<span class="c-num">1</span>] = data[j+<span class="c-num">1</span>], data[j]</div>
+            </div>
+            <div>
+                <div class="quiz-box hidden" id="f1">
+                    <div class="quiz-title">修复外层循环：6个数只需5轮</div>
+                    <div class="quiz-options">
+                        <div class="quiz-opt" onclick="fx(1, this, true, 'range(len(data)-1)')">A. 改为 range(len(data)-1)</div>
+                        <div class="quiz-opt" onclick="fx(1, this, false)">B. 改为 range(5)</div>
+                    </div>
+                </div>
+                <div class="quiz-box hidden" id="f2">
+                    <div class="quiz-title">修复内层循环：每轮比较次数递减</div>
+                    <div class="quiz-options">
+                        <div class="quiz-opt" onclick="fx(2, this, true, 'range(len(data)-i-1)')">A. 改为 range(len(data)-i-1)</div>
+                        <div class="quiz-opt" onclick="fx(2, this, false)">B. 改为 range(len(data)+i)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <button class="btn-next hidden" id="n3" onclick="np()">🎉 前往迁移应用</button>
+    </div>
+
+    <div id="p4" class="card hidden">
+        <div class="hint-box">🔧 原数据 [7,5,9,3,6,8]，现改为5个数 [4,2,7,1,5]。</div>
+        
+        <div class="quiz-box">
+            <div class="quiz-title">1. 数据变成5个后，外层 range(len(data)-1) 会循环几次？</div>
+            <div class="quiz-options" style="flex-direction:row;">
+                <div class="quiz-opt" onclick="cq4(1, this, false)">A. 5次</div>
+                <div class="quiz-opt" onclick="cq4(1, this, true)">B. 4次</div>
+            </div>
+        </div>
+        <div class="quiz-box">
+            <div class="quiz-title">2. 第一轮内层范围 range(______)？</div>
+            <div class="quiz-options" style="flex-direction:row;">
+                <div class="quiz-opt" onclick="cq4(2, this, true)">A. 4</div>
+                <div class="quiz-opt" onclick="cq4(2, this, false)">B. 5</div>
+            </div>
+        </div>
+        <div class="quiz-box">
+            <div class="quiz-title">3. 第二轮内层范围 range(______)？</div>
+            <div class="quiz-options" style="flex-direction:row;">
+                <div class="quiz-opt" onclick="cq4(3, this, false)">A. 4</div>
+                <div class="quiz-opt" onclick="cq4(3, this, true)">B. 3</div>
+            </div>
+        </div>
+
+        <div class="controls hidden" id="finalAward">
+            <div style="text-align:center;">
+                <h2 style="color:#43A047; font-size: 28px;">🎉 恭喜你完成了活动3！</h2>
+                <p style="font-size: 18px;">你已经成功掌握了冒泡排序的代码实现！</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+
+let cp = 1;
+function st(msg, bg) {
+    let tb = document.getElementById('toast');
+    tb.innerHTML = msg; tb.style.background = bg || '#43A047'; tb.style.display = 'block';
+    tb.classList.remove('animate-shake', 'animate-fade'); void tb.offsetWidth;
+    tb.classList.add(bg === '#E53935' ? 'animate-shake' : 'animate-fade');
+    setTimeout(() => { tb.style.display = 'none'; }, 2000);
+}
+
+function np() { if(cp < 4) sp(cp + 1); }
+function sp(p) {
+    if(document.getElementById(`tab${p}`).classList.contains('disabled')) return;
+    for(let i=1; i<=4; i++) {
+        document.getElementById(`p${i}`).classList.add('hidden');
+        document.getElementById(`tab${i}`).classList.remove('active');
+    }
+    document.getElementById(`p${p}`).classList.remove('hidden');
+    document.getElementById(`tab${p}`).classList.add('active');
+    cp = p;
+}
+
+function cq(id, el, isC) {
+    let p = el.parentElement;
+    Array.from(p.children).forEach(c => c.classList.remove('selected', 'correct', 'wrong'));
+    el.classList.add('selected');
+    if(isC) {
+        el.classList.add('correct'); st('回答正确！');
+        if(id < 3) document.getElementById(`q1_${id+1}`).classList.remove('hidden');
+        else { document.getElementById('n1').classList.remove('hidden'); document.getElementById('tab2').classList.remove('disabled'); }
+    } else { el.classList.add('wrong'); st('错误！', '#E53935'); }
+}
+
+let q2a = [0,0];
+function cq2(id, el, isC) {
+    let p = el.parentElement; Array.from(p.children).forEach(c => c.classList.remove('selected', 'correct', 'wrong')); el.classList.add('selected');
+    if(isC) {
+        el.classList.add('correct'); st('正确！'); q2a[id-1] = 1;
+        if(q2a[0] && q2a[1]) { document.getElementById('n2').classList.remove('hidden'); document.getElementById('tab3').classList.remove('disabled'); }
+    } else { el.classList.add('wrong'); st('错误！', '#E53935'); }
+}
+
+let fixed = [0,0];
+function showF(id) { document.getElementById(`f${id}`).classList.remove('hidden'); }
+function fx(id, el, isC, code) {
+    if(isC) {
+        el.classList.add('correct'); st('修复成功！');
+        let e = document.getElementById(`e${id}`);
+        e.className = 'c-fix';
+        if(id===1) e.innerHTML = `<span class="c-kw">for</span> i <span class="c-kw">in</span> <span class="c-fn">range</span>(<span class="c-fn">len</span>(data)-<span class="c-num">1</span>):`;
+        if(id===2) e.innerHTML = `&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-kw">for</span> j <span class="c-kw">in</span> <span class="c-fn">range</span>(<span class="c-fn">len</span>(data)-i-<span class="c-num">1</span>):`;
+        fixed[id-1] = 1;
+        if(fixed[0] && fixed[1]) { document.getElementById('n3').classList.remove('hidden'); document.getElementById('tab4').classList.remove('disabled'); }
+    } else { el.classList.add('wrong'); st('修改不正确哦', '#E53935'); }
+}
+
+let q4a = [0,0,0];
+function cq4(id, el, isC) {
+    let p = el.parentElement; Array.from(p.children).forEach(c => c.classList.remove('selected', 'correct', 'wrong')); el.classList.add('selected');
+    if(isC) {
+        el.classList.add('correct'); st('正确！'); q4a[id-1] = 1;
+        if(q4a[0] && q4a[1] && q4a[2]) {
+            document.getElementById('finalAward').classList.remove('hidden');
+            window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+        }
+    } else { el.classList.add('wrong'); st('错误！', '#E53935'); }
+}
+
+function collectPageData() {
+    return {
+        timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+        simulationData: { activityType: 'code_match', status: !document.getElementById('finalAward').classList.contains('hidden') ? 'completed' : 'in_progress', interactions: il }
+    };
+}
+</script>
+</body>
+</html>

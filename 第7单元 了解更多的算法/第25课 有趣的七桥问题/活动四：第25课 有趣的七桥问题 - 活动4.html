@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第25课 有趣的七桥问题 - 活动4</title>
+<style>
+:root { --p: #F97316; --pl: #FFEDD5; }
+body { font-family: 'PingFang SC', sans-serif; background: linear-gradient(135deg, #fff7ed, #ffedd5); margin: 0; padding: 20px; color: #333; line-height: 1.6; }
+.card { background: rgba(255,255,255,0.95); border-radius: 16px; padding: 24px; box-shadow: 0 8px 24px rgba(0,0,0,0.05); margin-bottom: 20px; }
+.hint-box { background: var(--pl); padding: 12px 16px; border-radius: 8px; font-weight: 600; margin: 12px 0; color: #9a3412; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.tabs { display: flex; gap: 10px; margin-top: 16px; overflow-x: auto; }
+.tab { padding: 10px 20px; border-radius: 8px; background: #e5e7eb; cursor: pointer; opacity: 0.7; font-weight: 600; white-space: nowrap; }
+.tab.active { background: var(--p); color: #fff; opacity: 1; }
+.tab.completed { background: #10B981; color: #fff; opacity: 1; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 12px 24px; border-radius: 8px; z-index: 9999; display: none; font-weight: bold; }
+.btn { background: var(--p); color: #fff; padding: 12px 24px; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: 600; transition: 0.3s; margin-right: 10px; }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(249,115,22,0.3); }
+.pulse { animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.shake { animation: shake 0.3s; }
+.map-container { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+.map-box { width: 100%; max-width: 400px; background: #fafafa; border: 2px solid #e5e7eb; border-radius: 12px; padding: 10px; text-align: center; }
+.node { fill: #fff; stroke: #333; stroke-width: 3; cursor: pointer; }
+.edge { stroke: #9ca3af; stroke-width: 6; }
+.blank { display: inline-block; min-width: 40px; padding: 0 4px; border-bottom: 2px solid var(--p); text-align: center; color: var(--p); font-weight: bold; cursor: pointer; }
+.blank.filled { color: #ea580c; border-color: #ea580c; }
+.opts-panel { position: absolute; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 100; display: flex; flex-direction: column; gap: 4px; }
+.opt-btn { padding: 6px 12px; border: none; background: #f3f4f6; border-radius: 4px; cursor: pointer; text-align: left; }
+.opt-btn:hover { background: var(--pl); }
+.q-box { background: #f9fafb; padding: 16px; border-radius: 8px; margin-bottom: 16px; border: 1px solid #e5e7eb; }
+.opts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.q-opt { padding: 12px; border: 2px solid #e5e7eb; border-radius: 8px; cursor: pointer; font-weight: bold; background: #fff; transition: 0.2s; }
+.q-opt.correct { border-color: #10B981; background: #d1fae5; color: #065f46; }
+.q-opt.wrong { border-color: #ef4444; background: #fee2e2; color: #991b1b; }
+.step-item { padding: 10px; background: #fff; border: 2px solid #e5e7eb; border-radius: 8px; margin-bottom: 8px; font-weight: bold; cursor: pointer; display: flex; gap: 10px; align-items: center; }
+.step-item.active { border-color: var(--p); background: var(--pl); }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container" style="max-width: 900px; margin: 0 auto;">
+<div class="card header-card">
+<h1 style="margin:0 0 8px 0; color: var(--p);">活动4：城市规划师</h1>
+<p style="margin:0; color: #6b7280;">主题：综合应用 —— 解决真实的洒水车问题！</p>
+<div id="hintBox" class="hint-box">💡 第1步：将左侧真实街道地图，抽象为右侧的点线图。点击“抽象”按钮。</div>
+<div class="tabs">
+<div class="tab active" id="t1">1. 动手探索</div>
+<div class="tab" id="t2">2. 发现规律</div>
+<div class="tab" id="t3">3. 归纳验证</div>
+<div class="tab" id="t4">4. 迁移应用</div>
+</div>
+</div>
+<div id="p1" class="phase-content">
+<div class="card">
+<div class="map-container">
+<div class="map-box">
+<h3>真实街道地图</h3>
+<svg viewBox="0 0 200 200" width="100%" height="200px">
+<rect x="30" y="30" width="60" height="40" fill="#a7f3d0" /> <text x="60" y="55" font-size="12" text-anchor="middle">公园</text>
+<rect x="130" y="30" width="40" height="40" fill="#fecaca" /> <text x="150" y="55" font-size="12" text-anchor="middle">学校</text>
+<rect x="30" y="130" width="40" height="40" fill="#bfdbfe" /> <text x="50" y="155" font-size="12" text-anchor="middle">医院</text>
+<rect x="130" y="130" width="40" height="40" fill="#fef08a" /> <text x="150" y="155" font-size="12" text-anchor="middle">超市</text>
+<line x1="90" y1="50" x2="130" y2="50" stroke="#6b7280" stroke-width="8"/>
+<line x1="70" y1="130" x2="130" y2="130" stroke="#6b7280" stroke-width="8"/>
+<line x1="50" y1="70" x2="50" y2="130" stroke="#6b7280" stroke-width="8"/>
+<line x1="150" y1="70" x2="150" y2="130" stroke="#6b7280" stroke-width="8"/>
+</svg>
+</div>
+<div class="map-box" id="absMapBox" style="opacity:0.3; pointer-events:none;">
+<h3>抽象点线图</h3>
+<svg viewBox="0 0 200 200" width="100%" height="200px">
+<line x1="50" y1="50" x2="150" y2="50" class="edge" id="e1"/>
+<line x1="50" y1="150" x2="150" y2="150" class="edge" id="e2"/>
+<line x1="50" y1="50" x2="50" y2="150" class="edge" id="e3"/>
+<line x1="150" y1="50" x2="150" y2="150" class="edge" id="e4"/>
+<line x1="50" y1="50" x2="150" y2="150" class="edge hidden" id="e5" stroke="#f59e0b" stroke-dasharray="4"/>
+<circle cx="50" cy="50" r="10" class="node"/><text x="40" y="40" font-size="12">公园</text>
+<circle cx="150" cy="50" r="10" class="node"/><text x="160" y="40" font-size="12">学校</text>
+<circle cx="50" cy="150" r="10" class="node"/><text x="40" y="170" font-size="12">医院</text>
+<circle cx="150" cy="150" r="10" class="node"/><text x="160" y="170" font-size="12">超市</text>
+</svg>
+<div id="statPanel" class="hidden" style="color:var(--p); font-weight:bold; margin-top:10px;">奇点: <span id="s_odd">4</span> | 偶点: <span id="s_even">0</span></div>
+</div>
+</div>
+<div style="text-align: center; margin-top: 20px;">
+<button class="btn pulse" id="actBtn" onclick="nextAct()">🔄 抽象为点线图</button>
+</div>
+</div>
+</div>
+<div id="p2" class="phase-content hidden">
+<div class="card">
+<h3>城市规划师工具箱归纳</h3>
+<p style="font-size: 18px; line-height: 2;">
+第一步：将实际问题<span class="blank" data-ans="抽象" data-opts="抽象,画图,拍照"></span>成点线图。<br>
+第二步：判断图形是否<span class="blank" data-ans="连通" data-opts="连通,封闭,好看"></span>。<br>
+第三步：统计<span class="blank" data-ans="奇点" data-opts="奇点,偶点,边"></span>的个数。<br>
+第四步：根据欧拉规律判断<span class="blank" data-ans="可行性" data-opts="可行性,美观度,成本"></span>。<br>
+第五步：如果不行，可以考虑<span class="blank" data-ans="加桥/改路" data-opts="加桥/改路,忽略,放弃"></span>来改变奇偶性。
+</p>
+<button class="btn hidden pulse" id="p2btn" onclick="nP(3)">进入归纳验证</button>
+</div>
+</div>
+<div id="p3" class="phase-content hidden">
+<div class="card">
+<div class="q-box">
+<p>1. 步骤排序：点击选项依次排列解决路线问题的正确步骤。</p>
+<div id="stepSrc" style="display:flex; flex-direction:column; gap:8px;">
+<div class="step-item" onclick="pickStep(this,'A')">A. 根据欧拉规律判断可行性</div>
+<div class="step-item" onclick="pickStep(this,'B')">B. 将街道地图抽象为点线图</div>
+<div class="step-item" onclick="pickStep(this,'C')">C. 统计奇点个数</div>
+<div class="step-item" onclick="pickStep(this,'D')">D. 设计路线或提出优化方案</div>
+</div>
+<div id="stepTgt" style="margin-top:10px; padding:10px; border:2px dashed #ccc; border-radius:8px; min-height:40px; display:flex; gap:10px; flex-wrap:wrap;"></div>
+</div>
+<div class="q-box">
+<p>2. 以下哪个“不是”解决城市规划路线问题的正确步骤？</p>
+<div class="opts-grid">
+<div class="q-opt" onclick="cq(this,0)">A. 统计奇点个数</div><div class="q-opt" onclick="cq(this,1)">B. 忽略街道是否连通</div>
+<div class="q-opt" onclick="cq(this,0)">C. 抽象为点线图</div><div class="q-opt" onclick="cq(this,0)">D. 用欧拉规律判断</div>
+</div>
+</div>
+<button class="btn hidden pulse" id="p3btn" onclick="nP(4)">进入迁移应用</button>
+</div>
+</div>
+<div id="p4" class="phase-content hidden">
+<div class="card">
+<div style="background: #eff6ff; padding: 16px; border-radius: 8px; border: 1px solid #bfdbfe; margin-bottom: 20px;">
+<strong>🚑 救护车应急路线</strong><br>
+医院需走遍附近所有道路，最后回到医院。<br>
+网络连通，奇点数=2。
+</div>
+<div class="q-box">
+<p>1. 救护车需要从医院出发，走遍所有路后回到医院。这可能吗？</p>
+<div class="opts-grid"><div class="q-opt" onclick="cq2(this,0,0)">A. 可能，奇点数=2可以一笔画</div><div class="q-opt" onclick="cq2(this,1,0)">B. 不可能，奇点数=2时不能回到起点</div></div>
+</div>
+<div class="q-box">
+<p>2. 如果想实现“回到医院”的要求，可以采取什么措施？</p>
+<div class="opts-grid"><div class="q-opt" onclick="cq2(this,0,1)">A. 改变医院起点位置</div><div class="q-opt" onclick="cq2(this,1,1)">B. 增加一条路连接两个奇点</div></div>
+</div>
+<div id="finalRes" class="hidden" style="text-align: center; margin-top: 20px;">
+<h2 style="color:var(--p);">🎉 恭喜你完成全部挑战！</h2>
+<p>你已经掌握了抽象建模、分析判断、优化方案的规划师必备技能！</p>
+</div>
+</div>
+</div>
+</div>
+<script>
+let ast=Date.now(), il=[], cp=1, cr=1, fr=new Set();
+function li(a,t,v){ il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v}); }
+function showToast(msg, isErr){
+let t=document.getElementById('toast'); t.textContent=msg; t.style.display='block'; t.style.background=isErr?'#ef4444':'#10B981';
+setTimeout(()=>t.style.display='none',2000);
+}
+function setHint(msg){ document.getElementById('hintBox').innerHTML='💡 '+msg; }
+function goPhase(p){
+if(p>cp && document.getElementById('t'+(p-1)).classList.contains('active')){ return; }
+cp=p; document.querySelectorAll('.phase-content').forEach(e=>e.classList.add('hidden')); document.getElementById('p'+p).classList.remove('hidden');
+document.querySelectorAll('.tab').forEach((e,i)=>{
+e.className='tab'; if(i+1<p) e.classList.add('completed'); else if(i+1===p) e.classList.add('active');
+});
+li('switch_phase','p'+p,p);
+if(p===2) setHint('填空总结步骤。'); if(p===3) setHint('完成排序与判断题！'); if(p===4) setHint('解决救护车路线！');
+}
+function nP(p){ document.getElementById('t'+(p-1)).classList.add('completed'); goPhase(p); }
+
+let actStep=1;
+function nextAct(){
+let btn=document.getElementById('actBtn');
+if(actStep===1){
+document.getElementById('absMapBox').style.opacity='1'; document.getElementById('absMapBox').style.pointerEvents='auto';
+btn.textContent='📊 自动分析奇偶点'; setHint('第2步：分析点线图中奇偶点数量。点击“自动分析”。'); actStep=2; showToast('✅ 抽象完成！');
+} else if(actStep===2){
+document.getElementById('statPanel').classList.remove('hidden');
+btn.textContent='❌ 发现不能回到起点！怎么办？'; setHint('第3步：根据欧拉规律，4个奇点无法回到起点。我们需要“加路”。'); actStep=3;
+} else if(actStep===3){
+document.getElementById('e5').classList.remove('hidden'); document.getElementById('s_odd').textContent='2'; document.getElementById('s_even').textContent='2';
+showToast('✅ 加了一条路！奇点数减少了！'); btn.textContent='进入发现规律'; btn.onclick=()=>nP(2); setHint('第4步：通过加路改变了奇偶性。点击进入下一步。');
+}
+}
+
+let bld=0;
+document.querySelectorAll('.blank').forEach(b=>{
+b.onclick=function(e){
+let pop=document.querySelector('.opts-panel'); if(pop) pop.remove();
+pop=document.createElement('div'); pop.className='opts-panel'; pop.style.left=e.pageX+'px'; pop.style.top=(e.pageY+20)+'px';
+this.getAttribute('data-opts').split(',').forEach(o=>{
+let ob=document.createElement('button'); ob.className='opt-btn'; ob.textContent=o;
+ob.onclick=()=>{
+if(o===this.getAttribute('data-ans')){ this.textContent=o; this.classList.add('filled'); showToast('✅ 正确'); bld++; pop.remove(); if(bld===5) document.getElementById('p2btn').classList.remove('hidden'); }
+else{ showToast('❌ 不对',1); pop.remove(); }
+}; pop.appendChild(ob);
+}); document.body.appendChild(pop);
+};
+});
+
+let so=[], qc=0;
+function pickStep(el, val){
+if(el.style.opacity==='0.5') return;
+let exp=['B','C','A','D'];
+if(val===exp[so.length]){
+so.push(val); el.style.opacity='0.5';
+let t=document.createElement('div'); t.className='step-item active'; t.textContent=so.length+'. '+el.textContent; document.getElementById('stepTgt').appendChild(t);
+showToast('✅ 排序正确'); if(so.length===4){ if(qc===1) document.getElementById('p3btn').classList.remove('hidden'); }
+}else{ showToast('❌ 顺序不对',1); el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'),300); }
+}
+function cq(el,isC){
+let p=el.parentElement; Array.from(p.children).forEach(c=>c.className='q-opt');
+if(isC){ el.classList.add('correct'); showToast('✅ 正确'); qc=1; if(so.length===4) document.getElementById('p3btn').classList.remove('hidden'); p.style.pointerEvents='none'; }
+else{ el.classList.add('wrong'); showToast('❌ 不对',1); el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'),300); }
+}
+
+let q4ok=0, q4s=[0,0];
+function cq2(el, isC, idx){
+let p=el.parentElement; Array.from(p.children).forEach(c=>c.className='q-opt');
+if(isC){ el.classList.add('correct'); if(!q4s[idx]){ q4s[idx]=1; q4ok++; } showToast('✅ 正确！'); p.style.pointerEvents='none'; }
+else{ el.classList.add('wrong'); showToast('❌ 不对哦',1); el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'),300); }
+if(q4ok===2) document.getElementById('finalRes').classList.remove('hidden');
+}
+
+function collectPageData(){
+return { timeSpentSeconds: Math.floor((Date.now()-ast)/1000), simulationData: { activityType: 'quiz_challenge', status: q4ok===2?'completed':'in_progress', interactions: il, finalState: { currentPhase: cp } } };
+}
+function rsd(d){ if(d?.simulationData?.finalState?.currentPhase) goPhase(d.simulationData.finalState.currentPhase); }
+window.addEventListener('message', e=>{ if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML}, '*'); if(e.data?.type==='RESTORE_DATA') rsd(e.data.data); });
+</script>
+</body>
+</html>

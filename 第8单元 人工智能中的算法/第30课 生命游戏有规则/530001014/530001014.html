@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3 结构学习2 演化预言家·预测生命变化</title>
+<style>
+body { background: linear-gradient(135deg, #EDE7F6, #D1C4E9); min-height: 100vh; font-family: 'PingFang SC', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(103,58,183,0.3); margin-bottom: 20px; }
+.header { text-align: center; margin-bottom: 30px; }
+.header h1 { color: #512DA8; margin: 0 0 10px 0; font-size: 28px; }
+.header p { color: #673AB7; margin: 0; }
+.phase-tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.phase-tab { padding: 10px 20px; border-radius: 20px; font-weight: bold; background: #eee; color: #888; cursor: pointer; transition: 0.3s; border: 2px solid transparent; }
+.phase-tab.active { background: #673AB7; color: #fff; border-color: #512DA8; }
+.phase-tab.completed { background: #E8F5E9; color: #2E7D32; border-color: #4CAF50; }
+.phase-content { display: none; animation: fadeIn 0.5s; }
+.phase-content.active { display: block; }
+.btn-primary { display: inline-block; padding: 12px 28px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #673AB7, #512DA8); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(103,58,183,0.35); }
+.hint-box { background: #F3E5F5; border-left: 4px solid #673AB7; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-weight: bold; color: #512DA8; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; background: rgba(0,0,0,0.8); }
+.toast.success { background: #4CAF50; }
+.toast.error { background: #F44336; }
+.pulse { animation: pulse 2s infinite; }
+.grid-container { max-width: 1000px; margin: 0 auto; }
+.flex-between { display: flex; align-items: center; justify-content: space-around; flex-wrap: wrap; gap: 20px; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+.mb-20 { margin-bottom: 20px; }
+
+/* 网格系统 */
+.grid-box { background: #fff; padding: 20px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); text-align: center; border: 2px solid #eee; }
+.grid-title { font-weight: bold; margin-bottom: 15px; color: #512DA8; }
+.play-grid { display: grid; gap: 5px; justify-content: center; }
+.play-cell { width: 50px; height: 50px; background: #E0E0E0; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 24px; transition: 0.3s; position: relative; }
+.play-cell.on { background: #81C784; }
+.play-cell.clickable { cursor: pointer; border: 2px dashed #9E9E9E; }
+.play-cell.clickable:hover { border-color: #673AB7; }
+.play-cell.ans-on { background: #64B5F6; } /* 预测被点亮 */
+.play-cell.ans-off { background: #FFB74D; } /* 预测熄灭 */
+.play-cell.err { border: 3px solid #F44336; animation: shake 0.4s; }
+
+/* 连线题替代方案：选择匹配 */
+.match-box { display: flex; gap: 20px; align-items: stretch; margin-bottom: 20px; }
+.match-col { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.match-item { padding: 15px; background: #fff; border: 2px solid #ccc; border-radius: 8px; cursor: pointer; text-align: center; font-weight: bold; transition: 0.3s; }
+.match-item.selected { border-color: #673AB7; background: #EDE7F6; }
+.match-item.matched { border-color: #4CAF50; background: #E8F5E9; pointer-events: none; }
+
+/* 盖章 */
+.stamp-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+.stamp-table th, .stamp-table td { padding: 12px; border: 1px solid #ddd; text-align: center; }
+.stamp-table th { background: #EDE7F6; color: #512DA8; }
+.stamp-btn { font-size: 24px; cursor: pointer; padding: 5px; border-radius: 50%; border: 1px solid transparent; background: transparent; transition: 0.2s; }
+.stamp-btn:hover { background: #f0f0f0; }
+.stamp-btn.selected { transform: scale(1.2); }
+
+/* 选择题 */
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { border-color: #673AB7; background: #EDE7F6; }
+.quiz-opt.selected { border-color: #512DA8; background: #512DA8; color: white; }
+.quiz-opt.correct { background: #4CAF50 !important; color: white !important; border-color: #4CAF50 !important; }
+.quiz-opt.wrong { background: #F44336 !important; color: white !important; border-color: #F44336 !important; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(103,58,183,0.4); } 50% { box-shadow: 0 0 0 10px rgba(103,58,183,0); } }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div class="grid-container">
+    <div class="header">
+        <h1>🔮 演化预言家·预测生命变化</h1>
+        <p>给定初始构型，预测并验证第一代演化结果</p>
+    </div>
+
+    <nav class="phase-tabs">
+        <div class="phase-tab active" data-phase="1">阶段一：动手探索</div>
+        <div class="phase-tab" data-phase="2">阶段二：发现规律</div>
+        <div class="phase-tab" data-phase="3">阶段三：归纳验证</div>
+        <div class="phase-tab" data-phase="4">阶段四：迁移应用</div>
+    </nav>
+
+    <!-- 阶段1 -->
+    <div id="phase1" class="phase-content active card">
+        <div class="hint-box" id="p1-hint">💬 第1步：只看一个格子，根据规则预测它的命运！点击预测区方块选择状态。</div>
+        
+        <div class="flex-between">
+            <div class="grid-box">
+                <div class="grid-title">🟢 初始构型 (给定)</div>
+                <div class="play-grid" id="initGrid" style="grid-template-columns: repeat(3,50px);"></div>
+            </div>
+            <div style="font-size:30px; color:#512DA8; font-weight:bold;">➡️</div>
+            <div class="grid-box">
+                <div class="grid-title">✨ 你的预测 (点击填写)</div>
+                <div class="play-grid" id="predGrid" style="grid-template-columns: repeat(3,50px);"></div>
+            </div>
+        </div>
+
+        <div class="text-center mt-20">
+            <button class="btn-primary" id="btn-check">🔍 验证预测</button>
+            <button class="btn-primary hidden" id="p1-next-btn">进入下一步 ➡️</button>
+            <button class="btn-primary hidden" id="p1-finish-btn">前往阶段二 ➡️</button>
+        </div>
+        
+        <div class="mt-20" style="background:#fff; padding:10px; border-radius:8px; border:1px solid #ddd; font-size:14px; text-align:center;">
+            <b>📜 提示</b>：点亮灯泡(2-3亮邻居继续亮) | 熄灭灯泡(恰好3亮邻居被点亮)
+        </div>
+    </div>
+
+    <!-- 阶段2 -->
+    <div id="phase2" class="phase-content card">
+        <div class="hint-box">💬 将左右两侧的规则名称与描述正确匹配（先点左边，再点右边）。</div>
+        
+        <div class="match-box">
+            <div class="match-col" id="match-left">
+                <div class="match-item" data-id="L1">规则1（点亮灯泡规则）</div>
+                <div class="match-item" data-id="L2">规则2（熄灭灯泡规则）</div>
+            </div>
+            <div class="match-col" id="match-right">
+                <div class="match-item" data-id="R2">恰好有3个亮着的邻居→被点亮；否则保持熄灭</div>
+                <div class="match-item" data-id="R1">有2个或3个亮着的邻居→继续点亮；否则熄灭</div>
+            </div>
+        </div>
+
+        <div class="hint-box hidden" id="p2-summary" style="background:#E8F5E9; color:#2E7D32; border-color:#4CAF50;">
+            💡 <b>预言小技巧</b>：<br>先数每个格子周围亮着的邻居数量，再看当前是亮还是灭，最后套用对应规则！
+        </div>
+
+        <div class="text-center mt-20">
+            <button class="btn-primary hidden" id="p2-next-btn">前往阶段三 ➡️</button>
+        </div>
+    </div>
+
+    <!-- 阶段3 -->
+    <div id="phase3" class="phase-content card">
+        <div class="hint-box">💬 工程师盖章：给正确的预测盖上✅，错误的预测盖上❌。</div>
+        
+        <table class="stamp-table">
+            <tr><th>初始状态</th><th>亮邻居数</th><th>预测结果</th><th>你的盖章</th></tr>
+            <tr><td>点亮 💡</td><td>3个</td><td>继续点亮</td>
+                <td><button class="stamp-btn" data-ans="Y" onclick="stamp(this)">✅</button> <button class="stamp-btn" data-ans="Y" onclick="stamp(this)">❌</button></td></tr>
+            <tr><td>点亮 💡</td><td>1个</td><td>继续点亮</td>
+                <td><button class="stamp-btn" data-ans="N" onclick="stamp(this)">✅</button> <button class="stamp-btn" data-ans="N" onclick="stamp(this)">❌</button></td></tr>
+            <tr><td>熄灭 🌙</td><td>3个</td><td>被点亮</td>
+                <td><button class="stamp-btn" data-ans="Y" onclick="stamp(this)">✅</button> <button class="stamp-btn" data-ans="Y" onclick="stamp(this)">❌</button></td></tr>
+            <tr><td>熄灭 🌙</td><td>2个</td><td>被点亮</td>
+                <td><button class="stamp-btn" data-ans="N" onclick="stamp(this)">✅</button> <button class="stamp-btn" data-ans="N" onclick="stamp(this)">❌</button></td></tr>
+        </table>
+
+        <div class="text-center mt-20">
+            <button class="btn-primary hidden" id="p3-next-btn">前往阶段四 ➡️</button>
+        </div>
+    </div>
+
+    <!-- 阶段4 -->
+    <div id="phase4" class="phase-content card">
+        <div class="hint-box">💬 珊瑚礁生态模拟：绿色🌿代表“健康”(点亮)，灰色🪨代表“白化”(熄灭)。规则不变！</div>
+        
+        <div style="text-align:center; margin-bottom:20px; font-size:24px;">
+            🌿 🪨 🌿<br>
+            🪨 🌿 🪨<br>
+            🌿 🪨 🌿
+        </div>
+
+        <div class="mb-20">
+            <p>1. 中心格子当前是健康🌿，它有几个健康的邻居？</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">A. 2个</div><div class="quiz-opt" data-val="B">B. 4个</div><div class="quiz-opt" data-val="C">C. 6个</div>
+            </div>
+        </div>
+        <div class="mb-20">
+            <p>2. 根据规则，中心格子下一代会变成什么？</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">A. 保持健康</div><div class="quiz-opt" data-val="B">B. 变成白化</div>
+            </div>
+        </div>
+        <div class="mb-20">
+            <p>3. 第1行第2列的格子（当前白化🪨）有几个健康的邻居？</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">A. 2个</div><div class="quiz-opt" data-val="B">B. 3个</div><div class="quiz-opt" data-val="C">C. 4个</div>
+            </div>
+        </div>
+        <div class="mb-20">
+            <p>4. 根据规则，第1行第2列的格子会变成什么？</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">A. 保持白化</div><div class="quiz-opt" data-val="B">B. 恢复健康</div>
+            </div>
+        </div>
+
+        <div class="text-center mt-20">
+            <button class="btn-primary hidden" id="p4-finish-btn">🎉 完成预言</button>
+        </div>
+        <div id="finalAward" class="hidden mt-20 text-center" style="background:#EDE7F6; padding:20px; border-radius:12px; border:2px solid #512DA8;">
+            <h2 style="color:#512DA8; margin-top:0;">🎉 恭喜你成为了“演化预言家”！</h2>
+            <p style="margin-bottom:0; text-align:left;">📚 <b>本关要点</b>：<br>预测生命演化，需要逐个格子计算邻居数量，再套用规则得出结果。</p>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+let cp = 1, cr = 1;
+
+let roundsData = [
+    { size: 3, init: [0,0,0, 0,1,1, 0,1,0], mask: [0,0,0, 0,1,0, 0,0,0], target: "单格预测" },
+    { size: 3, init: [0,0,0, 1,1,1, 0,0,0], mask: [0,0,0, 1,1,1, 0,0,0], target: "单行预测" },
+    { size: 3, init: [1,1,0, 1,0,0, 0,0,0], mask: [1,1,1, 1,1,1, 1,1,1], target: "全图预测" }, // L形
+    { size: 3, init: [1,1,0, 1,0,0, 0,0,0], mask: [1,1,1, 1,1,1, 1,1,1], target: "修正" }
+];
+let currInit = [], currPred = [], currAns = [];
+
+function showToast(msg, type='success') {
+    let t = document.getElementById('toast');
+    t.textContent = msg; t.className = `toast ${type}`;
+    t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2500);
+}
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now()-ast)/1000), action: a, target: t, value: v }); }
+function shakeEl(el) { el.style.animation = 'none'; el.offsetHeight; el.style.animation = 'shake 0.4s'; }
+
+function goPhase(p) {
+    if(p>cp) { let pt = document.querySelector(`.phase-tab[data-phase="${cp}"]`); if(pt) pt.classList.add('completed'); }
+    cp = p;
+    document.querySelectorAll('.phase-content').forEach(e => e.classList.remove('active'));
+    document.querySelectorAll('.phase-tab').forEach(e => { e.classList.remove('active'); if(e.dataset.phase==p) e.classList.add('active'); });
+    document.getElementById(`phase${p}`).classList.add('active');
+    li('change_phase', `phase_${p}`, '');
+}
+
+// 核心引擎
+function calcNextGen(grid, size) {
+    let next = [...grid];
+    for(let r=0; r<size; r++) {
+        for(let c=0; c<size; c++) {
+            let n = 0;
+            for(let dr=-1; dr<=1; dr++){
+                for(let dc=-1; dc<=1; dc++){
+                    if(dr===0&&dc===0) continue;
+                    let nr=r+dr, nc=c+dc;
+                    if(nr>=0&&nr<size&&nc>=0&&nc<size) n += grid[nr*size+nc];
+                }
+            }
+            let idx = r*size+c;
+            if(grid[idx]===1 && (n<2||n>3)) next[idx]=0;
+            else if(grid[idx]===0 && n===3) next[idx]=1;
+        }
+    }
+    return next;
+}
+
+function loadRound() {
+    let d = roundsData[cr-1];
+    currInit = [...d.init];
+    currPred = Array(9).fill(-1);
+    currAns = calcNextGen(currInit, 3);
+    
+    let ig = document.getElementById('initGrid'); ig.innerHTML = '';
+    let pg = document.getElementById('predGrid'); pg.innerHTML = '';
+    
+    for(let i=0; i<9; i++) {
+        // Init grid
+        let ic = document.createElement('div');
+        ic.className = currInit[i] ? 'play-cell on' : 'play-cell';
+        ic.textContent = currInit[i] ? '💡' : '🌙';
+        ig.appendChild(ic);
+        
+        // Pred grid
+        let pc = document.createElement('div');
+        if(d.mask[i]) {
+            pc.className = 'play-cell clickable';
+            pc.textContent = '❓';
+            pc.onclick = () => {
+                if(currPred[i]===-1) currPred[i]=1;
+                else if(currPred[i]===1) currPred[i]=0;
+                else currPred[i]=1;
+                
+                pc.className = 'play-cell clickable ' + (currPred[i] ? 'ans-on':'ans-off');
+                pc.textContent = currPred[i] ? '💡' : '🌙';
+                pc.classList.remove('err');
+            };
+        } else {
+            pc.className = 'play-cell';
+            pc.style.background = '#f5f5f5';
+        }
+        pg.appendChild(pc);
+    }
+    
+    let hints = [
+        "💬 第1步：单格预测。请点击右侧带虚线框的格子，预测中心格下一代状态。",
+        "💬 第2步：单行预测。预测中间一行3个格子的下一代状态。",
+        "💬 第3步：全图预测。请预测这9个格子的状态。",
+        "💬 第4步：修正演练。预测一遍，看看你能全对吗？"
+    ];
+    document.getElementById('p1-hint').textContent = hints[cr-1];
+    document.getElementById('p1-next-btn').classList.add('hidden');
+    document.getElementById('p1-next-btn').classList.remove('pulse');
+    document.getElementById('btn-check').classList.remove('hidden');
+}
+
+document.getElementById('btn-check').onclick = () => {
+    let d = roundsData[cr-1];
+    let allFilled = true, allCorrect = true;
+    let cells = document.getElementById('predGrid').children;
+    
+    for(let i=0; i<9; i++) {
+        if(d.mask[i]) {
+            if(currPred[i] === -1) { allFilled = false; break; }
+            if(currPred[i] !== currAns[i]) {
+                allCorrect = false;
+                cells[i].classList.add('err');
+            }
+        }
+    }
+    
+    if(!allFilled) { showToast('还有未预测的格子哦', 'warning'); return; }
+    
+    if(allCorrect) {
+        showToast('预测完全正确！');
+        document.getElementById('btn-check').classList.add('hidden');
+        if(cr < 4) {
+            document.getElementById('p1-next-btn').classList.remove('hidden');
+            document.getElementById('p1-next-btn').classList.add('pulse');
+        } else {
+            document.getElementById('p1-finish-btn').classList.remove('hidden');
+            document.getElementById('p1-finish-btn').classList.add('pulse');
+        }
+        li('check_pred', `round_${cr}`, 'correct');
+    } else {
+        showToast('标红的格子预测错误，再算算邻居数', 'error');
+        li('check_pred', `round_${cr}`, 'wrong');
+    }
+};
+
+document.getElementById('p1-next-btn').onclick = () => { cr++; loadRound(); };
+document.getElementById('p1-finish-btn').onclick = () => { goPhase(2); };
+
+// Phase 2 Match
+let selL = null, selR = null, matchedCnt = 0;
+document.querySelectorAll('.match-item').forEach(item => {
+    item.onclick = () => {
+        if(item.classList.contains('matched')) return;
+        let isL = item.parentElement.id === 'match-left';
+        
+        if(isL) {
+            if(selL) selL.classList.remove('selected');
+            selL = item; selL.classList.add('selected');
+        } else {
+            if(selR) selR.classList.remove('selected');
+            selR = item; selR.classList.add('selected');
+        }
+        
+        if(selL && selR) {
+            let idL = selL.dataset.id.replace('L','');
+            let idR = selR.dataset.id.replace('R','');
+            if(idL === idR) {
+                selL.classList.add('matched'); selL.classList.remove('selected');
+                selR.classList.add('matched'); selR.classList.remove('selected');
+                selL = null; selR = null; matchedCnt++;
+                showToast('匹配成功！'); li('match', idL, 'correct');
+                if(matchedCnt === 2) {
+                    document.getElementById('p2-summary').classList.remove('hidden');
+                    document.getElementById('p2-next-btn').classList.remove('hidden');
+                    document.getElementById('p2-next-btn').classList.add('pulse');
+                }
+            } else {
+                shakeEl(selL); shakeEl(selR);
+                selL.classList.remove('selected'); selR.classList.remove('selected');
+                selL = null; selR = null;
+                showToast('匹配错误', 'error'); li('match', 'err', 'wrong');
+            }
+        }
+    };
+});
+document.getElementById('p2-next-btn').onclick = () => goPhase(3);
+
+// Phase 3 Stamp
+let stampCorrects = 0;
+function stamp(btn) {
+    if(btn.parentElement.classList.contains('done')) return;
+    let isBtnCorrect = (btn.textContent === '✅' && btn.dataset.ans === 'Y') || (btn.textContent === '❌' && btn.dataset.ans === 'N');
+    
+    if(isBtnCorrect) {
+        btn.parentElement.classList.add('done');
+        btn.parentElement.innerHTML = `<span style="color:#4CAF50;font-size:24px;font-weight:bold;">${btn.textContent} (判定正确)</span>`;
+        stampCorrects++; showToast('盖章正确！'); li('stamp', '', 'correct');
+        if(stampCorrects === 4) {
+            document.getElementById('p3-next-btn').classList.remove('hidden');
+            document.getElementById('p3-next-btn').classList.add('pulse');
+        }
+    } else {
+        shakeEl(btn.parentElement); showToast('判断错误哦，再检查一下规则', 'error'); li('stamp', '', 'wrong');
+    }
+}
+document.getElementById('p3-next-btn').onclick = () => goPhase(4);
+
+// Phase 4
+let p4Score = 0;
+document.querySelectorAll('#phase4 .quiz-option-group').forEach(grp => {
+    grp.querySelectorAll('.quiz-opt').forEach(opt => {
+        opt.onclick = () => {
+            if(opt.classList.contains('correct')) return;
+            grp.querySelectorAll('.quiz-opt').forEach(o=>o.classList.remove('selected','wrong'));
+            if(opt.dataset.val === grp.dataset.correct) {
+                opt.classList.add('correct'); showToast('正确！'); p4Score++; li('final_quiz',opt.innerText,'correct');
+                if(p4Score === 4) {
+                    document.getElementById('p4-finish-btn').classList.remove('hidden');
+                    document.getElementById('p4-finish-btn').classList.add('pulse');
+                }
+            } else { opt.classList.add('wrong'); shakeEl(grp); showToast('再看看图示', 'error'); li('final_quiz',opt.innerText,'wrong'); }
+        };
+    });
+});
+document.getElementById('p4-finish-btn').onclick = () => {
+    document.getElementById('finalAward').classList.remove('hidden');
+    document.getElementById('p4-finish-btn').classList.add('hidden');
+    showToast('🎉 预言家诞生！'); li('complete_all', '', '');
+};
+
+function collectPageData() {
+    let isDone = !document.getElementById('finalAward').classList.contains('hidden');
+    return {
+        timeSpentSeconds: Math.floor((Date.now() - ast)/1000),
+        simulationData: {
+            activityType: 'prediction', status: isDone ? 'completed' : 'in_progress', interactions: il,
+            finalState: { currentPhase: cp, currentRound: cr },
+            tasks: [{ taskName: '完成网格预测', isPassed: cp>1 }, { taskName: '完成匹配盖章', isPassed: cp>3 }, { taskName: '通过应用', isPassed: isDone }]
+        }
+    };
+}
+function rsd(d) {
+    if(!d) return; let s = d.simulationData?.finalState || d;
+    if(s.currentPhase) goPhase(s.currentPhase);
+    if(s.currentRound) { cr = s.currentRound; loadRound(); }
+}
+window.addEventListener('message', e => {
+    if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+    if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+
+loadRound();
+</script>
+</body>
+</html>

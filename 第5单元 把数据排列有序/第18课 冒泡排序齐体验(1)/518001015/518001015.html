@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>4_综合应用_智能排序工厂</title>
+<style>
+body{background:linear-gradient(135deg,#f0fdf4,#dcfce7);min-height:100vh;font-family:'PingFang SC','Microsoft YaHei',sans-serif;margin:0;padding:20px;line-height:1.6;color:#333}
+.card{background:rgba(255,255,255,0.92);backdrop-filter:blur(10px);border-radius:24px;padding:30px;box-shadow:0 10px 40px rgba(0,0,0,0.06);border:1px solid rgba(0,0,0,0.04);margin-bottom:20px}
+.header{text-align:center;margin-bottom:20px}
+.header h1{color:#15803d;margin:0 0 10px 0;font-size:28px}
+.nav-tabs{display:flex;justify-content:center;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.tab-btn{padding:10px 20px;border-radius:20px;border:none;background:#f1f5f9;color:#64748b;font-weight:bold;cursor:pointer;transition:all .3s}
+.tab-btn.active{background:#16a34a;color:#fff;box-shadow:0 4px 12px rgba(22,163,74,0.3)}
+.tab-btn.disabled{opacity:0.5;cursor:not-allowed}
+.phase-content{display:none}
+.phase-content.active{display:block;animation:fadeIn .5s}
+.hint-box{background:#f0fdf4;border-left:4px solid #22c55e;padding:12px 20px;border-radius:8px;margin-bottom:20px;font-weight:bold;color:#166534}
+.btn-primary{display:inline-block;padding:12px 28px;border-radius:14px;font-weight:600;font-size:16px;border:none;cursor:pointer;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;transition:all .3s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(22,163,74,0.3)}
+.toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);padding:14px 28px;border-radius:14px;color:#fff;font-weight:600;font-size:16px;z-index:999;display:none;box-shadow:0 4px 12px rgba(0,0,0,0.15)}
+.toast.success{background:#10b981}
+.toast.error{background:#ef4444}
+.flex-center{display:flex;align-items:center;justify-content:center;gap:15px;flex-wrap:wrap}
+.pulse{animation:pulse 2s infinite}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(22,163,74,0.4)}70%{box-shadow:0 0 0 10px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
+.round-nav{display:flex;justify-content:center;gap:10px;margin-bottom:20px}
+.round-btn{padding:8px 16px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer}
+.round-btn.active{background:#16a34a;color:#fff;border-color:#16a34a}
+.box-container{display:flex;justify-content:center;gap:15px;margin:30px 0;height:80px}
+.box-item{width:60px;height:60px;background:#fff;border:3px solid #64748b;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px;cursor:grab;transition:transform 0.2s}
+.box-item:active{cursor:grabbing;transform:scale(1.1)}
+.box-item.fixed{background:#dcfce7;border-color:#22c55e;cursor:default}
+.quiz-group{margin:20px 0}
+.quiz-title{font-weight:bold;margin-bottom:10px}
+.quiz-options{display:flex;gap:10px;flex-wrap:wrap}
+.quiz-opt{padding:10px 20px;border:2px solid #e2e8f0;border-radius:12px;background:#fff;cursor:pointer;transition:all .3s;font-weight:bold}
+.quiz-opt.selected{border-color:#16a34a;background:#16a34a;color:#fff}
+.quiz-opt.correct{background:#10b981;border-color:#10b981;color:#fff}
+.quiz-opt.wrong{background:#ef4444;border-color:#ef4444;color:#fff}
+.block-area{display:flex;flex-direction:column;gap:10px;margin-top:20px;max-width:500px;margin-left:auto;margin-right:auto}
+.block{padding:15px;background:#fff;border-left:5px solid #22c55e;border-radius:4px;box-shadow:0 2px 5px rgba(0,0,0,0.1);cursor:grab;font-weight:bold}
+.drop-zone{min-height:300px;background:#f1f5f9;border:2px dashed #94a3b8;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px}
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container" style="max-width:1000px;margin:0 auto">
+    <div class="header">
+        <h1>🏭 智能排序工厂</h1>
+        <p>综合运用知识，成为高级排序工程师</p>
+    </div>
+    
+    <div class="nav-tabs">
+        <button class="tab-btn active" data-target="phase1">探索：车间挑战</button>
+        <button class="tab-btn disabled" data-target="phase2">发现：工厂日志</button>
+        <button class="tab-btn disabled" data-target="phase3">验证：拼装算法</button>
+        <button class="tab-btn disabled" data-target="phase4">应用：终极出库</button>
+    </div>
+
+    <div class="hint-box" id="global-hint">💡 工程师，请依次完成四个车间的操作挑战。拖拽包裹交换位置。</div>
+
+    <div id="phase1" class="phase-content active">
+        <div class="card">
+            <div class="round-nav">
+                <button class="round-btn active" data-r="1">1. 包裹排序</button>
+                <button class="round-btn" data-r="2" disabled>2. 找茬修复</button>
+                <button class="round-btn" data-r="3" disabled>3. 速度挑战</button>
+                <button class="round-btn" data-r="4" disabled>4. 自选挑战</button>
+            </div>
+            
+            <div id="p1-desc" style="text-align:center;font-weight:bold;margin-bottom:20px">
+                请将相邻的错误包裹拖拽交换，直至完成全部排序：[23, 45, 12, 67, 34]
+            </div>
+
+            <div class="box-container" id="box-container"></div>
+            
+            <div class="flex-center">
+                <button id="check-btn" class="btn-primary" onclick="checkOrder()">检查排序结果</button>
+            </div>
+        </div>
+        <div class="flex-center"><button id="to-p2" class="btn-primary hidden">进入“发现规律”阶段 ➡️</button></div>
+    </div>
+
+    <div id="phase2" class="phase-content">
+        <div class="card">
+            <h3 style="margin-top:0">📋 工厂表现日志</h3>
+            <p>点击确认你的挑战成绩。</p>
+            <table style="width:100%;border-collapse:collapse;margin-bottom:20px;text-align:center;background:#fff">
+                <tr style="background:#f1f5f9"><th style="padding:10px;border:1px solid #cbd5e1">挑战项目</th><th style="padding:10px;border:1px solid #cbd5e1">状态</th></tr>
+                <tr><td style="padding:10px;border:1px solid #cbd5e1">包裹排序</td><td style="padding:10px;border:1px solid #cbd5e1">✅ 已完成</td></tr>
+                <tr><td style="padding:10px;border:1px solid #cbd5e1">找茬修复</td><td style="padding:10px;border:1px solid #cbd5e1">✅ 已修复</td></tr>
+                <tr><td style="padding:10px;border:1px solid #cbd5e1">速度挑战</td><td style="padding:10px;border:1px solid #cbd5e1">✅ 按时完成</td></tr>
+                <tr><td style="padding:10px;border:1px solid #cbd5e1">自选挑战</td><td style="padding:10px;border:1px solid #cbd5e1">✅ 完美通关</td></tr>
+            </table>
+            <div class="flex-center">
+                <button class="btn-primary" onclick="ackP2(this)">我已确认并总结完毕</button>
+            </div>
+        </div>
+        <div class="flex-center"><button id="to-p3" class="btn-primary hidden">进入“归纳验证”阶段 ➡️</button></div>
+    </div>
+
+    <div id="phase3" class="phase-content">
+        <div class="card">
+            <h3 style="margin-top:0">✅ 拼装算法积木</h3>
+            <p>将左侧散落的积木，按**正确的执行顺序**拖入右侧框中。</p>
+            
+            <div style="display:flex;gap:20px;flex-wrap:wrap">
+                <div style="flex:1" id="source-blocks">
+                    <div class="block" draggable="true" data-id="A">A. 重复执行直到没有数需要交换</div>
+                    <div class="block" draggable="true" data-id="B">B. 比较相邻两个数</div>
+                    <div class="block" draggable="true" data-id="C">C. 如果左边>右边，交换位置</div>
+                    <div class="block" draggable="true" data-id="D">D. 移动到下一对相邻数</div>
+                    <div class="block" draggable="true" data-id="E">E. 标记这一轮结束</div>
+                </div>
+                <div style="flex:1" class="drop-zone" id="target-blocks">
+                    <div style="color:#94a3b8;text-align:center;margin-top:50px">将积木拖放到这里排序<br>(正确顺序: B -> C -> D -> E -> A)</div>
+                </div>
+            </div>
+            <div class="flex-center" style="margin-top:20px">
+                <button class="btn-primary" onclick="checkBlocks()">验证算法拼装</button>
+            </div>
+        </div>
+        <div class="flex-center"><button id="to-p4" class="btn-primary hidden" style="margin-top:20px">进入“迁移应用”阶段 ➡️</button></div>
+    </div>
+
+    <div id="phase4" class="phase-content">
+        <div class="card">
+            <h3 style="margin-top:0">🚀 终极出库大挑战</h3>
+            <p>有7个包裹：[125, 89, 156, 73, 198, 102, 144] 按从小到大装车。</p>
+            <div class="quiz-group" id="q4-1">
+                <div class="quiz-title">1. 第一轮比较，第一对(125,89)应该？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="1">A. 交换</div>
+                    <div class="quiz-opt" data-a="0">B. 不动</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4-2">
+                <div class="quiz-title">2. 第一轮结束后，哪个重量固定在最后？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="0">A. 156</div>
+                    <div class="quiz-opt" data-a="1">B. 198</div>
+                    <div class="quiz-opt" data-a="0">C. 144</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4-3">
+                <div class="quiz-title">3. 第二轮需要比较几次？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="0">A. 6次</div>
+                    <div class="quiz-opt" data-a="1">B. 5次</div>
+                    <div class="quiz-opt" data-a="0">C. 4次</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4-4">
+                <div class="quiz-title">4. 完成全部排序最多需要几轮？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="0">A. 7轮</div>
+                    <div class="quiz-opt" data-a="1">B. 6轮</div>
+                    <div class="quiz-opt" data-a="0">C. 5轮</div>
+                </div>
+            </div>
+        </div>
+        <div class="card hidden" id="final-award" style="text-align:center;background:#f0fdf4;border-color:#86efac">
+            <h2 style="color:#16a34a;margin:0 0 10px 0">🏆 首席工程师认证！</h2>
+            <p>你已成功应用所有冒泡排序知识，完成了智能工厂的终极挑战！</p>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast=Date.now(),il=[];
+let cp=1,cr=1,foundRounds=new Set();
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v});}
+function collectPageData(){return{timeSpentSeconds:Math.floor((Date.now()-ast)/1000),simulationData:{activityType:'quiz_challenge',status:document.getElementById('final-award').classList.contains('hidden')?'in_progress':'completed',interactions:il,finalState:{currentPhase:cp,currentRound:cr,foundRounds:Array.from(foundRounds)}},competencies:[{name:'计算思维',tags:['综合应用','算法']}]};}
+function rsd(d){if(!d)return;}
+window.addEventListener('message',e=>{if(e.data?.type==='REQUEST_SUBMISSION')window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');if(e.data?.type==='RESTORE_DATA')rsd(e.data.data);});
+function showToast(m,type='info'){let t=document.getElementById('toast');t.textContent=m;t.className='toast '+type;t.style.display='block';t.style.animation='fadeIn 0.3s ease';setTimeout(()=>{t.style.animation='fadeIn 0.3s ease reverse';setTimeout(()=>{t.style.display='none';},280)},2000);}
+function updateHint(m){document.getElementById('global-hint').innerHTML='💡 '+m;}
+
+let phase1Data={
+    1:{arr:[23,45,12,67,34]},
+    2:{arr:[12,23,67,45,34]},
+    3:{arr:[56,23,89,12,45]},
+    4:{arr:[9,2,7,1,5,4]}
+};
+let curArr=[];
+
+function renderBoxes(){
+    const bc=document.getElementById('box-container');
+    bc.innerHTML='';
+    curArr.forEach((v,i)=>{
+        let b=document.createElement('div');
+        b.className='box-item'; b.textContent=v;
+        b.draggable=true;
+        b.dataset.idx=i;
+        
+        b.ondragstart=e=>{e.dataTransfer.setData('idx',i);};
+        b.ondragover=e=>e.preventDefault();
+        b.ondrop=e=>{
+            e.preventDefault();
+            let fromIdx=parseInt(e.dataTransfer.getData('idx'));
+            let toIdx=i;
+            if(Math.abs(fromIdx-toIdx)===1){
+                let t=curArr[fromIdx]; curArr[fromIdx]=curArr[toIdx]; curArr[toIdx]=t;
+                renderBoxes();
+            }else{
+                showToast('只能交换相邻的包裹哦！','error');
+            }
+        };
+        bc.appendChild(b);
+    });
+}
+
+function checkOrder(){
+    let sorted=[...curArr].sort((a,b)=>a-b);
+    if(JSON.stringify(curArr)===JSON.stringify(sorted)){
+        showToast('排序正确！太棒了！','success');
+        foundRounds.add(cr);
+        if(cr<4){
+            document.querySelector(`[data-r="${cr+1}"]`).disabled=false;
+            setTimeout(()=>document.querySelector(`[data-r="${cr+1}"]`).click(),1000);
+        }else{
+            document.getElementById('to-p2').classList.remove('hidden');
+            document.getElementById('to-p2').classList.add('pulse');
+            updateHint('车间挑战全部完成！去查看日志。');
+        }
+    }else{
+        showToast('顺序不对哦，继续拖拽交换。','error');
+    }
+}
+
+document.querySelectorAll('.round-btn').forEach(btn=>{
+    btn.onclick=()=>{
+        document.querySelectorAll('.round-btn').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        cr=parseInt(btn.getAttribute('data-r'));
+        curArr=[...phase1Data[cr].arr];
+        renderBoxes();
+        let desc=document.getElementById('p1-desc');
+        if(cr===1) desc.textContent="完整排序：拖拽相邻项进行交换。";
+        if(cr===2) desc.textContent="找茬修复：只需交换一对错误即可排好序。";
+        if(cr===3) desc.textContent="速度挑战：快速排好它们！";
+        if(cr===4) desc.textContent="自选挑战：随机数组，你能搞定吗？";
+    };
+});
+renderBoxes();
+
+function ackP2(btn){
+    btn.textContent='已确认'; btn.disabled=true;
+    document.getElementById('to-p3').classList.remove('hidden');
+    document.getElementById('to-p3').classList.add('pulse');
+    updateHint('日志确认完毕，去拼装算法积木。');
+}
+
+// 积木拖拽
+let dragBlock=null;
+document.querySelectorAll('.block').forEach(b=>{
+    b.ondragstart=()=>dragBlock=b;
+});
+const tz=document.getElementById('target-blocks');
+const sz=document.getElementById('source-blocks');
+[tz,sz].forEach(z=>{
+    z.ondragover=e=>e.preventDefault();
+    z.ondrop=e=>{
+        e.preventDefault();
+        if(dragBlock){
+            if(z===tz && tz.innerHTML.includes('排序')) tz.innerHTML='';
+            z.appendChild(dragBlock);
+        }
+    };
+});
+
+function checkBlocks(){
+    let order=Array.from(tz.children).map(c=>c.getAttribute('data-id')).join('');
+    if(order==='BCDEA'){
+        showToast('拼装完全正确！','success');
+        document.getElementById('to-p4').classList.remove('hidden');
+        document.getElementById('to-p4').classList.add('pulse');
+        updateHint('算法拼装成功！进入终极出库挑战。');
+    }else{
+        showToast('顺序不对哦，再想想比较完应该做什么？','error');
+    }
+}
+
+function checkP4(){
+    if(document.querySelectorAll('#phase4 .quiz-opt.correct').length===4){
+        document.getElementById('final-award').classList.remove('hidden');
+        updateHint('终极挑战通过！恭喜毕业！');
+        showToast('恭喜通关！','success');
+        collectPageData();
+    }
+}
+document.querySelectorAll('#phase4 .quiz-opt').forEach(opt=>{
+    opt.onclick=()=>{
+        let p=opt.parentElement;
+        p.querySelectorAll('.quiz-opt').forEach(o=>o.classList.remove('selected','correct','wrong'));
+        opt.classList.add('selected');
+        if(opt.getAttribute('data-a')==='1'){
+            opt.classList.add('correct'); showToast('正确！','success');
+        }else{
+            opt.classList.add('wrong'); showToast('错误。','error');
+        }
+        checkP4();
+    };
+});
+
+function switchPhase(p){
+    cp=p;
+    document.querySelectorAll('.phase-content').forEach(c=>c.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.getElementById('phase'+p).classList.add('active');
+    document.querySelector(`[data-target="phase${p}"]`).classList.add('active');
+    document.querySelector(`[data-target="phase${p}"]`).classList.remove('disabled');
+    li('switch_phase',p,'');
+}
+document.getElementById('to-p2').onclick=()=>switchPhase(2);
+document.getElementById('to-p3').onclick=()=>switchPhase(3);
+document.getElementById('to-p4').onclick=()=>switchPhase(4);
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.onclick=()=>{if(!btn.classList.contains('disabled'))switchPhase(parseInt(btn.getAttribute('data-target').replace('phase','')));};
+});
+</script>
+</body>
+</html>

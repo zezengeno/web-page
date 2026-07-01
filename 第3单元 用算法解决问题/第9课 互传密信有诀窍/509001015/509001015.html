@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>密码特工队</title>
+<style>
+:root {
+  --primary: #C62828;
+  --primary-light: #EF5350;
+  --secondary: #212121;
+}
+body { background: linear-gradient(135deg, #ffebee, #ffcdd2); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 20px; }
+.btn-primary { display: inline-block; padding: 12px 28px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(198,40,40,0.3); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.container { max-width: 1000px; margin: 0 auto; }
+.hidden { display: none !important; }
+.text-center { text-align: center; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 9999; display: none; background: rgba(0,0,0,0.8); }
+.hint-box { background: #FFEBEE; border-left: 6px solid var(--primary); padding: 16px 20px; border-radius: 8px; margin-bottom: 24px; font-size: 16px; font-weight: bold; color: #B71C1C; display: flex; align-items: center; gap: 12px; }
+.nav-tabs { display: flex; justify-content: space-between; margin-bottom: 24px; background: white; padding: 10px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); overflow-x: auto; }
+.nav-tab { padding: 12px 24px; border-radius: 12px; font-weight: 600; color: #64748B; cursor: pointer; transition: 0.3s; white-space: nowrap; }
+.nav-tab.active { background: var(--primary); color: white; }
+.nav-tab.disabled { opacity: 0.5; cursor: not-allowed; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scaleIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(198,40,40,0.4); } 50% { box-shadow: 0 0 0 15px rgba(198,40,40,0); } }
+.pulse-btn { animation: pulse 2s infinite; }
+.phase-content { animation: fadeIn 0.4s ease-out; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { border-color: var(--primary); background: #ffebee; }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; animation: shake 0.5s; }
+.grid-table { display: grid; grid-template-columns: repeat(4, 60px); gap: 8px; justify-content: center; margin: 20px 0; }
+.grid-cell { width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; background: white; border: 2px solid var(--secondary); border-radius: 12px; font-size: 24px; font-weight: bold; transition: all 0.5s; position: relative; }
+.grid-cell.highlight { background: #ffcdd2; border-color: var(--primary); color: var(--primary); }
+.control-panel { background: #f1f5f9; padding: 20px; border-radius: 16px; margin-bottom: 20px; }
+.drag-bank { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+.drag-card { padding: 10px 20px; background: white; border: 2px solid var(--primary); border-radius: 12px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+.drag-card.selected { background: var(--primary); color: white; transform: scale(1.05); }
+.zone-container { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+.zone { padding: 20px; border: 2px dashed #94a3b8; border-radius: 12px; min-height: 100px; display: flex; flex-direction: column; gap: 10px; align-items: center; cursor: pointer; }
+.zone.z-high { background: #e0f2fe; border-color: #0284c7; }
+.zone.z-med { background: #dcfce7; border-color: #16a34a; }
+.zone.z-low { background: #fef9c3; border-color: #ca8a04; }
+.zone.z-bad { background: #fee2e2; border-color: #dc2626; }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+  <div class="text-center" style="margin-bottom:30px;">
+    <h1 style="color:var(--primary); font-size:32px;">🕵️‍♂️ 密码特工队</h1>
+    <p style="color:#64748B; font-size:18px;">设计中文方格加密，保护特工密信！</p>
+  </div>
+  
+  <div class="nav-tabs">
+    <div class="nav-tab active" id="tab1" onclick="goPhase(1)">1. 动手探索</div>
+    <div class="nav-tab disabled" id="tab2" onclick="goPhase(2)">2. 发现规律</div>
+    <div class="nav-tab disabled" id="tab3" onclick="goPhase(3)">3. 归纳验证</div>
+    <div class="nav-tab disabled" id="tab4" onclick="goPhase(4)">4. 迁移应用</div>
+    <div class="nav-tab disabled" id="tab5" onclick="goPhase(5)">5. 知识讲堂</div>
+  </div>
+
+  <div id="globalHint" class="hint-box">💡 观察明文“我们一起加密传递信息！”是怎么放进方格的？</div>
+
+  <div id="phase1" class="phase-content">
+    <div class="card grid-2">
+      <div>
+        <h3 id="rTitle">第1轮：认识方格</h3>
+        <p id="rDesc">明文按行填入 3×4 的方格。</p>
+        <div class="control-panel">
+          <div id="ctrlR1">
+            <button class="btn-primary" onclick="execR1()">我懂了！进入加密</button>
+          </div>
+          <div id="ctrlR2" class="hidden">
+            <p>操作：第 1 列 向下 移动 2 行</p>
+            <button class="btn-primary" onclick="execR2()">执行加密</button>
+          </div>
+          <div id="ctrlR3" class="hidden">
+            <p>操作：反向解密（第 1 列 向上 移动 2 行）</p>
+            <button class="btn-primary" onclick="execR3()">解密验证</button>
+          </div>
+          <div id="ctrlR4" class="hidden">
+            <p>自定义：第 2 列 向下 移动 1 行</p>
+            <button class="btn-primary" onclick="execR4()">生成密文</button>
+            <button id="btnP2" class="btn-primary hidden" style="margin-top:10px; background:var(--secondary);" onclick="goPhase(2)">进入下一阶段：发现规律</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="text-center" style="font-weight:bold; color:var(--primary); margin-bottom:10px;">密信方格展示</div>
+        <div class="grid-table" id="msgGrid">
+          <div class="grid-cell">我</div><div class="grid-cell">们</div><div class="grid-cell">一</div><div class="grid-cell">起</div>
+          <div class="grid-cell">加</div><div class="grid-cell">密</div><div class="grid-cell">传</div><div class="grid-cell">递</div>
+          <div class="grid-cell">信</div><div class="grid-cell">息</div><div class="grid-cell">！</div><div class="grid-cell">　</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase2" class="phase-content hidden">
+    <div class="card" id="qBox2">
+      <h3>📝 规律总结：</h3>
+      <p>1. 中文方格加密中，“密钥”包括哪些？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">行数、列数、移动列、移动行数</div>
+        <div class="quiz-opt" data-ans="0">只包括移动行数</div>
+        <div class="quiz-opt" data-ans="0">只包括密文内容</div>
+      </div>
+      <p>2. 在2行4列的方格中，向下移动1行，那么第2行的字会移动到？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">第1行 (循环)</div>
+        <div class="quiz-opt" data-ans="0">第3行</div>
+        <div class="quiz-opt" data-ans="0">消失</div>
+      </div>
+      <p>3. 解密操作和加密操作的关系是？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">方向相反</div>
+        <div class="quiz-opt" data-ans="0">方向相同</div>
+        <div class="quiz-opt" data-ans="0">需要不同密钥</div>
+      </div>
+      <div class="text-center" style="margin-top:30px;">
+        <button id="btnNext3" class="btn-primary hidden" onclick="goPhase(3)">进入下一阶段：归纳验证</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase3" class="phase-content hidden">
+    <div class="card">
+      <h3>✅ 请将加密场景分类到对应的安全级别：</h3>
+      <p style="color:#64748B;">点击场景卡片，然后点击目标区域进行放置。</p>
+      
+      <div class="drag-bank" id="cardBank">
+        <div class="drag-card" data-v="E" onclick="clickCard(this)">E. 不加密直接发原文</div>
+        <div class="drag-card" data-v="A" onclick="clickCard(this)">A. 凯撒密码(规则公开)</div>
+        <div class="drag-card" data-v="B" onclick="clickCard(this)">B. 凯撒密码(密钥保密)</div>
+        <div class="drag-card" data-v="C" onclick="clickCard(this)">C. 中文方格(简单规则)</div>
+        <div class="drag-card" data-v="D" onclick="clickCard(this)">D. 中文方格(自定义复杂规则)</div>
+      </div>
+
+      <div class="zone-container">
+        <div class="zone z-bad" id="z_E" onclick="clickZone(this, 'E')"><b style="color:#dc2626">🔴 不安全</b></div>
+        <div class="zone z-low" id="z_A" onclick="clickZone(this, 'A')"><b style="color:#ca8a04">🟡 较低安全</b></div>
+        <div class="zone z-med" id="z_B" onclick="clickZone(this, 'B')"><b style="color:#16a34a">🟢 中等安全 (需要放两张)</b></div>
+        <div class="zone z-high" id="z_D" onclick="clickZone(this, 'D')"><b style="color:#0284c7">🔵 较高安全</b></div>
+      </div>
+
+      <div class="text-center" style="margin-top:30px;">
+        <button id="btnNext4" class="btn-primary hidden" onclick="goPhase(4)">进入下一阶段：迁移应用</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase4" class="phase-content hidden">
+    <div class="card" id="qBox4">
+      <h3>📧 场景：如何设置一个安全的密码？</h3>
+      <p style="background:#f8fafc; padding:15px; border-radius:8px;">小明要设置密码，原始密码是 20100520。他把每个数字<b>向右移动2位</b>。</p>
+      <p>1. 新密码是什么？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">42322742</div>
+        <div class="quiz-opt" data-ans="0">20100520</div>
+        <div class="quiz-opt" data-ans="0">08988308</div>
+      </div>
+      <p>2. 以下哪种做法能提高密码的安全性？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="0">使用生日作为密码</div>
+        <div class="quiz-opt" data-ans="1">对原始密码进行移位加密</div>
+        <div class="quiz-opt" data-ans="0">使用123456作为密码</div>
+      </div>
+      <p>3. 关于加密算法，以下说法正确的是？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="0">加密后的信息绝对安全，无法破解</div>
+        <div class="quiz-opt" data-ans="1">加密可以增加信息被窃取的难度</div>
+        <div class="quiz-opt" data-ans="0">只有凯撒密码才是真正的加密</div>
+      </div>
+      <p>4. 设置密码时你会怎么做？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="0">用生日，因为好记</div>
+        <div class="quiz-opt" data-ans="1">用容易记住的原始信息，再运用移位规则加密</div>
+        <div class="quiz-opt" data-ans="0">继续用最简单的123456</div>
+      </div>
+      <div class="text-center" style="margin-top:30px;">
+        <button id="btnNext5" class="btn-primary hidden" onclick="goPhase(5)">完成挑战！查看知识总结</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase5" class="phase-content hidden">
+    <div class="grid-3">
+      <div class="card text-center">
+        <div style="font-size:40px; margin-bottom:10px;">🏛️</div>
+        <h3 style="color:var(--primary);">从古至今的加密</h3>
+        <p>凯撒密码→二战恩尼格玛→现代AES，加密技术一直在进步！</p>
+      </div>
+      <div class="card text-center">
+        <div style="font-size:40px; margin-bottom:10px;">🔐</div>
+        <h3 style="color:var(--primary);">你的密码本</h3>
+        <p>你可以设计自己的“密码本”，用只有你和朋友知道的规则加密信息！</p>
+      </div>
+      <div class="card text-center">
+        <div style="font-size:40px; margin-bottom:10px;">🛡️</div>
+        <h3 style="color:var(--primary);">安全意识</h3>
+        <p>加密不是万能的，但能大大增加信息被窃取的难度！</p>
+      </div>
+    </div>
+    <div id="finalAward" class="text-center" style="margin-top:30px;">
+      <h2 style="color:#10B981;">🎉 恭喜！你已成为优秀的密码特工！</h2>
+    </div>
+  </div>
+</div>
+
+<script>
+let cp=1, cr=1, ast=Date.now(), il=[], foundRounds=new Set(), phaseUnlocked=[true,false,false,false,false];
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000), action:a, target:t, value:v});}
+function showToast(m, s=true){
+  const t=document.getElementById('toast'); t.textContent=m; t.style.display='block';
+  t.style.background=s?'rgba(16, 185, 129, 0.9)':'rgba(239, 68, 68, 0.9)';
+  t.style.animation='scaleIn 0.3s ease'; setTimeout(()=>t.style.display='none', 2500);
+}
+function setHint(m){document.getElementById('globalHint').innerHTML='💡 '+m;}
+
+let originGrid = ['我','们','一','起','加','密','传','递','信','息','！','　'];
+let curGrid = [...originGrid];
+
+function renderGrid(hiCol = -1) {
+  let html = '';
+  for(let i=0; i<12; i++) {
+    let cls = (hiCol !== -1 && i%4 === hiCol) ? 'highlight' : '';
+    html += `<div class="grid-cell ${cls}">${curGrid[i]}</div>`;
+  }
+  document.getElementById('msgGrid').innerHTML = html;
+}
+
+function execR1() {
+  cr=2; foundRounds.add(1); showToast('准备执行加密！'); li('round_1_done', null, null);
+  document.getElementById('ctrlR1').classList.add('hidden');
+  document.getElementById('ctrlR2').classList.remove('hidden');
+  document.getElementById('rTitle').textContent = '第2轮：执行加密';
+  document.getElementById('rDesc').textContent = '把第1列向下移动2行。';
+  setHint('点击“执行加密”，观察第1列的文字变化！');
+  renderGrid(0);
+}
+
+function execR2() {
+  let tmp = [curGrid[0], curGrid[4], curGrid[8]];
+  curGrid[0] = tmp[(0-2+3)%3];
+  curGrid[4] = tmp[(1-2+3)%3];
+  curGrid[8] = tmp[(2-2+3)%3];
+  renderGrid(0);
+  cr=3; foundRounds.add(2); showToast('密文生成完毕！'); li('round_2_done', null, null);
+  document.getElementById('ctrlR2').classList.add('hidden');
+  document.getElementById('ctrlR3').classList.remove('hidden');
+  document.getElementById('rTitle').textContent = '第3轮：解密验证';
+  document.getElementById('rDesc').textContent = '收到密文，反向操作。';
+  setHint('按照规则反向操作（上移2行），看看能否还原明文！');
+}
+
+function execR3() {
+  curGrid = [...originGrid];
+  renderGrid(0); setTimeout(()=>renderGrid(-1), 1000);
+  cr=4; foundRounds.add(3); showToast('解密成功！还原明文。'); li('round_3_done', null, null);
+  document.getElementById('ctrlR3').classList.add('hidden');
+  document.getElementById('ctrlR4').classList.remove('hidden');
+  document.getElementById('rTitle').textContent = '第4轮：规则设计';
+  document.getElementById('rDesc').textContent = '设计自己的专属密信！';
+  setHint('尝试执行你自定义的移动规则！');
+}
+
+function execR4() {
+  let tmp = [curGrid[1], curGrid[5], curGrid[9]];
+  curGrid[1] = tmp[(0-1+3)%3];
+  curGrid[5] = tmp[(1-1+3)%3];
+  curGrid[9] = tmp[(2-1+3)%3];
+  renderGrid(1);
+  foundRounds.add(4); showToast('专属密文已生成！'); li('round_4_done', null, null);
+  document.getElementById('btnP2').classList.remove('hidden');
+  document.getElementById('btnP2').classList.add('pulse-btn');
+  unlockPhase(2);
+}
+
+function goPhase(p) {
+  if(!phaseUnlocked[p-1] && p>cp) { showToast('请先完成当前阶段！', false); return; }
+  document.querySelectorAll('.phase-content').forEach(e=>e.classList.add('hidden'));
+  document.getElementById('phase'+p).classList.remove('hidden');
+  document.querySelectorAll('.nav-tab').forEach((e,i)=>{e.classList.remove('active'); if(i+1===p)e.classList.add('active');});
+  cp=p; li('switch_phase', 'phase_'+p, null);
+  if(p===2) setHint('请根据方格加密的体验，总结规律。');
+  if(p===3) setHint('哪种加密方式更安全？请分类！');
+  if(p===4) setHint('运用所学知识，设置一个安全的密码！');
+  if(p===5) setHint('看看加密技术在生活中的广泛应用。');
+}
+function unlockPhase(p) { phaseUnlocked[p-1]=true; document.getElementById('tab'+p).classList.remove('disabled'); }
+
+let selCard = null;
+function clickCard(el) {
+  if(selCard) selCard.classList.remove('selected');
+  selCard = el; el.classList.add('selected'); li('select_card', el.getAttribute('data-v'), null);
+}
+function clickZone(el, zType) {
+  if(selCard) {
+    el.appendChild(selCard); selCard.classList.remove('selected');
+    li('place_card', selCard.getAttribute('data-v'), zType);
+    selCard = null; checkZones();
+  }
+}
+function checkZones() {
+  let E = document.getElementById('z_E').children;
+  let A = document.getElementById('z_A').children;
+  let B = document.getElementById('z_B').children;
+  let D = document.getElementById('z_D').children;
+  let ok = true;
+  if(E.length!==2 || E[1].getAttribute('data-v')!=='E') ok=false;
+  if(A.length!==2 || A[1].getAttribute('data-v')!=='A') ok=false;
+  if(B.length!==3) ok=false; 
+  if(D.length!==2 || D[1].getAttribute('data-v')!=='D') ok=false;
+  
+  if(ok) {
+    showToast('分类完全正确！');
+    document.getElementById('btnNext4').classList.remove('hidden');
+    document.getElementById('btnNext4').classList.add('pulse-btn');
+    unlockPhase(4);
+  }
+}
+
+function initQuiz(phaseId, nextPhase) {
+  let container = document.getElementById(phaseId);
+  let groups = container.querySelectorAll('.quiz-option-group');
+  groups.forEach(group => {
+    let opts = group.querySelectorAll('.quiz-opt');
+    opts.forEach(opt => {
+      opt.addEventListener('click', function() {
+        opts.forEach(o => {o.classList.remove('selected'); o.classList.remove('correct'); o.classList.remove('wrong');});
+        this.classList.add('selected'); li('quiz_select', this.textContent, null);
+        if(this.getAttribute('data-ans') === '1') {
+          this.classList.add('correct'); showToast('回答正确！');
+        } else {
+          this.classList.add('wrong'); showToast('再想想看哦', false);
+        }
+        if(container.querySelectorAll('.quiz-opt.correct').length === groups.length) {
+          document.getElementById('btnNext'+nextPhase).classList.remove('hidden');
+          document.getElementById('btnNext'+nextPhase).classList.add('pulse-btn');
+          unlockPhase(nextPhase);
+        }
+      });
+    });
+  });
+}
+initQuiz('qBox2', 3); initQuiz('qBox4', 5);
+
+function collectPageData() {
+  return {
+    timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+    simulationData: {
+      activityType: 'quiz_challenge', status: phaseUnlocked[4] ? 'completed' : 'in_progress', interactions: il,
+      finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) },
+      tasks: [{ taskName: '完成四轮探索', isPassed: foundRounds.size>=4 }, { taskName: '通过迁移应用', isPassed: phaseUnlocked[4] }],
+      highlights: [{ label: '探索进度', value: foundRounds.size+'/4', type: 'info' }]
+    }, competencies: [{ name: '信息安全', tags: ['密码设计'] }]
+  };
+}
+function rsd(d) {
+  if(!d) return; let s = d.simulationData ? d.simulationData.finalState : d;
+  if(s.currentPhase) goPhase(s.currentPhase);
+  if(s.foundRounds) { foundRounds = new Set(s.foundRounds); cr = Math.max(1, foundRounds.size); }
+}
+window.addEventListener('message', function(e) {
+  if(e.data && e.data.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+  if(e.data && e.data.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

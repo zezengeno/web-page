@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动4：我是决策设计师</title>
+<style>
+body { background: linear-gradient(135deg, #E3F2FD, #BBDEFB); min-height: 100vh; font-family: 'PingFang SC', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.container { max-width: 1000px; margin: 0 auto; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); margin-bottom: 20px; }
+.btn-primary { padding: 12px 24px; border-radius: 12px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: #0077B6; color: white; transition: 0.3s; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(0,119,182,0.3); }
+.toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; color: white; font-weight: bold; z-index: 1000; display: none; }
+.hidden { display: none !important; }
+.flex-center { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #EEE; padding-bottom: 10px; overflow-x: auto; }
+.tab { padding: 10px 20px; border-radius: 10px; cursor: pointer; font-weight: bold; color: #666; background: #F8FAFC; white-space: nowrap; }
+.tab.active { background: #0077B6; color: white; }
+.hint-box { background: #FEF3C7; border-left: 4px solid #F59E0B; padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-weight: bold; color: #92400E; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 10px; margin: 15px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: bold; }
+.quiz-opt.selected { border-color: #0077B6; background: #0077B6; color: white; }
+.quiz-opt.correct { background: #10B981!important; color: white!important; border-color: #10B981!important; }
+.quiz-opt.wrong { background: #EF4444!important; color: white!important; border-color: #EF4444!important; animation: shake 0.4s; }
+.block-item { display: inline-block; padding: 10px 20px; margin: 5px; background: #E0F2FE; border: 2px solid #0284C7; border-radius: 8px; font-weight: bold; cursor: pointer; }
+.block-item.used { background: #E2E8F0; border-color: #CBD5E1; color: #94A3B8; cursor: not-allowed; }
+.slot-item { display: inline-block; min-width: 150px; padding: 10px; margin: 5px; border: 2px dashed #0284C7; border-radius: 8px; background: #F8FAFC; text-align: center; }
+.slot-item.filled { background: #BAE6FD; border-style: solid; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(0,119,182,0.6); } 50% { box-shadow: 0 0 0 10px rgba(0,119,182,0); } }
+.pulse-btn { animation: pulse 2s infinite; }
+@keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="container">
+    <div class="card">
+        <h1 style="color: #0077B6; margin-top:0;">🎨 我是决策设计师</h1>
+        <div class="tabs" id="tabs">
+            <div class="tab active" onclick="switchPhase(1)">阶段一：动手探索 🔍</div>
+            <div class="tab" onclick="switchPhase(2)">阶段二：发现规律 🔬</div>
+            <div class="tab" onclick="switchPhase(3)">阶段三：归纳验证 ✅</div>
+            <div class="tab" onclick="switchPhase(4)">阶段四：迁移应用 🚀</div>
+        </div>
+        <div class="hint-box" id="hintBox">💡 点击下方的积木块，按顺序填入空槽位，组装你的决策树！</div>
+
+        <div id="phase1" class="phase-content text-center">
+            <div style="margin-bottom: 20px; background: #F1F5F9; padding: 15px; border-radius: 12px;">
+                <p>备选积木块：</p>
+                <div id="blocksArea">
+                    <div class="block-item" onclick="useBlock(this, '天气好吗？')">天气好吗？</div>
+                    <div class="block-item" onclick="useBlock(this, '有场地吗？')">有场地吗？</div>
+                    <div class="block-item" onclick="useBlock(this, '户外运动')">户外运动</div>
+                </div>
+            </div>
+            
+            <div>
+                <p>构建区：</p>
+                <div class="slot-item" id="slot0">根节点(空)</div><br>
+                <div style="width:2px; height:15px; background:#0284C7; margin:0 auto;"></div>
+                <div class="slot-item" id="slot1">内部节点(空)</div><br>
+                <div style="width:2px; height:15px; background:#0284C7; margin:0 auto;"></div>
+                <div class="slot-item" id="slot2">叶节点(空)</div>
+            </div>
+            
+            <div class="flex-center" style="margin-top: 30px;">
+                <button class="btn-primary hidden" id="nextPhaseBtn1" onclick="switchPhase(2)">进入发现规律 ➡️</button>
+            </div>
+        </div>
+
+        <div id="phase2" class="phase-content hidden">
+            <div id="quizArea2"></div>
+            <div class="flex-center" style="margin-top: 20px;">
+                <button class="btn-primary hidden pulse-btn" id="nextPhaseBtn2" onclick="switchPhase(3)">进入归纳验证 ➡️</button>
+            </div>
+        </div>
+
+        <div id="phase3" class="phase-content hidden text-center">
+            <p>设计决策树的四步法正确顺序是？（点击选项选择第一步）</p>
+            <div class="quiz-option-group" style="justify-content:center;">
+                <div class="quiz-opt" onclick="checkStep(0)">定目标</div>
+                <div class="quiz-opt" onclick="checkStep(1)">排顺序</div>
+                <div class="quiz-opt" onclick="checkStep(2)">列条件</div>
+                <div class="quiz-opt" onclick="checkStep(3)">填结论</div>
+            </div>
+            <div class="flex-center" style="margin-top: 20px;">
+                <button class="btn-primary hidden pulse-btn" id="nextPhaseBtn3" onclick="switchPhase(4)">进入迁移应用 ➡️</button>
+            </div>
+        </div>
+
+        <div id="phase4" class="phase-content hidden">
+            <div id="quizArea4"></div>
+            <div id="finalAward" class="hidden text-center" style="margin-top: 20px; padding: 20px; background: #E0F2FE; border-radius: 12px; color: #0369A1; font-weight: bold;">
+                🎉 恭喜你成为“决策树设计师”！本课学习圆满完成！
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+let cp = 1, phaseStates = {1:false, 2:false, 3:false, 4:false};
+
+function li(a, t, v) { il.push({timestamp: Math.floor((Date.now()-ast)/1000), action: a, target: t, value: v}); }
+function showToast(msg, isErr=false) {
+    let t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.background = isErr ? '#EF4444' : '#10B981';
+    t.style.display = 'block';
+    setTimeout(()=> t.style.display = 'none', 2000);
+}
+function setHint(msg) { document.getElementById('hintBox').innerHTML = '💡 ' + msg; }
+
+function switchPhase(p) {
+    if(p > 1 && !phaseStates[p-1]) { showToast('请先完成上一阶段任务！', true); return; }
+    document.querySelectorAll('.tab').forEach((el, i) => el.classList.toggle('active', i+1 === p));
+    document.querySelectorAll('.phase-content').forEach((el, i) => el.classList.toggle('hidden', i+1 !== p));
+    cp = p;
+    li('switch_phase', 'phase_'+p, '');
+    if(p===2) initPhase2();
+    if(p===3) setHint("回忆一下：要设计决策树，第一步该做什么？");
+    if(p===4) initPhase4();
+}
+
+let slotIdx = 0;
+function useBlock(el, txt) {
+    if(el.classList.contains('used')) return;
+    if(slotIdx > 2) return;
+    
+    let expected = ["天气好吗？", "有场地吗？", "户外运动"];
+    if(txt !== expected[slotIdx]) {
+        showToast("顺序不对哦，先放最重要的根节点问题！", true);
+        return;
+    }
+    
+    el.classList.add('used');
+    let slot = document.getElementById('slot'+slotIdx);
+    slot.innerHTML = txt;
+    slot.classList.add('filled');
+    showToast("组装成功！");
+    li('assemble_block', txt, slotIdx);
+    slotIdx++;
+    
+    if(slotIdx === 3) {
+        phaseStates[1] = true;
+        document.getElementById('nextPhaseBtn1').classList.remove('hidden');
+        document.getElementById('nextPhaseBtn1').classList.add('pulse-btn');
+        setHint("太棒了！一棵基础的决策树搭好了。");
+    }
+}
+
+let q2Data = [
+    { q: "设计决策树的第一步是确定______。", o: ["要问哪些问题", "最终要得出哪些结论", "树要画多大"], a: 1 },
+    { q: "设计决策树时，问题应该按______的顺序排列。", o: ["从重要到次要", "从简单到复杂", "随机"], a: 0 }
+];
+let q2Ans = [false, false];
+
+function initPhase2() {
+    setHint("总结设计决策树的规律！");
+    let html = '';
+    q2Data.forEach((item, idx) => {
+        html += `<div><p><b>${idx+1}. ${item.q}</b></p><div class="quiz-option-group">`;
+        item.o.forEach((opt, oIdx) => {
+            html += `<div class="quiz-opt" id="q2_${idx}_${oIdx}" onclick="selectQ2(${idx}, ${oIdx})">${opt}</div>`;
+        });
+        html += `</div></div>`;
+    });
+    document.getElementById('quizArea2').innerHTML = html;
+}
+
+function selectQ2(qIdx, oIdx) {
+    document.querySelectorAll(`[id^="q2_${qIdx}_"]`).forEach(el => el.classList.remove('selected', 'wrong'));
+    let el = document.getElementById(`q2_${qIdx}_${oIdx}`);
+    el.classList.add('selected');
+    li('select_p2', qIdx, oIdx);
+    if(q2Data[qIdx].a === oIdx) {
+        el.classList.add('correct');
+        showToast("回答正确！");
+        q2Ans[qIdx] = true;
+    } else {
+        el.classList.add('wrong');
+        showToast("再回想一下~", true);
+    }
+    if(q2Ans.every(v => v)) {
+        phaseStates[2] = true;
+        document.getElementById('nextPhaseBtn2').classList.remove('hidden');
+    }
+}
+
+function checkStep(idx) {
+    if(idx === 0) {
+        showToast("完全正确！第一步是“定目标”。");
+        li('check_step', 'correct', '');
+        phaseStates[3] = true;
+        document.getElementById('nextPhaseBtn3').classList.remove('hidden');
+        setHint("验证通过！");
+    } else {
+        showToast("不对哦，应该先确定最终要得出的结论目标！", true);
+    }
+}
+
+let q4Data = [
+    { q: "在设计“智能灌溉”决策树时，应该把哪个问题放在第一个（最重要）？", o: ["庄稼类型是什么？", "土壤湿度如何？", "现在什么时间？"], a: 1 },
+    { q: "决策树在智能灌溉中的作用是什么？", o: ["代替农民做所有决定", "根据多个条件自动判断是否浇水", "只判断天气"], a: 1 }
+];
+let q4Ans = [false, false];
+
+function initPhase4() {
+    setHint("迁移到智能灌溉系统！综合应用你的知识。");
+    let html = '';
+    q4Data.forEach((item, idx) => {
+        html += `<div><p><b>${idx+1}. ${item.q}</b></p><div class="quiz-option-group">`;
+        item.o.forEach((opt, oIdx) => {
+            html += `<div class="quiz-opt" id="q4_${idx}_${oIdx}" onclick="selectQ4(${idx}, ${oIdx})">${opt}</div>`;
+        });
+        html += `</div></div>`;
+    });
+    document.getElementById('quizArea4').innerHTML = html;
+}
+
+function selectQ4(qIdx, oIdx) {
+    document.querySelectorAll(`[id^="q4_${qIdx}_"]`).forEach(el => el.classList.remove('selected', 'wrong'));
+    let el = document.getElementById(`q4_${qIdx}_${oIdx}`);
+    el.classList.add('selected');
+    li('select_p4', qIdx, oIdx);
+    if(q4Data[qIdx].a === oIdx) {
+        el.classList.add('correct');
+        showToast("回答正确！");
+        q4Ans[qIdx] = true;
+    } else {
+        el.classList.add('wrong');
+        showToast("再仔细审题", true);
+    }
+    if(q4Ans.every(v => v)) {
+        phaseStates[4] = true;
+        document.getElementById('finalAward').classList.remove('hidden');
+        setHint("恭喜通关！");
+        window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData() }, '*');
+    }
+}
+
+function collectPageData(){
+    return { timeSpentSeconds: Math.floor((Date.now() - ast)/1000), simulationData: { status: phaseStates[4] ? 'completed' : 'in_progress', interactions: il, finalState: { currentPhase: cp, phaseStates } } };
+}
+function rsd(d){
+    if(!d) return; let s = d.simulationData?.finalState || d; if(s.phaseStates) phaseStates = s.phaseStates; if(s.currentPhase) switchPhase(s.currentPhase);
+}
+window.addEventListener('message', function(e){
+    if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+    if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

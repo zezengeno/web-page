@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第25课 有趣的七桥问题 - 活动1</title>
+<style>
+:root { --p: #8B5CF6; --pl: #DDD6FE; }
+body { font-family: 'PingFang SC', sans-serif; background: linear-gradient(135deg, #f3e8ff, #faf5ff); margin: 0; padding: 20px; color: #333; line-height: 1.6; }
+.card { background: rgba(255,255,255,0.95); border-radius: 16px; padding: 24px; box-shadow: 0 8px 24px rgba(0,0,0,0.05); margin-bottom: 20px; }
+.hint-box { background: var(--pl); padding: 12px 16px; border-radius: 8px; font-weight: 600; margin: 12px 0; color: #4c1d95; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.tabs { display: flex; gap: 10px; margin-top: 16px; overflow-x: auto; }
+.tab { padding: 10px 20px; border-radius: 8px; background: #e5e7eb; cursor: pointer; opacity: 0.7; font-weight: 600; white-space: nowrap; }
+.tab.active { background: var(--p); color: #fff; opacity: 1; }
+.tab.completed { background: #10B981; color: #fff; opacity: 1; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 12px 24px; border-radius: 8px; z-index: 9999; display: none; font-weight: bold; }
+.btn { background: var(--p); color: #fff; padding: 12px 24px; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: 600; transition: 0.3s; }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(139,92,246,0.3); }
+.btn:disabled { background: #9ca3af; cursor: not-allowed; transform: none; box-shadow: none; }
+.pulse { animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.shake { animation: shake 0.3s; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.map-container { position: relative; width: 100%; max-width: 600px; margin: 0 auto; background: #e0f2fe; border-radius: 16px; overflow: hidden; padding: 20px; box-sizing: border-box; border: 2px solid #bae6fd; }
+.land { fill: #a3e635; stroke: #65a30d; stroke-width: 2; cursor: pointer; transition: 0.3s; }
+.bridge { stroke: #fb923c; stroke-width: 12; cursor: pointer; transition: 0.3s; }
+.land.abstracted { fill: #333; rx: 20; ry: 20; transform-origin: center; transform: scale(0.3); }
+.bridge.abstracted { stroke: #333; stroke-width: 4; }
+.blank { display: inline-block; min-width: 60px; padding: 0 8px; border-bottom: 2px solid var(--p); text-align: center; color: var(--p); font-weight: bold; cursor: pointer; }
+.blank.filled { color: #10B981; border-color: #10B981; }
+.opts-panel { position: absolute; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 100; display: flex; flex-direction: column; gap: 4px; }
+.opt-btn { padding: 6px 12px; border: none; background: #f3f4f6; border-radius: 4px; cursor: pointer; text-align: left; }
+.opt-btn:hover { background: var(--pl); }
+.q-box { background: #f9fafb; padding: 16px; border-radius: 8px; margin-bottom: 16px; border: 1px solid #e5e7eb; }
+.opts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.q-opt { padding: 12px; border: 2px solid #e5e7eb; border-radius: 8px; cursor: pointer; font-weight: bold; background: #fff; transition: 0.2s; }
+.q-opt.selected { border-color: var(--p); background: var(--pl); }
+.q-opt.correct { border-color: #10B981; background: #d1fae5; color: #065f46; }
+.q-opt.wrong { border-color: #ef4444; background: #fee2e2; color: #991b1b; }
+.match-area { display: flex; justify-content: space-between; position: relative; margin-top: 20px; }
+.match-col { display: flex; flex-direction: column; gap: 16px; width: 40%; }
+.match-item { padding: 12px; border: 2px solid #d1d5db; border-radius: 8px; text-align: center; font-weight: bold; cursor: pointer; background: #fff; z-index: 2; }
+.match-item.active { border-color: var(--p); background: var(--pl); }
+.match-item.matched { border-color: #10B981; background: #d1fae5; color: #065f46; pointer-events: none; }
+#matchLines { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.err-item { padding: 12px; border: 2px solid #e5e7eb; border-radius: 8px; cursor: pointer; margin-bottom: 8px; background: #fff; }
+.err-item.fixed { border-color: #10B981; background: #d1fae5; }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container" style="max-width: 900px; margin: 0 auto;">
+<div class="card header-card">
+<h1 style="margin:0 0 8px 0; color: var(--p);">活动1：小小欧拉的挑战</h1>
+<p style="margin:0; color: #6b7280;">主题：问题抽象（建模） —— 把复杂的地图变成简单的点线图！</p>
+<div id="hintBox" class="hint-box">💡 请仔细观察哥尼斯堡七桥地图，找到4块陆地和7座桥。</div>
+<div class="tabs">
+<div class="tab active" id="t1">1. 动手探索</div>
+<div class="tab" id="t2">2. 发现规律</div>
+<div class="tab" id="t3">3. 归纳验证</div>
+<div class="tab" id="t4">4. 迁移应用</div>
+</div>
+</div>
+<div id="p1" class="phase-content">
+<div class="card text-center">
+<div class="map-container">
+<svg id="qMap" viewBox="0 0 500 300" width="100%" height="300px">
+<rect x="50" y="20" width="400" height="60" rx="10" class="land" id="lA" />
+<rect x="50" y="220" width="400" height="60" rx="10" class="land" id="lB" />
+<circle cx="150" cy="150" r="40" class="land" id="lC" />
+<circle cx="350" cy="150" r="40" class="land" id="lD" />
+<line x1="120" y1="80" x2="120" y2="120" class="bridge" id="b1" />
+<line x1="180" y1="80" x2="180" y2="120" class="bridge" id="b2" />
+<line x1="120" y1="180" x2="120" y2="220" class="bridge" id="b3" />
+<line x1="180" y1="180" x2="180" y2="220" class="bridge" id="b4" />
+<line x1="350" y1="80" x2="350" y2="110" class="bridge" id="b5" />
+<line x1="350" y1="190" x2="350" y2="220" class="bridge" id="b6" />
+<line x1="190" y1="150" x2="310" y2="150" class="bridge" id="b7" />
+<text x="250" y="55" text-anchor="middle" font-size="20" fill="#111" pointer-events="none" class="lt">北岸(A)</text>
+<text x="250" y="255" text-anchor="middle" font-size="20" fill="#111" pointer-events="none" class="lt">南岸(B)</text>
+<text x="150" y="155" text-anchor="middle" font-size="20" fill="#111" pointer-events="none" class="lt">岛1(C)</text>
+<text x="350" y="155" text-anchor="middle" font-size="20" fill="#111" pointer-events="none" class="lt">岛2(D)</text>
+</svg>
+</div>
+<div style="margin-top: 20px;">
+<button class="btn" id="p1btn">我观察完了</button>
+</div>
+</div>
+</div>
+<div id="p2" class="phase-content hidden">
+<div class="card">
+<h3>欧拉的发现</h3>
+<p style="font-size: 18px; line-height: 2;">
+欧拉发现：解决七桥问题时，我们不需要关心桥的<span class="blank" data-ans="长/短" data-opts="长/短,宽/窄,颜色/形状"></span>和岛的<span class="blank" data-ans="大/小" data-opts="大/小,高/低,美/丑"></span>，只需要关心陆地和桥的<span class="blank" data-ans="连接关系" data-opts="连接关系,颜色,名字"></span>。<br>把陆地看作<span class="blank" data-ans="点" data-opts="点,方块,圆形"></span>，把桥看作<span class="blank" data-ans="线" data-opts="线,波浪,折线"></span>，就能把实际问题变成一张<span class="blank" data-ans="点线图" data-opts="点线图,风景画,数学公式"></span>。
+</p>
+<button class="btn hidden pulse" id="p2btn" onclick="nP(3)">进入归纳验证</button>
+</div>
+</div>
+<div id="p3" class="phase-content hidden">
+<div class="card">
+<div class="q-box" id="q3_1">
+<p>1. 下列哪个东西在解决七桥问题时是“不需要关心”的？</p>
+<div class="opts-grid">
+<div class="q-opt" onclick="cq(this,0)">A. 桥的数量</div><div class="q-opt" onclick="cq(this,1)">B. 桥的长度</div>
+<div class="q-opt" onclick="cq(this,0)">C. 陆地的数量</div><div class="q-opt" onclick="cq(this,0)">D. 谁和谁相连</div>
+</div>
+</div>
+<div class="q-box" id="q3_2">
+<p>2. 将实际问题元素与数学元素连线：</p>
+<div class="match-area">
+<svg id="matchLines"></svg>
+<div class="match-col" id="mLeft">
+<div class="match-item" data-id="1">陆地</div><div class="match-item" data-id="2">桥</div><div class="match-item" data-id="3">连接关系</div>
+</div>
+<div class="match-col" id="mRight">
+<div class="match-item" data-id="2">线</div><div class="match-item" data-id="3">点线图</div><div class="match-item" data-id="1">点</div>
+</div>
+</div>
+</div>
+<div class="q-box" id="q3_3">
+<p>3. 纠错找茬：以下哪个“不是”欧拉在简化问题时用到的方法？请点击它。</p>
+<div class="err-item" onclick="ce(this,0)">忽略桥的长度</div>
+<div class="err-item" onclick="ce(this,0)">忽略岛的大小</div>
+<div class="err-item" onclick="ce(this,1)">记录桥的建造年份</div>
+<div class="err-item" onclick="ce(this,0)">只关心连接关系</div>
+</div>
+<button class="btn hidden pulse" id="p3btn" onclick="nP(4)">进入迁移应用</button>
+</div>
+</div>
+<div id="p4" class="phase-content hidden">
+<div class="card">
+<div style="background: #fffbeb; padding: 16px; border-radius: 8px; border: 1px solid #fde68a; margin-bottom: 20px;">
+<strong>🏫 校园参观路线问题</strong><br>
+学校要举办开放日，需要设计一条路线：从校门出发，走遍校园里所有主要道路（每条路只走一次），最后回到校门。<br>
+校门连接教学楼路、操场路。
+</div>
+<div class="q-box">
+<p>1. 在这个校园问题中，应该把“校门”看作什么？</p>
+<div class="opts-grid"><div class="q-opt" onclick="cq2(this,0,0)">A. 一条路</div><div class="q-opt" onclick="cq2(this,1,0)">B. 一个点</div><div class="q-opt" onclick="cq2(this,0,0)">C. 一座桥</div><div class="q-opt" onclick="cq2(this,0,0)">D. 一个数字</div></div>
+</div>
+<div class="q-box">
+<p>2. 应该把“教学楼路”看作什么？</p>
+<div class="opts-grid"><div class="q-opt" onclick="cq2(this,0,1)">A. 一个点</div><div class="q-opt" onclick="cq2(this,1,1)">B. 一条线</div><div class="q-opt" onclick="cq2(this,0,1)">C. 一块陆地</div><div class="q-opt" onclick="cq2(this,0,1)">D. 一座岛</div></div>
+</div>
+<div class="q-box">
+<p>3. 以下哪个是“抽象”的例子？</p>
+<div class="opts-grid"><div class="q-opt" onclick="cq2(this,0,2)">A. 给桥涂色</div><div class="q-opt" onclick="cq2(this,0,2)">B. 测量桥长</div><div class="q-opt" onclick="cq2(this,1,2)">C. 把复杂地图简化成点和线</div><div class="q-opt" onclick="cq2(this,0,2)">D. 记住桥名</div></div>
+</div>
+<div class="q-box">
+<p>4. 解决校园参观问题，第一步应该做什么？</p>
+<div class="opts-grid"><div class="q-opt" onclick="cq2(this,0,3)">A. 买地图</div><div class="q-opt" onclick="cq2(this,1,3)">B. 抽象成点线图</div><div class="q-opt" onclick="cq2(this,0,3)">C. 数树</div><div class="q-opt" onclick="cq2(this,0,3)">D. 问校长</div></div>
+</div>
+<div id="finalRes" class="hidden" style="text-align: center; margin-top: 20px;">
+<h2 style="color:#10B981;">🎉 恭喜你成为“建模小能手”！</h2>
+<p>实际问题可以抽象成点线图，忽略无关信息，只关心连接关系！</p>
+</div>
+</div>
+</div>
+</div>
+<script>
+let ast=Date.now(), il=[], cp=1, cr=1, fr=new Set();
+function li(a,t,v){ il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v}); }
+function showToast(msg, isErr){
+let t=document.getElementById('toast'); t.textContent=msg; t.style.display='block'; t.style.background=isErr?'#ef4444':'#10B981';
+setTimeout(()=>t.style.display='none',2000);
+}
+function setHint(msg){ document.getElementById('hintBox').innerHTML='💡 '+msg; }
+function goPhase(p){
+if(p>cp && document.getElementById('t'+(p-1)).classList.contains('active')){ return; }
+cp=p; document.querySelectorAll('.phase-content').forEach(e=>e.classList.add('hidden'));
+document.getElementById('p'+p).classList.remove('hidden');
+document.querySelectorAll('.tab').forEach((e,i)=>{
+e.className='tab'; if(i+1<p) e.classList.add('completed'); else if(i+1===p) e.classList.add('active');
+});
+li('switch_phase','p'+p,p);
+if(p===2) setHint('请点击横线，选择正确的词语补全欧拉的发现。');
+if(p===3) setHint('请完成下方的单选、连线和找茬任务。');
+if(p===4) setHint('请利用抽象的方法，解答校园参观路线问题。');
+}
+function nP(p){ document.getElementById('t'+(p-1)).classList.add('completed'); goPhase(p); }
+
+let lCnt=0, bCnt=0;
+document.getElementById('p1btn').onclick = function(){
+if(cr===1){
+cr=2; setHint('点击地图上的每一块陆地，把它们变成点。'); this.textContent='我找完了陆地'; this.classList.add('hidden');
+document.querySelectorAll('.land').forEach(el=>el.onclick=()=>{
+if(!el.classList.contains('abstracted')){ el.classList.add('abstracted'); lCnt++; li('click_land',el.id,lCnt);
+if(lCnt===4){ showToast('✅ 4块陆地都变成了点！'); document.getElementById('p1btn').classList.remove('hidden'); document.getElementById('p1btn').textContent='进入下一步'; }
+}
+});
+} else if(cr===2 && lCnt===4){
+cr=3; setHint('点击地图上的每一座桥，把它们变成连接线。'); this.classList.add('hidden');
+document.querySelectorAll('.bridge').forEach(el=>el.onclick=()=>{
+if(!el.classList.contains('abstracted')){ el.classList.add('abstracted'); bCnt++; li('click_bridge',el.id,bCnt);
+if(bCnt===7){ showToast('✅ 7座桥都变成了线！'); document.getElementById('p1btn').classList.remove('hidden'); document.getElementById('p1btn').textContent='对比观察'; }
+}
+});
+} else if(cr===3 && bCnt===7){
+cr=4; setHint('对比原始地图和简化后的点线图，你发现了什么？'); document.querySelectorAll('.lt').forEach(e=>e.style.display='none');
+showToast('✅ 形状变了，但连接关系没变！这就是数学建模！'); this.textContent='进入发现规律'; this.classList.add('pulse');
+this.onclick=()=>nP(2);
+}
+};
+
+let bld=0;
+document.querySelectorAll('.blank').forEach(b=>{
+b.onclick = function(e){
+let ext=document.querySelector('.opts-panel'); if(ext) ext.remove();
+let pop=document.createElement('div'); pop.className='opts-panel';
+pop.style.left=e.pageX+'px'; pop.style.top=(e.pageY+20)+'px';
+let opts=this.getAttribute('data-opts').split(',');
+opts.forEach(o=>{
+let ob=document.createElement('button'); ob.className='opt-btn'; ob.textContent=o;
+ob.onclick=()=>{
+if(o===this.getAttribute('data-ans')){
+this.textContent=o; this.classList.add('filled'); showToast('✅ 正确'); li('fill_blank',o,1); bld++; pop.remove();
+if(bld===6){ document.getElementById('p2btn').classList.remove('hidden'); setHint('全部填对！请进入下一阶段。'); }
+}else{ showToast('❌ 不对哦，再想想',1); this.parentElement.classList.add('shake'); setTimeout(()=>this.parentElement.classList.remove('shake'),300); li('fill_blank',o,0); pop.remove(); }
+};
+pop.appendChild(ob);
+});
+document.body.appendChild(pop);
+};
+});
+
+let q3ok=0;
+function cq(el, isC){
+let p=el.parentElement; Array.from(p.children).forEach(c=>c.className='q-opt');
+if(isC){ el.classList.add('correct'); showToast('✅ 正确！'); q3ok++; checkP3(); li('q3_1','',1); p.style.pointerEvents='none'; }
+else{ el.classList.add('wrong'); showToast('❌ 不对，再看看',1); el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'),300); li('q3_1','',0); }
+}
+
+let ma=null; let mc=0;
+document.querySelectorAll('.match-item').forEach(mi=>{
+mi.onclick=function(){
+if(this.classList.contains('matched')) return;
+if(!ma){ ma=this; this.classList.add('active'); }
+else if(ma.parentElement===this.parentElement){ ma.classList.remove('active'); ma=this; this.classList.add('active'); }
+else{
+if(ma.getAttribute('data-id')===this.getAttribute('data-id')){
+ma.className='match-item matched'; this.className='match-item matched';
+let svg=document.getElementById('matchLines'); let l=document.createElementNS('http://www.w3.org/2000/svg','line');
+let r1=ma.getBoundingClientRect(), r2=this.getBoundingClientRect(), sr=svg.getBoundingClientRect();
+l.setAttribute('x1',ma.parentElement.id==='mLeft'?r1.right-sr.left:r1.left-sr.left); l.setAttribute('y1',r1.top-sr.top+r1.height/2);
+l.setAttribute('x2',this.parentElement.id==='mLeft'?r2.right-sr.left:r2.left-sr.left); l.setAttribute('y2',r2.top-sr.top+r2.height/2);
+l.setAttribute('stroke','#10B981'); l.setAttribute('stroke-width','3'); svg.appendChild(l);
+showToast('✅ 连对啦！'); li('match',this.getAttribute('data-id'),1); mc++; ma=null; if(mc===3){ q3ok++; checkP3(); }
+}else{
+ma.classList.remove('active'); showToast('❌ 不匹配',1); ma.classList.add('shake'); this.classList.add('shake');
+setTimeout(()=>{ ma=null; document.querySelectorAll('.shake').forEach(e=>e.classList.remove('shake')); },300);
+li('match','err',0);
+}
+}
+};
+});
+
+function ce(el, isC){
+if(isC){ el.className='err-item fixed'; el.textContent+=' ✅ (不需要关心)'; showToast('✅ 找对啦！'); el.parentElement.style.pointerEvents='none'; q3ok++; checkP3(); li('find_err','',1); }
+else{ el.classList.add('shake'); showToast('❌ 这个方法欧拉用过',1); setTimeout(()=>el.classList.remove('shake'),300); li('find_err','',0); }
+}
+
+function checkP3(){ if(q3ok===3){ document.getElementById('p3btn').classList.remove('hidden'); setHint('验证完成，请进入迁移应用。'); } }
+
+let q4ok=0, q4s=[0,0,0,0];
+function cq2(el, isC, idx){
+let p=el.parentElement; Array.from(p.children).forEach(c=>c.className='q-opt');
+if(isC){ el.classList.add('correct'); if(!q4s[idx]){ q4s[idx]=1; q4ok++; } showToast('✅ 正确！'); li('q4_'+idx,'',1); p.style.pointerEvents='none'; }
+else{ el.classList.add('wrong'); showToast('❌ 不对哦',1); el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'),300); li('q4_'+idx,'',0); }
+if(q4ok===4) document.getElementById('finalRes').classList.remove('hidden');
+}
+
+function collectPageData(){
+return {
+timeSpentSeconds: Math.floor((Date.now()-ast)/1000),
+simulationData: { activityType: 'quiz_challenge', status: q4ok===4?'completed':'in_progress', interactions: il, finalState: { currentPhase: cp, currentRound: cr }, tasks: [{taskName:'完成建模',isPassed:cp>1},{taskName:'掌握规律',isPassed:cp>2},{taskName:'完成验证',isPassed:cp>3},{taskName:'应用通过',isPassed:q4ok===4}] }
+};
+}
+function rsd(d){
+if(!d) return; let s=d.simulationData?.finalState||d; if(s.currentPhase) goPhase(s.currentPhase);
+}
+window.addEventListener('message', function(e){
+if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML}, '*');
+if(e.data?.type==='RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

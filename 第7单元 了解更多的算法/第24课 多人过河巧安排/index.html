@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第24课 多人过河巧安排 - 全流程互动大课件</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;color:#162033;background:#f5f7fb}
+body{overflow:hidden}
+button{font-family:inherit}
+.app{height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#fff8ef 0%,#eefcf8 35%,#edf4ff 70%,#fffaf2 100%);position:relative}
+.topbar{position:relative;height:92px;display:grid;grid-template-columns:310px 1fr auto;gap:18px;align-items:center;padding:12px 18px;background:rgba(255,255,255,.94);box-shadow:0 12px 30px rgba(15,23,42,.07);z-index:20}
+.topbar::after{content:"";position:absolute;bottom:-3px;left:0;right:0;height:3px;background:linear-gradient(90deg,#ef5d5d,#f59e0b,#14b8a6,#6366f1,#ef5d5d);background-size:200% 100%;animation:gradientMove 4s linear infinite;z-index:21}
+@keyframes gradientMove{0%{background-position:0 0}100%{background-position:200% 0}}
+.brand h1{margin:0;font-size:20px;line-height:1.2;color:#102033}
+.brand p{margin:6px 0 0;font-size:12px;color:#64748b}
+.progress{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;align-items:center}
+.node{min-height:58px;border:0;border-radius:14px;background:#eef4f8;color:#475569;padding:7px 5px;cursor:pointer;box-shadow:inset 0 0 0 1px #d7e2ec;transition:all .3s cubic-bezier(.25,.8,.25,1)}
+.node:hover{transform:translateY(-2px);background:#e2eff8;box-shadow:0 8px 16px rgba(15,23,42,.05)}
+.node b{display:block;font-size:17px;line-height:1}
+.node span{display:block;margin-top:5px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.active{background:#ef5d5d;color:#fff;box-shadow:0 12px 22px rgba(239,93,93,.24)}
+.node.done{background:#1fae74;color:#fff;box-shadow:0 12px 22px rgba(31,174,116,.2)}
+.tools{display:flex;gap:10px;justify-content:flex-end;align-items:center;white-space:nowrap}
+.tool-btn{height:42px;border:1px solid #dbe5ef;background:#fff;color:#334155;border-radius:13px;padding:0 18px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .25s}
+.tool-btn:hover{border-color:#ef5d5d;color:#ef5d5d;transform:translateY(-2px);box-shadow:0 6px 12px rgba(239,93,93,.15)}
+.mode-btn{min-width:120px}
+.stage-viewport{position:relative;flex:1;min-height:0;padding:18px 72px 62px;overflow:hidden;z-index:10}
+.stage{display:none;height:100%}
+.stage.active{display:block}
+.rich-layout{position:relative;height:100%;overflow:hidden;background:rgba(255,255,255,.92);border:1px solid rgba(148,163,184,.28);border-radius:26px;box-shadow:0 28px 76px rgba(15,23,42,.13)}
+.rich-layout::before{content:"✨";position:absolute;top:20px;left:24px;font-size:24px;opacity:.6;animation:floatObj 3s ease-in-out infinite alternate;z-index:1}
+.rich-layout::after{content:"🌿";position:absolute;bottom:30px;right:30px;font-size:30px;opacity:.4;animation:floatObj 4s ease-in-out infinite alternate-reverse;z-index:1}
+@keyframes floatObj{from{transform:translateY(0)}to{transform:translateY(-15px)}}
+.stage-page{display:none;height:100%;padding:30px 34px;overflow:hidden;position:relative;z-index:2}
+.stage-page.active{display:block}
+.stage-page.active>*{animation:springUp .65s cubic-bezier(.175,.885,.32,1.275) both}
+.stage-page.active>*:nth-child(1){animation-delay:.05s}
+.stage-page.active>*:nth-child(2){animation-delay:.15s}
+.stage-page.active>*:nth-child(3){animation-delay:.25s}
+.stage-page.active>*:nth-child(4){animation-delay:.35s}
+@keyframes springUp{0%{opacity:0;transform:translateY(30px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.scroll-mode .stage-viewport{overflow:auto;padding-bottom:28px}
+.scroll-mode .stage{height:auto;display:block;margin-bottom:30px}
+.scroll-mode .rich-layout{height:auto;overflow:visible}
+.scroll-mode .stage-page{display:block;min-height:70vh;height:auto;overflow:visible;border-bottom:1px solid #e5edf5}
+.scroll-mode .pager{display:none}
+.page-center{display:flex;flex-direction:column;justify-content:center;min-height:100%}
+.scroll-mode .page-center{min-height:70vh}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:#fff0f0;color:#b42323;padding:7px 12px;font-size:13px;font-weight:900;width:max-content}
+h2{font-size:38px;line-height:1.2;margin:16px 0 30px;color:#101827;font-weight:900;letter-spacing:0}
+h3{font-size:23px;margin:0 0 10px;color:#142033}
+p,ul,li{font-size:max(16px,1.01vw);line-height:1.7;color:#334155}
+.two-col{display:grid;grid-template-columns:1.04fr .96fr;gap:24px;align-items:stretch}
+.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.four-col{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:20px;box-shadow:0 12px 30px rgba(15,23,42,.06);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+.card:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 20px 40px rgba(15,23,42,.1)}
+.accent-red{border-left:5px solid #ef5d5d}.accent-teal{border-left:5px solid #14b8a6}.accent-amber{border-left:5px solid #f59e0b}.accent-indigo{border-left:5px solid #6366f1}.accent-green{border-left:5px solid #22c55e}
+.hl-red{color:#ef5d5d;font-weight:bold;padding:0 4px}.hl-teal{color:#14b8a6;font-weight:bold;padding:0 4px}.hl-amber{color:#f59e0b;font-weight:bold;padding:0 4px}.hl-indigo{color:#6366f1;font-weight:bold;padding:0 4px}.hl-green{color:#16a34a;font-weight:bold;padding:0 4px}
+.theme-red h2{color:#ef5d5d}.theme-teal h2{color:#14b8a6}.theme-amber h2{color:#d97706}.theme-indigo h2{color:#6366f1}.theme-green h2{color:#16a34a}
+.teacher-note{background:#f8fafc;border:1px solid #dbe5ef;border-radius:18px;padding:18px}
+.discovery{background:#fffbeb;border:2px dashed #f59e0b}
+.img-placeholder{width:100%;min-height:270px;border-radius:22px;background:linear-gradient(135deg,#f8fbff,#e8f5ff);border:2px dashed #93c5fd;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;overflow:hidden;color:#1e3a8a;transition:transform .3s}
+.img-placeholder:hover{transform:scale(1.02);box-shadow:0 15px 35px rgba(59,130,246,.15)}
+.img-placeholder .icon{font-size:60px;animation:floatObj 3s ease-in-out infinite alternate}
+.img-placeholder code{display:block;margin-top:10px;white-space:normal;color:#475569}
+.intro-slide{height:100%;display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:stretch;background:#edf3f8;border-radius:24px;padding:18px;overflow:hidden}
+.intro-letter{background:#fff;border:1px solid #cfe0f3;border-radius:16px;padding:22px;box-shadow:0 8px 18px rgba(15,23,42,.06)}
+.intro-letter h2{font-size:28px;margin:0 0 30px;color:#0f3fae}
+.letter-badge{background:#eef5ff;border-radius:12px;padding:14px 16px;color:#0f3fae;font-weight:900;margin-bottom:18px}
+.intro-cases{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:16px;height:100%;min-height:0}
+.intro-card{background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 18px rgba(15,23,42,.06);border:1px solid #e5eef8;height:100%;position:relative;overflow:hidden;transition:all .3s}
+.intro-card:hover{transform:translateY(-4px);box-shadow:0 15px 25px rgba(15,23,42,.1)}
+.intro-img-placeholder{width:100%;flex:1;min-height:0;border-radius:12px;background:linear-gradient(135deg,#fff7ed,#e0f2fe);border:1px dashed #bfdbfe;display:flex;align-items:center;justify-content:center;font-size:44px}
+.speech-bubble{position:relative;border:0;background:#eef6ff;color:#0f4bd4;border-radius:12px;padding:12px 14px;min-height:44px;font-size:14px;font-weight:900;line-height:1.3;cursor:pointer;transition:.22s;text-align:left}
+.speech-bubble::before{content:"";position:absolute;top:-8px;left:20px;border-width:0 8px 8px 8px;border-style:solid;border-color:transparent transparent #eef6ff transparent}
+.speech-bubble:hover{transform:translateY(-2px);background:#e2efff;box-shadow:0 8px 16px rgba(37,99,235,.14)}
+.keyword-pill{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.5);border-radius:999px;padding:12px 28px;color:#fff;font-size:22px;font-weight:900;box-shadow:0 15px 35px rgba(15,23,42,.3);opacity:0;pointer-events:none;transition:all .4s cubic-bezier(.34,1.56,.64,1)}
+.intro-card.revealed .keyword-pill{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.intro-card.revealed .intro-img-placeholder,.intro-card.revealed .speech-bubble{filter:blur(3px) opacity(.6)}
+.keyword-a{background:linear-gradient(135deg,#f97316,#ea580c)}.keyword-b{background:linear-gradient(135deg,#14b8a6,#0d9488)}.keyword-c{background:linear-gradient(135deg,#6366f1,#4f46e5)}.keyword-d{background:linear-gradient(135deg,#22c55e,#16a34a)}
+.explain-layout{display:flex;flex-direction:column;height:100%;gap:30px}
+.explain-top{text-align:center}
+.explain-top h2{margin-bottom:16px}
+.explain-top .conclusion{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,#f0f4ff,#e0e7ff);border-radius:999px;font-weight:900;color:#3730a3;font-size:20px;margin:0 0 30px;border:2px solid #c7d2fe;box-shadow:0 10px 25px rgba(99,102,241,.15)}
+.theme-red .explain-top .conclusion{background:linear-gradient(135deg,#fff0f0,#ffe4e6);color:#be123c;border-color:#fecdd3}
+.theme-teal .explain-top .conclusion{background:linear-gradient(135deg,#f0fdfa,#ccfbf1);color:#0f766e;border-color:#99f6e4}
+.theme-amber .explain-top .conclusion{background:linear-gradient(135deg,#fffbeb,#fef3c7);color:#b45309;border-color:#fde68a}
+.theme-green .explain-top .conclusion{background:linear-gradient(135deg,#f0fdf4,#dcfce7);color:#15803d;border-color:#bbf7d0}
+.explain-body{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:flex-start;flex:1}
+.explain-media{display:flex;align-items:flex-start;justify-content:center;height:auto;padding-top:0}
+.explain-media .img-placeholder{min-height:0;max-height:320px}
+.flowline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0}
+.chain-step{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px 18px;font-weight:900;color:#102033;box-shadow:0 6px 12px rgba(15,23,42,.04);transition:transform .2s}
+.chain-step:hover{transform:translateY(-3px);border-color:#93c5fd}
+.arrow{font-weight:900;color:#ef5d5d;font-size:20px}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:8px 12px;font-size:14px;font-weight:900}
+.pill-red{background:#fee2e2;color:#b91c1c}.pill-teal{background:#ccfbf1;color:#0f766e}.pill-blue{background:#dbeafe;color:#1d4ed8}.pill-amber{background:#ffedd5;color:#c2410c}.pill-green{background:#dcfce7;color:#15803d}.pill-indigo{background:#e0e7ff;color:#4338ca}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.bad{border-left:5px solid #ef4444}.good{border-left:5px solid #22c55e}
+.quiz{display:grid;gap:12px;margin-top:14px}
+.choice{border:2px solid #dbe5ef;background:#fff;border-radius:15px;padding:14px 18px;text-align:left;font-size:16px;line-height:1.45;cursor:pointer;color:#334155;transition:all .3s cubic-bezier(.25,.8,.25,1);font-weight:bold}
+.choice:hover{border-color:#ef5d5d;transform:translateX(8px);box-shadow:0 8px 20px rgba(239,93,93,.15)}
+.choice.correct{background:#ecfdf5;border-color:#22c55e;color:#14532d;transform:scale(1.02)}
+.choice.wrong{background:#fef2f2;border-color:#ef4444;color:#991b1b;animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.mini-table{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:180px 1fr;gap:14px;align-items:stretch}
+.row b{background:#f1f5f9;border-radius:14px;padding:14px;color:#102033;text-align:center;font-size:18px}
+.row span{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;color:#334155;box-shadow:0 4px 10px rgba(15,23,42,.03)}
+.def-stack{display:flex;flex-direction:column;gap:18px}
+.def-banner{display:flex;align-items:center;gap:14px;padding:18px 22px;border-radius:20px;color:#fff;font-size:30px;font-weight:900;box-shadow:0 14px 28px rgba(15,23,42,.12)}
+.def-banner .icon{font-size:34px}
+.theme-indigo .def-banner{background:linear-gradient(135deg,#6366f1,#8b5cf6)}
+.theme-teal .def-banner{background:linear-gradient(135deg,#14b8a6,#0ea5e9)}
+.theme-green .def-banner{background:linear-gradient(135deg,#22c55e,#16a34a)}
+.theme-red .def-banner{background:linear-gradient(135deg,#ef5d5d,#f97316)}
+.def-meaning{background:#fff;border-left:6px solid #22c55e;border-radius:18px;padding:18px 22px;border-top:1px solid #dcfce7;border-right:1px solid #dcfce7;border-bottom:1px solid #dcfce7;box-shadow:0 10px 24px rgba(34,197,94,.08)}
+.def-examples{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.def-examples .card{min-height:150px}
+.def-flow{display:grid;grid-template-columns:1fr 60px 1fr 60px 1fr;gap:10px;align-items:center}
+.flow-box{background:#fff;border:1px solid #dbe5ef;border-radius:16px;padding:16px 14px;text-align:center;box-shadow:0 10px 20px rgba(15,23,42,.05)}
+.flow-box b{display:block;font-size:18px;margin-bottom:6px}
+.flow-arrow{text-align:center;font-size:26px;font-weight:900;color:#ef5d5d}
+.def-stack.compact{gap:12px;transform:scale(.92);transform-origin:top center}
+.def-stack.compact .def-banner{padding:14px 18px;font-size:26px}
+.def-stack.compact .def-banner .icon{font-size:28px}
+.def-stack.compact .def-meaning{padding:14px 18px;font-size:18px;line-height:1.55}
+.def-stack.compact .def-examples{gap:10px}
+.def-stack.compact .def-examples .card{min-height:118px;padding:14px}
+.def-stack.compact .def-examples h3{font-size:20px;margin-bottom:6px}
+.def-stack.compact .def-examples p{font-size:15px;line-height:1.55}
+.def-stack.compact .flow-box{padding:12px 10px}
+.def-stack.compact .flow-box b{font-size:16px;margin-bottom:4px}
+.def-stack.compact .flow-box p{font-size:14px;line-height:1.45}
+.def-stack.compact .flow-arrow{font-size:22px}
+.activity-shell{height:100%;background:#fff;border:1px solid #dbe5ef;border-radius:26px;overflow:hidden;box-shadow:0 28px 76px rgba(15,23,42,.13);display:flex;flex-direction:column}
+.activity-brief{min-height:116px;padding:14px 18px;background:#102033;color:#fff;display:grid;grid-template-columns:1.1fr 1fr 168px;gap:16px;align-items:center}
+.activity-brief h2{font-size:22px;margin:0 0 8px;color:#fff}
+.activity-brief p{font-size:14px;line-height:1.5;color:#dbeafe;margin:0}
+.brief-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px;color:#fff}
+.brief-card b{display:block;margin-bottom:4px}
+.activity-actions{display:flex;flex-direction:column;gap:8px}
+.activity-actions button{border:0;border-radius:12px;background:#fff;color:#102033;padding:10px 12px;font-weight:900;cursor:pointer;white-space:nowrap;transition:.2s}
+.activity-actions button:hover{background:#ef5d5d;color:#fff}
+iframe{border:0;width:100%;flex:1;background:#fff}
+.side-nav{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:78px;border:0;border-radius:17px;background:#102033;color:#fff;font-size:28px;cursor:pointer;z-index:30;box-shadow:0 14px 30px rgba(15,23,42,.23);display:flex;align-items:center;justify-content:center;transition:.2s}
+.side-nav:hover{background:#ef5d5d;transform:translateY(-50%) scale(1.1)}
+.side-nav.left{left:14px}.side-nav.right{right:14px}
+.pager{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);height:42px;background:rgba(255,255,255,.95);border:1px solid #dbe5ef;border-radius:999px;display:flex;align-items:center;gap:11px;padding:0 15px;z-index:60;box-shadow:0 10px 30px rgba(15,23,42,.12);pointer-events:auto}
+.page-btn{width:32px;height:32px;border:0;border-radius:999px;background:#f1f5f9;cursor:pointer;white-space:nowrap;font-weight:900}
+.dots{display:flex;gap:7px}.dot{width:12px;height:12px;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:.3s;border:0;padding:0}.dot.seen{background:#22c55e}.dot.current{width:30px;background:#ef5d5d}
+.toast{position:fixed;top:104px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 24px;border-radius:999px;z-index:70;display:none;box-shadow:0 14px 42px rgba(15,23,42,.28);font-weight:800;font-size:16px;animation:springUp .4s}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:80}
+.music-spectrum{position:fixed;bottom:0;left:0;right:0;height:35px;display:flex;gap:4px;padding:0 5%;align-items:flex-end;z-index:5;pointer-events:none;opacity:.25}
+.s-bar{flex:1;background:linear-gradient(to top,#a78bfa,#34d399);border-radius:4px 4px 0 0;min-height:4px;animation:spectrum 1.2s ease-in-out infinite alternate}
+.s-bar:nth-child(2n){animation-delay:.2s;animation-duration:.9s}.s-bar:nth-child(3n){animation-delay:.5s;animation-duration:1.1s;background:linear-gradient(to top,#60a5fa,#f472b6)}.s-bar:nth-child(5n){animation-delay:.8s;animation-duration:.7s}.s-bar:nth-child(7n){animation-delay:.1s;animation-duration:1.3s;background:linear-gradient(to top,#fbbf24,#fb7185)}
+@keyframes spectrum{0%{height:4px}100%{height:100%}}
+.k-map{display:flex;flex-direction:column;align-items:center;gap:18px;padding:28px;background:linear-gradient(to bottom,#f8fafc,#eff6ff);border-radius:24px;border:1px solid #dbeafe}
+.k-root{background:#1e293b;color:#fff;padding:16px 36px;border-radius:14px;font-size:22px;font-weight:900;box-shadow:0 10px 25px rgba(15,23,42,.15);position:relative;text-align:center}
+.k-branches{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;width:100%}
+.k-branch{background:#fff;border-top:6px solid;border-radius:16px;padding:18px 14px;box-shadow:0 10px 20px rgba(15,23,42,.06);text-align:center;transition:.3s}
+.k-branch:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(15,23,42,.1)}
+.k-branch b{display:block;font-size:19px;margin-bottom:8px}.k-branch p{font-size:15px;margin:0}
+.k-branch.red{border-color:#ef5d5d}.k-branch.teal{border-color:#14b8a6}.k-branch.amber{border-color:#f59e0b}.k-branch.indigo{border-color:#6366f1}.k-branch.green{border-color:#22c55e}
+.hw-list{display:grid;gap:18px}
+.hw-item{display:grid;grid-template-columns:110px 1fr;gap:18px;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:16px;box-shadow:0 10px 20px rgba(15,23,42,.06)}
+.hw-level{border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;color:#fff;min-height:92px}.l1{background:#14b8a6}.l2{background:#f59e0b}.l3{background:#ef5d5d}
+.hw-content p{margin:0}
+@media (max-width:1100px){
+  .topbar{grid-template-columns:1fr;height:auto}
+  .progress{grid-template-columns:repeat(5,1fr)}
+  .tools{justify-content:flex-start}
+  .stage-viewport{padding:14px 54px 62px}
+  .two-col,.explain-body,.intro-slide,.def-flow{grid-template-columns:1fr}
+  .three-col,.compare,.def-examples,.k-branches,.four-col{grid-template-columns:1fr}
+  .activity-brief{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>第24课 多人过河巧安排</h1>
+      <p>第7单元 了解更多的算法 · 全流程互动大课件</p>
+    </div>
+    <nav class="progress" id="progress" aria-label="课件环节导航"></nav>
+    <div class="tools">
+      <button class="tool-btn" onclick="moveStage(-1)">← 环节</button>
+      <button class="tool-btn mode-btn" id="modeBtn" onclick="toggleMode()">📖 幻灯片</button>
+      <button class="tool-btn" onclick="moveStage(1)">环节 →</button>
+    </div>
+  </header>
+
+  <button class="side-nav left" onclick="sideMove(-1)">‹</button>
+  <main class="stage-viewport" id="viewport">
+    <section class="stage theme-amber" data-title="导入" data-icon="🎬" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active">
+          <div class="intro-slide">
+            <div class="intro-letter">
+              <div class="letter-badge">规划难题开场</div>
+              <h2>10个成年人、2个少年、1条小船，怎样才能让所有人都安全过河？</h2>
+              <p>这不是单纯的脑筋急转弯，而是一道典型的<span class="hl-amber">规划问题</span>。条件一多，靠直觉乱试很容易卡住，所以我们要学会先把问题看清，再把步骤理顺。</p>
+              <p><b class="hl-amber">本课挑战：</b>从“能试着过河”走到“能把过河方法写成流程”。</p>
+            </div>
+            <div class="img-placeholder" data-src="assets/img_stage1_river.png" style="min-height:100%">
+              <div class="icon">🚣</div>
+              <b>img_stage1_river.png</b>
+              <code>探险队站在河边，两名少年划小船，河宽水深，课堂卡通信息科技风</code>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page">
+          <div class="intro-slide">
+            <div class="intro-letter">
+              <div class="letter-badge">点击四个情境</div>
+              <h2>先别急着想答案，先看这个过河难题里最关键的四件事</h2>
+              <p>先不急着背定义，先通过问题把今天这节课真正的核心词点亮出来。每点亮一个词，都是在帮我们搭建后面的理解台阶。</p>
+              <p class="teacher-note"><b>观察提示：</b>这些关键词不是并列摆着的，它们会组成一条完整的学习路线。</p>
+            </div>
+            <div class="intro-cases">
+
+              <div class="intro-card" data-keyword="限制">
+                <div class="intro-img-placeholder">🚫</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">为什么不能直接让一个成年人划船过去？</button>
+                <span class="keyword-pill keyword-a">限制</span>
+              </div>
+              <div class="intro-card" data-keyword="分解">
+                <div class="intro-img-placeholder">🧩</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">为什么要先研究“1个成年人怎么过河”？</button>
+                <span class="keyword-pill keyword-b">分解</span>
+              </div>
+              <div class="intro-card" data-keyword="重复">
+                <div class="intro-img-placeholder">🔁</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">为什么解决了1个人的方法，就能帮助更多人过河？</button>
+                <span class="keyword-pill keyword-c">重复</span>
+              </div>
+              <div class="intro-card" data-keyword="循环">
+                <div class="intro-img-placeholder">📈</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">怎样把重复的步骤写成更清楚的算法流程？</button>
+                <span class="keyword-pill keyword-d">循环</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">本课路线</span>
+          <h2>这一课不是只会背答案，而是完整经历一次“看限制、拆问题、找规律、写流程”</h2>
+          <div class="four-col">
+            <div class="card accent-amber"><h3>1 看清限制</h3><p>先搞清船能载谁、谁能划、目标是什么。</p></div><div class="card accent-green"><h3>2 拆小任务</h3><p>把10个人过河先缩成1个人过河。</p></div><div class="card accent-indigo"><h3>3 找重复模式</h3><p>发现四步一组，可以反复复用。</p></div><div class="card accent-teal"><h3>4 写成循环</h3><p>把思路画成流程，才算真正说清算法。</p></div>
+          </div>
+          <div class="flowline" style="margin-top:24px;justify-content:center">
+            <span class="pill pill-amber">先体验</span>
+            <span class="arrow">→</span>
+            <span class="pill pill-green">再命名</span>
+            <span class="arrow">→</span>
+            <span class="pill pill-indigo">后理解</span>
+            <span class="arrow">→</span>
+            <span class="pill pill-teal">会迁移</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动一" data-icon="🔍" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>活动一：探索方法 - 多人过河巧安排</h2>
+            <p>任务：自由尝试送人过河，亲自感受“看起来简单、做起来卡壳”的地方。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>活动中要抓：到底是哪条限制让我们不能凭感觉乱划？为什么要先盯住“1个成年人”来研究？</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(1)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动一：探索方法 - 多人过河巧安排.html" title="活动一：探索方法 - 多人过河巧安排"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-amber" data-title="讲解一" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动一回收</span>
+              <h2>先看清限制，才能知道问题该从哪里拆开</h2>
+              <div class="conclusion">规划问题的第一步，不是急着做，而是先读懂条件。</div>
+            </div>
+            <div class="explain-body">
+              <div>
+              <div class="card accent-amber"><h3>为什么活动一里总会“卡船”？</h3><p>很多同学一开始会想：让成年人自己划过去不就行了吗？可一旦他过去了，<span class="hl-amber">船就回不来</span>，后面的人也无法继续。这个“卡住”的瞬间，就是限制条件在提醒我们：直觉方案不一定可持续。</p></div>
+              <div class="teacher-note"><b>教师点拨：</b>先别急着求最终答案，先问自己：船能载谁？谁能把船再划回来？这两个问题会直接决定后面的算法结构。</div>
+            </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage3_split.png">
+                  <div class="icon">🧭</div>
+                  <b>img_stage3_split.png</b>
+                  <code>复杂过河问题拆成一个成年人过河小任务的信息图，暖橙绿色</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动一回收</span>
+          <h2>先看清限制，才能知道问题该从哪里拆开</h2>
+          <div class="def-stack">
+            <div class="def-banner"><span class="icon">📌</span><span>条件先行</span></div>
+            <div class="def-meaning">解决规划问题时，必须先理清已知条件、任务目标和关键限制，否则后面的步骤再多，也可能建立在错误前提上。</div>
+            <div class="def-examples"><div class="card"><h3>已知条件</h3><p>10个成年人、2个少年、1条小船，且船一次只能载1个成年人或2个少年。</p></div><div class="card"><h3>任务目标</h3><p>让所有成年人都过到对岸，而不是只送过去第1个人。</p></div><div class="card"><h3>关键限制</h3><p>每次送过去之后，船还必须能回来继续接人。</p></div></div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动一回收</span>
+          <h2>“把问题拆小”不是偷懒，而是在找最有用的入口</h2>
+          <div class="compare">
+            <div class="card good"><h3>好拆法</h3><p>先研究“送1个成年人过河”的完整过程，因为这个过程之后可以不断重复。</p></div>
+            <div class="card bad"><h3>容易跑偏的拆法</h3><p>把10个人平均分成10份，却没有想清楚每一份该怎么真正过河。</p></div>
+          </div>
+          <p class="teacher-note" style="margin-top:20px">真正有效的分解，必须让小问题和大问题保持<span class="hl-green">同一种性质</span>。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动一回收</span>
+          <h2>本课真正要研究的小问题是什么？</h2>
+          <div class="flowline" style="justify-content:center"><span class="chain-step">看清限制</span><span class="arrow">→</span><span class="chain-step">锁定1个成年人</span><span class="arrow">→</span><span class="chain-step">研究单次过河</span><span class="arrow">→</span><span class="chain-step">准备复制推广</span></div>
+          <p class="teacher-note" style="margin-top:24px">一旦“1个人怎么过河”清楚了，后面就不是重新发明方法，而是把同一方法反复使用。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动一回收</span>
+          <h2>小判断：下面哪一句最能体现“问题分解”思想？</h2>
+          <div class="quiz" data-answer="b"><button class="choice" data-v="a" type="button">先猜一个总答案，失败了再重新来。</button><button class="choice" data-v="b" type="button">先研究送1个成年人过河的方法，再把它重复给更多人。</button><button class="choice" data-v="c" type="button">把10个人分成两队，谁先过去都可以。</button></div>
+          <p class="teacher-note" style="margin-top:22px">下一步，我们就把“送1个成年人”的步骤顺序彻底排清楚。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动二" data-icon="🧪" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>活动二：破解密码 - 多人过河巧安排</h2>
+            <p>任务：把送1个成年人过河的4个动作卡片排成正确顺序，找出稳定模式。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>活动中要抓：哪一步是去，哪一步是回？如果漏掉任何一步，后面为什么接不上？</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(3)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动二：破解密码 - 多人过河巧安排.html" title="活动二：破解密码 - 多人过河巧安排"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-green" data-title="讲解二" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动二回收</span>
+              <h2>找到标准4步，算法才有了可以复用的“基本动作”</h2>
+              <div class="conclusion">先把单次任务讲准确，后面的重复才不会乱。</div>
+            </div>
+            <div class="explain-body">
+              <div>
+              <div class="card accent-green"><h3>为什么步骤顺序不能乱？</h3><p>活动二中，卡片一旦顺序错了，船的位置、人物位置就会对不上。比如如果成年人先过去，而没有少年在对岸接应，船虽然到了对岸，<span class="hl-green">流程却断掉了</span>。</p></div>
+              <div class="card accent-indigo"><h3>这说明了什么？</h3><p>算法不是几个动作随便拼在一起，而是每一步都要为下一步创造条件。</p></div>
+            </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage5_steps.png">
+                  <div class="icon">🪜</div>
+                  <b>img_stage5_steps.png</b>
+                  <code>2小去、1小回、1大去、1小回四步卡片流程图，清晰课堂挂图风</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动二回收</span>
+          <h2>找到标准4步，算法才有了可以复用的“基本动作”</h2>
+          <div class="def-stack">
+            <div class="def-banner"><span class="icon">🔁</span><span>单次模式</span></div>
+            <div class="def-meaning">送1个成年人过河的标准4步骤是：2小去 → 1小回 → 1大去 → 1小回。它是解决整道题的基本模式，也是后面循环体的内容。</div>
+            <div class="def-examples"><div class="card"><h3>第1步</h3><p>两个少年一起把船划到对岸，先把船送过去。</p></div><div class="card"><h3>第2步</h3><p>其中一个少年单独划回，为接成年人做准备。</p></div><div class="card"><h3>第3步</h3><p>1个成年人划船到对岸，完成本轮核心任务。</p></div><div class="card"><h3>第4步</h3><p>留在对岸的少年再把船划回，准备下一轮。</p></div></div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动二回收</span>
+          <h2>把这4步串起来，你会发现一个完整闭环</h2>
+          <div class="flowline" style="justify-content:center"><span class="chain-step">2小去</span><span class="arrow">→</span><span class="chain-step">1小回</span><span class="arrow">→</span><span class="chain-step">1大去</span><span class="arrow">→</span><span class="chain-step">1小回</span></div>
+          <p class="teacher-note" style="margin-top:24px">这4步结束后，船又回到了原岸，但<span class="hl-green">已经多了1个成年人在对岸</span>，所以整套动作可以继续复制。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动二回收</span>
+          <h2>常见错误不在“记不住”，而在“忘了谁要把船带回来”</h2>
+          <div class="compare">
+            <div class="card good"><h3>完整思路</h3><p>每做一步都在考虑：下一步谁来开船、船在什么位置、目标有没有推进。</p></div>
+            <div class="card bad"><h3>断裂思路</h3><p>只盯着“把大人送过去”，忘记回船动作，导致流程无法继续。</p></div>
+          </div>
+          <p class="teacher-note" style="margin-top:20px">算法能连续运行，靠的不是某一步精彩，而是<span class="hl-red">整组动作前后衔接</span>。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动二回收</span>
+          <h2>小判断：哪一步最能体现“为了下一轮做准备”？</h2>
+          <div class="quiz" data-answer="c"><button class="choice" data-v="a" type="button">两个少年一起过河。</button><button class="choice" data-v="b" type="button">成年人过河。</button><button class="choice" data-v="c" type="button">少年把船划回原岸。</button></div>
+          <p class="teacher-note" style="margin-top:22px">有了标准4步，接下来要解决的是：怎样让它自动、持续地重复。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动三" data-icon="🧩" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>活动三：搭建循环 - 多人过河巧安排</h2>
+            <p>任务：把单次过河的4步装进循环结构，理解“重复什么、重复到什么时候”。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>活动中要抓：循环体和循环条件分别是什么？为什么人数变了，算法骨架却几乎不变？</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(5)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动三：搭建循环 - 多人过河巧安排.html" title="活动三：搭建循环 - 多人过河巧安排"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-indigo" data-title="讲解三" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动三回收</span>
+              <h2>把4个动作装进循环，算法就从“办法”变成了“流程”</h2>
+              <div class="conclusion">循环结构负责重复，循环条件负责停止。</div>
+            </div>
+            <div class="explain-body">
+              <div>
+              <div class="card accent-indigo"><h3>活动三为什么比活动二更进一步？</h3><p>活动二只是把1次任务讲清楚，活动三则开始思考：如果要送10个人，难道要手写40个动作吗？这时就要用到<span class="hl-indigo">循环结构</span>。</p></div>
+              <div class="teacher-note"><b>关键转变：</b>从“会做一次”升级到“会让同一套动作重复运行很多次”。</div>
+            </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage7_loop.png">
+                  <div class="icon">♻️</div>
+                  <b>img_stage7_loop.png</b>
+                  <code>流程图中循环体与条件高亮显示，孩子在黑板前讲解，蓝绿科技卡通风</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动三回收</span>
+          <h2>把4个动作装进循环，算法就从“办法”变成了“流程”</h2>
+          <div class="def-stack">
+            <div class="def-banner"><span class="icon">🌀</span><span>循环结构</span></div>
+            <div class="def-meaning">循环结构用来表示重复操作。在这道题里，4个标准步骤就是循环体；“还有没有成年人没过河”就是循环条件。</div>
+            <div class="def-examples"><div class="card"><h3>循环体</h3><p>2小去 → 1小回 → 1大去 → 1小回</p></div><div class="card"><h3>循环条件</h3><p>待过河人数 > 0 时继续执行</p></div><div class="card"><h3>停止时机</h3><p>待过河人数 = 0，说明全体成年人都过河了</p></div></div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动三回收</span>
+          <h2>流程图真正清楚的地方，在于它把“做什么”和“做到什么时候”分开了</h2>
+          <div class="flowline" style="justify-content:center"><span class="chain-step">判断还有几人</span><span class="arrow">→</span><span class="chain-step">执行4步循环体</span><span class="arrow">→</span><span class="chain-step">人数减1</span><span class="arrow">→</span><span class="chain-step">继续判断</span></div>
+          <p class="teacher-note" style="margin-top:24px">只要条件还成立，流程就继续；条件不成立，算法就结束。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动三回收</span>
+          <h2>把人数从10改成20，算法为什么不用重写？</h2>
+          <div class="compare">
+            <div class="card good"><h3>算法写法</h3><p>只要改循环次数或待过河人数，算法骨架完全可以保留。</p></div>
+            <div class="card bad"><h3>机械写法</h3><p>把20个人的40多步动作全部重新写一遍，又长又容易出错。</p></div>
+          </div>
+          <p class="teacher-note" style="margin-top:20px">这正是算法的优势：<span class="hl-indigo">结构稳定，参数可变</span>。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动三回收</span>
+          <h2>小判断：下面哪一项最像“循环条件”？</h2>
+          <div class="quiz" data-answer="a"><button class="choice" data-v="a" type="button">待过河人数是否还大于0</button><button class="choice" data-v="b" type="button">两个少年一起划船到对岸</button><button class="choice" data-v="c" type="button">成年人上船出发</button></div>
+          <p class="teacher-note" style="margin-top:22px">会写循环之后，我们还要试试：换一个过河难题，能不能继续用规划思想。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动四" data-icon="🏆" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>活动四：拓展提升 - 多人过河巧安排</h2>
+            <p>任务：迁移到猎人、狼、羊、白菜过河问题，体验规划算法的应用变化。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>活动中要抓：新情境里限制条件变了，我们该先分析什么，再决定步骤什么？</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(7)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动四：拓展提升 - 多人过河巧安排.html" title="活动四：拓展提升 - 多人过河巧安排"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-teal" data-title="讲解四" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动四回收</span>
+              <h2>真正学会规划算法，不是背旧答案，而是会迁移到新问题</h2>
+              <div class="conclusion">限制条件一变，规划思路还在，但具体步骤要重新设计。</div>
+            </div>
+            <div class="explain-body">
+              <div>
+              <div class="card accent-teal"><h3>为什么猎人过河题不能直接照抄4步？</h3><p>因为这次的问题限制变了：不是“船太小”，而是“狼会吃羊，羊会吃白菜”。限制一变，原来的步骤就不再适用，但<span class="hl-teal">先分析限制、再拆任务</span>的思路依然适用。</p></div>
+            </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage9_transfer.png">
+                  <div class="icon">🌉</div>
+                  <b>img_stage9_transfer.png</b>
+                  <code>猎人狼羊白菜过河的思维整理图，便签和箭头清晰</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动四回收</span>
+          <h2>真正学会规划算法，不是背旧答案，而是会迁移到新问题</h2>
+          <div class="def-stack">
+            <div class="def-banner"><span class="icon">🧠</span><span>迁移方法</span></div>
+            <div class="def-meaning">遇到新的规划问题时，可以沿着“看限制 → 定目标 → 找危险点 → 设计可重复或可执行步骤”的顺序来思考，而不是直接套旧答案。</div>
+            <div class="def-examples"><div class="card"><h3>先看限制</h3><p>谁不能单独待在一起？船一次能带谁？</p></div><div class="card"><h3>再定目标</h3><p>最终要让谁全部安全到达对岸？</p></div><div class="card"><h3>后设计步骤</h3><p>每一步既要推进目标，也不能制造新的危险。</p></div></div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动四回收</span>
+          <h2>规划算法的价值，不只在这道题里</h2>
+          <div class="compare">
+            <div class="card good"><h3>生活中的类似任务</h3><p>做家务、整理物品、物流配送、比赛安排，都常常需要先拆问题再定顺序。</p></div>
+            <div class="card bad"><h3>容易误会的地方</h3><p>以为规划算法就是一张固定流程图，只能用于过河游戏。</p></div>
+          </div>
+          <p class="teacher-note" style="margin-top:20px">算法更像一种<span class="hl-teal">组织问题的方法</span>，而不是只会解一道题的口诀。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动四回收</span>
+          <h2>把规划思想迁移出去，可以沿着这4步走</h2>
+          <div class="flowline" style="justify-content:center"><span class="chain-step">找限制</span><span class="arrow">→</span><span class="chain-step">定目标</span><span class="arrow">→</span><span class="chain-step">排顺序</span><span class="arrow">→</span><span class="chain-step">反复检查</span></div>
+          <p class="teacher-note" style="margin-top:24px">每一次迁移，都是在训练自己从复杂情境里抓出关键条件。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动四回收</span>
+          <h2>小判断：如果把成年人数量改成20，下面哪种做法最像算法思维？</h2>
+          <div class="quiz" data-answer="b"><button class="choice" data-v="a" type="button">重新从头设计一套完全不同的方法。</button><button class="choice" data-v="b" type="button">保留同样的循环结构，只调整待过河人数或循环次数。</button><button class="choice" data-v="c" type="button">先猜一个结果，看看能不能碰巧成功。</button></div>
+          <p class="teacher-note" style="margin-top:22px">到这里，我们已经从会解题，走到了会概括、会迁移、会表达。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage theme-indigo" data-title="总结" data-icon="📚" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active page-center">
+          <span class="eyebrow">核心概括</span>
+          <h2 style="text-align:center">多人过河巧安排：先分解、再重复、再循环，复杂问题也能讲清楚</h2>
+          <div class="two-col" style="align-items:flex-start">
+            <div>
+              <div class="def-stack">
+                <div class="def-banner"><span class="icon">🎯</span><span>本课核心</span></div>
+                <div class="def-meaning">多人过河巧安排：先分解、再重复、再循环，复杂问题也能讲清楚</div>
+              </div>
+              <ul style="font-weight:900"><li><b class="hl-amber">看限制：</b>先搞清船、角色与目标。</li><li><b class="hl-green">做分解：</b>把多人过河缩成1个人过河。</li><li><b class="hl-indigo">找模式：</b>抽出固定4步动作。</li><li><b class="hl-teal">写流程：</b>用循环体与循环条件表达算法。</li></ul>
+            </div>
+            <div class="img-placeholder" data-src="assets/img_summary_plan.png" style="min-height:330px">
+              <div class="icon">🗺️</div>
+              <b>img_summary_plan.png</b>
+              <code>分解、重复、循环、迁移构成的规划算法知识海报</code>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">知识脉络图</span>
+          <h2 style="text-align:center">从情境体验，到完整算法理解</h2>
+          <div class="k-map">
+            <div class="k-root">🎯 规划算法像一位会安排任务的小指挥：先拆开，再重复，最后完成整体目标</div>
+            <div class="k-branches"><div class="k-branch amber"><b>1 限制条件</b><p>船能载谁、谁能划、目标是什么</p></div><div class="k-branch green"><b>2 分解入口</b><p>先研究1个人如何过河</p></div><div class="k-branch indigo"><b>3 标准模式</b><p>2小去、1小回、1大去、1小回</p></div><div class="k-branch teal"><b>4 循环表达</b><p>还有人没过河就继续重复</p></div><div class="k-branch red"><b>5 迁移应用</b><p>换成新问题也能继续规划</p></div></div>
+            <div class="k-root" style="background:linear-gradient(135deg,#14b8a6,#6366f1)">✨ 算法的厉害，不只是给出答案，而是让解决过程变得可重复、可修改、可讲述</div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <div style="max-width:900px;margin:0 auto;width:100%">
+            <span class="eyebrow">课后作业</span>
+            <h2 style="text-align:center">由浅到深三项挑战</h2>
+            <div class="hw-list"><div class="hw-item">
+                <div class="hw-level l1">⭐<br>基础</div>
+                <div class="hw-content"><p><strong>找一找：</strong>在生活里找1件需要重复完成的小任务，说说它能不能先拆成标准步骤。</p></div>
+              </div><div class="hw-item">
+                <div class="hw-level l2">⭐⭐<br>进阶</div>
+                <div class="hw-content"><p><strong>改一改：</strong>把“10个成年人过河”改成“20个成年人过河”，用一句话说明算法哪里要变、哪里不用变。</p></div>
+              </div><div class="hw-item">
+                <div class="hw-level l3">⭐⭐⭐<br>挑战</div>
+                <div class="hw-content"><p><strong>试一试：</strong>选择“猎人过河”或“整理书包”场景，写出你自己的规划步骤。</p></div>
+              </div></div>
+            <button class="tool-btn" style="height:60px;background:linear-gradient(135deg,#ef5d5d,#dc2626);color:#fff;border:0;margin-top:32px;width:100%;font-size:22px;border-radius:18px;box-shadow:0 12px 24px rgba(239,93,93,.3)" onclick="celebrate()">✨ 完成本课通关 ✨</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <button class="side-nav right" onclick="sideMove(1)">›</button>
+  <div class="music-spectrum">
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+  </div>
+  <div class="pager" id="pager"></div>
+  <div class="toast" id="toast"></div>
+  <canvas class="confetti" id="confetti"></canvas>
+</div>
+
+<script>
+const stageMeta=[['🎬','导入'],['🔍','活动一'],['📖','讲解一'],['🧪','活动二'],['📖','讲解二'],['🧩','活动三'],['📖','讲解三'],['🏆','活动四'],['📖','讲解四'],['📚','总结']];
+let stageIndex=0;
+let pageIndex=0;
+let mode='slide';
+const completed=new Set();
+function buildProgress(){
+  const box=document.getElementById('progress');
+  box.innerHTML=stageMeta.map((m,i)=>`<button class="node ${i===stageIndex?'active':''} ${completed.has(i)?'done':''}" onclick="goStage(${i})"><b>${m[0]}</b><span>${m[1]}</span></button>`).join('');
+}
+function stages(){return Array.from(document.querySelectorAll('.stage'))}
+function currentStage(){return stages()[stageIndex]}
+function pages(){return Array.from(currentStage().querySelectorAll('.stage-page'))}
+function render(){
+  stages().forEach((s,i)=>{
+    const show=i===stageIndex;
+    s.classList.toggle('active',show);
+    s.hidden=!show;
+    s.style.display=show?'block':'none';
+  });
+  if(currentStage().dataset.kind==='activity') loadIframe();
+  updatePages();
+  updatePager();
+  buildProgress();
+  bindQuizzes();
+  checkImages();
+}
+function goStage(i){
+  completed.add(stageIndex);
+  stageIndex=Math.max(0,Math.min(stages().length-1,i));
+  pageIndex=0;
+  render();
+  toast('进入：'+currentStage().dataset.title);
+}
+function moveStage(delta){goStage(stageIndex+delta)}
+function sideMove(delta){
+  if(mode==='scroll'){
+    document.getElementById('viewport').scrollBy({top:delta*440,behavior:'smooth'});
+    return;
+  }
+  const ps=pages();
+  if(ps.length){
+    const next=pageIndex+delta;
+    if(next>=0&&next<ps.length){setPage(next);return;}
+  }
+  moveStage(delta);
+}
+function setPage(i){
+  const ps=pages();
+  if(!ps.length)return;
+  pageIndex=Math.max(0,Math.min(ps.length-1,i));
+  updatePages();
+  updatePager();
+}
+function updatePages(){
+  const ps=pages();
+  if(!ps.length)return;
+  if(pageIndex>=ps.length)pageIndex=ps.length-1;
+  if(pageIndex<0)pageIndex=0;
+  ps.forEach((p,i)=>{
+    const show=mode==='scroll'||i===pageIndex;
+    p.classList.toggle('active',show);
+    p.hidden=!show;
+    p.style.display=show?'block':'none';
+    p.setAttribute('aria-hidden',show?'false':'true');
+  });
+}
+function updatePager(){
+  const pager=document.getElementById('pager');
+  const ps=pages();
+  if(mode==='scroll'||!ps.length){pager.style.display='none';return;}
+  pager.style.display='flex';
+  pager.innerHTML=`<button class="page-btn" type="button" onclick="sideMove(-1)">‹</button><span>${pageIndex+1}/${ps.length}</span><div class="dots">${ps.map((_,i)=>`<button class="dot ${i<pageIndex?'seen':''} ${i===pageIndex?'current':''}" type="button" onclick="setPage(${i})" aria-label="第${i+1}页"></button>`).join('')}</div><button class="page-btn" type="button" onclick="sideMove(1)">›</button>`;
+}
+function toggleMode(){
+  mode=mode==='slide'?'scroll':'slide';
+  document.getElementById('app').classList.toggle('scroll-mode',mode==='scroll');
+  document.getElementById('modeBtn').textContent=mode==='slide'?'📖 幻灯片':'📜 长滚动';
+  updatePages();
+  updatePager();
+  toast(mode==='slide'?'已切换到幻灯片模式':'已切换到长滚动模式');
+}
+function loadIframe(){
+  const iframe=currentStage().querySelector('iframe');
+  if(iframe&&!iframe.src)iframe.src=iframe.dataset.src;
+}
+function askIframe(){
+  const iframe=currentStage().querySelector('iframe');
+  if(iframe&&iframe.contentWindow){
+    iframe.contentWindow.postMessage({type:'REQUEST_SUBMISSION'},'*');
+    toast('已向活动页请求进度');
+  }
+}
+function markActivityDone(index){
+  completed.add(index);
+  buildProgress();
+  toast('活动证据已记录，返回主线继续提炼');
+}
+function revealIntroKeyword(btn){
+  const card=btn.closest('.intro-card');
+  if(!card)return;
+  card.classList.add('revealed');
+  toast('点亮关键词：'+card.dataset.keyword);
+}
+function bindQuizzes(){
+  document.querySelectorAll('.quiz').forEach(q=>{
+    q.querySelectorAll('.choice').forEach(btn=>{
+      if(btn.dataset.bound)return;
+      btn.dataset.bound='1';
+      btn.addEventListener('click',()=>{
+        const ok=btn.dataset.v===q.dataset.answer;
+        btn.classList.add(ok?'correct':'wrong');
+        toast(ok?'判断正确：抓住了决策树这页重点':'再想想：这一步是在问什么、分什么、得到什么');
+      });
+    });
+  });
+}
+function checkImages(){document.querySelectorAll('.img-placeholder').forEach(box=>{if(box.dataset.checked)return;box.dataset.checked='1';const src=box.dataset.src;if(!src)return;const img=new Image();img.onload=()=>{box.style.aspectRatio=img.naturalWidth/img.naturalHeight;box.style.minHeight='0';box.style.padding='0';box.innerHTML='<img src="'+src+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:18px;display:block">'};img.onerror=()=>{console.log('pic not found:',src)};img.src=src})}
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight')sideMove(1);
+  if(e.key==='ArrowLeft')sideMove(-1);
+});
+render();
+</script>
+</body>
+</html>

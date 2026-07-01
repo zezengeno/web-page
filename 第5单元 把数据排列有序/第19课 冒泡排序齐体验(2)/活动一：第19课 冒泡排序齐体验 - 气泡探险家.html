@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第19课 冒泡排序齐体验 - 气泡探险家</title>
+<style>
+body {
+    background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+    min-height: 100vh;
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    margin: 0;
+    padding: 20px;
+    line-height: 1.6;
+    color: #333;
+}
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+.header {
+    text-align: center;
+    margin-bottom: 24px;
+}
+.header h1 {
+    color: #1E88E5;
+    margin: 0 0 10px 0;
+    font-size: 28px;
+}
+.tabs {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+}
+.tab {
+    padding: 12px 24px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.6);
+    cursor: pointer;
+    font-weight: bold;
+    color: #555;
+    transition: all 0.3s;
+    border: 2px solid transparent;
+}
+.tab.active {
+    background: white;
+    color: #1E88E5;
+    border-color: #1E88E5;
+    box-shadow: 0 4px 12px rgba(30, 136, 229, 0.2);
+}
+.tab.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+.card {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px);
+    border-radius: 24px;
+    padding: 30px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+    border: 1px solid rgba(0,0,0,0.04);
+    margin-bottom: 24px;
+}
+.hidden {
+    display: none !important;
+}
+.hint-box {
+    background: #E3F2FD;
+    border-left: 6px solid #1E88E5;
+    padding: 16px;
+    border-radius: 8px;
+    margin-bottom: 24px;
+    font-size: 18px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.bubble-container {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin: 40px 0;
+    flex-wrap: wrap;
+}
+.bubble {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: bold;
+    color: white;
+    box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+}
+.bubble.highlight {
+    transform: translateY(-10px) scale(1.1);
+    box-shadow: 0 12px 24px rgba(30,136,229,0.4);
+    border: 4px solid #FDD835;
+}
+.bubble.done {
+    background: linear-gradient(135deg, #9E9E9E, #757575) !important;
+}
+.b0 { background: linear-gradient(135deg, #42A5F5, #1E88E5); }
+.b1 { background: linear-gradient(135deg, #66BB6A, #43A047); }
+.b2 { background: linear-gradient(135deg, #FFEE58, #FDD835); color: #333; }
+.b3 { background: linear-gradient(135deg, #FFA726, #FB8C00); }
+.b4 { background: linear-gradient(135deg, #EF5350, #E53935); }
+.b5 { background: linear-gradient(135deg, #AB47BC, #8E24AA); }
+.controls {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 24px;
+    flex-wrap: wrap;
+}
+.btn-primary, .btn-secondary, .btn-success, .btn-danger {
+    padding: 14px 32px;
+    border-radius: 14px;
+    font-weight: 600;
+    font-size: 18px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.btn-primary { background: linear-gradient(135deg, #1E88E5, #1565C0); color: white; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(30,136,229,0.35); }
+.btn-success { background: linear-gradient(135deg, #43A047, #2E7D32); color: white; }
+.btn-success:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(67,160,71,0.35); }
+.btn-danger { background: linear-gradient(135deg, #E53935, #C62828); color: white; }
+.btn-danger:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(229,57,53,0.35); }
+.btn-next { background: linear-gradient(135deg, #FB8C00, #E65100); color: white; font-size: 20px; animation: pulse 2s infinite; }
+.progress-bar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin: 20px 0;
+    font-size: 24px;
+}
+.dot {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: #CCC;
+}
+.dot.active { background: #1E88E5; }
+.dot.done { background: #43A047; }
+.toast {
+    position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+    padding: 16px 32px; border-radius: 16px; color: white;
+    font-weight: bold; font-size: 18px; z-index: 999; display: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+.quiz-box { margin-bottom: 24px; padding: 20px; background: #F5F7FA; border-radius: 16px; }
+.quiz-title { font-size: 18px; font-weight: bold; margin-bottom: 16px; }
+.quiz-options { display: flex; flex-direction: column; gap: 12px; }
+.quiz-opt {
+    padding: 14px 20px; border: 2px solid #E2E8F0; border-radius: 12px;
+    background: white; cursor: pointer; transition: 0.3s; font-size: 16px;
+    display: flex; align-items: center; gap: 12px;
+}
+.quiz-opt:hover { border-color: #1E88E5; background: #E3F2FD; }
+.quiz-opt.selected { border-color: #1E88E5; background: #1E88E5; color: white; }
+.quiz-opt.correct { background: #43A047 !important; color: white !important; border-color: #43A047 !important; }
+.quiz-opt.wrong { background: #E53935 !important; color: white !important; border-color: #E53935 !important; }
+.fill-blank {
+    display: inline-block; width: 80px; height: 36px; border-bottom: 3px solid #1E88E5;
+    margin: 0 8px; cursor: pointer; text-align: center; vertical-align: middle;
+    font-weight: bold; color: #1E88E5; position: relative;
+}
+.fill-blank.filled { border-bottom-color: #43A047; color: #43A047; }
+.fill-popover {
+    position: absolute; top: 40px; left: 50%; transform: translateX(-50%);
+    background: white; padding: 12px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    display: none; z-index: 100; flex-direction: column; gap: 8px; width: 120px; border: 1px solid #EEE;
+}
+.fill-popover-item {
+    padding: 8px; text-align: center; border-radius: 8px; background: #F5F7FA; cursor: pointer; transition: 0.2s;
+}
+.fill-popover-item:hover { background: #1E88E5; color: white; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(251,140,0,0.6); } 50% { box-shadow: 0 0 0 15px rgba(251,140,0,0); } }
+.animate-fade { animation: fadeIn 0.5s ease forwards; }
+.animate-shake { animation: shake 0.4s ease; }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div class="container animate-fade">
+    <div class="header">
+        <h1>🔍 第19课 冒泡排序齐体验（2）</h1>
+        <p>气泡探险家——找到最大的气泡</p>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" id="tab1" onclick="sp(1)">1. 动手探索</div>
+        <div class="tab disabled" id="tab2" onclick="sp(2)">2. 发现规律</div>
+        <div class="tab disabled" id="tab3" onclick="sp(3)">3. 归纳验证</div>
+        <div class="tab disabled" id="tab4" onclick="sp(4)">4. 迁移应用</div>
+    </div>
+
+    <div id="p1" class="card">
+        <div class="hint-box" id="hintBox">🎯 新手引导：看看老师怎么做！观察7和5谁更大？</div>
+        <div class="progress-bar" id="progBar">
+            <div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        </div>
+        <div class="bubble-container" id="bubbleCon"></div>
+        <div class="controls" id="controlBox">
+            <button class="btn-success" onclick="chk(true)">✅ 需要交换</button>
+            <button class="btn-danger" onclick="chk(false)">❌ 不需要交换</button>
+        </div>
+        <div class="controls hidden" id="nextBtnBox">
+            <button class="btn-primary btn-next" onclick="np()">🎉 完成本阶段，前往发现规律</button>
+        </div>
+    </div>
+
+    <div id="p2" class="card hidden">
+        <div class="hint-box">💡 老师的话：第一轮就像把最大的气泡慢慢“浮”到最后。请补全规律！</div>
+        <div style="font-size: 18px; line-height: 2.2; margin: 30px 0; padding: 20px; background: #F5F7FA; border-radius: 16px;">
+            冒泡排序的第一轮中，我们从最 <div class="fill-blank" id="f1" onclick="tf(1)"></div> 边开始，依次比较 
+            <div class="fill-blank" id="f2" onclick="tf(2)"></div> 的两个数。如果左边的数 
+            <div class="fill-blank" id="f3" onclick="tf(3)"></div> 于右边的数，就交换它们的位置。经过一轮比较，最大的数会像气泡一样“浮”到最 
+            <div class="fill-blank" id="f4" onclick="tf(4)"></div> 边。
+            
+            <div class="fill-popover" id="pop1">
+                <div class="fill-popover-item" onclick="sf(1, '左', true)">左</div>
+                <div class="fill-popover-item" onclick="sf(1, '右', false)">右</div>
+                <div class="fill-popover-item" onclick="sf(1, '上', false)">上</div>
+            </div>
+            <div class="fill-popover" id="pop2">
+                <div class="fill-popover-item" onclick="sf(2, '间隔一个', false)">间隔一个</div>
+                <div class="fill-popover-item" onclick="sf(2, '相邻', true)">相邻</div>
+                <div class="fill-popover-item" onclick="sf(2, '任意', false)">任意</div>
+            </div>
+            <div class="fill-popover" id="pop3">
+                <div class="fill-popover-item" onclick="sf(3, '小', false)">小</div>
+                <div class="fill-popover-item" onclick="sf(3, '等于', false)">等于</div>
+                <div class="fill-popover-item" onclick="sf(3, '大', true)">大</div>
+            </div>
+            <div class="fill-popover" id="pop4">
+                <div class="fill-popover-item" onclick="sf(4, '左', false)">左</div>
+                <div class="fill-popover-item" onclick="sf(4, '右', true)">右</div>
+                <div class="fill-popover-item" onclick="sf(4, '中间', false)">中间</div>
+            </div>
+        </div>
+        <div class="controls hidden" id="p2Next">
+            <button class="btn-primary btn-next" onclick="np()">🎉 前往归纳验证</button>
+        </div>
+    </div>
+
+    <div id="p3" class="card hidden">
+        <div class="hint-box">✅ 补全冒泡排序的描述，点击空白处选择正确的词语。</div>
+        <div style="font-size: 18px; line-height: 2.2; margin: 30px 0; padding: 20px; background: #E3F2FD; border-radius: 16px;">
+            冒泡排序中，我们比较 <div class="fill-blank" id="f5" onclick="tf(5)"></div> 的两个数。<br>
+            如果 <div class="fill-blank" id="f6" onclick="tf(6)"></div> 的数大于 <div class="fill-blank" id="f7" onclick="tf(7)"></div> 的数，就交换位置。<br>
+            经过一轮比较，<div class="fill-blank" id="f8" onclick="tf(8)"></div> 的数会移动到最后。
+
+            <div class="fill-popover" id="pop5">
+                <div class="fill-popover-item" onclick="sf(5, '相邻', true)">相邻</div>
+                <div class="fill-popover-item" onclick="sf(5, '间隔', false)">间隔</div>
+                <div class="fill-popover-item" onclick="sf(5, '随机', false)">随机</div>
+            </div>
+            <div class="fill-popover" id="pop6">
+                <div class="fill-popover-item" onclick="sf(6, '左边', true)">左边</div>
+                <div class="fill-popover-item" onclick="sf(6, '右边', false)">右边</div>
+                <div class="fill-popover-item" onclick="sf(6, '上面', false)">上面</div>
+            </div>
+            <div class="fill-popover" id="pop7">
+                <div class="fill-popover-item" onclick="sf(7, '左边', false)">左边</div>
+                <div class="fill-popover-item" onclick="sf(7, '右边', true)">右边</div>
+                <div class="fill-popover-item" onclick="sf(7, '下面', false)">下面</div>
+            </div>
+            <div class="fill-popover" id="pop8">
+                <div class="fill-popover-item" onclick="sf(8, '最大', true)">最大</div>
+                <div class="fill-popover-item" onclick="sf(8, '最小', false)">最小</div>
+                <div class="fill-popover-item" onclick="sf(8, '中间', false)">中间</div>
+            </div>
+        </div>
+        <div class="controls hidden" id="p3Next">
+            <button class="btn-primary btn-next" onclick="np()">🎉 前往迁移应用</button>
+        </div>
+    </div>
+
+    <div id="p4" class="card hidden">
+        <div class="hint-box">🌤️ 数字气象站：温度 12, 8, 15, 6, 10, 14。用第一轮把最高温度浮到最后！</div>
+        
+        <div class="quiz-box">
+            <div class="quiz-title">1. 第一轮第一次比较，比较哪两个数？</div>
+            <div class="quiz-options">
+                <div class="quiz-opt" onclick="sq(1, this, true)">A. 12和8</div>
+                <div class="quiz-opt" onclick="sq(1, this, false)">B. 15和6</div>
+                <div class="quiz-opt" onclick="sq(1, this, false)">C. 8和15</div>
+                <div class="quiz-opt" onclick="sq(1, this, false)">D. 10和14</div>
+            </div>
+        </div>
+
+        <div class="quiz-box">
+            <div class="quiz-title">2. 比较12和8，需要交换吗？</div>
+            <div class="quiz-options">
+                <div class="quiz-opt" onclick="sq(2, this, true)">A. 需要 (12>8)</div>
+                <div class="quiz-opt" onclick="sq(2, this, false)">B. 不需要</div>
+                <div class="quiz-opt" onclick="sq(2, this, false)">C. 看情况</div>
+            </div>
+        </div>
+
+        <div class="quiz-box">
+            <div class="quiz-title">3. 第一轮比较完成后，哪个数会“浮”到最后？</div>
+            <div class="quiz-options">
+                <div class="quiz-opt" onclick="sq(3, this, false)">A. 12</div>
+                <div class="quiz-opt" onclick="sq(3, this, false)">B. 8</div>
+                <div class="quiz-opt" onclick="sq(3, this, true)">C. 15</div>
+                <div class="quiz-opt" onclick="sq(3, this, false)">D. 6</div>
+            </div>
+        </div>
+
+        <div class="quiz-box">
+            <div class="quiz-title">4. 第一轮一共需要进行几次比较？（6个数）</div>
+            <div class="quiz-options">
+                <div class="quiz-opt" onclick="sq(4, this, false)">A. 3次</div>
+                <div class="quiz-opt" onclick="sq(4, this, false)">B. 4次</div>
+                <div class="quiz-opt" onclick="sq(4, this, true)">C. 5次</div>
+                <div class="quiz-opt" onclick="sq(4, this, false)">D. 6次</div>
+            </div>
+        </div>
+
+        <div class="controls hidden" id="finalAward">
+            <div style="text-align:center;">
+                <h2 style="color:#43A047; font-size: 28px;">🎉 恭喜你完成了活动1！</h2>
+                <p style="font-size: 18px;">冒泡排序从左边开始，依次比较相邻的两个数。<br>一轮比较完成后，最大的数会“浮”到最后。<br>6个数需要比较5次！</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+
+let cp = 1, cr = 1;
+let arr = [7, 5, 9, 3, 6, 8];
+let classArr = ['b0', 'b1', 'b2', 'b3', 'b4', 'b5']; 
+let currIdx = 0;
+
+function st(msg, bg) {
+    let tb = document.getElementById('toast');
+    tb.innerHTML = msg;
+    tb.style.background = bg || '#43A047';
+    tb.style.display = 'block';
+    tb.classList.remove('animate-shake', 'animate-fade');
+    void tb.offsetWidth;
+    tb.classList.add(bg === '#E53935' ? 'animate-shake' : 'animate-fade');
+    setTimeout(() => { tb.style.display = 'none'; }, 2000);
+}
+
+function rb() {
+    let con = document.getElementById('bubbleCon');
+    con.innerHTML = '';
+    for(let i=0; i<arr.length; i++) {
+        let b = document.createElement('div');
+        b.className = `bubble ${classArr[i]}`;
+        if(i === currIdx || i === currIdx + 1) b.classList.add('highlight');
+        if(cr === 6 && i === 5) b.classList.add('done');
+        b.innerText = arr[i];
+        con.appendChild(b);
+    }
+    
+    let dots = document.querySelectorAll('.dot');
+    dots.forEach((d, i) => {
+        d.className = 'dot';
+        if(i < currIdx) d.classList.add('done');
+        else if(i === currIdx) d.classList.add('active');
+    });
+}
+
+function uh() {
+    let hb = document.getElementById('hintBox');
+    if(cr === 1) hb.innerText = `🎯 新手引导：比较 ${arr[currIdx]} 和 ${arr[currIdx+1]}，${arr[currIdx]} > ${arr[currIdx+1]} 吗？`;
+    else if(cr === 2) hb.innerText = `💪 独立判断：现在轮到你啦！比较 ${arr[currIdx]} 和 ${arr[currIdx+1]}，需要交换吗？`;
+    else if(cr < 6) hb.innerText = `🏃 连续闯关：比较 ${arr[currIdx]} 和 ${arr[currIdx+1]}，需要交换吗？`;
+    else hb.innerText = `🎉 胜利归位：验证最大数是否在最右边？`;
+}
+
+function chk(isEx) {
+    li('check_exchange', `idx_${currIdx}`, isEx);
+    let v1 = arr[currIdx], v2 = arr[currIdx+1];
+    let needEx = v1 > v2;
+    if (isEx === needEx) {
+        st('回答正确！', '#43A047');
+        if(needEx) {
+            let t = arr[currIdx]; arr[currIdx] = arr[currIdx+1]; arr[currIdx+1] = t;
+            let c = classArr[currIdx]; classArr[currIdx] = classArr[currIdx+1]; classArr[currIdx+1] = c;
+        }
+        currIdx++;
+        cr++;
+        if(currIdx >= 5) {
+            cr = 6;
+            document.getElementById('controlBox').innerHTML = `<button class="btn-success" onclick="vf()">🎉 确认归位</button>`;
+        }
+        rb();
+        uh();
+    } else {
+        st(needEx ? `${v1} > ${v2}，应该交换哦！` : `${v1} < ${v2}，不需要交换！`, '#E53935');
+    }
+}
+
+function vf() {
+    li('verify_done', 'p1', true);
+    st('太棒了！最大数9已经浮到最右边啦！', '#43A047');
+    document.getElementById('controlBox').classList.add('hidden');
+    document.getElementById('nextBtnBox').classList.remove('hidden');
+    document.getElementById('tab2').classList.remove('disabled');
+}
+
+function np() {
+    if(cp < 4) sp(cp + 1);
+}
+
+function sp(p) {
+    if(document.getElementById(`tab${p}`).classList.contains('disabled')) return;
+    li('switch_phase', p, null);
+    for(let i=1; i<=4; i++) {
+        document.getElementById(`p${i}`).classList.add('hidden');
+        document.getElementById(`tab${i}`).classList.remove('active');
+    }
+    document.getElementById(`p${p}`).classList.remove('hidden');
+    document.getElementById(`tab${p}`).classList.add('active');
+    cp = p;
+}
+
+let fa = [0,0,0,0,0,0,0,0,0];
+function tf(id) {
+    document.querySelectorAll('.fill-popover').forEach(p => p.style.display = 'none');
+    document.getElementById(`pop${id}`).style.display = 'flex';
+}
+function sf(id, txt, isC) {
+    li('fill_blank', id, txt);
+    document.getElementById(`pop${id}`).style.display = 'none';
+    if(isC) {
+        let el = document.getElementById(`f${id}`);
+        el.innerText = txt;
+        el.classList.add('filled');
+        st('选择正确！', '#43A047');
+        fa[id] = 1;
+        
+        if(cp === 2 && fa[1] && fa[2] && fa[3] && fa[4]) {
+            document.getElementById('p2Next').classList.remove('hidden');
+            document.getElementById('tab3').classList.remove('disabled');
+        }
+        if(cp === 3 && fa[5] && fa[6] && fa[7] && fa[8]) {
+            document.getElementById('p3Next').classList.remove('hidden');
+            document.getElementById('tab4').classList.remove('disabled');
+        }
+    } else {
+        st('再想想，不对哦！', '#E53935');
+    }
+}
+
+let qa = [0,0,0,0,0];
+function sq(id, el, isC) {
+    li('quiz', id, isC);
+    let p = el.parentElement;
+    Array.from(p.children).forEach(c => c.classList.remove('selected', 'correct', 'wrong'));
+    el.classList.add('selected');
+    if(isC) {
+        el.classList.add('correct');
+        st('回答正确！', '#43A047');
+        qa[id] = 1;
+        if(qa[1] && qa[2] && qa[3] && qa[4]) {
+            document.getElementById('finalAward').classList.remove('hidden');
+            window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+        }
+    } else {
+        el.classList.add('wrong');
+        st('回答错误，请重试！', '#E53935');
+    }
+}
+
+function collectPageData() {
+    let t = Math.floor((Date.now() - ast) / 1000);
+    let isDone = !document.getElementById('finalAward').classList.contains('hidden');
+    return {
+        timeSpentSeconds: t,
+        simulationData: {
+            activityType: 'bubble_sort_intro',
+            status: isDone ? 'completed' : 'in_progress',
+            interactions: il,
+            finalState: { currentPhase: cp, currentRound: cr, arrState: arr }
+        }
+    };
+}
+
+function rsd(d) {
+    if(!d) return;
+    let s = d.simulationData?.finalState || d;
+    if(s.currentPhase) {
+        for(let i=1; i<=s.currentPhase; i++) document.getElementById(`tab${i}`).classList.remove('disabled');
+        sp(s.currentPhase);
+    }
+    if(s.arrState) { arr = s.arrState; rb(); uh(); }
+}
+
+window.addEventListener('message', function(e) {
+    if(e.data?.type === 'REQUEST_SUBMISSION')
+        window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+    if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+
+rb();
+uh();
+</script>
+</body>
+</html>

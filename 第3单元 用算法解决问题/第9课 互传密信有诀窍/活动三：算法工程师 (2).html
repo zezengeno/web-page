@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>算法工程师</title>
+<style>
+:root {
+  --primary: #6B21A8;
+  --primary-light: #9333EA;
+  --secondary: #2563EB;
+}
+body { background: linear-gradient(135deg, #f3e8ff, #dbeafe); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 20px; }
+.btn-primary { display: inline-block; padding: 12px 28px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(107,33,168,0.3); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.container { max-width: 1000px; margin: 0 auto; }
+.hidden { display: none !important; }
+.text-center { text-align: center; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 9999; display: none; background: rgba(0,0,0,0.8); }
+.hint-box { background: #EFF6FF; border-left: 6px solid var(--secondary); padding: 16px 20px; border-radius: 8px; margin-bottom: 24px; font-size: 16px; font-weight: bold; color: #1E3A8A; display: flex; align-items: center; gap: 12px; }
+.nav-tabs { display: flex; justify-content: space-between; margin-bottom: 24px; background: white; padding: 10px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); overflow-x: auto; }
+.nav-tab { padding: 12px 24px; border-radius: 12px; font-weight: 600; color: #64748B; cursor: pointer; transition: 0.3s; white-space: nowrap; }
+.nav-tab.active { background: var(--primary); color: white; }
+.nav-tab.disabled { opacity: 0.5; cursor: not-allowed; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scaleIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(37,99,235,0.4); } 50% { box-shadow: 0 0 0 15px rgba(37,99,235,0); } }
+.pulse-btn { animation: pulse 2s infinite; }
+.phase-content { animation: fadeIn 0.4s ease-out; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { border-color: var(--secondary); background: #eff6ff; }
+.quiz-opt.selected { border-color: var(--secondary); background: var(--secondary); color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; animation: shake 0.5s; }
+
+.fc-node {
+    position: absolute;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: bold; z-index: 10;
+    background: white; border: 2px solid var(--primary);
+    cursor: pointer; transition: all 0.3s;
+    color: #333;
+}
+.fc-node:hover { box-shadow: 0 4px 12px rgba(107,33,168,0.2); }
+.node-rect { width: 140px; height: 40px; border-radius: 4px; margin-left: -70px; }
+.node-pill { width: 120px; height: 40px; border-radius: 20px; margin-left: -60px; }
+.node-tilted { width: 140px; height: 40px; border-radius: 20px; margin-left: -70px; transform: rotate(-15deg); }
+.fc-node.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(107,33,168,0.4); }
+.node-rect.active, .node-pill.active { transform: scale(1.15); }
+.node-tilted.active { transform: rotate(-15deg) scale(1.15); }
+
+.line-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+.path-line { fill: none; stroke: var(--primary); stroke-width: 2.5; }
+.arrow { fill: var(--primary); }
+
+.monitor-box { background: #1e293b; color: #a7f3d0; padding: 15px; border-radius: 12px; font-family: monospace; font-size: 16px; margin-top: 20px; min-height: 120px; }
+.drag-bank { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; padding: 15px; background: #f8fafc; border-radius: 12px; border: 2px dashed #cbd5e1; min-height: 60px; }
+.drag-item { padding: 10px 20px; background: white; border: 2px solid var(--primary); border-radius: 12px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+.drag-item.selected { background: var(--secondary); color: white; border-color: var(--secondary); transform: scale(1.05); }
+.drag-slot { padding: 10px 20px; background: #e2e8f0; border: 2px dashed #94a3b8; border-radius: 12px; min-width: 100px; text-align: center; cursor: pointer; display: inline-block; font-weight: bold; }
+.drag-slot.filled { background: white; border: 2px solid var(--primary); border-style: solid; }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+  <div class="text-center" style="margin-bottom:30px;">
+    <h1 style="color:var(--primary); font-size:32px;">🤖 算法工程师</h1>
+    <p style="color:#64748B; font-size:18px;">像CPU一样逐条执行指令，解密循环的奥秘！</p>
+  </div>
+  
+  <div class="nav-tabs">
+    <div class="nav-tab active" id="tab1" onclick="goPhase(1)">1. 动手探索</div>
+    <div class="nav-tab disabled" id="tab2" onclick="goPhase(2)">2. 发现规律</div>
+    <div class="nav-tab disabled" id="tab3" onclick="goPhase(3)">3. 归纳验证</div>
+    <div class="nav-tab disabled" id="tab4" onclick="goPhase(4)">4. 迁移应用</div>
+    <div class="nav-tab disabled" id="tab5" onclick="goPhase(5)">5. 知识讲堂</div>
+  </div>
+
+  <div id="globalHint" class="hint-box">💡 看看这个加密算法的流程图，它由哪些部分组成？点击了解！</div>
+
+  <div id="phase1" class="phase-content">
+    <div class="card">
+      <div id="flow-inner" style="width: 500px; height: 520px; margin: 0 auto; position: relative; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; box-shadow: inset 0 2px 10px rgba(0,0,0,0.02); overflow: hidden;">
+          <svg class="line-svg">
+              <defs>
+                  <marker id="head" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                      <path d="M0,0 L8,4 L0,8 Z" class="arrow" />
+                  </marker>
+              </defs>
+              <path d="M 200 60 L 200 85" class="path-line" marker-end="url(#head)" />
+              <path d="M 200 130 L 200 155" class="path-line" marker-end="url(#head)" />
+              <path d="M 200 200 L 200 225" class="path-line" marker-end="url(#head)" />
+              
+              <path d="M 200 285 L 200 375" class="path-line" marker-end="url(#head)" />
+              <text x="155" y="340" fill="#6B21A8" font-weight="bold" font-size="14">否 ↓</text>
+              
+              <path d="M 200 420 L 200 445" class="path-line" marker-end="url(#head)" />
+
+              <path d="M 270 248 L 335 240" class="path-line" marker-end="url(#head)" />
+              <text x="285" y="235" fill="#6B21A8" font-weight="bold" font-size="14">是 →</text>
+              
+              <path d="M 400 260 L 400 285" class="path-line" marker-end="url(#head)" />
+              
+              <path d="M 400 330 L 400 360 L 70 360 L 70 180 L 125 180" class="path-line" marker-end="url(#head)" stroke-dasharray="5,5" />
+              <text x="290" y="350" fill="#2563EB" font-weight="bold" font-size="14">↑ (循环跳回3)</text>
+          </svg>
+
+          <div class="fc-node node-pill" id="n1" style="left: 200px; top: 20px;">1. 开始</div>
+          <div class="fc-node node-pill" id="n2" style="left: 200px; top: 90px;">2. 输入明文</div>
+          <div class="fc-node node-rect" id="n3" style="left: 200px; top: 160px;">3. 取当前字母</div>
+          <div class="fc-node node-tilted" id="n4" style="left: 200px; top: 245px;">4. 还有字母吗?</div>
+          
+          <div class="fc-node node-pill" id="n5" style="left: 400px; top: 220px;">5. 右移3位</div>
+          <div class="fc-node node-pill" id="n6" style="left: 400px; top: 290px;">6. 添加到密文</div>
+          
+          <div class="fc-node node-pill" id="n7" style="left: 200px; top: 380px;">7. 输出密文</div>
+          <div class="fc-node node-pill" id="n8" style="left: 200px; top: 450px;">8. 结束</div>
+      </div>
+      
+      <div class="grid-2" style="margin-top:20px;">
+        <div class="monitor-box">
+          <div style="color:#60a5fa; margin-bottom:10px; font-weight:bold;">👁️ 变量监视器</div>
+          <div>当前处理字母：<span id="vChar">-</span></div>
+          <div>当前密文：<span id="vCipher">-</span></div>
+          <div style="margin-top:10px; border-top:1px dashed #475569; padding-top:10px;">执行日志：<span id="vLog">等待执行...</span></div>
+        </div>
+        <div class="text-center" style="display:flex; flex-direction:column; justify-content:center; gap:10px;">
+          <h3 id="rTitle">第1轮：认识流程图</h3>
+          <p id="rDesc">请点击流程图上的各个节点查看说明。</p>
+          <button id="btnStep" class="btn-primary hidden" onclick="nextStep()">▶ 下一步</button>
+          <button id="btnNextRound" class="btn-secondary hidden" onclick="nextRound()">进入下一轮</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase2" class="phase-content hidden">
+    <div class="card" id="qBox2">
+      <h3>📝 规律总结：</h3>
+      <p>1. 流程图中的菱形/倾斜框表示什么？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">判断条件</div>
+        <div class="quiz-opt" data-ans="0">开始结束</div>
+        <div class="quiz-opt" data-ans="0">执行操作</div>
+      </div>
+      <p>2. 处理完一个字母后，程序会怎么做？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">跳回去处理下一个字母</div>
+        <div class="quiz-opt" data-ans="0">直接结束</div>
+        <div class="quiz-opt" data-ans="0">等待用户输入</div>
+      </div>
+      <p>3. 加密算法中的“循环”指的是什么？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">重复处理每个字母直到全部完成</div>
+        <div class="quiz-opt" data-ans="0">字母循环移动</div>
+        <div class="quiz-opt" data-ans="0">程序无限运行</div>
+      </div>
+      <div class="text-center" style="margin-top:30px;">
+        <button id="btnNext3" class="btn-primary hidden" onclick="goPhase(3)">进入下一阶段：归纳验证</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase3" class="phase-content hidden">
+    <div class="card">
+      <h3>✅ 请按正确顺序排列加密流程：</h3>
+      <p style="color:#64748B;">点击下方方块选中，然后点击上方空白槽位放置。</p>
+      <div class="text-center" style="margin-bottom:20px; line-height:2.5;">
+        <div class="drag-slot" id="s0" onclick="clickSlot(this)"></div> ➔
+        <div class="drag-slot" id="s1" onclick="clickSlot(this)"></div> ➔
+        <div class="drag-slot" id="s2" onclick="clickSlot(this)"></div> ➔
+        <div class="drag-slot" id="s3" onclick="clickSlot(this)"></div> ➔
+        <div class="drag-slot" id="s4" onclick="clickSlot(this)"></div> ➔
+        <div class="drag-slot" id="s5" onclick="clickSlot(this)"></div>
+      </div>
+      <div class="drag-bank" id="dBank">
+        <div class="drag-item" data-val="check" onclick="clickBank(this)">判断还有字母吗</div>
+        <div class="drag-item" data-val="start" onclick="clickBank(this)">开始</div>
+        <div class="drag-item" data-val="shift" onclick="clickBank(this)">右移3位</div>
+        <div class="drag-item" data-val="get" onclick="clickBank(this)">取当前字母</div>
+        <div class="drag-item" data-val="in" onclick="clickBank(this)">输入明文</div>
+        <div class="drag-item" data-val="add" onclick="clickBank(this)">添加到密文</div>
+      </div>
+      <div class="text-center" style="margin-top:30px;">
+        <button id="btnNext4" class="btn-primary hidden" onclick="goPhase(4)">进入下一阶段：迁移应用</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase4" class="phase-content hidden">
+    <div class="card" id="qBox4">
+      <h3>🏭 场景：工厂包装流水线</h3>
+      <p style="background:#f8fafc; padding:15px; border-radius:8px;">流程：取一个产品 → 贴标签 → 装箱 → 判断是否还有产品 → 如果有，回到取产品。</p>
+      <p>1. 流水线的“判断是否还有产品”相当于流程图中的什么结构？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">循环结构</div>
+        <div class="quiz-opt" data-ans="0">顺序结构</div>
+        <div class="quiz-opt" data-ans="0">分支结构</div>
+      </div>
+      <p>2. 以下哪个场景也用到了类似的“循环”思想？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">老师点名：念一个名字，打勾，继续下一个</div>
+        <div class="quiz-opt" data-ans="0">做一道数学题</div>
+        <div class="quiz-opt" data-ans="0">吃一顿饭</div>
+      </div>
+      <p>3. 凯撒密码算法中，如果没有“循环”结构，会出现什么问题？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" data-ans="1">只能加密一个字母，无法加密整个句子</div>
+        <div class="quiz-opt" data-ans="0">程序会报错</div>
+        <div class="quiz-opt" data-ans="0">加密速度更快</div>
+      </div>
+      <div class="text-center" style="margin-top:30px;">
+        <button id="btnNext5" class="btn-primary hidden" onclick="goPhase(5)">完成挑战！查看知识总结</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase5" class="phase-content hidden">
+    <div class="grid-3">
+      <div class="card text-center">
+        <div style="font-size:40px; margin-bottom:10px;">📊</div>
+        <h3 style="color:var(--primary);">流程图符号</h3>
+        <p>椭圆=开始/结束，矩形=操作，菱形=判断，箭头=流程方向。</p>
+      </div>
+      <div class="card text-center">
+        <div style="font-size:40px; margin-bottom:10px;">🔄</div>
+        <h3 style="color:var(--primary);">循环的力量</h3>
+        <p>循环让计算机能自动处理任意长度的信息，不需要人工重复操作！</p>
+      </div>
+      <div class="card text-center">
+        <div style="font-size:40px; margin-bottom:10px;">🤖</div>
+        <h3 style="color:var(--primary);">计算机执行</h3>
+        <p>计算机用循环结构逐个字母执行加密，速度极快！</p>
+      </div>
+    </div>
+    <div id="finalAward" class="text-center" style="margin-top:30px;">
+      <h2 style="color:#10B981;">🎉 恭喜你掌握了算法工程师的核心技能！</h2>
+    </div>
+  </div>
+</div>
+
+<script>
+let cp=1, cr=1, ast=Date.now(), il=[], foundRounds=new Set(), phaseUnlocked=[true,false,false,false,false];
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000), action:a, target:t, value:v});}
+function showToast(m, s=true){
+  const t=document.getElementById('toast'); t.textContent=m; t.style.display='block';
+  t.style.background=s?'rgba(16, 185, 129, 0.9)':'rgba(239, 68, 68, 0.9)';
+  t.style.animation='scaleIn 0.3s ease'; setTimeout(()=>t.style.display='none', 2500);
+}
+function setHint(m){document.getElementById('globalHint').innerHTML='💡 '+m;}
+
+let clickedNodes = new Set();
+document.querySelectorAll('.fc-node').forEach(el => {
+  el.addEventListener('click', function() {
+    if(cr!==1) return;
+    this.classList.add('active'); setTimeout(()=>this.classList.remove('active'), 1000);
+    clickedNodes.add(this.id); li('click_node', this.id, null);
+    if(clickedNodes.size>=4) {
+      showToast('干得好！你了解了流程图结构。'); foundRounds.add(1);
+      document.getElementById('btnNextRound').classList.remove('hidden');
+      document.getElementById('btnNextRound').classList.add('pulse-btn');
+    }
+  });
+});
+
+let execSteps = [];
+let stepIdx = 0;
+function buildSteps(word) {
+  let res = [{n:1, log:'开始'}, {n:2, log:`输入: ${word}`}];
+  let cipher = '';
+  for(let i=0; i<word.length; i++) {
+    res.push({n:3, log:`取第${i+1}个字母: ${word[i]}`, c:word[i], cip:cipher});
+    res.push({n:4, log:'还有字母吗？是', c:word[i], cip:cipher});
+    let cCode = word.charCodeAt(i);
+    let nc = String.fromCharCode(((cCode-65+3)%26)+65);
+    if(word[i]===' ') nc = ' ';
+    res.push({n:5, log:`处理: ${word[i]} -> ${nc}`, c:word[i], cip:cipher});
+    cipher += nc;
+    res.push({n:6, log:`添加到密文: ${cipher}`, c:word[i], cip:cipher});
+  }
+  res.push({n:3, log:'尝试取下一个字母', c:'-', cip:cipher});
+  res.push({n:4, log:'还有字母吗？否', c:'-', cip:cipher});
+  res.push({n:7, log:`输出密文: ${cipher}`, c:'-', cip:cipher});
+  res.push({n:8, log:'结束', c:'-', cip:cipher});
+  return res;
+}
+
+function nextStep() {
+  if(stepIdx >= execSteps.length) return;
+  let st = execSteps[stepIdx];
+  document.querySelectorAll('.fc-node').forEach(e=>e.classList.remove('active'));
+  document.getElementById('n'+st.n).classList.add('active');
+  document.getElementById('vLog').textContent = st.log;
+  if(st.c) document.getElementById('vChar').textContent = st.c;
+  if(st.cip) document.getElementById('vCipher').textContent = st.cip;
+  li('exec_step', st.n, st.log);
+  stepIdx++;
+  if(stepIdx === execSteps.length) {
+    showToast('执行完毕！'); foundRounds.add(cr);
+    document.getElementById('btnStep').classList.add('hidden');
+    if(cr<4) {
+      document.getElementById('btnNextRound').classList.remove('hidden');
+      document.getElementById('btnNextRound').classList.add('pulse-btn');
+    } else {
+      let b = document.createElement('button');
+      b.className = 'btn-primary pulse-btn'; b.textContent = '进入下一阶段：发现规律';
+      b.onclick = ()=>goPhase(2);
+      document.getElementById('btnStep').parentNode.appendChild(b);
+      unlockPhase(2);
+    }
+  }
+}
+
+function loadRound(r) {
+  cr=r;
+  document.getElementById('btnNextRound').classList.add('hidden');
+  document.getElementById('btnNextRound').classList.remove('pulse-btn');
+  document.querySelectorAll('.fc-node').forEach(e=>e.classList.remove('active'));
+  document.getElementById('vLog').textContent = '等待执行...';
+  document.getElementById('vChar').textContent = '-';
+  document.getElementById('vCipher').textContent = '-';
+  
+  if(r===2) {
+    setHint('点击“下一步”，追踪输入 CAT 的执行过程！');
+    document.getElementById('rTitle').textContent = '第2轮：模拟执行';
+    document.getElementById('rDesc').textContent = '输入：CAT';
+    document.getElementById('btnStep').classList.remove('hidden');
+    execSteps = buildSteps('CAT'); stepIdx = 0;
+  } else if(r===3) {
+    setHint('注意观察：处理完一个字母后，流程跳回了哪里？');
+    document.getElementById('rTitle').textContent = '第3轮：循环观察';
+    document.getElementById('rDesc').textContent = '重新执行：CAT';
+    document.getElementById('btnStep').classList.remove('hidden');
+    execSteps = buildSteps('CAT'); stepIdx = 0;
+  } else if(r===4) {
+    setHint('执行长句子 GOOD，体会计算机循环的威力！');
+    document.getElementById('rTitle').textContent = '第4轮：完整执行';
+    document.getElementById('rDesc').textContent = '输入：GOOD';
+    document.getElementById('btnStep').classList.remove('hidden');
+    execSteps = buildSteps('GOOD'); stepIdx = 0;
+  }
+}
+function nextRound() { if(cr<4) loadRound(cr+1); }
+
+function goPhase(p) {
+  if(!phaseUnlocked[p-1] && p>cp) { showToast('请先完成当前阶段！', false); return; }
+  document.querySelectorAll('.phase-content').forEach(e=>e.classList.add('hidden'));
+  document.getElementById('phase'+p).classList.remove('hidden');
+  document.querySelectorAll('.nav-tab').forEach((e,i)=>{e.classList.remove('active'); if(i+1===p)e.classList.add('active');});
+  cp=p; li('switch_phase', 'phase_'+p, null);
+  if(p===2) setHint('根据追踪程序的经验，回答以下问题。');
+  if(p===3) setHint('拼图挑战：把流程图方块放回正确的位置！');
+  if(p===4) setHint('流水线和循环结构有什么相似之处？');
+  if(p===5) setHint('总结流程图和循环结构的知识。');
+}
+function unlockPhase(p) { phaseUnlocked[p-1]=true; document.getElementById('tab'+p).classList.remove('disabled'); }
+
+let selBlock = null;
+function clickBank(el) {
+  if(selBlock) selBlock.classList.remove('selected');
+  selBlock = el; el.classList.add('selected'); li('select_block', el.textContent, null);
+}
+function clickSlot(el) {
+  if(selBlock) {
+    el.textContent = selBlock.textContent; el.setAttribute('data-val', selBlock.getAttribute('data-val'));
+    el.classList.add('filled'); selBlock.style.display = 'none'; selBlock.classList.remove('selected'); selBlock = null;
+    checkSort(); li('place_block', el.textContent, null);
+  } else if(el.textContent) {
+    let v = el.getAttribute('data-val');
+    document.querySelector('.drag-item[data-val="'+v+'"]').style.display = 'inline-block';
+    el.textContent = ''; el.removeAttribute('data-val'); el.classList.remove('filled');
+  }
+}
+function checkSort() {
+  let ans = ['start','in','get','shift','add','check']; let ok = true;
+  for(let i=0; i<6; i++) { if(document.getElementById('s'+i).getAttribute('data-val') !== ans[i]) ok = false; }
+  if(ok) {
+    showToast('排序完全正确！');
+    document.getElementById('btnNext4').classList.remove('hidden');
+    document.getElementById('btnNext4').classList.add('pulse-btn');
+    unlockPhase(4);
+  }
+}
+
+function initQuiz(phaseId, nextPhase) {
+  let container = document.getElementById(phaseId);
+  let groups = container.querySelectorAll('.quiz-option-group');
+  groups.forEach(group => {
+    let opts = group.querySelectorAll('.quiz-opt');
+    opts.forEach(opt => {
+      opt.addEventListener('click', function() {
+        opts.forEach(o => {o.classList.remove('selected'); o.classList.remove('correct'); o.classList.remove('wrong');});
+        this.classList.add('selected'); li('quiz_select', this.textContent, null);
+        if(this.getAttribute('data-ans') === '1') {
+          this.classList.add('correct'); showToast('回答正确！');
+        } else {
+          this.classList.add('wrong'); showToast('再想想看哦', false);
+        }
+        if(container.querySelectorAll('.quiz-opt.correct').length === groups.length) {
+          document.getElementById('btnNext'+nextPhase).classList.remove('hidden');
+          document.getElementById('btnNext'+nextPhase).classList.add('pulse-btn');
+          unlockPhase(nextPhase);
+        }
+      });
+    });
+  });
+}
+initQuiz('qBox2', 3); initQuiz('qBox4', 5);
+
+function collectPageData() {
+  return {
+    timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+    simulationData: {
+      activityType: 'quiz_challenge', status: phaseUnlocked[4] ? 'completed' : 'in_progress', interactions: il,
+      finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) },
+      tasks: [{ taskName: '完成四轮探索', isPassed: foundRounds.size>=4 }, { taskName: '通过迁移应用', isPassed: phaseUnlocked[4] }],
+      highlights: [{ label: '探索进度', value: foundRounds.size+'/4', type: 'info' }]
+    }, competencies: [{ name: '计算思维', tags: ['循环结构','流程图'] }]
+  };
+}
+function rsd(d) {
+  if(!d) return; let s = d.simulationData ? d.simulationData.finalState : d;
+  if(s.currentPhase) goPhase(s.currentPhase);
+  if(s.foundRounds) { foundRounds = new Set(s.foundRounds); cr = Math.max(1, foundRounds.size); if(cr>1) loadRound(cr); }
+}
+window.addEventListener('message', function(e) {
+  if(e.data && e.data.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+  if(e.data && e.data.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

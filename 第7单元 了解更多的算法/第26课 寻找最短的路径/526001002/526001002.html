@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>局部探路者：逐点计算</title>
+<style>
+  :root { --primary: #4A90E2; --primary-light: #EFF6FF; --primary-dark: #2563EB; --bg: #F0F4F8; --text: #333; }
+  body { background: linear-gradient(135deg, var(--bg), #DBEAFE); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; color: var(--text); line-height: 1.6; user-select: none; }
+  .container { max-width: 1000px; margin: 0 auto; }
+  .card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(74,144,226,0.1); border: 1px solid rgba(74,144,226,0.2); margin-bottom: 20px; }
+  
+  .header { text-align: center; margin-bottom: 30px; }
+  .header h1 { color: var(--primary-dark); font-size: 28px; margin: 0 0 10px 0; }
+  
+  .tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .tab { padding: 10px 20px; border-radius: 20px; background: #eee; color: #888; font-weight: bold; cursor: pointer; transition: 0.3s; border: 2px solid transparent; }
+  .tab.active { background: var(--primary-light); color: var(--primary-dark); border-color: var(--primary); }
+  .tab.completed { background: #E8F5E9; color: #2E7D32; border-color: #4CAF50; }
+  
+  .hint-box { background: var(--primary-light); border-left: 4px solid var(--primary); padding: 12px 20px; border-radius: 0 12px 12px 0; font-weight: bold; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;}
+  
+  .phase { display: none; animation: fadeIn 0.5s; }
+  .phase.active { display: block; }
+  
+  .btn-primary { display: inline-block; padding: 12px 28px; border-radius: 14px; font-weight: bold; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; transition: all 0.3s; }
+  .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(74,144,226,0.4); }
+  
+  /* Map Styles */
+  .map-container { position: relative; width: 450px; height: 450px; margin: 0 auto 30px; background: #fafafa; border-radius: 16px; border: 2px dashed #ddd; }
+  .map-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+  .edge { stroke: #ddd; stroke-width: 6; }
+  .edge-label { fill: #666; font-size: 14px; font-weight: bold; background: white;}
+  
+  .node { position: absolute; width: 50px; height: 50px; background: white; border: 3px solid #ccc; border-radius: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; font-size: 24px; z-index: 10; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+  .node.active { border-color: var(--primary); animation: pulseBtn 2s infinite; cursor: pointer; }
+  .node.done { border-color: #4CAF50; background: #E8F5E9; }
+  
+  .node-input-circle { position: absolute; top: -15px; right: -25px; width: 34px; height: 34px; background: white; border: 2px solid var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: bold; color: var(--primary-dark); cursor: pointer; z-index: 20; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+  .node-input-circle.disabled { background: #eee; border-color: #ccc; color: #888; cursor: not-allowed; }
+  .node-input-circle.done { background: #4CAF50; border-color: white; color: white; }
+  
+  /* Numpad */
+  .numpad { position: absolute; background: white; border: 2px solid var(--primary); border-radius: 12px; padding: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; z-index: 100; box-shadow: 0 10px 30px rgba(0,0,0,0.2); display: none; }
+  .num-btn { padding: 10px 15px; font-size: 18px; font-weight: bold; border: 1px solid #eee; border-radius: 8px; background: #f9f9f9; cursor: pointer; }
+  .num-btn:hover { background: var(--primary-light); color: var(--primary-dark); }
+  
+  /* Quiz & Match */
+  .quiz-opt { padding: 10px 15px; border: 2px solid #ddd; border-radius: 10px; cursor: pointer; transition: 0.3s; margin-bottom:8px; font-weight:bold;}
+  .quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+  .quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+  .quiz-opt.correct { border-color: #4CAF50; background: #4CAF50; color: white !important; }
+  .quiz-opt.wrong { border-color: #F44336; background: #F44336; color: white !important; }
+
+  .match-container { display: flex; justify-content: space-around; padding: 20px; background: #fdfdfd; border-radius: 12px; border: 1px solid #eee; }
+  .match-col { display: flex; flex-direction: column; gap: 15px; }
+  .match-item { padding: 10px 20px; border: 2px solid var(--primary); border-radius: 8px; font-weight: bold; cursor: pointer; text-align: center; }
+  .match-item.selected { background: var(--primary); color: white; }
+  .match-item.matched { background: #4CAF50; border-color: #4CAF50; color: white; cursor: default; }
+
+  /* Spot Error Map */
+  .spot-map { position: relative; width: 300px; height: 300px; margin: 0 auto; background: #fff; border: 2px solid #ddd; border-radius: 12px;}
+  .spot-node { position: absolute; width: 40px; height: 40px; background: #eee; border-radius: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; cursor: pointer; border: 2px solid #ccc;}
+  .spot-node.wrong-state { border-color: #F44336; background: #FFEBEE; animation: pulse 2s infinite;}
+  .spot-node.fixed { border-color: #4CAF50; background: #E8F5E9; animation: none;}
+
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 12px 24px; border-radius: 30px; font-size: 16px; z-index: 9999; display: none; font-weight: bold; }
+  .hidden { display: none !important; }
+  .flex-center { display: flex; justify-content: center; gap: 15px; margin-top: 20px;}
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(244, 67, 54, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(244, 67, 54, 0); } }
+  @keyframes pulseBtn { 0% { box-shadow: 0 0 0 0 rgba(74, 144, 226, 0.6); } 70% { box-shadow: 0 0 0 15px rgba(0,0,0,0); } }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast">提示信息</div>
+
+<div class="container">
+  <div class="header">
+    <h1>🔍 第26课 活动2：局部探路者：逐点计算</h1>
+    <p>目标：把大地图分解，从起点开始计算每个地点的最短用时。</p>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <div class="tab active" onclick="if(cp>=1) goPhase(1)">阶段一：动手探索</div>
+    <div class="tab" onclick="if(cp>=2) goPhase(2)">阶段二：发现规律</div>
+    <div class="tab" onclick="if(cp>=3) goPhase(3)">阶段三：归纳验证</div>
+    <div class="tab" onclick="if(cp>=4) goPhase(4)">阶段四：迁移应用</div>
+  </div>
+
+  <!-- Phase 1 -->
+  <div id="phase1" class="phase active">
+    <div class="hint-box">
+      <span id="p1-hint">🎯 第1步：我们在家(A)，出发时用时是0。请点击A点旁边的圆圈，输入 0。</span>
+    </div>
+    
+    <div class="card">
+      <div id="map" class="map-container">
+        <svg class="map-svg" id="map-svg"></svg>
+        <div id="nodes-container"></div>
+        <div id="numpad" class="numpad">
+          <!-- JS generated -->
+        </div>
+      </div>
+      
+      <div id="p1-calc-tip" style="text-align:center; color:#666; font-weight:bold; height: 30px;"></div>
+    </div>
+  </div>
+
+  <!-- Phase 2 -->
+  <div id="phase2" class="phase">
+    <div class="hint-box">🎯 任务：根据刚才的计算，总结规律！</div>
+    <div class="card">
+      <div class="quiz-group">
+        <p>1. 到边界点（如第一行的B点）的最短时间 = ？</p>
+        <div class="quiz-opt" onclick="selP2(1, 'A', this)">A. 直接写0</div>
+        <div class="quiz-opt" onclick="selP2(1, 'B', this, true)">B. 来路节点的时间 + 路径的时间</div>
+      </div>
+      <div id="p2-q2" class="quiz-group hidden">
+        <p>2. 到一个有两个来路方向的点（如E点）时，需要 ？</p>
+        <div class="quiz-opt" onclick="selP2(2, 'A', this)">A. 把两条路的时间加起来</div>
+        <div class="quiz-opt" onclick="selP2(2, 'B', this, true)">B. 比较两条路的总时间，选较小的</div>
+      </div>
+      <div id="p2-q3" class="quiz-group hidden">
+        <p>3. 把计算整个地图，变成计算"到每个点的最短路径"，这是什么思想？</p>
+        <div class="quiz-opt" onclick="selP2(3, 'A', this, true)">A. 问题分解思想</div>
+        <div class="quiz-opt" onclick="selP2(3, 'B', this)">B. 随机猜测思想</div>
+      </div>
+      <div class="flex-center"><button class="btn-primary hidden" id="btn-p2-next" onclick="completePhase(2)">验证规律</button></div>
+    </div>
+  </div>
+
+  <!-- Phase 3 -->
+  <div id="phase3" class="phase">
+    <div class="hint-box">🎯 任务：连线匹配结果，并找出计算错误的圆圈。</div>
+    <div class="card">
+      <h3 style="margin-top:0;">1. 连线匹配：地点对应的最短用时</h3>
+      <div class="match-container" id="matchBox">
+        <div class="match-col" id="match-left">
+          <div class="match-item" data-id="B">B点</div>
+          <div class="match-item" data-id="D">D点</div>
+          <div class="match-item" data-id="E">E点</div>
+        </div>
+        <!-- 连线用的SVG背景其实可以用简单点击逻辑代替，先选左再选右 -->
+        <div class="match-col" id="match-right">
+          <div class="match-item" data-val="2">2 分钟</div>
+          <div class="match-item" data-val="3">3 分钟</div>
+          <div class="match-item" data-val="4">4 分钟</div>
+        </div>
+      </div>
+
+      <div id="q3-2-wrap" class="hidden" style="margin-top: 30px;">
+        <h3>2. 纠错找茬：小明算错了两个点，点击它们改正！</h3>
+        <div class="spot-map" id="spotMap">
+          <!-- Nodes injected via JS -->
+        </div>
+      </div>
+
+      <div class="flex-center"><button class="btn-primary hidden" id="btn-p3-next" onclick="completePhase(3)">进入实际应用</button></div>
+    </div>
+  </div>
+
+  <!-- Phase 4 -->
+  <div id="phase4" class="phase">
+    <div class="hint-box">🎯 任务：解决快递配送计算问题！</div>
+    <div class="card">
+      <div style="background:#E3F2FD; padding:15px; border-radius:12px; margin-bottom:20px;">
+        <strong>🏙️ 场景：小区送快递</strong><br>
+        小张要给8个客户送快递，只能向右或向下走。
+      </div>
+      <div class="quiz-group">
+        <p>1. A到B路程4分钟，到B的最短时间是？</p>
+        <div class="quiz-opt" onclick="selP4(1, 'A', this, true)">A. 4分钟</div>
+        <div class="quiz-opt" onclick="selP4(1, 'B', this)">B. 0分钟</div>
+      </div>
+      <div id="p4-q2" class="quiz-group hidden">
+        <p>2. 到E点有两条路：B(已用4分)→E需2分，D(已用3分)→E需4分。E的最短时间是？</p>
+        <div class="quiz-opt" onclick="selP4(2, 'A', this)">A. 7分钟 (3+4)</div>
+        <div class="quiz-opt" onclick="selP4(2, 'B', this, true)">B. 6分钟 (4+2)</div>
+      </div>
+      <div id="p4-q3" class="quiz-group hidden">
+        <p>3. 问题分解思想的核心是？</p>
+        <div class="quiz-opt" onclick="selP4(3, 'A', this, true)">A. 把大问题拆成小问题逐步解决</div>
+        <div class="quiz-opt" onclick="selP4(3, 'B', this)">B. 一次看完所有路径</div>
+      </div>
+      <div class="flex-center"><button class="btn-primary hidden" id="btn-p4-next" onclick="completeActivity()">完成活动</button></div>
+    </div>
+  </div>
+
+  <div id="finalAward" class="card hidden" style="text-align: center; background: linear-gradient(135deg, #4CAF50, #2E7D32); color: white;">
+    <h2 style="font-size:32px; margin:0 0 10px 0;">🎉 恭喜通关！</h2>
+    <p style="font-size: 18px;">💡 核心知识：问题分解思想！<br>把整个地图最短路径问题，分解成计算到每个点的最短路径问题。</p>
+  </div>
+</div>
+
+<script>
+// Logic for Phase 1 Calculation Map
+let cp = 1, cr = 1, ast = Date.now(), il = [];
+let mapData = {
+  nodes: [
+    {id:'A', r:0, c:0, ans:0}, {id:'B', r:0, c:1, ans:3}, {id:'C', r:0, c:2, ans:5},
+    {id:'D', r:1, c:0, ans:2}, {id:'E', r:1, c:1, ans:4}, {id:'F', r:1, c:2, ans:6},
+    {id:'G', r:2, c:0, ans:5}, {id:'H', r:2, c:1, ans:5}, {id:'I', r:2, c:2, ans:7}
+  ],
+  edges: [
+    {id:'e1', from:'A', to:'B', val:3}, {id:'e2', from:'B', to:'C', val:2},
+    {id:'e3', from:'A', to:'D', val:2}, {id:'e4', from:'B', to:'E', val:1}, {id:'e5', from:'C', to:'F', val:2},
+    {id:'e6', from:'D', to:'E', val:3}, {id:'e7', from:'E', to:'F', val:2},
+    {id:'e8', from:'D', to:'G', val:3}, {id:'e9', from:'E', to:'H', val:1}, {id:'e10', from:'F', to:'I', val:1},
+    {id:'e11', from:'G', to:'H', val:3}, {id:'e12', from:'H', to:'I', val:3}
+  ]
+};
+
+let activeTarget = null;
+let p1Progress = { A:false, B:false, C:false, D:false, E:false, F:false, G:false, H:false, I:false };
+
+function li(action, target, value) { il.push({ timestamp: Math.floor((Date.now()-ast)/1000), action, target, value }); }
+function showToast(msg, isErr=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block'; t.style.background = isErr ? '#F44336' : '#4CAF50';
+  t.style.animation = isErr ? 'shake 0.5s' : 'fadeIn 0.3s';
+  setTimeout(() => t.style.display='none', 2000);
+}
+function goPhase(p) { /*...similar to Act 1...*/ 
+  cp = p;
+  document.querySelectorAll('.phase').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach((el, i) => { el.classList.remove('active'); if(i+1 < p) el.classList.add('completed'); });
+  document.getElementById('phase'+p).classList.add('active');
+  document.querySelectorAll('.tab')[p-1].classList.add('active');
+}
+function completePhase(p) { showToast('✅ 阶段完成！'); setTimeout(() => goPhase(p+1), 1000); }
+
+// Render Map Phase 1
+function initP1Map() {
+  const container = document.getElementById('nodes-container');
+  const svg = document.getElementById('map-svg');
+  let step = 150, offset = 75;
+
+  mapData.edges.forEach(e => {
+    let n1 = mapData.nodes.find(n=>n.id===e.from), n2 = mapData.nodes.find(n=>n.id===e.to);
+    let line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', offset+n1.c*step); line.setAttribute('y1', offset+n1.r*step);
+    line.setAttribute('x2', offset+n2.c*step); line.setAttribute('y2', offset+n2.r*step);
+    line.setAttribute('class', 'edge');
+    svg.appendChild(line);
+
+    let text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', (offset+n1.c*step + offset+n2.c*step)/2); 
+    text.setAttribute('y', (offset+n1.r*step + offset+n2.r*step)/2 - 5);
+    text.setAttribute('class', 'edge-label'); text.setAttribute('text-anchor', 'middle');
+    text.textContent = e.val;
+    svg.appendChild(text);
+  });
+
+  mapData.nodes.forEach(n => {
+    let d = document.createElement('div');
+    d.className = `node ${n.id==='A'?'active':''}`; d.id = 'node-'+n.id;
+    d.style.left = offset+n.c*step+'px'; d.style.top = offset+n.r*step+'px';
+    d.innerHTML = `${n.id}`;
+    
+    let circle = document.createElement('div');
+    circle.className = `node-input-circle ${n.id!=='A'?'disabled':''}`;
+    circle.id = 'circle-'+n.id;
+    circle.textContent = '?';
+    circle.onclick = (e) => openNumpad(n.id, e);
+    d.appendChild(circle);
+    container.appendChild(d);
+  });
+
+  // Init numpad buttons
+  let pad = document.getElementById('numpad');
+  for(let i=0; i<=9; i++) {
+    let b = document.createElement('div'); b.className='num-btn'; b.textContent=i;
+    b.onclick = () => submitNum(i);
+    pad.appendChild(b);
+  }
+}
+
+function openNumpad(id, e) {
+  if(document.getElementById('circle-'+id).classList.contains('disabled')) {
+    showToast('⛔ 请按照顺序计算（先计算上方和左方的点）', true); return;
+  }
+  activeTarget = id;
+  let pad = document.getElementById('numpad');
+  pad.style.display = 'grid';
+  pad.style.left = e.target.parentElement.style.left;
+  pad.style.top = (parseInt(e.target.parentElement.style.top) + 30) + 'px';
+  
+  // Update Tip
+  let tip = document.getElementById('p1-calc-tip');
+  if(id==='A') tip.textContent = "起点用时直接填 0";
+  else if(['B','D'].includes(id)) tip.textContent = `A点用时(0) + 路径时间 = ?`;
+  else if(id==='E') tip.textContent = `比较 B→E (3+1) 和 D→E (2+3)，选较小的！`;
+  else tip.textContent = `计算 ${id} 点的最短用时`;
+}
+
+function submitNum(num) {
+  document.getElementById('numpad').style.display = 'none';
+  if(!activeTarget) return;
+  
+  let targetData = mapData.nodes.find(n=>n.id===activeTarget);
+  if(num === targetData.ans) {
+    showToast(`✅ ${activeTarget}点正确！`);
+    let c = document.getElementById('circle-'+activeTarget);
+    c.textContent = num; c.classList.remove('disabled'); c.classList.add('done');
+    document.getElementById('node-'+activeTarget).classList.remove('active');
+    document.getElementById('node-'+activeTarget).classList.add('done');
+    p1Progress[activeTarget] = true;
+    li('p1_calc', activeTarget, num);
+    checkP1Progress();
+  } else {
+    showToast(`❌ 算错了哦，再算算！`, true);
+  }
+}
+
+function checkP1Progress() {
+  if(p1Progress.A && cr===1) {
+    cr=2; document.getElementById('p1-hint').textContent = "🎯 边界探路：计算 B、D、C、G 点（单方向来的）";
+    unlockNodes(['B','D']);
+  }
+  if(p1Progress.B && p1Progress.D) unlockNodes(['C','G','E']);
+  if(p1Progress.C && p1Progress.G && p1Progress.E && cr===2) {
+    cr=3; document.getElementById('p1-hint').textContent = "🎯 内部计算：计算 F、H 点（比较两个来路）";
+    unlockNodes(['F','H']);
+  }
+  if(p1Progress.F && p1Progress.H && cr===3) {
+    cr=4; document.getElementById('p1-hint').textContent = "🎯 最终胜利：计算终点 I ！";
+    unlockNodes(['I']);
+  }
+  if(p1Progress.I) {
+    document.getElementById('p1-hint').innerHTML = "🎉 计算完成！点击进入下一阶段";
+    let btn = document.createElement('button'); btn.className='btn-primary pulse-btn'; btn.textContent="进入下一阶段";
+    btn.onclick = () => completePhase(1);
+    document.getElementById('p1-calc-tip').innerHTML = '';
+    document.getElementById('p1-calc-tip').appendChild(btn);
+  }
+}
+function unlockNodes(ids) {
+  ids.forEach(id => {
+    if(p1Progress[id]) return;
+    document.getElementById('circle-'+id).classList.remove('disabled');
+    document.getElementById('node-'+id).classList.add('active');
+  });
+}
+
+// Phase 2 Logic
+function selP2(q, ans, el, isCorrect=false) {
+  let group = el.parentElement;
+  group.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('selected', 'wrong', 'correct'));
+  el.classList.add(isCorrect ? 'correct' : 'wrong');
+  if(!isCorrect) { showToast('再想想！', true); return; }
+  showToast('✅ 正确！');
+  if(q<3) document.getElementById('p2-q'+(q+1)).classList.remove('hidden');
+  else document.getElementById('btn-p2-next').classList.remove('hidden');
+}
+
+// Phase 3 Match & Spot Error
+let selectedMatch = null;
+let matchedCount = 0;
+const matchLogic = {'B':'3', 'D':'2', 'E':'4'};
+
+document.querySelectorAll('.match-item').forEach(el => {
+  el.onclick = () => {
+    if(el.classList.contains('matched')) return;
+    if(!selectedMatch) {
+      selectedMatch = el; el.classList.add('selected');
+    } else {
+      // Trying to match
+      let isL = selectedMatch.parentElement.id === 'match-left';
+      let isR = el.parentElement.id === 'match-right';
+      if((isL && isR) || (!isL && !isR)) {
+        let leftEl = isL ? selectedMatch : el;
+        let rightEl = isL ? el : selectedMatch;
+        if(matchLogic[leftEl.dataset.id] === rightEl.dataset.val) {
+          leftEl.classList.add('matched'); leftEl.classList.remove('selected');
+          rightEl.classList.add('matched'); rightEl.classList.remove('selected');
+          showToast('✅ 匹配成功！'); matchedCount++;
+          if(matchedCount===3) initSpotError();
+        } else {
+          showToast('❌ 不匹配哦', true);
+          selectedMatch.classList.remove('selected');
+        }
+      } else {
+        selectedMatch.classList.remove('selected');
+        selectedMatch = el; el.classList.add('selected');
+      }
+      if(matchedCount < 3) selectedMatch = null;
+    }
+  }
+});
+
+let spotsFixed = 0;
+function initSpotError() {
+  document.getElementById('q3-2-wrap').classList.remove('hidden');
+  let map = document.getElementById('spotMap');
+  let sData = [ {id:'A', v:0, r:0,c:0}, {id:'B', v:3, r:0,c:1}, {id:'C', v:5, r:0,c:2},
+                {id:'D', v:2, r:1,c:0}, {id:'E', v:5, r:1,c:1, wrong:true, correct:4}, 
+                {id:'F', v:7, r:1,c:2, wrong:true, correct:6},
+                {id:'G', v:5, r:2,c:0}, {id:'H', v:5, r:2,c:1}, {id:'I', v:8, r:2,c:2} ]; // Just show a few wrong ones
+  sData.forEach(n => {
+    let d = document.createElement('div');
+    d.className = `spot-node ${n.wrong ? 'wrong-state' : ''}`;
+    d.style.left = (50 + n.c*100) + 'px'; d.style.top = (50 + n.r*100) + 'px';
+    d.innerHTML = `${n.id}:${n.v}`;
+    d.onclick = () => {
+      if(n.wrong && !d.classList.contains('fixed')) {
+        d.className = 'spot-node fixed';
+        d.innerHTML = `${n.id}:${n.correct}`;
+        showToast('✅ 修复成功！');
+        spotsFixed++;
+        if(spotsFixed === 2) document.getElementById('btn-p3-next').classList.remove('hidden');
+      } else if(!n.wrong) { showToast('这个点计算是正确的', true); }
+    };
+    map.appendChild(d);
+  });
+}
+
+// Phase 4
+function selP4(q, ans, el, isCorrect=false) {
+  let group = el.parentElement;
+  group.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('selected', 'wrong', 'correct'));
+  el.classList.add(isCorrect ? 'correct' : 'wrong');
+  if(!isCorrect) { showToast('再想想！', true); return; }
+  showToast('✅ 正确！');
+  if(q<3) document.getElementById('p4-q'+(q+1)).classList.remove('hidden');
+  else {
+    document.getElementById('btn-p4-next').classList.remove('hidden');
+    document.getElementById('btn-p4-next').classList.add('pulse-btn');
+  }
+}
+function completeActivity() {
+  document.getElementById('finalAward').classList.remove('hidden');
+  document.getElementById('btn-p4-next').classList.add('hidden');
+  window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+}
+
+// API
+function collectPageData() {
+  return { timeSpentSeconds: Math.floor((Date.now()-ast)/1000), simulationData: { finalState: { cp, cr } } };
+}
+window.addEventListener('message', e => {
+  if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData() }, '*');
+});
+
+initP1Map();
+</script>
+</body>
+</html>

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>思想导入：公园购票</title>
+<style>
+body { background: linear-gradient(135deg, #f0f9ff, #e0f2fe); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; user-select: none; }
+.card { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px); border-radius: 24px; padding: 40px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 20px; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #3B82F6, #2563EB); color: white; transition: all 0.3s cubic-bezier(0.4,0,0.2,1); }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(37,99,235,0.35); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.container { max-width: 1000px; margin: 0 auto; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes scalePop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(59,130,246,0.4); } 50% { box-shadow: 0 0 0 15px rgba(59,130,246,0); } }
+.pulse { animation: pulse 2s infinite; }
+.success-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.9); z-index: 100; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: fadeIn 0.5s; backdrop-filter: blur(4px); }
+.success-icon { font-size: 80px; margin-bottom: 20px; animation: scalePop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.tabs { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; justify-content: center; }
+.tab { padding: 10px 20px; border-radius: 12px; font-weight: bold; cursor: pointer; transition: 0.3s; background: #E2E8F0; color: #64748B; border: 2px solid transparent; }
+.tab.unlocked { background: white; color: #3B82F6; border-color: #BFDBFE; }
+.tab.active { background: #3B82F6; color: white; border-color: #3B82F6; }
+.tab.completed { background: #10B981; color: white; border-color: #10B981; }
+.tab.completed::after { content: ' ✓'; }
+.tab.locked { cursor: not-allowed; opacity: 0.6; }
+.hint-box { background: #FEF3C7; border: 1px solid #F59E0B; padding: 16px; border-radius: 16px; margin-bottom: 20px; font-weight: bold; color: #B45309; display: flex; align-items: center; gap: 12px; font-size: 18px; }
+.draggables { display: flex; gap: 20px; justify-content: center; margin: 20px 0; }
+.person { width: 100px; height: 120px; background: white; border: 3px solid #3B82F6; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: grab; font-size: 40px; transition: 0.3s; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+.person:active { cursor: grabbing; transform: scale(1.05); }
+.person.dropped { opacity: 0.5; cursor: not-allowed; border-color: #10B981; }
+.dropzone { border: 4px dashed #94A3B8; border-radius: 20px; height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 20px; color: #64748B; transition: 0.3s; background: #F8FAFC; margin-top: 20px; position: relative; }
+.dropzone.dragover { border-color: #3B82F6; background: #EFF6FF; transform: scale(1.02); }
+.quiz-opts { display: flex; gap: 16px; justify-content: center; margin-top: 20px; }
+.opt-btn { padding: 12px 24px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; font-weight: bold; font-size: 16px; cursor: pointer; transition: 0.3s; }
+.opt-btn:hover { border-color: #3B82F6; color: #3B82F6; background: #EFF6FF; }
+.opt-btn.correct { background: #10B981; color: white; border-color: #10B981; }
+.opt-btn.wrong { background: #EF4444; color: white; border-color: #EF4444; animation: shake 0.5s; }
+.ruler { position: absolute; left: 10px; bottom: 10px; height: 180px; width: 30px; border-left: 2px solid #333; border-bottom: 2px solid #333; display: flex; flex-direction: column; justify-content: space-between; font-size: 12px; padding-left: 5px; }
+.knowledge-content { background: #F8FAFC; padding: 24px; border-radius: 16px; border-left: 6px solid #3B82F6; font-size: 18px; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="success-overlay hidden" id="successOverlay">
+<div class="success-icon">🎯</div>
+<h2 style="font-size: 28px; color: #10B981; margin:0;">阶段目标达成！</h2>
+</div>
+
+<div class="container">
+<div class="card" style="padding: 20px 40px;">
+<h1 class="text-center" style="margin: 0; background-clip: text; -webkit-text-fill-color: transparent; background-image: linear-gradient(135deg, #1E40AF, #3B82F6);">思想导入：公园购票模拟</h1>
+<div class="tabs" id="tabs">
+<div class="tab active unlocked" onclick="goPhase(1)" id="tab1">1. 购票模拟</div>
+<div class="tab locked" onclick="goPhase(2)" id="tab2">2. 规律总结</div>
+<div class="tab unlocked" onclick="goPhase(5)" id="tab5" style="margin-left: auto; background: #FEF3C7; color: #D97706; border-color: #FCD34D;">📚 知识讲堂</div>
+</div>
+</div>
+
+<div class="hint-box" id="hintBox">
+<span>💡</span> <span id="hintText">请将下方的游客拖拽到检票口。</span>
+</div>
+
+<div id="phase1" class="phase-container">
+<div class="card">
+<div class="flex-between">
+<div style="width: 45%;">
+<h3 style="margin-top:0;">排队的游客</h3>
+<div class="draggables">
+<div class="person" draggable="true" id="p1" data-height="116">👧<div style="font-size:14px;color:#333;margin-top:5px;">妹妹</div></div>
+<div class="person" draggable="true" id="p2" data-height="138">👦<div style="font-size:14px;color:#333;margin-top:5px;">小智</div></div>
+</div>
+</div>
+<div style="width: 50%;">
+<div class="dropzone" id="gate">
+<div class="ruler">
+<span>150cm</span><span>120cm</span><span>90cm</span>
+</div>
+<div id="gateMsg">检票口<br><span style="font-size:14px;">(拖拽游客至此)</span></div>
+</div>
+<div id="quizArea" class="hidden text-center" style="margin-top: 15px;">
+<div style="font-weight:bold; margin-bottom:10px;" id="qText"></div>
+<div class="quiz-opts">
+<button class="opt-btn" onclick="checkTicket(5)">半价票 (5元)</button>
+<button class="opt-btn" onclick="checkTicket(10)">全价票 (10元)</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="phase2" class="phase-container hidden">
+<div class="card">
+<h3 style="margin-top:0; color: #1E40AF;">购票规则总结</h3>
+<p style="font-size:18px;">根据刚才的模拟，请补全售票员脑海中的“判断条件”：</p>
+<div style="background: #F8FAFC; padding: 20px; border-radius: 12px; border: 2px dashed #CBD5E1; margin-top: 20px;">
+<div style="font-size: 18px; margin-bottom: 15px;">
+如果 ( <span id="blank1" style="display:inline-block; width: 120px; border-bottom: 2px solid #3B82F6; text-align:center; color:#3B82F6; font-weight:bold;">?</span> )：
+</div>
+<div style="margin-left: 40px; color: #10B981; font-weight: bold;">➜ 可以购买半价票，票价是5元</div>
+<div style="font-size: 18px; margin-top: 15px; margin-bottom: 15px;">否则：</div>
+<div style="margin-left: 40px; color: #EF4444; font-weight: bold;">➜ 需要购买全价票，票价是10元</div>
+</div>
+<div class="quiz-opts" style="margin-top:30px;" id="ruleOpts">
+<button class="opt-btn" onclick="checkRule('大于120厘米', this)">身高 > 120厘米</button>
+<button class="opt-btn" onclick="checkRule('小于120厘米', this)">身高 < 120厘米</button>
+<button class="opt-btn" onclick="checkRule('等于120厘米', this)">身高 = 120厘米</button>
+</div>
+</div>
+</div>
+
+<div id="phase5" class="phase-container hidden">
+<div class="card">
+<h2 style="color: #D97706; margin-top:0;">📚 知识讲堂：什么是分支？</h2>
+<div class="knowledge-content">
+<p>在日常生活中，我们经常需要根据不同的<strong>情况（条件）</strong>，做出不同的<strong>选择</strong>。不同场合通常会有不同的收费标准。</p>
+<p>就像公园购票：</p>
+<ul>
+<li><strong>条件：</strong> 身高是否小于120厘米。</li>
+<li><strong>选择1：</strong> 如果满足条件，就买半价票。</li>
+<li><strong>选择2：</strong> 如果不满足条件（否则），就买全价票。</li>
+</ul>
+<p>这种“如果...那么...，否则...”的逻辑结构，在算法中被称为<strong>分支结构</strong>。它让计算机能够像人一样，根据实际情况灵活地进行决策！</p>
+</div>
+</div>
+</div>
+
+<div class="text-center" style="margin-top: 24px;">
+<button id="nextBtn" class="btn-primary" onclick="goNextPhase()">✓ 本关完成，进入下一阶段</button>
+</div>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+let cp = 1, cr = 1, errorCount = {};
+let p1Done = false, p2Done = false;
+let currentDraggedHeight = 0;
+let currentPersonId = "";
+
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+
+function showToast(msg, type='info') {
+let t = document.getElementById('toast');
+t.textContent = msg;
+t.style.background = type === 'success' ? '#10B981' : (type === 'error' ? '#EF4444' : '#F59E0B');
+t.style.display = 'block';
+setTimeout(() => t.style.display = 'none', 3000);
+}
+
+function updateHint(txt) { document.getElementById('hintText').innerHTML = txt; }
+
+function showSuccess(cb) {
+let o = document.getElementById('successOverlay');
+o.classList.remove('hidden');
+setTimeout(() => { o.classList.add('hidden'); if(cb) cb(); }, 1500);
+}
+
+const persons = document.querySelectorAll('.person');
+const gate = document.getElementById('gate');
+const quizArea = document.getElementById('quizArea');
+const gateMsg = document.getElementById('gateMsg');
+const qText = document.getElementById('qText');
+const nextBtn = document.getElementById('nextBtn');
+
+persons.forEach(p => {
+p.addEventListener('dragstart', (e) => {
+if(p.classList.contains('dropped')) { e.preventDefault(); return; }
+currentDraggedHeight = parseInt(p.dataset.height);
+currentPersonId = p.id;
+li('drag_start', p.id, currentDraggedHeight);
+});
+});
+
+gate.addEventListener('dragover', (e) => { e.preventDefault(); gate.classList.add('dragover'); });
+gate.addEventListener('dragleave', () => gate.classList.remove('dragover'));
+gate.addEventListener('drop', (e) => {
+e.preventDefault();
+gate.classList.remove('dragover');
+if(!currentPersonId) return;
+li('drop', 'gate', currentDraggedHeight);
+gateMsg.innerHTML = `<span style="font-size:40px;">${document.getElementById(currentPersonId).innerHTML.split('<')[0]}</span><br>身高: ${currentDraggedHeight}cm`;
+quizArea.classList.remove('hidden');
+qText.textContent = `该游客身高 ${currentDraggedHeight}cm，应购买：`;
+document.querySelectorAll('.opt-btn').forEach(b => { b.className = 'opt-btn'; b.disabled = false; });
+});
+
+function checkTicket(price) {
+let isCorrect = (currentDraggedHeight < 120 && price === 5) || (currentDraggedHeight >= 120 && price === 10);
+li('click_ticket', price, isCorrect);
+if(isCorrect) {
+showToast('判断正确！', 'success');
+document.getElementById(currentPersonId).classList.add('dropped');
+quizArea.classList.add('hidden');
+gateMsg.innerHTML = "检票口<br><span style='font-size:14px;'>(拖拽下一个游客)</span>";
+if(currentPersonId === 'p1') p1Done = true;
+if(currentPersonId === 'p2') p2Done = true;
+currentPersonId = "";
+checkP1Complete();
+} else {
+errorCount['t'+currentDraggedHeight] = (errorCount['t'+currentDraggedHeight] || 0) + 1;
+showToast('不对哦，再想想规则。', 'error');
+if(errorCount['t'+currentDraggedHeight] >= 3) {
+setTimeout(() => showToast('💡 提示：身高小于120cm买半价，超过或等于120cm买全价。', 'info'), 1000);
+}
+}
+}
+
+function checkP1Complete() {
+if(p1Done && p2Done) {
+showSuccess(() => {
+updateHint('两人都顺利购票啦！点击下方按钮进入规律总结。');
+nextBtn.classList.add('pulse');
+});
+}
+}
+
+function checkRule(ans, btn) {
+li('select_rule', ans, ans === '小于120厘米');
+if(ans === '小于120厘米') {
+btn.classList.add('correct');
+document.getElementById('blank1').textContent = ans;
+showToast('规律总结正确！', 'success');
+showSuccess(() => {
+document.getElementById('tab2').classList.add('completed');
+nextBtn.classList.add('pulse');
+nextBtn.textContent = '进入知识讲堂';
+updateHint('非常棒！你已经掌握了分支的核心逻辑。');
+});
+} else {
+btn.classList.add('wrong');
+showToast('再仔细观察一下前面的例子。', 'error');
+errorCount['rule'] = (errorCount['rule']||0)+1;
+if(errorCount['rule'] >= 3) showToast('💡 提示：妹妹(116cm)买了半价票。', 'info');
+setTimeout(() => btn.classList.remove('wrong'), 1000);
+}
+}
+
+function goPhase(p) {
+if(document.getElementById('tab'+p).classList.contains('locked')) {
+showToast('请先完成当前阶段的任务哦！', 'info');
+return;
+}
+document.querySelectorAll('.phase-container').forEach(c => c.classList.add('hidden'));
+document.getElementById('phase'+p).classList.remove('hidden');
+document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+document.getElementById('tab'+p).classList.add('active');
+cp = p;
+nextBtn.classList.remove('pulse');
+
+if(p === 1) {
+updateHint(p1Done && p2Done ? '模拟已完成，可前往规律总结。' : '请将下方的游客拖拽到检票口。');
+nextBtn.textContent = '✓ 本关完成，进入下一阶段';
+if(p1Done && p2Done) nextBtn.classList.add('pulse');
+} else if(p === 2) {
+updateHint('请根据购票结果，补全规则条件。');
+nextBtn.textContent = '✓ 本关完成，进入下一阶段';
+if(document.getElementById('tab2').classList.contains('completed')) {
+nextBtn.textContent = '进入知识讲堂';
+nextBtn.classList.add('pulse');
+}
+} else if(p === 5) {
+updateHint('阅读知识卡片，巩固所学内容。');
+nextBtn.classList.add('hidden');
+}
+li('change_phase', p, '');
+}
+
+function goNextPhase() {
+if(cp === 1) {
+if(!(p1Done && p2Done)) { showToast('请先帮两位游客买完票！', 'error'); return; }
+document.getElementById('tab1').classList.add('completed');
+document.getElementById('tab2').classList.remove('locked');
+document.getElementById('tab2').classList.add('unlocked');
+goPhase(2);
+} else if(cp === 2) {
+if(document.getElementById('blank1').textContent === '?') { showToast('请先选出正确的判断条件！', 'error'); return; }
+goPhase(5);
+}
+}
+
+function collectPageData() {
+return {
+timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+simulationData: { currentPhase: cp, p1Done: p1Done, p2Done: p2Done, ruleDone: document.getElementById('blank1').textContent !== '?', interactions: il }
+};
+}
+function rsd(d) {
+if(!d) return; let s = d.simulationData || d;
+if(s.p1Done) { p1Done = true; document.getElementById('p1').classList.add('dropped'); }
+if(s.p2Done) { p2Done = true; document.getElementById('p2').classList.add('dropped'); }
+if(s.p1Done && s.p2Done) { document.getElementById('tab1').classList.add('completed'); document.getElementById('tab2').classList.remove('locked'); document.getElementById('tab2').classList.add('unlocked'); }
+if(s.ruleDone) { document.getElementById('blank1').textContent = '小于120厘米'; document.getElementById('tab2').classList.add('completed'); }
+if(s.currentPhase) goPhase(s.currentPhase);
+}
+window.addEventListener('message', function(e) {
+if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

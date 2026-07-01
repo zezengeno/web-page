@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>暴力破解实验室</title>
+<style>
+body { background: linear-gradient(135deg, #fef2f2, #fee2e2); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #7f1d1d; }
+.container { max-width: 1200px; margin: 0 auto; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 40px; box-shadow: 0 10px 40px rgba(127,29,29,0.1); border: 2px solid #fecaca; margin-bottom: 20px; }
+.header { text-align: center; margin-bottom: 30px; }
+.header h1 { color: #7f1d1d; font-size: 32px; margin: 0 0 10px 0; }
+.header p { color: #dc2626; font-size: 18px; margin: 0; }
+.tabs { display: flex; justify-content: center; gap: 12px; margin-bottom: 30px; flex-wrap: wrap; }
+.tab { padding: 12px 24px; border-radius: 99px; font-weight: bold; font-size: 16px; cursor: pointer; border: 2px solid #fecaca; background: white; color: #f87171; transition: 0.3s; }
+.tab.active { background: #991b1b; color: white; border-color: #991b1b; box-shadow: 0 4px 12px rgba(153,27,27,0.3); }
+.tab.locked { background: #f1f5f9; color: #94a3b8; border-color: #e2e8f0; cursor: not-allowed; }
+.tab.completed { border-color: #10b981; color: #10b981; }
+.phase-content { display: none; animation: fadeIn 0.5s ease; }
+.phase-content.active { display: block; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 18px; border: none; cursor: pointer; background: linear-gradient(135deg, #991b1b, #dc2626); color: white; transition: 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(153,27,27,0.4); }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 16px 32px; border-radius: 16px; color: white; font-weight: bold; font-size: 18px; z-index: 999; display: none; }
+.toast.success { background: #10b981; } .toast.error { background: #ef4444; } .toast.info { background: #3b82f6; }
+.hint-box { position: fixed; bottom: 20px; right: 20px; background: white; border-left: 6px solid #dc2626; padding: 16px 24px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); max-width: 350px; z-index: 100; animation: slideIn 0.5s; }
+.hint-box h4 { margin: 0 0 8px 0; color: #7f1d1d; }
+.hint-box p { margin: 0; font-size: 14px; color: #475569; }
+.lab-panel { background: #1c1917; color: #10b981; padding: 30px; border-radius: 16px; font-family: monospace; position: relative; overflow: hidden; margin-bottom: 20px; }
+.lab-title { color: #facc15; margin: 0 0 20px 0; border-bottom: 1px dashed #57534e; padding-bottom: 10px; }
+.data-row { display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 18px; }
+.progress-container { width: 100%; height: 24px; background: #292524; border-radius: 12px; overflow: hidden; margin: 20px 0; border: 1px solid #44403c; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, #dc2626, #ef4444); width: 0%; transition: width 0.1s linear; }
+.control-group { background: #f8fafc; padding: 20px; border-radius: 16px; margin-bottom: 20px; border: 1px solid #e2e8f0; }
+.control-group h3 { margin: 0 0 15px 0; color: #7f1d1d; }
+.radio-group { display: flex; gap: 15px; flex-wrap: wrap; }
+.radio-lbl { padding: 10px 20px; background: white; border: 2px solid #cbd5e1; border-radius: 8px; cursor: pointer; font-weight: bold; color: #475569; transition: 0.2s; }
+.radio-lbl:hover { border-color: #dc2626; }
+input[type="radio"]:checked + .radio-lbl { background: #dc2626; color: white; border-color: #dc2626; }
+input[type="radio"] { display: none; }
+input[type="range"] { width: 100%; margin: 10px 0; accent-color: #dc2626; }
+.quiz-group { margin-bottom: 30px; background: #f8fafc; padding: 24px; border-radius: 16px; border: 1px solid #e2e8f0; }
+.quiz-title { font-weight: bold; font-size: 18px; color: #7f1d1d; margin-bottom: 16px; }
+.quiz-opt { padding: 12px 20px; border: 2px solid #cbd5e1; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: bold; color: #475569; margin-bottom: 10px; }
+.quiz-opt.correct { background: #10b981; border-color: #10b981; color: white; }
+.quiz-opt.wrong { background: #ef4444; border-color: #ef4444; color: white; animation: shake 0.5s; }
+.stamp-area { display: flex; gap: 20px; flex-wrap: wrap; }
+.stamp-card { flex: 1; min-width: 250px; background: white; padding: 20px; border-radius: 12px; border: 2px solid #cbd5e1; text-align: center; position: relative; cursor: crosshair; }
+.stamp-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 80px; opacity: 0; transform: scale(3); transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); pointer-events: none; }
+.stamp-card.stamped-correct .stamp-overlay { opacity: 1; transform: scale(1); content: '✅'; }
+.stamp-card.stamped-wrong .stamp-overlay { opacity: 1; transform: scale(1); content: '❌'; }
+.intruder-card { padding: 15px; border: 2px dashed #cbd5e1; border-radius: 12px; margin-bottom: 10px; cursor: pointer; transition: 0.3s; }
+.intruder-card:hover { background: #fee2e2; }
+.intruder-card.found { background: #10b981; color: white; border-color: #10b981; }
+.teacher-msg { background: #fef3c7; border-left: 6px solid #f59e0b; padding: 24px; border-radius: 12px; margin-top: 30px; font-size: 18px; color: #92400e; display: none; }
+.hidden { display: none !important; }
+.pulse-btn { animation: pulse 2s infinite; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(50px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(220,38,38,0.6); } 70% { box-shadow: 0 0 0 15px rgba(220,38,38,0); } 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); } }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+<div class="header">
+<h1>💻 暴力破解实验室</h1>
+<p>第15课 简单密码易破解 · 综合实践活动</p>
+</div>
+<div class="tabs" id="phaseTabs">
+<div class="tab active" data-phase="1">阶段一：动手探索</div>
+<div class="tab locked" data-phase="2">阶段二：发现规律</div>
+<div class="tab locked" data-phase="3">阶段三：归纳验证</div>
+<div class="tab locked" data-phase="4">阶段四：迁移应用</div>
+</div>
+<div class="card phase-content active" id="phase1">
+<div class="control-group">
+<h3>1. 选择密码规则</h3>
+<div class="radio-group">
+<label><input type="radio" name="rule" value="100" checked onchange="ur()"> <span class="radio-lbl">手动模拟(2位, 100种)</span></label>
+<label><input type="radio" name="rule" value="10000" onchange="ur()"> <span class="radio-lbl">4位数字(1万种)</span></label>
+<label><input type="radio" name="rule" value="1000000" onchange="ur()"> <span class="radio-lbl">6位数字(100万种)</span></label>
+<label><input type="radio" name="rule" value="56800000000" onchange="ur()"> <span class="radio-lbl">6位数字+字母(约568亿种)</span></label>
+</div>
+</div>
+<div class="control-group">
+<h3>2. 计算机尝试速度: <span id="speedVal">手动</span> 次/秒</h3>
+<input type="range" id="speedSlider" min="0" max="3" value="0" step="1" oninput="us()">
+<div style="display:flex; justify-content:space-between; font-size:12px; color:#64748b;">
+<span>手动</span><span>1百/秒</span><span>1万/秒</span><span>1亿/秒</span>
+</div>
+</div>
+<div class="lab-panel">
+<h3 class="lab-title">Terminal - Brute Force Attack</h3>
+<div class="data-row"><span>总组合数 (最坏情况):</span> <span id="tvTotal">100</span></div>
+<div class="data-row"><span>已尝试次数:</span> <span id="tvTried" style="color:#facc15;">0</span></div>
+<div class="data-row"><span>预估剩余时间:</span> <span id="tvTime">等待开始...</span></div>
+<div class="progress-container"><div class="progress-bar" id="pb"></div></div>
+</div>
+<div class="text-center">
+<button class="btn-primary" id="btnAction" onclick="sa()">手动尝试一次</button>
+<button class="btn-primary hidden" id="nextPhase1Btn" onclick="gp(2)" style="margin-left:20px; background:linear-gradient(135deg, #10b981, #059669);">完成探索，进入规律 ➔</button>
+</div>
+</div>
+<div class="card phase-content" id="phase2">
+<div id="qGroup1"></div>
+<div class="teacher-msg" id="teacherMsg1">
+💡 <strong>老师的话：</strong><br><br>
+暴力破解的时间 = 总组合数 ÷ 计算机每秒尝试次数。<br>
+运气最差时（最坏情况），需要尝试全部的组合数。<br>
+密码越复杂，破解时间越长，就越安全！
+</div>
+<div class="text-center" style="margin-top: 30px;">
+<button class="btn-primary hidden" id="nextPhase2Btn" onclick="gp(3)">掌握规律，进入归纳验证 ➔</button>
+</div>
+</div>
+<div class="card phase-content" id="phase3">
+<div class="quiz-group">
+<div class="quiz-title">题目1：工程师盖章（点击卡片判断对错）</div>
+<div class="stamp-area" id="stampArea">
+<div class="stamp-card" onclick="stmp(this, false)">暴力破解一定会尝试所有可能的密码<div class="stamp-overlay"></div></div>
+<div class="stamp-card" onclick="stmp(this, true)">计算机速度越快，破解时间越短<div class="stamp-overlay"></div></div>
+<div class="stamp-card" onclick="stmp(this, false)">6位数字密码比4位数字+字母密码更难破解<div class="stamp-overlay"></div></div>
+</div>
+</div>
+<div class="quiz-group">
+<div class="quiz-title">题目2：排除入侵者（找出1个错误的说法并点击）</div>
+<div class="intruder-card" onclick="fi(this, false)">A. 增加密码位数可以增加破解难度</div>
+<div class="intruder-card" onclick="fi(this, true)">B. 只要计算机够快，任何密码都能瞬间破解</div>
+<div class="intruder-card" onclick="fi(this, false)">C. 使用大小写字母可以增加密码的组合数</div>
+<div class="intruder-card" onclick="fi(this, false)">D. 6位数字+字母密码比6位数字密码更难破解</div>
+</div>
+<div class="text-center" style="margin-top: 30px;">
+<button class="btn-primary hidden" id="nextPhase3Btn" onclick="gp(4)">验证通过，进入迁移应用 ➔</button>
+</div>
+</div>
+<div class="card phase-content" id="phase4">
+<div class="quiz-group" style="background: #fee2e2; border-color: #fca5a5;">
+<h3>🛡️ 场景：网站用户密码策略</h3>
+<p>黑客计算机每秒尝试1亿次。请评估以下方案：</p>
+<ul>
+<li><strong>方案A</strong>：8位数字</li>
+<li><strong>方案B</strong>：6位数字+大写字母</li>
+<li><strong>方案C</strong>：5位数字+大小写+符号（每位94种）</li>
+</ul>
+</div>
+<div id="qGroup4"></div>
+<div class="teacher-msg" id="teacherMsg2">
+🎉 <strong>恭喜通关！知识点回顾：</strong><br><br>
+✅ <strong>遍历枚举</strong>：暴力破解就是“一个一个试”，最多需尝试总组合数那么多次<br>
+✅ <strong>时间估算</strong>：破解时间 = 总组合数 ÷ 计算机速度<br>
+✅ <strong>安全结论</strong>：密码的“强度”取决于破解所需的时间
+</div>
+</div>
+</div>
+<div class="hint-box" id="hintBox">
+<h4 id="hintTitle">🎯 任务引导</h4>
+<p id="hintText">先尝试手动点击“手动尝试一次”，理解逐个破解的过程。</p>
+</div>
+<script>
+let ast = Date.now(), il = [];
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast)/1000), action: a, target: t, value: v }); }
+let cp = 1, fr = new Set(), tot = 100, spd = 0, trd = 0, run = false, tid;
+const sMap = [0, 100, 10000, 100000000];
+function st(msg, type='info') {
+const el = document.getElementById('toast');
+el.textContent = msg; el.className = 'toast ' + type; el.style.display = 'block';
+setTimeout(() => el.style.display = 'none', 3000);
+}
+function fm(n) { return n >= 100000000 ? (n/100000000).toFixed(0)+'亿' : n >= 10000 ? (n/10000).toFixed(0)+'万' : n; }
+function ft(s) {
+if(s === Infinity) return "手动操作中";
+if(s < 1) return "< 1 秒"; if(s < 60) return s.toFixed(1) + " 秒";
+if(s < 3600) return (s/60).toFixed(1) + " 分钟";
+if(s < 86400) return (s/3600).toFixed(1) + " 小时";
+if(s < 31536000) return (s/86400).toFixed(1) + " 天";
+return (s/31536000).toFixed(1) + " 年";
+}
+function ur() {
+tot = parseInt(document.querySelector('input[name="rule"]:checked').value);
+document.getElementById('tvTotal').textContent = fm(tot);
+trd = 0; clearInterval(tid); run = false;
+upd();
+document.getElementById('btnAction').textContent = spd === 0 ? "手动尝试一次" : "▶️ 开始破解";
+if(tot > 100) fr.add('rule'); ck1();
+}
+function us() {
+const sv = parseInt(document.getElementById('speedSlider').value);
+spd = sMap[sv];
+document.getElementById('speedVal').textContent = spd === 0 ? "手动" : fm(spd);
+if(spd > 0) { document.getElementById('btnAction').textContent = "▶️ 开始破解"; fr.add('speed'); }
+else { document.getElementById('btnAction').textContent = "手动尝试一次"; }
+clearInterval(tid); run = false; upd(); ck1();
+}
+function upd() {
+document.getElementById('tvTried').textContent = fm(trd);
+document.getElementById('pb').style.width = Math.min(100, (trd/tot)*100) + '%';
+const rem = tot - trd;
+document.getElementById('tvTime').textContent = spd > 0 ? ft(rem/spd) : "手动操作中";
+}
+function sa() {
+if(spd === 0) {
+trd++; upd(); li('manual_try', 'phase1', trd); fr.add('manual');
+if(trd >= 5) ck1();
+} else {
+if(run) { clearInterval(tid); run = false; document.getElementById('btnAction').textContent = "▶️ 继续破解"; }
+else {
+run = true; document.getElementById('btnAction').textContent = "⏸️ 暂停";
+tid = setInterval(() => {
+trd += spd / 10;
+if(trd >= tot) { trd = tot; clearInterval(tid); run = false; document.getElementById('btnAction').textContent = "破解完成"; st("最坏情况：尝试了所有可能组合！", "error"); fr.add('auto'); ck1(); }
+upd();
+}, 100);
+}
+}
+}
+function ck1() {
+if(fr.has('manual') && fr.has('speed') && fr.has('rule')) {
+document.getElementById('nextPhase1Btn').classList.remove('hidden');
+document.getElementById('nextPhase1Btn').classList.add('pulse-btn');
+document.getElementById('hintTitle').textContent = '✅ 探索完成';
+document.getElementById('hintText').textContent = '你已掌握暴力破解的原理，可以进入下一阶段了！';
+}
+}
+function gp(p) {
+cp = p; document.querySelectorAll('.phase-content').forEach(el => el.classList.remove('active'));
+document.getElementById('phase'+p).classList.add('active');
+document.querySelectorAll('.tab').forEach(el => {
+const d = parseInt(el.getAttribute('data-phase'));
+if(d < p) { el.classList.remove('active', 'locked'); el.classList.add('completed'); el.textContent = el.textContent.replace('阶段', '✅ 阶段'); }
+else if(d === p) { el.classList.remove('locked', 'completed'); el.classList.add('active'); }
+});
+li('enter_phase', 'global', p);
+if(p===3) { document.getElementById('hintTitle').textContent = '✅ 归纳验证'; document.getElementById('hintText').textContent = '点击卡片进行对错盖章，并找出描述错误的入侵者。'; }
+}
+const qd = [
+{p:2, id:1, q:'暴力破解需要尝试的次数，最多等于？', o:['密码的总组合数', '密码的位数', '密码中不同字符的个数'], a:0},
+{p:2, id:2, q:'当计算机运算速度提高10倍，破解相同密码所需时间会？', o:['缩短为原来的1/10', '不变', '延长10倍'], a:0},
+{p:2, id:3, q:'以下哪个密码被暴力破解的“最坏情况时间”最长？', o:['8位数字+大小写字母', '10位数字', '6位数字+字母+符号'], a:0},
+{p:4, id:4, q:'方案A（8位数字）的总组合数是多少？', o:['8000万种', '1亿种', '100万种'], a:1},
+{p:4, id:5, q:'方案B（6位，每位36种）的总组合数是多少？', o:['约21.7亿种', '约568亿种', '约3亿种'], a:0},
+{p:4, id:6, q:'方案C（5位，每位94种）的总组合数是多少？', o:['约73亿种', '约7339亿种', '约6899亿种'], a:1},
+{p:4, id:7, q:'黑客每秒1亿次尝试，破解哪个方案需要的时间最长？', o:['方案A(1秒)', '方案B(约21.7秒)', '方案C(约2小时)'], a:2}
+];
+let qs = {};
+function bq() {
+[2,4].forEach(p => {
+const ct = document.getElementById(p===2 ? 'qGroup1' : 'qGroup4');
+qd.filter(q => q.p === p).forEach(q => {
+qs[q.id] = -1;
+const d = document.createElement('div'); d.className = 'quiz-group';
+d.innerHTML = `<div class="quiz-title">${q.q}</div>
+${q.o.map((o,i) => `<div class="quiz-opt" id="qo_${q.id}_${i}" onclick="sq(${q.id},${i},${q.a},${p})">${o}</div>`).join('')}`;
+ct.appendChild(d);
+});
+});
+}
+function sq(qid, idx, ans, p) {
+qd.find(q=>q.id===qid).o.forEach((_,i) => document.getElementById(`qo_${qid}_${i}`).className = 'quiz-opt');
+const el = document.getElementById(`qo_${qid}_${idx}`);
+if(idx === ans) { el.classList.add('correct'); qs[qid] = 1; st('正确！', 'success'); }
+else { el.classList.add('wrong'); qs[qid] = 0; st('再想想看', 'error'); }
+li('answer_quiz', qid, idx === ans);
+if(qd.filter(q => q.p === p).every(q => qs[q.id] === 1)) {
+if(p === 2) { document.getElementById('teacherMsg1').style.display = 'block'; document.getElementById('nextPhase2Btn').classList.remove('hidden'); document.getElementById('nextPhase2Btn').classList.add('pulse-btn'); }
+if(p === 4) { document.getElementById('teacherMsg2').style.display = 'block'; }
+}
+}
+let scnt = 0, icnt = 0;
+function stmp(el, isCorrectStatement) {
+if(el.classList.contains('stamped-correct') || el.classList.contains('stamped-wrong')) return;
+if(isCorrectStatement) { el.classList.add('stamped-correct'); el.querySelector('.stamp-overlay').textContent = '✅'; }
+else { el.classList.add('stamped-wrong'); el.querySelector('.stamp-overlay').textContent = '❌'; }
+st(isCorrectStatement ? '判断正确，这个说法是对的' : '判断正确，这个说法是错的', 'success');
+scnt++; ck3();
+}
+function fi(el, isIntruder) {
+if(icnt > 0) return;
+if(isIntruder) { el.classList.add('found'); st('成功排除入侵者！即使是很快的计算机，面对巨量组合也需要时间。', 'success'); icnt++; ck3(); }
+else { st('这个说法是正确的哦，再找找错误的那个', 'error'); }
+}
+function ck3() {
+if(scnt === 3 && icnt === 1) {
+document.getElementById('nextPhase3Btn').classList.remove('hidden'); document.getElementById('nextPhase3Btn').classList.add('pulse-btn');
+}
+}
+function collectPageData() {
+return { timeSpentSeconds: Math.floor((Date.now() - ast) / 1000), simulationData: { activityType: 'quiz_challenge', status: document.getElementById('teacherMsg2').style.display === 'block' ? 'completed' : 'in_progress', interactions: il, finalState: { currentPhase: cp, foundRounds: Array.from(fr) } } };
+}
+function rsd(d) {
+if(!d) return; let s = d.simulationData?.finalState || d;
+if(s.foundRounds) fr = new Set(s.foundRounds);
+if(s.currentPhase) gp(s.currentPhase);
+}
+window.addEventListener('message', e => {
+if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+window.onload = () => { ur(); bq(); };
+</script>
+</body>
+</html>

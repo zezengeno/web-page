@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第14课 算法效率比一比 - 运算大比拼·时间工厂</title>
+<style>
+:root { --primary: #e67e22; --primary-light: #fef5e7; --primary-dark: #d35400; --text-dark: #2c3e50; --bg: #fff8f0; }
+body { background: linear-gradient(135deg, #fef5e7, #fae5d3); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: var(--text-dark); }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 32px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 24px; }
+.container { max-width: 1200px; margin: 0 auto; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+
+h1 { color: var(--primary-dark); font-size: 28px; margin: 0 0 8px 0; }
+h2 { font-size: 20px; color: var(--text-dark); margin-top: 0; }
+.header-area { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; }
+
+.tabs { display: flex; gap: 12px; background: rgba(255,255,255,0.5); padding: 8px; border-radius: 16px; }
+.tab { padding: 12px 24px; border-radius: 12px; font-weight: bold; cursor: pointer; background: white; color: #94a3b8; transition: all 0.3s; }
+.tab.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(230,126,34,0.3); }
+.tab.locked { background: #e2e8f0; color: #94a3b8; cursor: not-allowed; }
+.tab.done { border: 2px solid var(--primary); color: var(--primary); }
+
+.hint-box { background: #fef3c7; border-left: 6px solid #f59e0b; padding: 16px 24px; border-radius: 12px; font-size: 18px; font-weight: bold; color: #b45309; margin-bottom: 24px; display: flex; align-items: center; gap: 12px; }
+
+.btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(230,126,34,0.35); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-secondary { display: inline-block; padding: 12px 28px; border-radius: 14px; font-weight: 600; font-size: 16px; cursor: pointer; background: white; color: var(--primary); border: 2px solid var(--primary); transition: all 0.3s ease; }
+.btn-secondary:hover { background: var(--primary-light); }
+
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+
+.round-nav { display: flex; gap: 12px; margin-bottom: 20px; }
+.round-btn { padding: 8px 16px; border-radius: 8px; border: 2px solid var(--primary); background: white; color: var(--primary); cursor: pointer; font-weight: bold; transition: 0.3s; }
+.round-btn.active { background: var(--primary); color: white; }
+.round-btn.done { background: var(--primary-light); }
+
+.factory { background: #1e293b; border-radius: 16px; padding: 24px; color: white; position: relative; }
+.machine { background: #334155; padding: 16px; border-radius: 12px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+.m-icon { font-size: 32px; width: 50px; text-align: center; }
+.m-bar-wrap { flex: 1; margin: 0 20px; height: 16px; background: #0f172a; border-radius: 8px; overflow: hidden; position: relative; }
+.m-bar { height: 100%; background: var(--primary); width: 0%; transition: width linear; }
+.m-val { font-family: monospace; font-size: 20px; font-weight: bold; width: 60px; text-align: right; }
+
+.param-panel { background: #f1f5f9; padding: 16px; border-radius: 12px; margin-bottom: 20px; display: flex; gap: 20px; align-items: center; justify-content: center; }
+.param-item { display: flex; flex-direction: column; align-items: center; }
+input[type="range"] { accent-color: var(--primary); }
+
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; }
+.quiz-opt { padding: 12px 24px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+
+.stamp-box { position: relative; padding: 16px; border: 2px dashed #cbd5e1; border-radius: 12px; margin-bottom: 12px; cursor: pointer; font-size: 18px; font-weight: bold; background: white; transition: 0.2s; }
+.stamp-box:hover { border-color: var(--primary); background: var(--primary-light); }
+.stamp-icon { position: absolute; right: 20px; top: 50%; transform: translateY(-50%) rotate(-15deg); font-size: 40px; opacity: 0; transition: 0.3s; }
+.stamp-box.done .stamp-icon { opacity: 1; transform: translateY(-50%) rotate(0deg) scale(1.2); }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(230,126,34,0.4); } 50% { box-shadow: 0 0 0 15px rgba(230,126,34,0); } }
+.anim-fade { animation: fadeIn 0.5s ease; }
+.anim-shake { animation: shake 0.4s ease; }
+.pulse-btn { animation: pulse 2s infinite; }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+
+<div class="container">
+  <div class="header-area">
+    <div>
+      <h1>⏱️ 第14课 运算大比拼·时间工厂</h1>
+      <h2>不同运算耗时不同，效率需综合考虑</h2>
+    </div>
+    <div class="tabs" id="phaseTabs">
+      <div class="tab active" onclick="goPhase(1)">1. 动手探索</div>
+      <div class="tab locked" onclick="goPhase(2)" id="tab2">2. 发现规律</div>
+      <div class="tab locked" onclick="goPhase(3)" id="tab3">3. 归纳验证</div>
+      <div class="tab locked" onclick="goPhase(4)" id="tab4">4. 迁移应用</div>
+    </div>
+  </div>
+
+  <div class="hint-box" id="globalHint">💡 欢迎来到时间工厂！点击测试三种运算的耗时。</div>
+
+  <div id="phase1" class="phase-container">
+    <div class="card anim-fade">
+      <div class="round-nav">
+        <button class="round-btn active" onclick="goRound(1)">⏲️ 运算测试</button>
+        <button class="round-btn locked" onclick="goRound(2)" id="rb2">🏃 算法赛跑</button>
+        <button class="round-btn locked" onclick="goRound(3)" id="rb3">🎚️ 调整参数</button>
+        <button class="round-btn locked" onclick="goRound(4)" id="rb4">⚖️ 效率权衡</button>
+      </div>
+
+      <div class="param-panel hidden" id="paramPanel">
+        <div class="param-item">
+          <label>加法耗时</label>
+          <b>1s (固定)</b>
+        </div>
+        <div class="param-item">
+          <label>乘法耗时: <span id="mulLabel">10</span>s</label>
+          <input type="range" id="mulRange" min="10" max="50" step="10" value="10" oninput="updateParams()">
+        </div>
+        <div class="param-item">
+          <label>除法耗时: <span id="divLabel">15</span>s</label>
+          <input type="range" id="divRange" min="10" max="50" step="10" value="15" oninput="updateParams()">
+        </div>
+      </div>
+
+      <div class="factory" id="factoryArea">
+        <div class="machine" id="mAdd">
+          <div class="m-icon">➕</div>
+          <button class="btn-secondary" style="padding:4px 12px;font-size:14px;" onclick="runOp('add', 1)" id="btnAdd">测试</button>
+          <div class="m-bar-wrap"><div class="m-bar" id="barAdd"></div></div>
+          <div class="m-val">1s</div>
+        </div>
+        <div class="machine" id="mMul">
+          <div class="m-icon">✖️</div>
+          <button class="btn-secondary" style="padding:4px 12px;font-size:14px;" onclick="runOp('mul', 10)" id="btnMul">测试</button>
+          <div class="m-bar-wrap"><div class="m-bar" id="barMul"></div></div>
+          <div class="m-val"><span id="vMul">10</span>s</div>
+        </div>
+        <div class="machine" id="mDiv">
+          <div class="m-icon">➗</div>
+          <button class="btn-secondary" style="padding:4px 12px;font-size:14px;" onclick="runOp('div', 15)" id="btnDiv">测试</button>
+          <div class="m-bar-wrap"><div class="m-bar" id="barDiv"></div></div>
+          <div class="m-val"><span id="vDiv">15</span>s</div>
+        </div>
+
+        <div id="algoArea" class="hidden" style="margin-top:20px; border-top:2px dashed #475569; padding-top:20px;">
+          <div class="grid-2">
+            <div class="machine" style="flex-direction:column; align-items:stretch;">
+              <h3 style="margin:0 0 10px 0;">算法1：累加法</h3>
+              <div style="font-size:14px;color:#94a3b8;margin-bottom:10px;">99次加法</div>
+              <div class="m-bar-wrap"><div class="m-bar" id="barA1"></div></div>
+              <div class="text-center" style="margin-top:10px;font-size:24px;font-weight:bold;color:var(--primary);" id="resA1">? s</div>
+            </div>
+            <div class="machine" style="flex-direction:column; align-items:stretch;">
+              <h3 style="margin:0 0 10px 0;">算法2：公式法</h3>
+              <div style="font-size:14px;color:#94a3b8;margin-bottom:10px;">1加 + 1乘 + 1除</div>
+              <div class="m-bar-wrap"><div class="m-bar" id="barA2"></div></div>
+              <div class="text-center" style="margin-top:10px;font-size:24px;font-weight:bold;color:#3498db;" id="resA2">? s</div>
+            </div>
+          </div>
+          <div class="text-center" style="margin-top:16px;">
+            <button class="btn-primary" id="btnRace" onclick="startRace()">🏁 开始赛跑</button>
+            <div id="r4Choose" class="hidden quiz-option-group">
+              <div class="quiz-opt" onclick="chooseBest(1)">算法1 更快</div>
+              <div class="quiz-opt" onclick="chooseBest(2)">算法2 更快</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex-center" style="margin-top:20px; gap: 16px;">
+        <button id="p1NextBtn" class="btn-primary hidden pulse-btn" onclick="nextRoundOrPhase()">进入下一轮 ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase2" class="phase-container hidden">
+    <div class="card anim-fade">
+      <h3>🔍 通过实验我发现</h3>
+      <table class="table-box" style="width:100%; border-collapse:collapse; margin-bottom:24px;">
+        <tr style="background:#f1f5f9;"><th>情况</th><th>加法耗时</th><th>乘除法耗时</th><th>算法1(累加)总耗时</th><th>算法2(公式)总耗时</th><th>结论：谁更快</th></tr>
+        <tr><td>情况1</td><td>1秒</td><td>10/15秒</td><td>99秒</td><td>26秒</td><td>算法2</td></tr>
+        <tr><td>情况2</td><td>1秒</td><td>50/50秒</td><td>99秒</td><td>101秒</td><td>算法1</td></tr>
+      </table>
+
+      <div style="margin-top: 24px;">
+        <p>1. 当乘法10秒、除法15秒时，公式法耗时是？</p>
+        <div class="quiz-option-group" id="q2_1">
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_1', true)">26秒</div>
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_1', false)">99秒</div>
+        </div>
+      </div>
+      <div style="margin-top: 24px;">
+        <p>2. 当乘除法都变成50秒时，公式法耗时是？（1+50+50）</p>
+        <div class="quiz-option-group" id="q2_2">
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_2', false)">99秒</div>
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_2', true)">101秒</div>
+        </div>
+      </div>
+      <div style="margin-top: 24px;">
+        <p>3. 这说明算法效率比较需要考虑什么？</p>
+        <div class="quiz-option-group" id="q2_3">
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_3', false)">只看步骤数</div>
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_3', true)">综合考虑步骤数和运算耗时</div>
+        </div>
+      </div>
+
+      <div id="p2Teacher" class="hint-box hidden" style="margin-top: 24px;">
+        💡 老师的话：比较两个算法哪个更高效，需要从步骤多少、所需运算时间等多个方面综合考虑。
+      </div>
+      <div class="flex-center" style="margin-top:32px;">
+        <button id="p2NextBtn" class="btn-primary hidden pulse-btn" onclick="goPhase(3)">进入下一阶段 ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase3" class="phase-container hidden">
+    <div class="card anim-fade">
+      <h3>📋 请化身工程师，给说法盖章（点击卡片判断对错）</h3>
+      <p style="color:#64748b; margin-bottom:24px;">点击卡片，如果是正确的说法会盖上✅印章，错误则是❌。</p>
+      
+      <div class="stamp-box" data-ans="true" onclick="stamp(this)">1. 同样次数的加法通常比乘法运算快。<div class="stamp-icon"></div></div>
+      <div class="stamp-box" data-ans="false" onclick="stamp(this)">2. 公式法在任何情况下都一定比累加法快。<div class="stamp-icon"></div></div>
+      <div class="stamp-box" data-ans="false" onclick="stamp(this)">3. 比较算法效率只需要看步骤数，不用管耗时。<div class="stamp-icon"></div></div>
+      <div class="stamp-box" data-ans="true" onclick="stamp(this)">4. 同样的算法，在不同性能的电脑上运行时间可能不同。<div class="stamp-icon"></div></div>
+
+      <div class="flex-center" style="margin-top:32px;">
+        <button id="p3NextBtn" class="btn-primary hidden pulse-btn" onclick="goPhase(4)">进入下一阶段 ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase4" class="phase-container hidden">
+    <div class="card anim-fade">
+      <h3>🏎️ 赛车工厂的方案选择</h3>
+      <p>工厂组装100辆赛车：<br>
+         方案A(流水线)：准备1分钟+组装2分钟=3分钟/辆，100辆逐个进行。<br>
+         方案B(批量)：统一准备所有零件需100分钟，然后再统一组装需200分钟。
+      </p>
+      
+      <div class="grid-2">
+        <div>
+          <p>1. 方案A(流水线)需要多少分钟？</p>
+          <div class="quiz-option-group" id="q4_1">
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_1', false)">100分钟</div>
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_1', true)">300分钟</div>
+          </div>
+        </div>
+        <div>
+          <p>2. 方案B(批量)需要多少分钟？</p>
+          <div class="quiz-option-group" id="q4_2">
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_2', true)">300分钟</div>
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_2', false)">200分钟</div>
+          </div>
+        </div>
+        <div>
+          <p>3. 如果总时间相同，哪种方案更灵活（能随时停止产生部分成品）？</p>
+          <div class="quiz-option-group" id="q4_3">
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_3', true)">方案A</div>
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_3', false)">方案B</div>
+          </div>
+        </div>
+        <div>
+          <p>4. 这个例子说明比较算法/方案时？</p>
+          <div class="quiz-option-group" id="q4_4">
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_4', false)">只看总时间即可</div>
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_4', true)">要综合多维度考量</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="finalAward" class="hint-box hidden" style="margin-top: 32px; background: #fdf4ff; border-color: #d946ef; color: #86198f; display: none;">
+        🎉 恭喜通关！知识回顾：<br>
+        1. 不同运算的耗时不同。<br>
+        2. 算法总时间 = 各步骤耗时之和。<br>
+        3. 比较效率要综合考虑步骤数、耗时、灵活性等因素。
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let cp=1, cr=1; let foundRounds = new Set([1]); let ast = Date.now(), il = [];
+function li(a,t,v){ il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v}); }
+function showToast(msg, isErr=false){
+  let t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block'; t.style.background = isErr?'#ef4444':'#10b981';
+  t.style.animation = isErr?'shake 0.4s':'fadeIn 0.3s';
+  setTimeout(()=>t.style.display='none', 2500);
+}
+function setHint(msg){ document.getElementById('globalHint').innerHTML = '💡 ' + msg; }
+
+// --- Phase 1 ---
+let testCount = 0;
+function runOp(type, time){
+  let btn = document.getElementById('btn'+type.charAt(0).toUpperCase()+type.slice(1));
+  let bar = document.getElementById('bar'+type.charAt(0).toUpperCase()+type.slice(1));
+  btn.disabled=true; bar.style.transition='none'; bar.style.width='0%';
+  setTimeout(()=>{
+    bar.style.transition=`width ${time/10}s linear`; bar.style.width='100%';
+    setTimeout(()=>{ btn.disabled=false; testCount++; if(cr===1 && testCount>=3){
+      showToast('✅ 测试完成！加法最快。'); setHint('现在去比赛吧！看看累加和公式哪个快。');
+      document.getElementById('rb2').classList.remove('locked'); foundRounds.add(2);
+      document.getElementById('p1NextBtn').classList.remove('hidden');
+    }}, time*100);
+  }, 50);
+}
+
+function updateParams(){
+  let m = document.getElementById('mulRange').value; document.getElementById('mulLabel').innerText=m; document.getElementById('vMul').innerText=m;
+  let d = document.getElementById('divRange').value; document.getElementById('divLabel').innerText=d; document.getElementById('vDiv').innerText=d;
+  li('update_param', 'mul:'+m+',div:'+d, '');
+  if(cr===3 && m=='50' && d=='50'){
+    showToast('✅ 参数修改成功！'); setHint('乘除法变得非常慢了！再进行一次效率权衡。');
+    document.getElementById('rb4').classList.remove('locked'); foundRounds.add(4);
+    document.getElementById('p1NextBtn').classList.remove('hidden');
+  }
+}
+
+function goRound(r){
+  if(document.getElementById('rb'+r).classList.contains('locked')) return;
+  cr = r; foundRounds.add(r); li('switch_round', r, '');
+  document.querySelectorAll('.round-btn').forEach((b,i)=>b.className='round-btn '+(i+1===r?'active':(foundRounds.has(i+1)?'done':'locked')));
+  document.getElementById('p1NextBtn').classList.add('hidden');
+  document.getElementById('paramPanel').classList.add('hidden');
+  document.getElementById('algoArea').classList.add('hidden');
+  document.querySelectorAll('.btn-secondary').forEach(b=>b.style.display='none');
+  
+  if(r===1){
+    setHint('点击测试按钮，观察进度条快慢。');
+    document.querySelectorAll('.btn-secondary').forEach(b=>b.style.display='inline-block');
+  } else if(r===2){
+    setHint('点击开始赛跑，对比算法总耗时。');
+    document.getElementById('algoArea').classList.remove('hidden');
+    document.getElementById('btnRace').classList.remove('hidden'); document.getElementById('r4Choose').classList.add('hidden');
+    document.getElementById('resA1').innerText='? s'; document.getElementById('resA2').innerText='? s';
+  } else if(r===3){
+    setHint('拖动滑块，把乘法和除法耗时调到 50s。');
+    document.getElementById('paramPanel').classList.remove('hidden');
+  } else if(r===4){
+    setHint('根据现在的 50s 参数，你觉得哪种算法更快？选择吧。');
+    document.getElementById('paramPanel').classList.remove('hidden');
+    document.getElementById('algoArea').classList.remove('hidden');
+    document.getElementById('btnRace').classList.add('hidden');
+    document.getElementById('r4Choose').classList.remove('hidden');
+    document.querySelectorAll('#r4Choose .quiz-opt').forEach(n=>n.className='quiz-opt');
+    document.getElementById('resA1').innerText='? s'; document.getElementById('resA2').innerText='? s';
+  }
+}
+
+function startRace(){
+  let btn = document.getElementById('btnRace'); btn.disabled=true; li('action','race','');
+  let m = parseInt(document.getElementById('mulRange').value), d = parseInt(document.getElementById('divRange').value);
+  let t1 = 99, t2 = 1 + m + d;
+  document.getElementById('resA1').innerText = t1+' s'; document.getElementById('resA2').innerText = t2+' s';
+  
+  let b1 = document.getElementById('barA1'), b2 = document.getElementById('barA2');
+  b1.style.transition='none'; b1.style.width='0%'; b2.style.transition='none'; b2.style.width='0%';
+  setTimeout(()=>{
+    b1.style.transition=`width ${t1/20}s linear`; b1.style.width='100%';
+    b2.style.transition=`width ${t2/20}s linear`; b2.style.width='100%';
+    setTimeout(()=>{
+      btn.disabled=false; showToast(t1<t2 ? '✅ 累加法赢了！' : '✅ 公式法赢了！');
+      if(cr===2){
+        setHint('太棒了，进入下一轮去调整参数看看。');
+        document.getElementById('rb3').classList.remove('locked'); foundRounds.add(3);
+        document.getElementById('p1NextBtn').classList.remove('hidden');
+      }
+    }, Math.max(t1,t2)/20*1000);
+  }, 50);
+}
+
+function chooseBest(ans){
+  let m = parseInt(document.getElementById('mulRange').value), d = parseInt(document.getElementById('divRange').value);
+  let t1 = 99, t2 = 1 + m + d;
+  let correctAns = t1 < t2 ? 1 : 2;
+  li('choose_best', ans, correctAns===ans);
+  
+  document.getElementById('resA1').innerText = t1+' s'; document.getElementById('resA2').innerText = t2+' s';
+  
+  if(ans === correctAns){
+    showToast('✅ 判断正确！');
+    setHint('聪明！当运算耗时变化时，最优算法也会变。去发现规律吧。');
+    document.getElementById('tab2').classList.remove('locked');
+    document.getElementById('p1NextBtn').classList.remove('hidden');
+    document.getElementById('p1NextBtn').innerText = '进入下一阶段 ➔';
+  }else{
+    showToast('❌ 算错了哦，99秒 和 ' + t2 + '秒哪个少？', true);
+  }
+}
+function nextRoundOrPhase(){ if(cr<4) goRound(cr+1); else goPhase(2); }
+
+// --- Phase 2 & 4 Quiz ---
+function selOpt(el, gid, isCorr){
+  if(document.getElementById(gid).dataset.done) return;
+  li('select_quiz', gid, isCorr);
+  document.querySelectorAll('#'+gid+' .quiz-opt').forEach(n=>n.className='quiz-opt');
+  if(isCorr){ el.className='quiz-opt correct'; document.getElementById(gid).dataset.done='1'; showToast('✅ 正确！'); }
+  else{ el.className='quiz-opt wrong anim-shake'; showToast('❌ 不对哦', true); }
+  
+  if(gid.startsWith('q2') && ['q2_1','q2_2','q2_3'].every(id=>document.getElementById(id).dataset.done)){
+    document.getElementById('p2Teacher').classList.remove('hidden');
+    document.getElementById('p2NextBtn').classList.remove('hidden');
+    document.getElementById('tab3').classList.remove('locked');
+    setHint('总结完毕！去盖章吧。');
+  }
+  if(gid.startsWith('q4') && ['q4_1','q4_2','q4_3','q4_4'].every(id=>document.getElementById(id).dataset.done)){
+    document.getElementById('finalAward').style.display='block';
+    document.getElementById('tab4').classList.add('done');
+    setHint('太棒了，全部完成！'); li('complete_all','','');
+  }
+}
+
+// --- Phase 3 Stamps ---
+function stamp(el){
+  if(el.classList.contains('done')) return;
+  let isTrue = el.dataset.ans === 'true';
+  li('stamp', el.innerText.substring(0,10), isTrue);
+  el.classList.add('done');
+  let icon = el.querySelector('.stamp-icon');
+  icon.innerText = isTrue ? '✅' : '❌';
+  if(isTrue) { el.style.borderColor = '#10B981'; el.style.background = '#d1fae5'; }
+  else { el.style.borderColor = '#EF4444'; el.style.background = '#fee2e2'; }
+  
+  if(document.querySelectorAll('.stamp-box.done').length === 4){
+    showToast('✅ 审核完毕！'); setHint('工程师，你的审核完全正确，进入最后一关吧！');
+    document.getElementById('p3NextBtn').classList.remove('hidden');
+    document.getElementById('tab4').classList.remove('locked');
+  }
+}
+
+function goPhase(p){
+  if(document.getElementById('tab'+p).classList.contains('locked')) return;
+  cp=p; li('switch_phase', p, '');
+  document.querySelectorAll('.phase-container').forEach(n=>n.classList.add('hidden'));
+  document.getElementById('phase'+p).classList.remove('hidden');
+  document.querySelectorAll('.tab').forEach((t,i)=>t.className='tab '+(i+1===p?'active':(t.classList.contains('locked')?'locked':'done')));
+  if(p===1) goRound(1);
+  if(p===2) setHint('看看数据，总结规律。');
+  if(p===3) setHint('点击卡片，判断说法的对错。');
+  if(p===4) setHint('赛车工厂的问题，也需要综合考量。');
+}
+
+function collectPageData(){
+  let isDone = document.getElementById('finalAward').style.display==='block';
+  return {
+    timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+    simulationData: {
+      activityType: 'algorithm_efficiency_3', status: isDone ? 'completed' : 'in_progress',
+      interactions: il, finalState: { cp, cr, foundRounds: Array.from(foundRounds) },
+      tasks: [ {taskName:'完成时间模拟', isPassed:foundRounds.size>=4}, {taskName:'完成盖章', isPassed:document.getElementById('p3NextBtn').classList.contains('hidden')===false}, {taskName:'通过终极测试', isPassed:isDone} ]
+    }
+  };
+}
+function rsd(d){ if(!d) return; let s = d.simulationData?.finalState || d; if(s.foundRounds) foundRounds = new Set(s.foundRounds); if(s.cp) goPhase(s.cp); }
+window.addEventListener('message', e => {
+  if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+  if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

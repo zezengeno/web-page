@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动1：信封大挑战</title>
+<style>
+body { background: linear-gradient(135deg, #FFF8E1, #FFECB3); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.container { max-width: 1000px; margin: 0 auto; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(210, 105, 30, 0.1); border: 1px solid rgba(210, 105, 30, 0.2); margin-bottom: 20px; }
+.title-area { text-align: center; margin-bottom: 20px; }
+h1 { color: #D2691E; margin: 0 0 10px 0; font-size: 28px; }
+.subtitle { color: #8D6E63; font-size: 16px; margin: 0; }
+.tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.tab-btn { padding: 12px 24px; border-radius: 30px; font-weight: bold; border: 2px solid #D2691E; background: white; color: #D2691E; cursor: pointer; transition: all 0.3s; }
+.tab-btn.active { background: #D2691E; color: white; }
+.tab-btn.locked { border-color: #ccc; color: #999; background: #f5f5f5; cursor: not-allowed; }
+.phase-content { display: none; }
+.phase-content.active { display: block; animation: fadeIn 0.5s; }
+.round-nav { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #FFE0B2; padding-bottom: 10px; }
+.round-btn { padding: 8px 16px; border-radius: 10px; border: none; background: #FFE0B2; color: #D2691E; cursor: pointer; font-weight: bold; }
+.round-btn.active { background: #D2691E; color: white; }
+.round-btn.locked { background: #eee; color: #aaa; cursor: not-allowed; }
+.btn-primary { display: inline-block; padding: 12px 28px; border-radius: 12px; font-weight: bold; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #D2691E, #A0522D); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(210, 105, 30, 0.4); }
+.btn-primary:disabled { background: #ccc; cursor: not-allowed; transform: none; box-shadow: none; }
+.env-container { display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; margin: 20px 0; }
+.envelope { width: 80px; height: 100px; background: #DEB887; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; cursor: pointer; border: 2px dashed #8B4513; transition: all 0.3s; position: relative; color: transparent; user-select: none; }
+.envelope.open { background: white; border: 2px solid #D2691E; color: #D2691E; cursor: default; }
+.envelope.comparing { box-shadow: 0 0 0 4px #4CAF50; z-index: 10; transform: scale(1.1); }
+.envelope::before { content: '✉️'; position: absolute; font-size: 40px; color: #8B4513; transition: opacity 0.3s; }
+.envelope.open::before { opacity: 0; }
+.a-card { width: 120px; height: 160px; background: white; border: 4px solid #D2691E; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto; box-shadow: 0 8px 16px rgba(0,0,0,0.1); transition: all 0.3s; }
+.a-card.disabled { border-color: #ccc; background: #f9f9f9; }
+.a-card-title { font-weight: bold; color: #D2691E; margin-bottom: 10px; font-size: 18px; }
+.a-card.disabled .a-card-title { color: #999; }
+.a-card-value { font-size: 48px; font-weight: bold; color: #D2691E; }
+.a-card.disabled .a-card-value { color: #ccc; }
+.a-card.highlight { animation: pulse 1s; background: #FFF3E0; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 15px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #FFE0B2; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: bold; color: #555; }
+.quiz-opt:hover { border-color: #D2691E; background: #FFF3E0; }
+.quiz-opt.selected { border-color: #D2691E; background: #D2691E; color: white; }
+.quiz-opt.correct { background: #4CAF50 !important; color: white !important; border-color: #4CAF50 !important; }
+.quiz-opt.wrong { background: #F44336 !important; color: white !important; border-color: #F44336 !important; }
+.log-panel { background: #f5f5f5; border-radius: 8px; padding: 10px; font-family: monospace; height: 100px; overflow-y: auto; margin-top: 15px; font-size: 14px; border: 1px solid #ddd; }
+.log-item { margin-bottom: 5px; border-bottom: 1px dashed #ccc; padding-bottom: 5px; }
+.drag-container { display: flex; flex-direction: column; gap: 10px; max-width: 500px; margin: 0 auto; }
+.drag-item { padding: 15px; background: white; border: 2px solid #FFE0B2; border-radius: 8px; cursor: grab; font-weight: bold; }
+.drag-item.dragging { opacity: 0.5; }
+.drag-slot { padding: 15px; background: #f9f9f9; border: 2px dashed #ccc; border-radius: 8px; min-height: 20px; }
+.drag-slot.filled { background: #e8f5e9; border-color: #4CAF50; border-style: solid; }
+.bubble-text { line-height: 2.5; font-size: 18px; }
+.bubble-blank { display: inline-block; min-width: 80px; text-align: center; padding: 2px 10px; border-bottom: 2px solid #D2691E; cursor: pointer; color: #D2691E; font-weight: bold; background: #FFF3E0; border-radius: 4px; }
+.bubble-menu { position: absolute; background: white; border: 2px solid #D2691E; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); display: flex; flex-direction: column; z-index: 100; overflow: hidden; }
+.bubble-menu-item { padding: 10px 20px; cursor: pointer; border-bottom: 1px solid #eee; }
+.bubble-menu-item:hover { background: #FFF3E0; }
+.bubble-menu-item:last-child { border-bottom: none; }
+.toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; color: white; font-weight: bold; z-index: 9999; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+.hidden { display: none !important; }
+.flex-center { display: flex; align-items: center; justify-content: center; gap: 20px; }
+.diff-option { padding: 15px; border: 2px solid #FFE0B2; border-radius: 8px; margin-bottom: 10px; cursor: pointer; transition: 0.3s; background: white; }
+.diff-option:hover { background: #FFF3E0; }
+.diff-option.selected.wrong { background: #FFEBEE; border-color: #F44336; color: #D32F2F; text-decoration: line-through; }
+.diff-option.selected.correct { background: #E8F5E9; border-color: #4CAF50; color: #2E7D32; font-weight: bold; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(210,105,30,0.7); } 70% { box-shadow: 0 0 0 15px rgba(210,105,30,0); } 100% { box-shadow: 0 0 0 0 rgba(210,105,30,0); } }
+.next-pulse { animation: pulse 2s infinite; }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div class="container">
+    <div class="card title-area">
+        <h1>📮 活动1：信封大挑战——找出最大数</h1>
+        <p class="subtitle">桌面上有神秘信封，每个信封里藏着一个数字秘密，需要找出最大的数字！</p>
+    </div>
+
+    <div id="hintBox" class="card" style="padding: 15px; text-align: center; color: #D2691E; font-weight: bold; font-size: 18px; border: 2px dashed #D2691E;">
+        💡 准备开始探险吧！
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" id="tab1">1. 动手探索</button>
+        <button class="tab-btn locked" id="tab2">2. 发现规律</button>
+        <button class="tab-btn locked" id="tab3">3. 归纳验证</button>
+        <button class="tab-btn locked" id="tab4">4. 迁移应用</button>
+    </div>
+
+    <div id="phase1" class="phase-content active">
+        <div class="card">
+            <div class="round-nav">
+                <button class="round-btn active" id="rbtn1">第1轮</button>
+                <button class="round-btn locked" id="rbtn2">第2轮</button>
+                <button class="round-btn locked" id="rbtn3">第3轮</button>
+                <button class="round-btn locked" id="rbtn4">第4轮</button>
+            </div>
+
+            <div id="round1" class="round-content">
+                <h3 style="color:#D2691E;">🧠 轮次1：人脑记忆法</h3>
+                <p>依次点击信封查看数字，<strong>不要使用A卡</strong>，靠记忆找出最大数。</p>
+                <div class="flex-center">
+                    <div class="a-card disabled">
+                        <div class="a-card-title">A卡</div>
+                        <div class="a-card-value">🔒</div>
+                    </div>
+                    <div style="flex:1;">
+                        <div class="env-container" id="envC1"></div>
+                        <div id="q1Area" class="hidden" style="text-align: center; margin-top: 20px;">
+                            <p>所有信封都看完了！你觉得最大数是多少？</p>
+                            <div class="quiz-option-group" id="q1Opts"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="round2" class="round-content hidden">
+                <h3 style="color:#D2691E;">📝 轮次2：A卡记录法</h3>
+                <p>1️⃣ A卡记录初始值0<br>2️⃣ 打开信封<br>3️⃣ 点击【比较】<br>4️⃣ 若数字>A卡，更新A卡！</p>
+                <div class="flex-center">
+                    <div class="a-card" id="acard2">
+                        <div class="a-card-title">A卡</div>
+                        <div class="a-card-value" id="aval2">0</div>
+                    </div>
+                    <div style="flex:1; text-align: center;">
+                        <div class="env-container" id="envC2"></div>
+                        <button class="btn-primary" id="cmpBtn2" disabled>⚖️ 比较并更新</button>
+                    </div>
+                </div>
+                <div class="log-panel" id="log2"></div>
+            </div>
+
+            <div id="round3" class="round-content hidden">
+                <h3 style="color:#D2691E;">🔢 轮次3：数量大挑战</h3>
+                <p>现在有8个信封啦！继续用A卡魔法找最大数。</p>
+                <div class="flex-center">
+                    <div class="a-card" id="acard3">
+                        <div class="a-card-title">A卡</div>
+                        <div class="a-card-value" id="aval3">0</div>
+                    </div>
+                    <div style="flex:1; text-align: center;">
+                        <div class="env-container" id="envC3"></div>
+                        <button class="btn-primary" id="cmpBtn3" disabled>⚖️ 比较并更新</button>
+                    </div>
+                </div>
+                <div class="log-panel" id="log3"></div>
+            </div>
+
+            <div id="round4" class="round-content hidden">
+                <h3 style="color:#D2691E;">📜 轮次4：算法抽象师</h3>
+                <p>把刚才找最大数的操作过程，拖拽到正确的顺序中。</p>
+                <div class="flex-center" style="align-items: flex-start;">
+                    <div class="drag-container" id="dragItems" style="flex: 1;"></div>
+                    <div class="drag-container" id="dragSlots" style="flex: 1;">
+                        <div class="drag-slot" data-idx="0">第1步</div>
+                        <div class="drag-slot" data-idx="1">第2步</div>
+                        <div class="drag-slot" data-idx="2">第3步</div>
+                        <div class="drag-slot" data-idx="3">第4步</div>
+                        <div class="drag-slot" data-idx="4">第5步</div>
+                    </div>
+                </div>
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn-primary" id="checkDragBtn">验证顺序</button>
+                </div>
+            </div>
+            
+            <div style="text-align: right; margin-top: 20px;">
+                <button class="btn-primary hidden" id="toPhase2Btn">下一步：发现规律 ⏩</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase2" class="phase-content">
+        <div class="card">
+            <h3 style="color:#D2691E;">🔬 发现规律</h3>
+            <p>请根据刚才的探索，补全下面的规律：</p>
+            <div id="p2Quiz"></div>
+            <div id="p2Summary" class="hidden" style="margin-top:20px; padding:15px; background:#FFF3E0; border-radius:12px; border-left:4px solid #D2691E;">
+                <h4>💡 老师点睛</h4>
+                <p><strong>记录-比较-更新，三步循环找最值！</strong><br>A卡手中拿，遇到更大就换它！</p>
+                <div style="text-align: right;"><button class="btn-primary next-pulse" id="toPhase3Btn">下一步：归纳验证 ⏩</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase3" class="phase-content">
+        <div class="card">
+            <h3 style="color:#D2691E;">✅ 归纳验证</h3>
+            <div style="margin-bottom: 30px;">
+                <h4>任务1：排除入侵者</h4>
+                <p>下面哪一项【不属于】找最大数的算法步骤？</p>
+                <div id="p3Q1"></div>
+            </div>
+            <div id="p3Task2" class="hidden">
+                <h4>任务2：算法步骤补全</h4>
+                <p>点击带下划线的空白处，选择正确的词语。</p>
+                <div class="bubble-text" style="background:#f9f9f9; padding:20px; border-radius:12px;">
+                    第1步：在 <span class="bubble-blank" data-ans="A卡" data-opts="A卡,信封,白纸"></span> 上记录0。<br>
+                    第2步： <span class="bubble-blank" data-ans="打开" data-opts="打开,关闭,扔掉"></span> 一个信封，查看数字。<br>
+                    第3步：把这个数字和A卡上的数 <span class="bubble-blank" data-ans="比较" data-opts="比较,相加,相乘"></span> 。<br>
+                    第4步：如果数字比A卡上的数 <span class="bubble-blank" data-ans="大" data-opts="大,小,相等"></span> ，就 <span class="bubble-blank" data-ans="更新" data-opts="更新,删除,不变"></span> A卡。<br>
+                    第5步： <span class="bubble-blank" data-ans="重复" data-opts="重复,停止,跳过"></span> 第2-4步，直到看完。
+                </div>
+            </div>
+            <div style="text-align: right; margin-top: 20px;">
+                <button class="btn-primary hidden" id="toPhase4Btn">下一步：迁移应用 ⏩</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase4" class="phase-content">
+        <div class="card">
+            <h3 style="color:#D2691E;">🚀 迁移应用</h3>
+            <div style="background:#f0f8ff; padding:15px; border-radius:8px; margin-bottom:20px;">
+                <strong>🏪 【新场景】水果店找最贵水果</strong><br>
+                苹果8元，香蕉5元，樱桃25元，猕猴桃12元，葡萄18元。小明用“A卡记录法”找最贵的水果。
+            </div>
+            <div id="p4Quiz"></div>
+            
+            <div id="finalAward" class="hidden" style="margin-top:30px; text-align:center; padding:30px; background:linear-gradient(135deg, #FFD54F, #FFB300); border-radius:20px; color:white;">
+                <h2 style="margin:0 0 15px 0;">🎉 恭喜完成《信封大挑战》！</h2>
+                <p style="font-size:18px;">你已经掌握了：记录 → 比较 → 更新 的核心算法思想。</p>
+                <button class="btn-primary" style="background:white; color:#D2691E; margin-top:15px;" onclick="window.parent.postMessage({type:'PHASE_COMPLETE'},'*')">返回主目录</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [], cp = 1, cr = 1, foundRounds = new Set([1]);
+const arr5 = [24, 91, 42, 108, 35], arr8 = [24, 91, 42, 108, 35, 76, 53, 99];
+let r1Open = 0, r2Open = 0, r2Cmp = 0, r2Cur = -1, r3Open = 0, r3Cmp = 0, r3Cur = -1, aCard2 = 0, aCard3 = 0;
+const dragAns = ["A. 在A卡上记录0", "C. 打开一个信封", "D. 如果数字比A卡大，更新A卡", "E. 重复C-D直到看完", "B. 输出A卡的值"];
+
+function li(a, t, v){ il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function sToast(msg, isErr=false){
+    let t = document.getElementById('toast');
+    t.innerText = msg;
+    t.style.background = isErr ? '#F44336' : '#4CAF50';
+    t.style.display = 'block';
+    t.style.animation = isErr ? 'shake 0.5s' : 'fadeIn 0.3s';
+    setTimeout(()=>t.style.display='none', 2000);
+}
+function uHint(msg){ document.getElementById('hintBox').innerHTML = '💡 ' + msg; }
+
+function genEnvs(ctnId, arr, round){
+    let c = document.getElementById(ctnId);
+    c.innerHTML = '';
+    arr.forEach((num, idx)=>{
+        let d = document.createElement('div');
+        d.className = 'envelope';
+        d.innerText = num;
+        d.onclick = () => handleEnvClick(d, num, round, idx);
+        c.appendChild(d);
+    });
+}
+
+function handleEnvClick(el, num, round, idx){
+    if(el.classList.contains('open')) return;
+    el.classList.add('open');
+    li('open_env', 'R'+round, num);
+    if(round === 1){
+        r1Open++;
+        if(r1Open === arr5.length){
+            document.getElementById('q1Area').classList.remove('hidden');
+            uHint('信封全打开了，选出你认为的最大数！');
+        }
+    } else if(round === 2){
+        if(r2Cur !== -1) { sToast('请先比较当前信封！', true); el.classList.remove('open'); return; }
+        r2Cur = num; r2Open++;
+        el.classList.add('comparing');
+        document.getElementById('cmpBtn2').disabled = false;
+        uHint(`打开了信封${num}，请点击比较按钮！`);
+    } else if(round === 3){
+        if(r3Cur !== -1) { sToast('请先比较当前信封！', true); el.classList.remove('open'); return; }
+        r3Cur = num; r3Open++;
+        el.classList.add('comparing');
+        document.getElementById('cmpBtn3').disabled = false;
+        uHint(`打开了信封${num}，请点击比较按钮！`);
+    }
+}
+
+function doCompare(round){
+    let num = round===2 ? r2Cur : r3Cur;
+    let aval = round===2 ? aCard2 : aCard3;
+    let cardEl = document.getElementById('acard'+round);
+    let valEl = document.getElementById('aval'+round);
+    let logEl = document.getElementById('log'+round);
+    let nval = aval;
+    
+    let logDiv = document.createElement('div');
+    logDiv.className = 'log-item';
+    
+    if(num > aval){
+        nval = num;
+        cardEl.classList.add('highlight');
+        setTimeout(()=>cardEl.classList.remove('highlight'), 1000);
+        logDiv.innerHTML = `<span style="color:#4CAF50">比较 ${num} 和 A卡${aval} → ${num} > ${aval}，更新A卡为 ${num}</span>`;
+    } else {
+        logDiv.innerHTML = `<span style="color:#999">比较 ${num} 和 A卡${aval} → ${num} ≤ ${aval}，A卡不变</span>`;
+    }
+    logEl.appendChild(logDiv);
+    logEl.scrollTop = logEl.scrollHeight;
+    
+    valEl.innerText = nval;
+    if(round===2){ aCard2 = nval; r2Cur = -1; r2Cmp++; }
+    else { aCard3 = nval; r3Cur = -1; r3Cmp++; }
+    
+    document.getElementById('cmpBtn'+round).disabled = true;
+    document.querySelectorAll('#envC'+round+' .comparing').forEach(el=>el.classList.remove('comparing'));
+    
+    li('compare', 'R'+round, num+'>'+aval+'->'+nval);
+    sToast('比较完成！');
+    
+    let total = round===2 ? arr5.length : arr8.length;
+    let cmpCnt = round===2 ? r2Cmp : r3Cmp;
+    if(cmpCnt === total){
+        sToast('🎉 本轮挑战成功！');
+        uHint('太棒了，你找到了最大数！请进入下一轮。');
+        unlockRound(round+1);
+    } else {
+        uHint('请继续打开下一个信封！');
+    }
+}
+
+function unlockRound(r){
+    if(r>4){ 
+        document.getElementById('toPhase2Btn').classList.remove('hidden'); 
+        document.getElementById('toPhase2Btn').classList.add('next-pulse'); 
+        return; 
+    }
+    foundRounds.add(r);
+    document.getElementById('rbtn'+r).classList.remove('locked');
+}
+
+function switchRound(r){
+    if(!foundRounds.has(r)) return;
+    cr = r;
+    document.querySelectorAll('.round-btn').forEach((b,i)=>b.classList.toggle('active', i+1===r));
+    document.querySelectorAll('.round-content').forEach((c,i)=>c.classList.toggle('hidden', i+1!==r));
+    li('switch_round', r, null);
+    if(r===1) uHint('依次点击打开所有信封！');
+    if(r===2) uHint('按照步骤使用A卡寻找最大值。');
+    if(r===3) uHint('信封变多了，继续使用A卡！');
+    if(r===4) uHint('拖拽左侧的卡片到右侧对应的步骤框中。');
+}
+
+function initPhase1(){
+    genEnvs('envC1', arr5, 1);
+    genEnvs('envC2', arr5, 2);
+    genEnvs('envC3', arr8, 3);
+    
+    let q1o = document.getElementById('q1Opts');
+    [42, 91, 108, 35].forEach(v=>{
+        let b = document.createElement('div');
+        b.className = 'quiz-opt'; b.innerText = v;
+        b.onclick = ()=>{
+            if(v===108){ b.classList.add('correct'); sToast('回答正确！'); unlockRound(2); uHint('人脑记忆在数字多时会很累，去第2轮试试A卡魔法！'); }
+            else { b.classList.add('wrong'); sToast('不对哦，再仔细看看', true); }
+            li('r1_ans', v, v===108);
+        };
+        q1o.appendChild(b);
+    });
+    
+    document.getElementById('cmpBtn2').onclick = ()=>doCompare(2);
+    document.getElementById('cmpBtn3').onclick = ()=>doCompare(3);
+    
+    document.querySelectorAll('.round-btn').forEach((b,i)=>{
+        b.onclick = ()=>switchRound(i+1);
+    });
+    
+    // Drag and Drop
+    let dItems = [...dragAns].sort(()=>Math.random()-0.5);
+    let dc = document.getElementById('dragItems');
+    dItems.forEach((txt, i)=>{
+        let d = document.createElement('div');
+        d.className = 'drag-item'; d.draggable = true; d.innerText = txt; d.dataset.txt = txt;
+        d.ondragstart = e=>{ e.dataTransfer.setData('text/plain', txt); d.classList.add('dragging'); };
+        d.ondragend = ()=>d.classList.remove('dragging');
+        dc.appendChild(d);
+    });
+    
+    document.querySelectorAll('.drag-slot').forEach(s=>{
+        s.ondragover = e=>{ e.preventDefault(); s.style.borderColor='#D2691E'; };
+        s.ondragleave = e=>{ s.style.borderColor='#ccc'; };
+        s.ondrop = e=>{
+            e.preventDefault();
+            let txt = e.dataTransfer.getData('text/plain');
+            s.innerText = txt; s.dataset.val = txt; s.classList.add('filled');
+            s.style.borderColor='#4CAF50';
+            document.querySelector(`.drag-item[data-txt="${txt}"]`).style.display='none';
+            li('drag_drop', s.dataset.idx, txt);
+        };
+    });
+    
+    document.getElementById('checkDragBtn').onclick = ()=>{
+        let ok = true;
+        document.querySelectorAll('.drag-slot').forEach((s,i)=>{
+            if(s.dataset.val !== dragAns[i]) ok = false;
+        });
+        if(ok){ sToast('排序正确！'); unlockRound(5); uHint('太棒了，你已经总结出了算法规律！'); }
+        else sToast('顺序不对哦，再检查一下', true);
+        li('r4_check', null, ok);
+    };
+    
+    document.getElementById('toPhase2Btn').onclick = ()=>{ goPhase(2); };
+}
+
+function goPhase(p){
+    cp = p;
+    document.querySelectorAll('.tab-btn').forEach((b,i)=>{
+        b.classList.toggle('active', i+1===p);
+        if(i+1<=p) b.classList.remove('locked');
+    });
+    document.querySelectorAll('.phase-content').forEach((c,i)=>c.classList.toggle('active', i+1===p));
+    li('switch_phase', p, null);
+    if(p===2) uHint('根据刚才的探索，选择正确的选项归纳规律。');
+    if(p===3) uHint('完成两个验证任务，证明你的实力。');
+    if(p===4) uHint('运用学到的知识，解决水果店的问题！');
+}
+
+function renderQuiz(cId, qs, cb){
+    let html = '';
+    qs.forEach((q,i)=>{
+        html += `<div style="margin-bottom:15px;"><strong>${i+1}. ${q.q}</strong><div class="quiz-option-group" id="${cId}_q${i}">`;
+        q.o.forEach((opt,j)=>{ html += `<div class="quiz-opt" onclick="ansQuiz('${cId}',${i},${j})">${opt}</div>`; });
+        html += `</div></div>`;
+    });
+    document.getElementById(cId).innerHTML = html;
+    window[cId+'_data'] = qs;
+    window[cId+'_state'] = qs.map(()=>-1);
+    window[cId+'_cb'] = cb;
+}
+
+window.ansQuiz = function(cId, qi, oi){
+    let qs = window[cId+'_data'];
+    let st = window[cId+'_state'];
+    let box = document.getElementById(`${cId}_q${qi}`);
+    Array.from(box.children).forEach(c=>c.className='quiz-opt');
+    let sel = box.children[oi];
+    sel.classList.add('selected');
+    st[qi] = oi;
+    li('quiz_ans', cId+'_'+qi, oi);
+    
+    if(oi === qs[qi].a){
+        sel.classList.add('correct'); sToast('回答正确！');
+    } else {
+        sel.classList.add('wrong'); sToast('再想想？', true); return;
+    }
+    
+    if(st.every((v,i)=>v===qs[i].a)) window[cId+'_cb']();
+};
+
+function initPhase2(){
+    let qs = [
+        {q:'找最大数时，我们需要一张____来记录当前找到的最大值。', o:['白纸','A卡','信封'], a:1},
+        {q:'每比较一个数字，如果它比A卡上的数____，就更新A卡。', o:['大','小','相等'], a:0},
+        {q:'对5个数字找最大值，需要比较____次。', o:['4次','5次','6次'], a:1},
+        {q:'找最大数的核心操作是：记录 → ____ → 更新。', o:['排序','比较','删除'], a:1}
+    ];
+    renderQuiz('p2Quiz', qs, ()=>{
+        document.getElementById('p2Summary').classList.remove('hidden');
+        uHint('规律总结完成！仔细阅读老师点睛，然后进入归纳验证。');
+    });
+    document.getElementById('toPhase3Btn').onclick = ()=>goPhase(3);
+}
+
+function initPhase3(){
+    // Task 1
+    let q1o = document.getElementById('p3Q1');
+    let opts = ['A. 用A卡记录当前最大值','B. 把所有数字从小到大排序','C. 依次比较每个数和A卡','D. 遇到更大的数就更新A卡'];
+    opts.forEach((opt,i)=>{
+        let d = document.createElement('div');
+        d.className = 'diff-option'; d.innerText = opt;
+        d.onclick = ()=>{
+            document.querySelectorAll('.diff-option').forEach(c=>c.classList.remove('selected','wrong','correct'));
+            d.classList.add('selected');
+            li('p3_q1_ans', i, i===1);
+            if(i===1){ d.classList.add('correct'); sToast('找对了！'); document.getElementById('p3Task2').classList.remove('hidden'); uHint('完成任务2补全填空。'); }
+            else { d.classList.add('wrong'); sToast('这句是正确的描述，再找找错误的！', true); }
+        };
+        q1o.appendChild(d);
+    });
+    
+    // Task 2 bubbles
+    let bb = document.querySelectorAll('.bubble-blank');
+    let filled = 0;
+    bb.forEach((b,i)=>{
+        b.onclick = (e)=>{
+            let exist = document.querySelector('.bubble-menu');
+            if(exist) exist.remove();
+            let menu = document.createElement('div');
+            menu.className = 'bubble-menu';
+            menu.style.left = e.pageX + 'px'; menu.style.top = e.pageY + 'px';
+            b.dataset.opts.split(',').forEach(opt=>{
+                let item = document.createElement('div');
+                item.className = 'bubble-menu-item'; item.innerText = opt;
+                item.onclick = (ev)=>{
+                    ev.stopPropagation();
+                    b.innerText = opt;
+                    li('bubble_fill', i, opt);
+                    if(opt === b.dataset.ans){
+                        b.style.color = '#4CAF50'; b.style.borderColor = '#4CAF50'; b.style.pointerEvents = 'none';
+                        sToast('填对啦！'); filled++;
+                        if(filled === bb.length){ document.getElementById('toPhase4Btn').classList.remove('hidden'); document.getElementById('toPhase4Btn').classList.add('next-pulse'); uHint('验证通过！进入迁移应用。'); }
+                    } else {
+                        b.style.color = '#F44336'; b.style.borderColor = '#F44336'; sToast('填错啦，再试一次', true);
+                    }
+                    menu.remove();
+                };
+                menu.appendChild(item);
+            });
+            document.body.appendChild(menu);
+            setTimeout(()=>document.addEventListener('click', ()=>menu.remove(), {once:true}), 0);
+        };
+    });
+    document.getElementById('toPhase4Btn').onclick = ()=>goPhase(4);
+}
+
+function initPhase4(){
+    let qs = [
+        {q:'小明应该把A卡的初始值设为多少？', o:['0', '8(苹果价)', '25(樱桃价)'], a:0},
+        {q:'依次比较5种水果后，A卡最后会记录什么？', o:['总价', '最便宜价格', '最贵价格'], a:2},
+        {q:'如果水果店有50种水果，用此法需比较多少次？', o:['49次', '50次', '1次'], a:1},
+        {q:'下面哪个选项正确描述了“更新A卡”的时机？', o:['当前比A卡小时', '当前比A卡大时', '任何时候'], a:1}
+    ];
+    renderQuiz('p4Quiz', qs, ()=>{
+        document.getElementById('finalAward').classList.remove('hidden');
+        uHint('恭喜你，完成了所有挑战！');
+        li('complete_activity', null, true);
+    });
+}
+
+function collectPageData(){
+    return {
+        timeSpentSeconds: Math.floor((Date.now()-ast)/1000),
+        simulationData: {
+            activityType: 'A1_Envelope',
+            status: !document.getElementById('finalAward').classList.contains('hidden') ? 'completed' : 'in_progress',
+            interactions: il,
+            finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) }
+        }
+    };
+}
+function rsd(d){
+    if(!d) return; let s = d.simulationData?.finalState || d;
+    if(s.foundRounds) foundRounds = new Set(s.foundRounds);
+    if(s.currentPhase) goPhase(s.currentPhase);
+    if(s.currentRound) switchRound(s.currentRound);
+}
+window.addEventListener('message', e=>{
+    if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData() }, '*');
+    if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+
+window.onload = ()=>{
+    initPhase1(); initPhase2(); initPhase3(); initPhase4();
+    uHint('点击信封查看数字，不要用A卡哦！');
+};
+</script>
+</body>
+</html>

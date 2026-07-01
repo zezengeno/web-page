@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小小交通疏导员：破解路口的循环密码</title>
+<style>
+body {
+background: linear-gradient(135deg, #fef08a, #9ca3af);
+min-height: 100vh;
+font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+margin: 0; padding: 20px; line-height: 1.6;
+color: #1f2937;
+}
+.card {
+background: rgba(255, 255, 255, 0.95);
+backdrop-filter: blur(10px);
+border-radius: 24px; padding: 30px;
+box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+border: 1px solid rgba(255,255,255,0.5);
+max-width: 1200px; margin: 0 auto;
+}
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { font-size: 28px; background: linear-gradient(135deg, #ca8a04, #4b5563); -webkit-background-clip: text; color: transparent; margin: 0 0 10px 0; }
+.tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
+.phase-item {
+padding: 10px 20px; border-radius: 20px; font-weight: bold; cursor: pointer;
+background: #e5e7eb; color: #9ca3af; transition: all 0.3s ease; display: flex; align-items: center; gap: 6px;
+}
+.phase-item.unlocked { background: #fef08a; color: #ca8a04; }
+.phase-item.active { background: #ca8a04; color: white; box-shadow: 0 4px 12px rgba(202,138,4,0.3); }
+.phase-item.completed { background: #10b981; color: white; }
+.phase-item.locked { cursor: not-allowed; }
+.phase-item.always-unlocked { background: #3b82f6; color: white; }
+.phase-item.always-unlocked.active { background: #1d4ed8; }
+.content-section { display: none; animation: fadeIn 0.4s ease; }
+.content-section.active { display: block; }
+.hint-box {
+background: #fef9c3; border-left: 6px solid #eab308; padding: 16px; border-radius: 12px;
+margin-bottom: 24px; font-weight: bold; display: flex; align-items: center; gap: 10px;
+}
+.btn-primary {
+display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 32px;
+border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer;
+background: linear-gradient(135deg, #ca8a04, #a16207); color: white;
+transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(202,138,4,0.35); }
+.btn-primary:disabled { background: #d1d5db; cursor: not-allowed; transform: none; box-shadow: none; color: #9ca3af; }
+.quiz-option-group { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+.quiz-opt {
+padding: 14px 20px; border: 2px solid #e5e7eb; border-radius: 14px;
+background: white; cursor: pointer; transition: 0.3s; font-weight: 600; display: flex; align-items: center; gap: 10px;
+}
+.quiz-opt:hover { border-color: #fef08a; background: #fefce8; }
+.quiz-opt.selected { border-color: #ca8a04; background: #ca8a04; color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.toast {
+position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px;
+z-index: 9999; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes scaleIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(202,138,4,0.6); } 50% { box-shadow: 0 0 0 15px rgba(202,138,4,0); } }
+@keyframes scalePop { from { transform: scale(0); } 80% { transform: scale(1.2); } to { transform: scale(1); } }
+.pulse-btn { animation: pulse 2s infinite; }
+.success-overlay {
+position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+background: rgba(255, 255, 255, 0.9); z-index: 9000;
+display: flex; flex-direction: column; align-items: center; justify-content: center;
+animation: fadeIn 0.3s; backdrop-filter: blur(5px);
+}
+.success-icon { font-size: 100px; margin-bottom: 20px; animation: scalePop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.success-text { font-size: 28px; font-weight: bold; color: #ca8a04; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.traffic-scene {
+background: #374151; border-radius: 20px; padding: 40px; position: relative;
+display: flex; align-items: center; justify-content: center; min-height: 300px; overflow: hidden;
+}
+.road-v { position: absolute; width: 80px; height: 100%; background: #4b5563; border-left: 4px dashed white; border-right: 4px dashed white; }
+.road-h { position: absolute; width: 100%; height: 80px; background: #4b5563; border-top: 4px dashed white; border-bottom: 4px dashed white; }
+.intersection { position: absolute; width: 80px; height: 80px; background: #4b5563; }
+.traffic-light {
+position: absolute; background: #1f2937; padding: 10px; border-radius: 16px;
+display: flex; gap: 8px; border: 2px solid #4b5563; z-index: 10;
+}
+.traffic-light.vertical { flex-direction: column; }
+.light { width: 24px; height: 24px; border-radius: 50%; background: #374151; opacity: 0.3; transition: 0.3s; cursor: pointer; }
+.light.red.on { background: #ef4444; opacity: 1; box-shadow: 0 0 15px #ef4444; }
+.light.yellow.on { background: #facc15; opacity: 1; box-shadow: 0 0 15px #facc15; }
+.light.green.on { background: #22c55e; opacity: 1; box-shadow: 0 0 15px #22c55e; }
+.tl-n { top: 20px; left: calc(50% - 90px); }
+.tl-s { bottom: 20px; right: calc(50% - 90px); }
+.car { position: absolute; font-size: 32px; transition: top 0.5s linear, left 0.5s linear; z-index: 5; cursor: pointer; }
+.car-n { top: 20px; left: calc(50% - 20px); }
+.car-s { bottom: 20px; left: calc(50% + -20px); transform: rotate(180deg); }
+.drag-container { background: #f3f4f6; padding: 20px; border-radius: 16px; margin-top: 20px; }
+.drag-items { display: flex; gap: 10px; margin-bottom: 20px; min-height: 60px; }
+.drag-item {
+background: white; padding: 12px 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+cursor: grab; font-weight: bold; border: 2px solid transparent;
+}
+.drag-item:active { cursor: grabbing; }
+.loop-box { border: 3px dashed #ca8a04; border-radius: 16px; padding: 20px; background: #fefce8; min-height: 120px; }
+.loop-title { font-weight: bold; color: #ca8a04; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.drop-zone { display: flex; flex-direction: column; gap: 10px; min-height: 80px; }
+.table-wrap { width: 100%; border-collapse: collapse; margin-bottom: 20px; background: white; border-radius: 12px; overflow: hidden; }
+.table-wrap th, .table-wrap td { padding: 12px 16px; border: 1px solid #e5e7eb; text-align: left; }
+.table-wrap th { background: #f9fafb; font-weight: bold; color: #4b5563; }
+.image-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+.img-card {
+background: white; border: 3px solid #e5e7eb; border-radius: 16px; padding: 20px;
+text-align: center; cursor: pointer; transition: 0.3s;
+}
+.img-card:hover { border-color: #ca8a04; transform: translateY(-4px); }
+.img-card .emoji { font-size: 60px; margin-bottom: 10px; }
+.img-card.wrong { border-color: #ef4444; background: #fef2f2; }
+.img-card.correct { border-color: #10b981; background: #ecfdf5; }
+.knowledge-panel { background: #f0fdf4; border: 2px solid #22c55e; border-radius: 20px; padding: 30px; }
+.action-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #e5e7eb; }
+@media (max-width: 768px) {
+.grid-2 { grid-template-columns: 1fr; }
+.image-grid { grid-template-columns: 1fr; }
+.action-bar { flex-direction: column; gap: 16px; }
+.action-bar button { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+<div class="header">
+<h1>小小交通疏导员：破解路口的循环密码</h1>
+<p>发现生活中的重复规律，掌握循环结构的大门</p>
+</div>
+
+<div class="tabs" id="tabsContainer"></div>
+
+<div id="hintBox" class="hint-box">💡 准备好了吗？点击下方按钮开始探索吧！</div>
+
+<div id="phase1" class="content-section">
+<div class="grid-2">
+<div>
+<div id="p1-controls">
+<h3 id="p1-title">第1轮：整体观察</h3>
+<p id="p1-desc" style="margin-bottom: 20px;">点击【运行】，观察红绿灯的变化和车辆的通行情况。你看到了什么规律？</p>
+<button id="runSimBtn" class="btn-primary">▶️ 运行模拟</button>
+</div>
+<div id="p1-drag-area" class="drag-container" style="display:none;">
+<p style="margin-top:0;">请将右侧路口工作步骤中，<strong>不断重复</strong>的环节拖入下方的循环框内：</p>
+<div class="drag-items" id="dragSource">
+<div class="drag-item" draggable="true" id="step1">🔴 亮红灯并等待</div>
+<div class="drag-item" draggable="true" id="step2">🟢 亮绿灯并通行</div>
+<div class="drag-item" draggable="true" id="step3">🟡 亮黄灯并警示</div>
+</div>
+<div class="loop-box">
+<div class="loop-title">🔄 循环结构（反复执行直到断电）</div>
+<div class="drop-zone" id="dropTarget"></div>
+</div>
+</div>
+</div>
+<div class="traffic-scene" id="simScene">
+<div class="road-v"></div>
+<div class="road-h"></div>
+<div class="intersection"></div>
+<div class="traffic-light vertical tl-n" id="tlN">
+<div class="light red" data-color="red"></div>
+<div class="light yellow" data-color="yellow"></div>
+<div class="light green" data-color="green"></div>
+</div>
+<div class="traffic-light vertical tl-s" id="tlS">
+<div class="light red" data-color="red"></div>
+<div class="light yellow" data-color="yellow"></div>
+<div class="light green" data-color="green"></div>
+</div>
+<div class="car car-n" id="carN">🚗</div>
+<div class="car car-s" id="carS">🚕</div>
+</div>
+</div>
+<div class="action-bar">
+<span id="p1-status" style="color:#6b7280;font-weight:bold;">当前进度：0/3 轮探索</span>
+<button id="btnNext1" class="btn-primary" style="display:none;" onclick="reqNextPhase(1)">✓ 本关完成，进入下一阶段</button>
+</div>
+</div>
+
+<div id="phase2" class="content-section">
+<h3>阶段二：发现规律</h3>
+<table class="table-wrap">
+<thead>
+<tr><th>我的观察点</th><th>第1轮：整体感受</th><th>第2轮：聚焦‘等待’</th></tr>
+</thead>
+<tbody>
+<tr><td>红绿灯的变化是随机的吗？</td><td>不是，非常有规律。</td><td>不是，规律是固定的。</td></tr>
+<tr><td>‘等待’动作重复了吗？</td><td>感觉重复了。</td><td><strong>是的，红灯一亮，车辆就开始‘等待’，直到绿灯亮起。</strong></td></tr>
+<tr><td>谁在决定什么时候‘等待’？</td><td>红绿灯的状态。</td><td>红绿灯的状态（红灯亮起）。</td></tr>
+</tbody>
+</table>
+<div id="qGroup2">
+<p>1. 在这个路口的控制系统中，“南北向车辆等待绿灯”这个动作（ ）</p>
+<div class="quiz-option-group" data-qid="q2_1">
+<div class="quiz-opt" data-val="A">A. 只执行一次就结束</div>
+<div class="quiz-opt" data-val="B">B. 会反复执行，直到一个条件被满足</div>
+<div class="quiz-opt" data-val="C">C. 永远不会停止</div>
+</div>
+<p>2. 车辆结束“等待”状态，开始通行的条件是（ ）</p>
+<div class="quiz-option-group" data-qid="q2_2">
+<div class="quiz-opt" data-val="A">A. 黄灯亮起</div>
+<div class="quiz-opt" data-val="B">B. 红灯亮起</div>
+<div class="quiz-opt" data-val="C">C. 绿灯亮起</div>
+</div>
+</div>
+<div class="action-bar">
+<span style="color:#6b7280;font-weight:bold;">请回答所有问题</span>
+<button id="btnNext2" class="btn-primary" onclick="reqNextPhase(2)">✓ 本关完成，进入下一阶段</button>
+</div>
+</div>
+
+<div id="phase3" class="content-section">
+<h3>阶段三：归纳验证（排除入侵者）</h3>
+<p>下面有四个生活场景，请选出<strong>不属于</strong>循环结构的那一个（点击卡片选择）：</p>
+<div class="image-grid" id="qGroup3">
+<div class="img-card" data-val="A">
+<div class="emoji">🚰</div>
+<h4>A. 拧开水龙头洗手</h4>
+<p>一次性动作</p>
+</div>
+<div class="img-card" data-val="B">
+<div class="emoji">🧺</div>
+<h4>B. 洗衣机洗衣服</h4>
+<p>洗涤-漂洗-脱水重复</p>
+</div>
+<div class="img-card" data-val="C">
+<div class="emoji">👩‍🏫</div>
+<h4>C. 老师上课点名</h4>
+<p>点名-答到重复直到名单结束</p>
+</div>
+<div class="img-card" data-val="D">
+<div class="emoji">🏃</div>
+<h4>D. 运动员绕圈跑步</h4>
+<p>跑圈重复直到到达终点</p>
+</div>
+</div>
+<div class="action-bar">
+<span style="color:#6b7280;font-weight:bold;">找出不是循环的场景</span>
+<button id="btnNext3" class="btn-primary" onclick="reqNextPhase(3)">✓ 本关完成，进入下一阶段</button>
+</div>
+</div>
+
+<div id="phase4" class="content-section">
+<h3>阶段四：迁移应用</h3>
+<div style="background:#f3f4f6;padding:20px;border-radius:12px;margin-bottom:20px;">
+<strong>场景：智能豆浆机</strong><br>
+你早上想喝一杯热豆浆。智能豆浆机的工作过程是这样的：<br>
+1. 放入豆子和水。 2. 按下“开始”按钮。<br>
+3. 机器开始<strong>反复检测</strong>桶内温度。<br>
+4. <strong>如果</strong>温度没有达到100℃，就继续加热。<br>
+5. <strong>如果</strong>温度达到100℃（水开了），就停止加热，并开始研磨。<br>
+6. 研磨完成后，发出“滴滴”声提醒你。
+</div>
+<div id="qGroup4">
+<p>1. 在豆浆机加热过程中，哪个动作是在反复执行？</p>
+<div class="quiz-option-group" data-qid="q4_1">
+<div class="quiz-opt" data-val="A">A. 放入豆子和水</div>
+<div class="quiz-opt" data-val="B">B. 发出“滴滴”声</div>
+<div class="quiz-opt" data-val="C">C. 检测当前水温</div>
+<div class="quiz-opt" data-val="D">D. 研磨豆子</div>
+</div>
+<p>2. 豆浆机结束“加热”这个循环动作的条件是什么？</p>
+<div class="quiz-option-group" data-qid="q4_2">
+<div class="quiz-opt" data-val="A">A. 按下开始按钮</div>
+<div class="quiz-opt" data-val="B">B. 水温达到100℃</div>
+<div class="quiz-opt" data-val="C">C. 研磨完成</div>
+<div class="quiz-opt" data-val="D">D. 时间到了30分钟</div>
+</div>
+</div>
+<div class="action-bar">
+<span style="color:#6b7280;font-weight:bold;">完成最终挑战</span>
+<button id="btnNext4" class="btn-primary" onclick="reqNextPhase(4)">✓ 提交答案，完成挑战</button>
+</div>
+</div>
+
+<div id="phase5" class="content-section">
+<div class="knowledge-panel text-center">
+<div style="font-size: 80px; margin-bottom: 20px;">🎉</div>
+<h2 style="color: #166534; margin-top:0;">恭喜通关！核心知识回顾</h2>
+<ul style="text-align: left; font-size: 18px; line-height: 2; color: #14532d; max-width: 600px; margin: 0 auto;">
+<li><strong>循环结构：</strong> 让计算机重复执行某些指令的强大工具。</li>
+<li><strong>两大要素：</strong>
+<ul>
+<li>① <strong>重复做什么？</strong>（如：检测温度、等待绿灯）</li>
+<li>② <strong>什么时候停止？</strong>（如：温度达到100℃、绿灯亮起）。</li>
+</ul>
+</li>
+<li><strong>生活处处有循环：</strong> 电梯开关门、充电器检测电量、老师批改作业……都是循环！</li>
+</ul>
+<button class="btn-primary" style="margin-top: 40px;" onclick="resetAll()">🔄 重新体验</button>
+</div>
+</div>
+
+</div>
+
+<div id="toast" class="toast"></div>
+<div id="successOverlay" class="success-overlay" style="display:none;">
+<div class="success-icon">⭐</div>
+<div class="success-text">挑战成功！</div>
+</div>
+
+<script>
+const phases = [
+{ id: 1, name: '一. 动手探索' },
+{ id: 2, name: '二. 发现规律' },
+{ id: 3, name: '三. 归纳验证' },
+{ id: 4, name: '四. 迁移应用' },
+{ id: 5, name: '📚 知识讲堂', special: true }
+];
+
+let cp = 1;
+let cr = 1;
+let unlockedPhases = new Set([1]);
+let completedPhases = new Set();
+let ast = Date.now();
+let il = [];
+let errorCounts = {};
+
+const ansMap = { q2_1: 'B', q2_2: 'C', q3: 'A', q4_1: 'C', q4_2: 'B' };
+let userAns = {};
+
+function li(a, t, v) {
+il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v });
+}
+
+function showToast(msg, type = 'info') {
+const t = document.getElementById('toast');
+t.textContent = msg;
+t.style.background = type === 'error' ? '#EF4444' : type === 'success' ? '#10B981' : '#F59E0B';
+t.style.display = 'block';
+t.style.animation = 'fadeIn 0.3s';
+setTimeout(() => { t.style.display = 'none'; }, 3000);
+}
+
+function showSuccess(cb) {
+const o = document.getElementById('successOverlay');
+o.style.display = 'flex';
+setTimeout(() => {
+o.style.display = 'none';
+if(cb) cb();
+}, 1500);
+}
+
+function updateTabs() {
+const c = document.getElementById('tabsContainer');
+c.innerHTML = '';
+phases.forEach(p => {
+const d = document.createElement('div');
+d.className = `phase-item ${p.special ? 'always-unlocked' : ''}`;
+if (unlockedPhases.has(p.id) || p.special) d.classList.add('unlocked');
+if (completedPhases.has(p.id)) d.classList.add('completed');
+if (cp === p.id) d.classList.add('active');
+if (!unlockedPhases.has(p.id) && !p.special) d.classList.add('locked');
+d.textContent = (completedPhases.has(p.id) && !p.special ? '✓ ' : '') + p.name;
+d.onclick = () => {
+if (p.special || unlockedPhases.has(p.id)) {
+goPhase(p.id);
+} else {
+showToast('🔒 请先完成当前阶段任务', 'error');
+d.style.animation = 'shake 0.4s';
+setTimeout(() => d.style.animation='', 400);
+}
+};
+c.appendChild(d);
+});
+}
+
+function goPhase(pId) {
+document.querySelectorAll('.content-section').forEach(el => el.classList.remove('active'));
+document.getElementById('phase' + pId).classList.add('active');
+cp = pId;
+li('change_phase', 'phase_' + pId, '');
+updateTabs();
+updateHint();
+}
+
+function updateHint() {
+const hb = document.getElementById('hintBox');
+if (cp === 1) {
+if (cr === 1) hb.innerHTML = '💡 提示：点击【运行模拟】，仔细观察红绿灯颜色和车辆动作。';
+if (cr === 2) hb.innerHTML = '💡 提示：用鼠标点击路口正在亮着的【红灯】，看看系统会说什么。';
+if (cr === 3) hb.innerHTML = '💡 提示：将左侧的3个步骤模块，拖拽到右侧的虚线框内完成循环结构。';
+} else if (cp === 2) hb.innerHTML = '💡 提示：根据刚才的观察，选择正确的描述。';
+else if (cp === 3) hb.innerHTML = '💡 提示：仔细看四张图，哪个动作是一次性的，没有重复发生？';
+else if (cp === 4) hb.innerHTML = '💡 提示：阅读豆浆机的工作流程，找出重复执行的动作和停止的条件。';
+else if (cp === 5) hb.innerHTML = '💡 提示：这里总结了本节课的核心知识，请认真阅读！';
+}
+
+function trackError(key, hintMsg) {
+errorCounts[key] = (errorCounts[key] || 0) + 1;
+if (errorCounts[key] >= 5) {
+setTimeout(() => showToast(hintMsg, 'info'), 500);
+errorCounts[key] = 0;
+}
+}
+
+// Quiz Logic
+document.querySelectorAll('.quiz-opt').forEach(opt => {
+opt.onclick = function() {
+const group = this.parentElement;
+const qid = group.dataset.qid;
+const val = this.dataset.val;
+group.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('selected', 'correct', 'wrong'));
+this.classList.add('selected');
+userAns[qid] = val;
+li('select_option', qid, val);
+checkPhaseReady(cp);
+};
+});
+
+document.querySelectorAll('.img-card').forEach(card => {
+card.onclick = function() {
+const val = this.dataset.val;
+document.querySelectorAll('.img-card').forEach(c => c.classList.remove('selected', 'wrong', 'correct'));
+userAns['q3'] = val;
+this.classList.add('selected');
+if(val === ansMap['q3']) {
+this.classList.add('correct');
+showToast('✅ 选择正确！洗手是一次性动作。', 'success');
+} else {
+this.classList.add('wrong');
+showToast('❌ 再想想，这个场景里有重复的动作吗？', 'error');
+trackError('q3', '💡 提示：B、C、D都有明显的重复动作直到某个条件结束，A没有。');
+}
+li('select_img', 'q3', val);
+checkPhaseReady(cp);
+};
+});
+
+function checkPhaseReady(phase) {
+let ready = false;
+if(phase === 1) ready = cr > 3;
+if(phase === 2) ready = userAns.q2_1 && userAns.q2_2;
+if(phase === 3) ready = userAns.q3 === ansMap.q3;
+if(phase === 4) ready = userAns.q4_1 && userAns.q4_2;
+
+const btn = document.getElementById('btnNext' + phase);
+if(btn) {
+if(ready) btn.classList.add('pulse-btn');
+else btn.classList.remove('pulse-btn');
+}
+return ready;
+}
+
+function reqNextPhase(phase) {
+if(phase === 1 && cr <= 3) { showToast('请先完成本阶段的所有探索轮次！', 'error'); return; }
+if(phase === 2 && (!userAns.q2_1 || !userAns.q2_2)) { showToast('请回答所有问题！', 'error'); return; }
+if(phase === 3 && userAns.q3 !== ansMap.q3) { showToast('请找出正确的入侵者（非循环场景）！', 'error'); return; }
+if(phase === 4 && (!userAns.q4_1 || !userAns.q4_2)) { showToast('请回答所有问题！', 'error'); return; }
+
+let allCorrect = true;
+if(phase === 2) {
+if(userAns.q2_1 !== ansMap.q2_1 || userAns.q2_2 !== ansMap.q2_2) {
+showToast('答案有误，请检查修正后再提交！', 'error');
+document.querySelectorAll(`[data-qid^="q2_"] .quiz-opt.selected`).forEach(el => {
+if(el.dataset.val !== ansMap[el.parentElement.dataset.qid]) {
+el.classList.add('wrong');
+el.classList.remove('selected');
+userAns[el.parentElement.dataset.qid] = null;
+trackError('phase2', '💡 提示：等待动作会一直持续，直到绿灯亮起才结束。');
+} else { el.classList.add('correct'); }
+});
+allCorrect = false;
+checkPhaseReady(2);
+}
+}
+if(phase === 4) {
+if(userAns.q4_1 !== ansMap.q4_1 || userAns.q4_2 !== ansMap.q4_2) {
+showToast('答案有误，请检查修正后再提交！', 'error');
+document.querySelectorAll(`[data-qid^="q4_"] .quiz-opt.selected`).forEach(el => {
+if(el.dataset.val !== ansMap[el.parentElement.dataset.qid]) {
+el.classList.add('wrong');
+el.classList.remove('selected');
+userAns[el.parentElement.dataset.qid] = null;
+trackError('phase4', '💡 提示：看看第3步和第5步，检测温度是反复做的，达到100度是停止条件。');
+} else { el.classList.add('correct'); }
+});
+allCorrect = false;
+checkPhaseReady(4);
+}
+}
+
+if(!allCorrect) return;
+
+li('complete_phase', phase, '');
+completedPhases.add(phase);
+document.getElementById('btnNext' + phase).classList.remove('pulse-btn');
+showSuccess(() => {
+if(phase < 4) {
+unlockedPhases.add(phase + 1);
+goPhase(phase + 1);
+} else {
+showToast('🌟 全部挑战成功！即将进入知识讲堂', 'success');
+setTimeout(() => goPhase(5), 3000);
+}
+});
+}
+
+// Phase 1 Specific Logic
+let simInterval;
+function setLights(n, s) {
+document.querySelectorAll('.light').forEach(l => l.classList.remove('on'));
+document.querySelector(`#tlN .${n}`).classList.add('on');
+document.querySelector(`#tlS .${s}`).classList.add('on');
+}
+function runCycle() {
+let t = 0;
+document.getElementById('btnNext1').style.display = 'none';
+const runBtn = document.getElementById('runSimBtn');
+runBtn.disabled = true;
+runBtn.textContent = '运行中...';
+clearInterval(simInterval);
+const carN = document.getElementById('carN');
+const carS = document.getElementById('carS');
+
+carN.style.top = '20px'; carS.style.bottom = '20px';
+setLights('red', 'red');
+
+simInterval = setInterval(() => {
+t++;
+if(t===1) setLights('red', 'red');
+if(t===2) { setLights('green', 'green'); carN.style.top = '100px'; carS.style.bottom = '100px'; }
+if(t===4) { setLights('yellow', 'yellow'); }
+if(t===5) {
+setLights('red', 'red');
+clearInterval(simInterval);
+runBtn.disabled = false;
+runBtn.textContent = '▶️ 运行模拟';
+li('sim_complete', 'round_1', '');
+if(cr === 1) {
+showSuccess(() => {
+cr = 2;
+document.getElementById('p1-title').textContent = '第2轮：聚焦等待';
+document.getElementById('p1-desc').innerHTML = '现在，请用鼠标点击正在亮着的<strong>红灯</strong>，看看车辆处于什么状态？';
+updateHint();
+});
+}
+}
+}, 1000);
+}
+
+document.getElementById('runSimBtn').onclick = () => {
+li('btn_click', 'run_sim', cr);
+runCycle();
+};
+
+document.querySelectorAll('.light').forEach(l => {
+l.onclick = function() {
+if(cr === 2 && this.classList.contains('red') && this.classList.contains('on')) {
+li('click_obj', 'red_light', '');
+showToast('💡 发现机制：红灯持续亮起期间，车辆处于“等待”状态。', 'success');
+showSuccess(() => {
+cr = 3;
+document.getElementById('p1-title').textContent = '第3轮：发现模式';
+document.getElementById('p1-desc').style.display = 'none';
+document.getElementById('runSimBtn').style.display = 'none';
+document.getElementById('p1-drag-area').style.display = 'block';
+updateHint();
+});
+} else if(cr === 2) {
+showToast('请点击正在亮着的红灯！', 'warning');
+}
+};
+});
+
+// Drag and Drop
+const dragItems = document.querySelectorAll('.drag-item');
+const dropTarget = document.getElementById('dropTarget');
+let dragged = null;
+
+dragItems.forEach(item => {
+item.addEventListener('dragstart', (e) => { dragged = e.target; e.dataTransfer.setData('text/plain', e.target.id); });
+});
+dropTarget.addEventListener('dragover', (e) => {
+e.preventDefault();
+dropTarget.style.background = 'rgba(202,138,4,0.1)';
+});
+dropTarget.addEventListener('dragleave', () => { dropTarget.style.background = 'transparent'; });
+dropTarget.addEventListener('drop', (e) => {
+e.preventDefault();
+dropTarget.style.background = 'transparent';
+if(dragged && dragged.parentElement !== dropTarget) {
+dropTarget.appendChild(dragged);
+li('drag_drop', dragged.id, 'loop_box');
+if(dropTarget.children.length === 3) {
+const order = Array.from(dropTarget.children).map(c => c.id).join(',');
+if(order === 'step1,step2,step3') {
+cr = 4;
+document.getElementById('p1-status').textContent = '当前进度：3/3 轮探索';
+document.getElementById('btnNext1').style.display = 'inline-block';
+showToast('✅ 完美拼出循环！', 'success');
+checkPhaseReady(1);
+} else {
+showToast('❌ 步骤顺序好像不对哦，想想红绿灯的正常顺序', 'error');
+trackError('drag', '💡 提示：正常顺序是 红灯等待 -> 绿灯通行 -> 黄灯警示');
+}
+}
+}
+});
+
+
+// Initialization
+updateTabs();
+updateHint();
+setLights('red', 'red');
+
+// Data V2.0
+function collectPageData() {
+const isDone = completedPhases.has(4);
+return {
+timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+simulationData: {
+activityType: 'interactive_exploration',
+status: isDone ? 'completed' : 'in_progress',
+interactions: il,
+finalState: { currentPhase: cp, currentRound: cr, unlocked: Array.from(unlockedPhases), ans: userAns },
+tasks: [
+{ taskName: '完成三轮探索与拖拽', isPassed: cr > 3 },
+{ taskName: '完成规律归纳', isPassed: completedPhases.has(2) },
+{ taskName: '识别循环结构场景', isPassed: completedPhases.has(3) },
+{ taskName: '应用场景分析', isPassed: isDone }
+],
+highlights: [
+{ label: '当前阶段', value: `Phase ${cp}`, type: 'info' },
+{ label: '状态', value: isDone ? '已掌握' : '探索中', type: isDone ? 'success' : 'warning' }
+]
+},
+competencies: [{ name: '计算思维', tags: ['模式识别', '算法控制'] }]
+};
+}
+
+function rsd(d) {
+if(!d) return;
+let s = d.simulationData?.finalState || d;
+if(s.unlocked) unlockedPhases = new Set(s.unlocked);
+if(s.currentRound) cr = s.currentRound;
+if(s.ans) {
+userAns = s.ans;
+Object.keys(userAns).forEach(k => {
+if(k==='q3') {
+const el = document.querySelector(`.img-card[data-val="${userAns[k]}"]`);
+if(el) el.classList.add('selected', userAns[k]===ansMap[k]?'correct':'wrong');
+} else {
+const el = document.querySelector(`[data-qid="${k}"] .quiz-opt[data-val="${userAns[k]}"]`);
+if(el) el.classList.add('selected', userAns[k]===ansMap[k]?'correct':'wrong');
+}
+});
+}
+if(s.currentPhase) goPhase(s.currentPhase);
+checkPhaseReady(cp);
+}
+
+function resetAll() {
+cp = 1; cr = 1; unlockedPhases = new Set([1]); completedPhases = new Set(); userAns = {}; il = []; ast = Date.now();
+document.querySelectorAll('.quiz-opt, .img-card').forEach(el => el.classList.remove('selected', 'correct', 'wrong'));
+document.getElementById('dropTarget').innerHTML = '';
+document.getElementById('dragSource').append(...dragItems);
+document.getElementById('p1-title').textContent = '第1轮：整体观察';
+document.getElementById('p1-desc').style.display = 'block';
+document.getElementById('p1-desc').innerHTML = '点击【运行】，观察红绿灯的变化和车辆的通行情况。你看到了什么规律？';
+document.getElementById('runSimBtn').style.display = 'inline-flex';
+document.getElementById('runSimBtn').disabled = false;
+document.getElementById('p1-drag-area').style.display = 'none';
+document.getElementById('btnNext1').style.display = 'none';
+document.getElementById('p1-status').textContent = '当前进度：0/3 轮探索';
+setLights('red', 'red');
+document.getElementById('carN').style.top='20px'; document.getElementById('carS').style.bottom='20px';
+goPhase(1);
+li('reset_all', '', '');
+}
+
+window.addEventListener('message', function(e) {
+if(e.data?.type === 'REQUEST_SUBMISSION') {
+window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+}
+if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

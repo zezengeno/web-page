@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>细化工厂：让机器人也能做菜</title>
+<style>
+:root { --primary: #9B59B6; --primary-light: #F5EEF8; }
+body { background: linear-gradient(135deg, #f0f9ff, #e0f2fe); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; user-select: none; }
+.card { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px); border-radius: 24px; padding: 40px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), #8E44AD); color: white; transition: all 0.3s ease; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(155,89,182,0.35); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.container { max-width: 1200px; margin: 0 auto; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; background: rgba(0,0,0,0.8); color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes scaleIn { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(155,89,182,0.4); } 50% { box-shadow: 0 0 0 15px rgba(155,89,182,0); } }
+.pulse-anim { animation: pulse 2s infinite; }
+@media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } .card { padding: 24px; } body { padding: 12px; } }
+.tabs { display: flex; gap: 12px; margin-bottom: 24px; border-bottom: 2px solid #E2E8F0; padding-bottom: 12px; overflow-x: auto; }
+.tab { padding: 12px 24px; border-radius: 12px 12px 0 0; cursor: pointer; font-weight: 600; transition: 0.3s; background: #F1F5F9; color: #64748B; white-space: nowrap; }
+.tab.active { background: var(--primary); color: white; transform: translateY(-2px); }
+.hint-box { background: var(--primary-light); border-left: 4px solid var(--primary); padding: 16px; border-radius: 8px; margin-bottom: 24px; font-weight: 600; color: #333; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; margin: 12px 0; }
+.quiz-opt { padding: 8px 16px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.teacher-card { background: linear-gradient(135deg, #F5EEF8, #E8DAEF); border-radius: 16px; padding: 20px; border-left: 6px solid var(--primary); font-size: 18px; margin-top: 20px; font-weight: bold; }
+.slider-container { margin: 16px 0; display: flex; align-items: center; gap: 12px; }
+input[type=range] { flex-grow: 1; accent-color: var(--primary); }
+.param-box { background: #F8FAFC; border: 1px solid #CBD5E1; padding: 16px; border-radius: 12px; margin-bottom: 16px; }
+.stamp-item { position: relative; padding: 16px; border: 2px solid #E2E8F0; border-radius: 12px; margin-bottom: 12px; font-size: 18px; }
+.stamp-btns { margin-top: 12px; display: flex; gap: 8px; }
+.stamp-mark { position: absolute; right: 10px; top: 10px; font-size: 32px; animation: scaleIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+    <div class="card" style="margin-bottom: 20px; padding: 20px;">
+        <h1 style="margin:0; color: var(--primary);">🤖 活动3：细化工厂 —— 让机器人也能做菜</h1>
+        <p style="margin: 8px 0 0 0; color: #64748B;">你是一个机器人工程师，需要给厨房机器人编写算法。但机器人的理解能力很“笨”，必须把每一步写得非常详细、明确。</p>
+    </div>
+    <div class="card">
+        <div class="tabs">
+            <div class="tab active" onclick="goPhase(1)" id="tab1">阶段一：动手探索</div>
+            <div class="tab" onclick="goPhase(2)" id="tab2" style="pointer-events:none;opacity:0.5;">阶段二：发现规律</div>
+            <div class="tab" onclick="goPhase(3)" id="tab3" style="pointer-events:none;opacity:0.5;">阶段三：归纳验证</div>
+            <div class="tab" onclick="goPhase(4)" id="tab4" style="pointer-events:none;opacity:0.5;">阶段四：迁移应用</div>
+        </div>
+        <div id="phase1" class="phase-content">
+            <div id="hintBox" class="hint-box">💡 第1轮：直接给机器人一个模糊菜谱，看看会发生什么。</div>
+            <div class="grid-2">
+                <div class="param-box">
+                    <h4 style="margin-top:0;">机器人控制面板</h4>
+                    <div id="r1">
+                        <div>🫒 油量控制：<b>适量</b></div>
+                        <div>🔥 加热温度：<b>烧热</b></div>
+                        <div>🧂 盐用量：<b>少许</b></div>
+                        <div style="margin-top:20px;"><button class="btn-primary" onclick="runR1()">▶️ 运行</button></div>
+                    </div>
+                    <div id="r2" class="hidden">
+                        <div class="slider-container">🫒 油量(ml): <input type="range" min="0" max="30" value="0" oninput="v1.innerText=this.value"><span id="v1">0</span></div>
+                        <div>🔥 加热温度：<b>烧热 (模糊)</b></div>
+                        <div class="slider-container">🧂 盐用量(g): <input type="range" min="0" max="10" value="0" oninput="v2.innerText=this.value"><span id="v2">0</span></div>
+                        <div style="margin-top:20px;"><button class="btn-primary" onclick="runR2()">▶️ 运行</button></div>
+                    </div>
+                    <div id="r3" class="hidden">
+                        <div>🫒 油量: <b>15 ml</b></div>
+                        <div>🧂 盐用量: <b>3 g</b></div>
+                        <div class="slider-container">🔥 温度条件(°C): <input type="range" min="0" max="250" value="0" oninput="v3.innerText=this.value"><span id="v3">0</span></div>
+                        <p style="font-size: 14px; color: #64748B;">条件：当温度达到设定值时倒蛋液</p>
+                        <div style="margin-top:20px;"><button class="btn-primary" onclick="runR3()">▶️ 运行</button></div>
+                    </div>
+                    <div id="r4" class="hidden">
+                        <h4 style="margin-top:0;">自主细化：“翻炒至熟”</h4>
+                        <div class="quiz-option-group" style="flex-direction: column;">
+                            <div class="quiz-opt" onclick="selR4('A', this)">A. 炒一会儿</div>
+                            <div class="quiz-opt" onclick="selR4('B', this)">B. 翻炒60秒，直到鸡蛋变金黄色</div>
+                            <div class="quiz-opt" onclick="selR4('C', this)">C. 随便炒炒</div>
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: center; flex-direction: column; background: #F1F5F9; border-radius: 12px; padding: 20px;">
+                    <div style="font-size: 80px;" id="robotImg">🤖</div>
+                    <div id="robotMsg" style="margin-top: 20px; font-weight: bold; color: #EF4444; text-align: center;">等待指令...</div>
+                    <button id="btnNext" class="btn-primary hidden pulse-anim" style="margin-top: 20px;" onclick="goNext()">进入下一轮</button>
+                </div>
+            </div>
+        </div>
+        <div id="phase2" class="phase-content hidden">
+            <div class="hint-box">💡 总结规律，完成填空。</div>
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px; text-align: left;">
+                <tr style="background: #F1F5F9;"><th style="padding: 12px; border: 1px solid #CBD5E1;">细化程度</th><th style="padding: 12px; border: 1px solid #CBD5E1;">机器人能否执行</th><th style="padding: 12px; border: 1px solid #CBD5E1;">缺少什么</th></tr>
+                <tr><td style="padding: 12px; border: 1px solid #CBD5E1;">模糊词（适量、少许）</td><td style="padding: 12px; border: 1px solid #CBD5E1;">❌ 不能</td><td style="padding: 12px; border: 1px solid #CBD5E1;">缺少明确的数值</td></tr>
+                <tr><td style="padding: 12px; border: 1px solid #CBD5E1;">只有数值，没有条件</td><td style="padding: 12px; border: 1px solid #CBD5E1;">⚠️ 部分能执行</td><td style="padding: 12px; border: 1px solid #CBD5E1;">缺少“什么时候做”的条件</td></tr>
+                <tr style="background: var(--primary-light);"><td style="padding: 12px; border: 1px solid #CBD5E1;">数值 + 条件</td><td style="padding: 12px; border: 1px solid #CBD5E1;">✅ 能执行</td><td style="padding: 12px; border: 1px solid #CBD5E1;">完整明确</td></tr>
+            </table>
+            <div style="font-size: 18px; line-height: 2;">
+                同一个菜谱，人类可以理解“适量”，但机器人需要
+                <div class="quiz-option-group"><div class="quiz-opt" onclick="sel2(1, 'A', this)">A. 模糊的词</div><div class="quiz-opt" onclick="sel2(1, 'B', this)">B. 明确的数字或条件</div></div>
+                这说明算法中的每一步都必须
+                <div class="quiz-option-group"><div class="quiz-opt" onclick="sel2(2, 'A', this)">A. 快速</div><div class="quiz-opt" onclick="sel2(2, 'B', this)">B. 明确、无歧义</div></div>
+                并且可执行。<br>把模糊的描述变成具体的量化信息，叫做
+                <div class="quiz-option-group"><div class="quiz-opt" onclick="sel2(3, 'A', this)">A. 简化</div><div class="quiz-opt" onclick="sel2(3, 'B', this)">B. 细化</div></div>
+            </div>
+            <div id="teacherCard3" class="teacher-card hidden">
+                📖 教材提示：“为了使算法更严谨、具有自动可执行性，需要细化西红柿、鸡蛋、油和调味料的量，明确操作时间等。”<br>给机器人的算法必须像数学公式一样精确！
+            </div>
+        </div>
+        <div id="phase3" class="phase-content hidden">
+            <div class="hint-box">💡 工程师盖章：判断下面哪些步骤是“明确的”，哪些是“模糊的”。</div>
+            <div id="stampList">
+                <div class="stamp-item" id="s1">1. 加入少许盐<br><div class="stamp-btns"><button class="btn-secondary" onclick="stamp(1, false)">✅合格</button><button class="btn-secondary" onclick="stamp(1, true)">❌不合格</button></div></div>
+                <div class="stamp-item" id="s2">2. 加热到油冒烟<br><div class="stamp-btns"><button class="btn-secondary" onclick="stamp(2, false)">✅合格</button><button class="btn-secondary" onclick="stamp(2, true)">❌不合格</button></div></div>
+                <div class="stamp-item" id="s3">3. 倒入2个鸡蛋，翻炒30秒<br><div class="stamp-btns"><button class="btn-secondary" onclick="stamp(3, true)">✅合格</button><button class="btn-secondary" onclick="stamp(3, false)">❌不合格</button></div></div>
+                <div class="stamp-item" id="s4">4. 煮一会儿<br><div class="stamp-btns"><button class="btn-secondary" onclick="stamp(4, false)">✅合格</button><button class="btn-secondary" onclick="stamp(4, true)">❌不合格</button></div></div>
+                <div class="stamp-item" id="s5">5. 烤箱180°C，烤15分钟<br><div class="stamp-btns"><button class="btn-secondary" onclick="stamp(5, true)">✅合格</button><button class="btn-secondary" onclick="stamp(5, false)">❌不合格</button></div></div>
+            </div>
+        </div>
+        <div id="phase4" class="phase-content hidden">
+            <div class="hint-box">💡 你要给一个6岁的小朋友写一份组装玩具机器人的说明书。</div>
+            <div style="margin-bottom: 24px;">
+                <h4>1. 以下哪个描述最明确、最能让小朋友理解？</h4>
+                <div class="quiz-option-group" style="flex-direction: column;">
+                    <div class="quiz-opt" onclick="sel4(1, 'A', this)">A. 把机器人的胳膊装上去</div>
+                    <div class="quiz-opt" onclick="sel4(1, 'B', this)">B. 将左胳膊对准左侧凹槽，用力按直到听到“咔哒”声</div>
+                    <div class="quiz-opt" onclick="sel4(1, 'C', this)">C. 装好头部</div>
+                </div>
+            </div>
+            <div style="margin-bottom: 24px;">
+                <h4>2. “把螺丝拧紧”这个描述缺少什么？</h4>
+                <div class="quiz-option-group" style="flex-direction: column;">
+                    <div class="quiz-opt" onclick="sel4(2, 'A', this)">A. 螺丝刀的颜色</div>
+                    <div class="quiz-opt" onclick="sel4(2, 'B', this)">B. 拧紧到什么程度（如：拧到无法转动为止）</div>
+                    <div class="quiz-opt" onclick="sel4(2, 'C', this)">C. 螺丝的数量</div>
+                </div>
+            </div>
+            <div style="margin-bottom: 24px;">
+                <h4>3. 以下哪个属于“细化”的例子？</h4>
+                <div class="quiz-option-group" style="flex-direction: column;">
+                    <div class="quiz-opt" onclick="sel4(3, 'A', this)">A. 把“煮饭”改成“用电饭锅煮饭”</div>
+                    <div class="quiz-opt" onclick="sel4(3, 'B', this)">B. 把“加适量水”改成“加水至米面以上1厘米”</div>
+                    <div class="quiz-opt" onclick="sel4(3, 'C', this)">C. 把“炒菜”改成“做菜”</div>
+                </div>
+            </div>
+            <div id="finalAward" class="teacher-card hidden" style="background: linear-gradient(135deg, #D4EDDA, #C3E6CB); border-left-color: #28A745;">
+                🎉 恭喜成为细化工程师！你学到了：<br>1️⃣ 算法中的每一步都必须明确、无歧义。<br>2️⃣ 模糊的词（适量、一会儿）不适合算法。<br>3️⃣ 细化就是把模糊的描述变成具体数字或条件。
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+let cp = 1; let cr = 1; let foundRounds = new Set(); let ast = Date.now(); let il = []; let fails = {}; let stamps = 0;
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function showToast(msg) { let t = document.getElementById('toast'); t.innerText = msg; t.style.display = 'block'; t.style.animation = 'fadeIn 0.3s, fadeIn 0.3s 2s reverse forwards'; setTimeout(() => { t.style.display = 'none'; t.style.animation = ''; }, 2300); }
+function setHint(msg) { document.getElementById('hintBox').innerText = '💡 ' + msg; }
+function goPhase(p) { cp = p; document.querySelectorAll('.phase-content').forEach(el => el.classList.add('hidden')); document.getElementById('phase' + p).classList.remove('hidden'); document.querySelectorAll('.tab').forEach((el, i) => { if(i + 1 === p) el.classList.add('active'); else el.classList.remove('active'); }); li('change_phase', 'phase_' + p, ''); }
+function unlockPhase(p) { let t = document.getElementById('tab' + p); t.style.pointerEvents = 'auto'; t.style.opacity = '1'; t.classList.add('pulse-anim'); }
+
+function runR1() {
+    document.getElementById('robotMsg').innerText = "💥 错误：我不知道‘适量’是多少！"; document.getElementById('robotImg').classList.add('shake'); setTimeout(()=>document.getElementById('robotImg').classList.remove('shake'),500);
+    foundRounds.add(1); document.getElementById('btnNext').classList.remove('hidden'); li('run_r1', '', '');
+}
+function runR2() {
+    let v1 = document.getElementById('v1').innerText; let v2 = document.getElementById('v2').innerText;
+    if(v1>0 && v2>0) { document.getElementById('robotMsg').innerText = "💥 错误：我知道加多少油了，但‘烧热’是多热？"; document.getElementById('robotImg').classList.add('shake'); setTimeout(()=>document.getElementById('robotImg').classList.remove('shake'),500); foundRounds.add(2); document.getElementById('btnNext').classList.remove('hidden'); li('run_r2', 'success', ''); }
+    else { showToast('请先设定油和盐的具体数值'); }
+}
+function runR3() {
+    let v3 = document.getElementById('v3').innerText;
+    if(v3>=150) { document.getElementById('robotMsg').innerText = "✅ 成功：条件明确，完美执行！"; document.getElementById('robotMsg').style.color = '#10B981'; foundRounds.add(3); document.getElementById('btnNext').classList.remove('hidden'); li('run_r3', 'success', ''); }
+    else { document.getElementById('robotMsg').innerText = "💥 错误：温度不够高，没法炒菜"; document.getElementById('robotImg').classList.add('shake'); setTimeout(()=>document.getElementById('robotImg').classList.remove('shake'),500); }
+}
+function selR4(val, el) {
+    let grp = el.parentElement; Array.from(grp.children).forEach(c => c.classList.remove('selected', 'correct', 'wrong')); el.classList.add('selected'); li('select_r4', val, '');
+    if(val === 'B') { el.classList.add('correct'); document.getElementById('robotMsg').innerText = "✅ 完美！"; document.getElementById('robotMsg').style.color = '#10B981'; foundRounds.add(4); unlockPhase(2); document.getElementById('btnNext').classList.add('hidden'); }
+    else { el.classList.add('wrong'); document.getElementById('robotMsg').innerText = "💥 还是太模糊了"; document.getElementById('robotImg').classList.add('shake'); setTimeout(()=>document.getElementById('robotImg').classList.remove('shake'),500); }
+}
+function goNext() {
+    cr++; document.getElementById('r'+(cr-1)).classList.add('hidden'); document.getElementById('r'+cr).classList.remove('hidden'); document.getElementById('btnNext').classList.add('hidden'); document.getElementById('robotMsg').innerText = "等待指令..."; document.getElementById('robotMsg').style.color = '#EF4444';
+    if(cr===2) setHint('第2轮：把适量改成具体数字，再运行试试。');
+    if(cr===3) setHint('第3轮：加入温度传感器条件，明确什么时候下锅。');
+    if(cr===4) setHint('第4轮：给一个模糊步骤“翻炒至熟”，请选出细化后的版本。');
+}
+let p2ans = { q1: 'B', q2: 'B', q3: 'B' }; let p2sel = { q1: '', q2: '', q3: '' };
+function sel2(qid, val, el) {
+    p2sel['q'+qid] = val; let grp = el.parentElement; Array.from(grp.children).forEach(c => c.classList.remove('selected', 'correct', 'wrong')); el.classList.add('selected'); li('select_p2', qid, val);
+    if(val === p2ans['q'+qid]) { el.classList.add('correct'); showToast('✅ 正确'); } else { el.classList.add('wrong'); showToast('❌ 再想想看'); }
+    if(p2sel.q1 === p2ans.q1 && p2sel.q2 === p2ans.q2 && p2sel.q3 === p2ans.q3) { document.getElementById('teacherCard3').classList.remove('hidden'); unlockPhase(3); }
+}
+function stamp(id, isCorrectBtn) {
+    let el = document.getElementById('s'+id);
+    if(el.dataset.stamped) return;
+    if(isCorrectBtn) {
+        let s = document.createElement('div'); s.className = 'stamp-mark'; s.innerText = el.innerText.includes('不合格') ? '❌' : '✅'; el.appendChild(s);
+        el.dataset.stamped = "1"; stamps++; showToast('✅ 判断正确'); li('stamp', id, 'correct');
+        if(stamps === 5) { showToast('🎉 全部判断完成！'); unlockPhase(4); }
+    } else { showToast('❌ 判断错误，再想想'); el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'), 500); li('stamp', id, 'wrong'); }
+}
+let p4ans = { q1: 'B', q2: 'B', q3: 'B' }; let p4sel = { q1: '', q2: '', q3: '' };
+function sel4(qid, val, el) {
+    p4sel['q'+qid] = val; let grp = el.parentElement; Array.from(grp.children).forEach(c => c.classList.remove('selected', 'correct', 'wrong')); el.classList.add('selected'); li('select_p4', qid, val);
+    if(val === p4ans['q'+qid]) { el.classList.add('correct'); showToast('✅ 正确'); } else { el.classList.add('wrong'); showToast('❌ 不太对哦'); }
+    if(p4sel.q1 === p4ans.q1 && p4sel.q2 === p4ans.q2 && p4sel.q3 === p4ans.q3) { document.getElementById('finalAward').classList.remove('hidden'); window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData() }, '*'); }
+}
+function collectPageData() { let t = Math.floor((Date.now() - ast) / 1000); let isDone = !document.getElementById('finalAward').classList.contains('hidden'); return { timeSpentSeconds: t, simulationData: { activityType: 'quiz_challenge', status: isDone ? 'completed' : 'in_progress', interactions: il, finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) }, tasks: [ { taskName: '完成探索', isPassed: foundRounds.size >= 4 }, { taskName: '通过归纳', isPassed: !document.getElementById('teacherCard3').classList.contains('hidden') }, { taskName: '完成迁移', isPassed: isDone } ], highlights: [ { label: '探索轮次', value: foundRounds.size + '/4', type: 'info' } ] }, competencies: [ { name: '计算思维', tags: ['算法细化', '明确性'] } ] }; }
+function rsd(d) { if(!d) return; let s = d.simulationData?.finalState || d; if(s.currentPhase) goPhase(s.currentPhase); if(s.foundRounds) foundRounds = new Set(s.foundRounds); }
+window.addEventListener('message', function(e) { if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*'); if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data); });
+</script>
+</body>
+</html>

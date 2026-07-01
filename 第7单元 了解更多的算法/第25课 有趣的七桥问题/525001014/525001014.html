@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第25课 有趣的七桥问题 - 活动3</title>
+<style>
+:root { --p: #10B981; --pl: #D1FAE5; }
+body { font-family: 'PingFang SC', sans-serif; background: linear-gradient(135deg, #f0fdf4, #ecfdf5); margin: 0; padding: 20px; color: #333; line-height: 1.6; }
+.card { background: rgba(255,255,255,0.95); border-radius: 16px; padding: 24px; box-shadow: 0 8px 24px rgba(0,0,0,0.05); margin-bottom: 20px; }
+.hint-box { background: var(--pl); padding: 12px 16px; border-radius: 8px; font-weight: 600; margin: 12px 0; color: #065f46; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.tabs { display: flex; gap: 10px; margin-top: 16px; overflow-x: auto; }
+.tab { padding: 10px 20px; border-radius: 8px; background: #e5e7eb; cursor: pointer; opacity: 0.7; font-weight: 600; white-space: nowrap; }
+.tab.active { background: var(--p); color: #fff; opacity: 1; }
+.tab.completed { background: #34d399; color: #fff; opacity: 1; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 12px 24px; border-radius: 8px; z-index: 9999; display: none; font-weight: bold; }
+.btn { background: var(--p); color: #fff; padding: 12px 24px; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: 600; transition: 0.3s; margin-right: 10px; }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(16,185,129,0.3); }
+.pulse { animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.shake { animation: shake 0.3s; }
+.graph-container { position: relative; width: 100%; max-width: 500px; margin: 0 auto; background: #fafafa; border-radius: 16px; border: 2px solid #e5e7eb; padding: 20px; box-sizing: border-box; text-align: center; }
+.node { fill: #fff; stroke: #333; stroke-width: 3; cursor: pointer; transition: 0.3s; }
+.node:hover { stroke: var(--p); }
+.node.current { fill: var(--p); stroke: var(--p); }
+.edge { stroke: #e5e7eb; stroke-width: 6; }
+.edge.drawn { stroke: var(--p); }
+.info-bar { display: flex; justify-content: space-between; margin-top: 10px; font-weight: bold; }
+.blank { display: inline-block; min-width: 40px; padding: 0 4px; border-bottom: 2px solid var(--p); text-align: center; color: var(--p); font-weight: bold; cursor: pointer; }
+.blank.filled { color: #059669; border-color: #059669; }
+.opts-panel { position: absolute; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 100; display: flex; flex-direction: column; gap: 4px; }
+.opt-btn { padding: 6px 12px; border: none; background: #f3f4f6; border-radius: 4px; cursor: pointer; text-align: left; }
+.opt-btn:hover { background: var(--pl); }
+.q-box { background: #f9fafb; padding: 16px; border-radius: 8px; margin-bottom: 16px; border: 1px solid #e5e7eb; }
+.stamp-area { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+.stamp-item { width: 120px; height: 120px; border: 2px dashed #ccc; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 40px; background: #fff; position: relative; }
+.stamp-item:hover { border-color: var(--p); background: var(--pl); }
+.stamp-mark { position: absolute; font-size: 60px; pointer-events: none; opacity: 0; transform: scale(2); transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.stamp-mark.show { opacity: 1; transform: scale(1); }
+.opts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.q-opt { padding: 12px; border: 2px solid #e5e7eb; border-radius: 8px; cursor: pointer; font-weight: bold; background: #fff; transition: 0.2s; }
+.q-opt.correct { border-color: #10B981; background: #d1fae5; color: #065f46; }
+.q-opt.wrong { border-color: #ef4444; background: #fee2e2; color: #991b1b; }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container" style="max-width: 900px; margin: 0 auto;">
+<div class="card header-card">
+<h1 style="margin:0 0 8px 0; color: var(--p);">活动3：一笔画大师</h1>
+<p style="margin:0; color: #6b7280;">主题：一笔画判断方法 —— 掌握欧拉的终极秘诀！</p>
+<div id="hintBox" class="hint-box">💡 请点击任意一个点作为起点，然后依次点击相邻的点进行连线。每条边只能走一次。</div>
+<div class="tabs">
+<div class="tab active" id="t1">1. 动手探索</div>
+<div class="tab" id="t2">2. 发现规律</div>
+<div class="tab" id="t3">3. 归纳验证</div>
+<div class="tab" id="t4">4. 迁移应用</div>
+</div>
+</div>
+<div id="p1" class="phase-content">
+<div class="card">
+<div class="info-bar">
+<span id="gTitle">第1关：正方形</span>
+<span>奇点数: <span id="oddNum">0</span> | 已画边: <span id="drawnNum">0</span>/<span id="totalNum">4</span></span>
+</div>
+<div class="graph-container" style="margin-top: 10px;">
+<svg id="mSvg" viewBox="0 0 300 300" width="100%" height="250px">
+<g id="edges"></g><g id="nodes"></g>
+</svg>
+</div>
+<div style="text-align: center; margin-top: 20px;">
+<button class="btn" onclick="resetGraph()">🔄 重新画</button>
+<button class="btn hidden pulse" id="p1btn">进入下一关</button>
+<button class="btn hidden" id="failBtn" onclick="failPass()" style="background:#f59e0b;">我发现了规律，它不能画</button>
+</div>
+</div>
+</div>
+<div id="p2" class="phase-content hidden">
+<div class="card">
+<h3>欧拉一笔画规律</h3>
+<p style="font-size: 18px; line-height: 2;">
+1. 图形必须是<span class="blank" data-ans="连通" data-opts="连通,封闭,对称"></span>的。<br>
+2. 当奇点个数为<span class="blank" data-ans="0" data-opts="0,1,2"></span>时，可以一笔画，起点和终点<span class="blank" data-ans="相同" data-opts="相同,不同,任意"></span>。<br>
+3. 当奇点个数为<span class="blank" data-ans="2" data-opts="2,0,4"></span>时，可以一笔画，起点和终点<span class="blank" data-ans="不同" data-opts="不同,相同,任意"></span>。<br>
+4. 当奇点个数为其他数字时，<span class="blank" data-ans="不能" data-opts="不能,能,可能"></span>一笔画。
+</p>
+<button class="btn hidden pulse" id="p2btn" onclick="nP(3)">进入归纳验证</button>
+</div>
+</div>
+<div id="p3" class="phase-content hidden">
+<div class="card">
+<div class="q-box">
+<p>1. 盖章判断：以下图形能否一笔画成？（点击盖章）</p>
+<div class="stamp-area">
+<div class="stamp-item" onclick="cs(this,1)">⭕<div class="stamp-mark">✅</div></div>
+<div class="stamp-item" onclick="cs(this,0)">❌<div class="stamp-mark">❌</div></div>
+<div class="stamp-item" onclick="cs(this,1)">8<div class="stamp-mark">✅</div></div>
+</div>
+</div>
+<div class="q-box">
+<p>2. 小明说：“只要奇点个数是偶数，就能一笔画。”这句话对吗？</p>
+<div class="opts-grid">
+<div class="q-opt" onclick="cq(this,0)">A. 对，偶数都可以</div><div class="q-opt" onclick="cq(this,1)">B. 错，必须是0或2</div>
+</div>
+</div>
+<button class="btn hidden pulse" id="p3btn" onclick="nP(4)">进入迁移应用</button>
+</div>
+</div>
+<div id="p4" class="phase-content hidden">
+<div class="card">
+<div style="background: #ecfdf5; padding: 16px; border-radius: 8px; border: 1px solid #a7f3d0; margin-bottom: 20px;">
+<strong>📮 快递小哥路线问题</strong><br>
+小哥需走遍小区道路，最后回到快递站。抽象图：2个奇点。
+</div>
+<div class="q-box">
+<p>1. 快递小哥想从快递站出发，走遍所有路后回到快递站。这可能吗？</p>
+<div class="opts-grid"><div class="q-opt" onclick="cq2(this,0,0)">A. 可能，奇点数是2</div><div class="q-opt" onclick="cq2(this,1,0)">B. 不可能，回到起点需要奇点数为0</div></div>
+</div>
+<div class="q-box">
+<p>2. 如果小哥不需要回到起点，他可以走完吗？</p>
+<div class="opts-grid"><div class="q-opt" onclick="cq2(this,1,1)">A. 可以，从一个奇点出发到另一个奇点结束</div><div class="q-opt" onclick="cq2(this,0,1)">B. 不可以</div></div>
+</div>
+<div id="finalRes" class="hidden" style="text-align: center; margin-top: 20px;">
+<h2 style="color:var(--p);">🎉 恭喜你成为“一笔画大师”！</h2>
+<p>奇点数=0（任意点起终）、奇点数=2（奇起奇终），其他不行！</p>
+</div>
+</div>
+</div>
+</div>
+<script>
+let ast=Date.now(), il=[], cp=1, cr=1, fr=new Set();
+function li(a,t,v){ il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v}); }
+function showToast(msg, isErr){
+let t=document.getElementById('toast'); t.textContent=msg; t.style.display='block'; t.style.background=isErr?'#ef4444':'#10B981';
+setTimeout(()=>t.style.display='none',2000);
+}
+function setHint(msg){ document.getElementById('hintBox').innerHTML='💡 '+msg; }
+function goPhase(p){
+if(p>cp && document.getElementById('t'+(p-1)).classList.contains('active')){ return; }
+cp=p; document.querySelectorAll('.phase-content').forEach(e=>e.classList.add('hidden')); document.getElementById('p'+p).classList.remove('hidden');
+document.querySelectorAll('.tab').forEach((e,i)=>{
+e.className='tab'; if(i+1<p) e.classList.add('completed'); else if(i+1===p) e.classList.add('active');
+});
+li('switch_phase','p'+p,p);
+if(p===2) setHint('填空总结规律。'); if(p===3) setHint('完成盖章与判断题！'); if(p===4) setHint('分析快递路线！');
+}
+function nP(p){ document.getElementById('t'+(p-1)).classList.add('completed'); goPhase(p); }
+
+let graphs = [
+{ t:'第1关：正方形', v:[[100,100],[200,100],[100,200],[200,200]], e:[[0,1],[1,3],[3,2],[2,0]], o:0 },
+{ t:'第2关：房子图', v:[[100,150],[200,150],[150,80],[100,220],[200,220]], e:[[0,2],[1,2],[0,1],[0,3],[1,4],[3,4]], o:2 },
+{ t:'第3关：七桥图', v:[[150,80],[150,220],[80,150],[220,150]], e:[[2,0],[2,0],[2,1],[2,1],[0,3],[1,3],[2,3]], o:4 }
+];
+let cg=0, curr=-1, drawnE=new Set();
+function buildGraph(){
+let g=graphs[cg]; document.getElementById('gTitle').textContent=g.t; document.getElementById('oddNum').textContent=g.o;
+let eg=document.getElementById('edges'), ng=document.getElementById('nodes');
+eg.innerHTML=''; ng.innerHTML=''; curr=-1; drawnE.clear(); updateE();
+document.getElementById('failBtn').classList.toggle('hidden', g.o!==4);
+document.getElementById('p1btn').classList.add('hidden');
+g.e.forEach((e,idx)=>{
+let l=document.createElementNS('http://www.w3.org/2000/svg','line');
+// slightly offset duplicate edges for 7 bridges
+let os=0; if(cg===2 && idx<4) os = idx%2===0?-10:10;
+l.setAttribute('x1',g.v[e[0]][0]+os); l.setAttribute('y1',g.v[e[0]][1]+os); l.setAttribute('x2',g.v[e[1]][0]+os); l.setAttribute('y2',g.v[e[1]][1]+os);
+l.setAttribute('class','edge'); l.id='e_'+idx; eg.appendChild(l);
+});
+g.v.forEach((v,i)=>{
+let c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+c.setAttribute('cx',v[0]); c.setAttribute('cy',v[1]); c.setAttribute('r',18); c.setAttribute('class','node'); c.id='n_'+i;
+c.onclick=()=>{
+if(curr===-1){ curr=i; c.classList.add('current'); showToast('起点设置成功，请点击相邻点'); }
+else{
+let eIdx = g.e.findIndex((ed,idx) => !drawnE.has(idx) && ((ed[0]===curr && ed[1]===i) || (ed[1]===curr && ed[0]===i)));
+if(eIdx !== -1){
+drawnE.add(eIdx); document.getElementById('e_'+eIdx).classList.add('drawn');
+document.getElementById('n_'+curr).classList.remove('current'); curr=i; c.classList.add('current'); updateE();
+if(drawnE.size===g.e.length){
+showToast('✅ 一笔画成功！'); document.getElementById('p1btn').classList.remove('hidden'); document.getElementById('p1btn').onclick=()=>{
+if(cg<2){ cg++; buildGraph(); } else nP(2);
+};
+}
+} else { showToast('❌ 不相连或边已走过',1); c.classList.add('shake'); setTimeout(()=>c.classList.remove('shake'),300); }
+}
+};
+ng.appendChild(c);
+});
+}
+function updateE(){ document.getElementById('drawnNum').textContent=drawnE.size; document.getElementById('totalNum').textContent=graphs[cg].e.length; }
+function resetGraph(){ buildGraph(); showToast('已重置'); }
+function failPass(){ showToast('✅ 奇点数大于2，无法一笔画！'); document.getElementById('p1btn').classList.remove('hidden'); document.getElementById('p1btn').onclick=()=>nP(2); }
+buildGraph();
+
+let bld=0;
+document.querySelectorAll('.blank').forEach(b=>{
+b.onclick=function(e){
+let pop=document.querySelector('.opts-panel'); if(pop) pop.remove();
+pop=document.createElement('div'); pop.className='opts-panel'; pop.style.left=e.pageX+'px'; pop.style.top=(e.pageY+20)+'px';
+this.getAttribute('data-opts').split(',').forEach(o=>{
+let ob=document.createElement('button'); ob.className='opt-btn'; ob.textContent=o;
+ob.onclick=()=>{
+if(o===this.getAttribute('data-ans')){ this.textContent=o; this.classList.add('filled'); showToast('✅ 正确'); bld++; pop.remove(); if(bld===6) document.getElementById('p2btn').classList.remove('hidden'); }
+else{ showToast('❌ 不对',1); pop.remove(); }
+}; pop.appendChild(ob);
+}); document.body.appendChild(pop);
+};
+});
+
+let sc=0, qc=0;
+function cs(el,ans){
+if(el.classList.contains('done')) return;
+if(ans===1){ el.querySelector('.stamp-mark').textContent='✅'; el.querySelector('.stamp-mark').classList.add('show'); showToast('✅ 正确'); }
+else{ el.querySelector('.stamp-mark').textContent='❌'; el.querySelector('.stamp-mark').classList.add('show'); showToast('✅ 找对了'); }
+el.classList.add('done'); el.style.pointerEvents='none'; sc++; if(sc===3 && qc===1) document.getElementById('p3btn').classList.remove('hidden');
+}
+function cq(el,isC){
+let p=el.parentElement; Array.from(p.children).forEach(c=>c.className='q-opt');
+if(isC){ el.classList.add('correct'); showToast('✅ 正确'); qc=1; if(sc===3) document.getElementById('p3btn').classList.remove('hidden'); p.style.pointerEvents='none'; }
+else{ el.classList.add('wrong'); showToast('❌ 不对',1); el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'),300); }
+}
+
+let q4ok=0, q4s=[0,0];
+function cq2(el, isC, idx){
+let p=el.parentElement; Array.from(p.children).forEach(c=>c.className='q-opt');
+if(isC){ el.classList.add('correct'); if(!q4s[idx]){ q4s[idx]=1; q4ok++; } showToast('✅ 正确！'); p.style.pointerEvents='none'; }
+else{ el.classList.add('wrong'); showToast('❌ 不对哦',1); el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'),300); }
+if(q4ok===2) document.getElementById('finalRes').classList.remove('hidden');
+}
+
+function collectPageData(){
+return { timeSpentSeconds: Math.floor((Date.now()-ast)/1000), simulationData: { activityType: 'quiz_challenge', status: q4ok===2?'completed':'in_progress', interactions: il, finalState: { currentPhase: cp } } };
+}
+function rsd(d){ if(d?.simulationData?.finalState?.currentPhase) goPhase(d.simulationData.finalState.currentPhase); }
+window.addEventListener('message', e=>{ if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML}, '*'); if(e.data?.type==='RESTORE_DATA') rsd(e.data.data); });
+</script>
+</body>
+</html>

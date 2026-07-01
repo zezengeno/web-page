@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>4 综合应用 模式设计师·创造稳定形态</title>
+<style>
+body { background: linear-gradient(135deg, #FFF3E0, #FFE0B2); min-height: 100vh; font-family: 'PingFang SC', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(255,152,0,0.3); margin-bottom: 20px; }
+.header { text-align: center; margin-bottom: 30px; }
+.header h1 { color: #E65100; margin: 0 0 10px 0; font-size: 28px; }
+.header p { color: #FF9800; margin: 0; }
+.phase-tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.phase-tab { padding: 10px 20px; border-radius: 20px; font-weight: bold; background: #eee; color: #888; cursor: pointer; transition: 0.3s; border: 2px solid transparent; }
+.phase-tab.active { background: #FF9800; color: #fff; border-color: #F57C00; }
+.phase-tab.completed { background: #E8F5E9; color: #2E7D32; border-color: #4CAF50; }
+.phase-content { display: none; animation: fadeIn 0.5s; }
+.phase-content.active { display: block; }
+.btn-primary { display: inline-block; padding: 12px 28px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #FF9800, #F57C00); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(255,152,0,0.35); }
+.hint-box { background: #FFF8E1; border-left: 4px solid #FFC107; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-weight: bold; color: #F57C00; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; background: rgba(0,0,0,0.8); }
+.toast.success { background: #4CAF50; }
+.toast.error { background: #F44336; }
+.pulse { animation: pulse 2s infinite; }
+.grid-container { max-width: 1000px; margin: 0 auto; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+.mb-20 { margin-bottom: 20px; }
+
+/* 模拟器UI */
+.sim-container { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+.sim-panel { flex: 1; min-width: 300px; background: #fff; border: 2px solid #FFB74D; border-radius: 16px; padding: 20px; text-align: center; }
+.sim-grid { display: grid; gap: 2px; justify-content: center; margin: 15px 0; background: #ccc; border: 2px solid #999; padding: 2px; width: fit-content; margin-left: auto; margin-right: auto; }
+.sim-cell { width: 35px; height: 35px; background: #fff; cursor: pointer; transition: 0.1s; }
+.sim-cell.on { background: #FF9800; }
+.sim-cell:hover { opacity: 0.8; }
+
+.toolbar { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 15px; }
+.tool-btn { padding: 8px 15px; border: 1px solid #FF9800; background: #FFF3E0; color: #E65100; border-radius: 8px; cursor: pointer; font-weight: bold; }
+.tool-btn:hover { background: #FFE0B2; }
+.play-btn { background: #4CAF50; color: white; border: none; }
+.play-btn:hover { background: #388E3C; }
+
+.status-bar { font-size: 18px; font-weight: bold; color: #555; background: #eee; padding: 10px; border-radius: 8px; margin-top: 10px; }
+
+/* 选择题 */
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { border-color: #FF9800; background: #FFF3E0; }
+.quiz-opt.selected { border-color: #E65100; background: #E65100; color: white; }
+.quiz-opt.correct { background: #4CAF50 !important; color: white !important; border-color: #4CAF50 !important; }
+.quiz-opt.wrong { background: #F44336 !important; color: white !important; border-color: #F44336 !important; }
+
+/* 滑块 */
+.slider-container { display: flex; align-items: center; gap: 15px; background: #f9f9f9; padding: 15px; border-radius: 8px; margin-bottom: 10px; }
+input[type=range] { flex: 1; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,152,0,0.4); } 50% { box-shadow: 0 0 0 10px rgba(255,152,0,0); } }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div class="grid-container">
+    <div class="header">
+        <h1>🎨 模式设计师·创造稳定形态</h1>
+        <p>完整经历“输入→规则→输出”流程，探索稳定构型</p>
+    </div>
+
+    <nav class="phase-tabs">
+        <div class="phase-tab active" data-phase="1">阶段一：动手探索</div>
+        <div class="phase-tab" data-phase="2">阶段二：发现规律</div>
+        <div class="phase-tab" data-phase="3">阶段三：归纳验证</div>
+        <div class="phase-tab" data-phase="4">阶段四：迁移应用</div>
+    </nav>
+
+    <!-- 阶段1 -->
+    <div id="phase1" class="phase-content active card">
+        <div class="hint-box" id="p1-hint">💬 第1轮：观察教材中的例子。点击预设库的“L形”，然后点击播放观察！</div>
+        
+        <div class="sim-container">
+            <div class="sim-panel">
+                <div class="toolbar">
+                    <button class="tool-btn" onclick="loadPreset('L')">L形 (消亡)</button>
+                    <button class="tool-btn" onclick="loadPreset('I')">I形 (周期)</button>
+                    <button class="tool-btn" onclick="loadPreset('O')">方块 (稳定)</button>
+                    <button class="tool-btn" onclick="clearGrid()">清空</button>
+                </div>
+                <div class="sim-grid" id="simGrid" style="grid-template-columns: repeat(6, 35px);"></div>
+                <div class="toolbar">
+                    <button class="tool-btn play-btn" id="btn-play">▶️ 播放/停止</button>
+                    <button class="tool-btn" id="btn-step">⏭️ 下一代</button>
+                    <button class="tool-btn" id="btn-reset">🔄 重置初始</button>
+                </div>
+                <div class="status-bar">当前代数: <span id="gen-count" style="color:#E65100;">0</span></div>
+            </div>
+        </div>
+
+        <div class="text-center mt-20">
+            <button class="btn-primary hidden" id="p1-next-btn">进入下一轮 ➡️</button>
+            <button class="btn-primary hidden" id="p1-finish-btn">前往阶段二 ➡️</button>
+        </div>
+    </div>
+
+    <!-- 阶段2 -->
+    <div id="phase2" class="phase-content card">
+        <div class="hint-box">💬 根据刚才的模拟分类规律！</div>
+        
+        <div class="mb-20">
+            <p>1. 生命游戏中的构型，经过多代演化后，可能出现______种类型。</p>
+            <div class="quiz-option-group" data-correct="C">
+                <div class="quiz-opt" data-val="A">1种</div>
+                <div class="quiz-opt" data-val="B">2种</div>
+                <div class="quiz-opt" data-val="C">3种</div>
+            </div>
+        </div>
+        <div class="mb-20">
+            <p>2. 下面哪种类型表示构型会不断循环出现相同的图案？</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">稳定型</div>
+                <div class="quiz-opt" data-val="B">周期型</div>
+                <div class="quiz-opt" data-val="C">消亡型</div>
+            </div>
+        </div>
+        <div class="mb-20">
+            <p>3. 教材中的“闪烁器(横竖交替)”属于________类型。</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">稳定型</div>
+                <div class="quiz-opt" data-val="B">周期型</div>
+                <div class="quiz-opt" data-val="C">消亡型</div>
+            </div>
+        </div>
+
+        <div class="hint-box hidden" id="p2-summary" style="background:#E8F5E9; color:#2E7D32; border-color:#4CAF50;">
+            💡 <b>生成式算法核心</b>：<br>输入（初始构型）→ 规则（两条规则）→ 输出（新的一代）<br>不断循环输出，就形成了生命的演化过程！
+        </div>
+
+        <div class="text-center mt-20">
+            <button class="btn-primary hidden" id="p2-next-btn">前往阶段三 ➡️</button>
+        </div>
+    </div>
+
+    <!-- 阶段3 -->
+    <div id="phase3" class="phase-content card">
+        <div class="hint-box">💬 逻辑滑块实验：调整亮格数量，观察演化结果倾向！</div>
+        
+        <div class="slider-container">
+            <b>初始随机亮格数：</b>
+            <input type="range" id="randSlider" min="1" max="20" value="1">
+            <span id="sliderVal" style="font-weight:bold; color:#E65100; width:30px;">1</span>个
+            <button class="tool-btn play-btn" onclick="runSliderSim()">快速演化测试</button>
+        </div>
+        <div id="sliderRes" style="background:#FFF3E0; padding:10px; border-radius:8px; text-align:center; font-weight:bold; margin-bottom:20px;">
+            等待测试... (如果格子太少，容易直接消亡哦)
+        </div>
+
+        <div class="mb-20">
+            <p>1. 如果初始只有1个点亮的灯泡，演化1代后会怎样？</p>
+            <div class="quiz-option-group" data-correct="C">
+                <div class="quiz-opt" data-val="A">越来越多</div><div class="quiz-opt" data-val="B">保持不变</div><div class="quiz-opt" data-val="C">全部熄灭</div>
+            </div>
+        </div>
+        <div class="mb-20">
+            <p>2. 下面哪个不是生成式算法的三要素？</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">输入</div><div class="quiz-opt" data-val="B">计算器</div><div class="quiz-opt" data-val="C">规则</div><div class="quiz-opt" data-val="D">输出</div>
+            </div>
+        </div>
+
+        <div class="text-center mt-20">
+            <button class="btn-primary hidden" id="p3-next-btn">前往阶段四 ➡️</button>
+        </div>
+    </div>
+
+    <!-- 阶段4 -->
+    <div id="phase4" class="phase-content card">
+        <div class="hint-box">💬 宇宙星系模拟：亮星✨代表有活跃恒星，暗星🌑代表无。规则同生命游戏！</div>
+        <div style="background: #F3F4F6; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+            请回答以下问题，以验证你的设计师能力：
+        </div>
+
+        <div class="mb-20">
+            <p>1. 为了让一个亮星保持亮（稳定），它周围需要有几个亮星？</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">A. 0-1个</div><div class="quiz-opt" data-val="B">B. 2-3个</div><div class="quiz-opt" data-val="C">C. 4-5个</div>
+            </div>
+        </div>
+        <div class="mb-20">
+            <p>2. 为了让一个暗星保持暗（不诞生新星），它周围不能刚好有几个亮星？</p>
+            <div class="quiz-option-group" data-correct="D">
+                <div class="quiz-opt" data-val="A">A. 0个</div><div class="quiz-opt" data-val="B">B. 1个</div><div class="quiz-opt" data-val="D">C. 3个</div>
+            </div>
+        </div>
+        <div class="mb-20">
+            <p>3. 下面哪个图案最可能是“稳定型”？</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">A. 单个亮点</div><div class="quiz-opt" data-val="B">B. 2x2方块</div><div class="quiz-opt" data-val="C">C. 一条直线</div>
+            </div>
+        </div>
+
+        <div class="text-center mt-20">
+            <button class="btn-primary hidden" id="p4-finish-btn">🎉 完成设计局考核</button>
+        </div>
+        <div id="finalAward" class="hidden mt-20 text-center" style="background:#FFF3E0; padding:20px; border-radius:12px; border:2px solid #FF9800;">
+            <h2 style="color:#E65100; margin-top:0;">🎉 恭喜你完成了“生命游戏有规则”的全部活动！</h2>
+            <p style="margin-bottom:0; text-align:left;">🌟 <b>思考题</b>：如果网格无限大，生命游戏会演化出什么奇妙的图案呢？感兴趣的话，可以在电脑上搜索并运行真正的“生命游戏”程序！</p>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+let cp = 1, cr = 1;
+
+// 模拟器核心
+const SIZE = 6;
+let grid = Array(SIZE*SIZE).fill(0);
+let initGridState = Array(SIZE*SIZE).fill(0);
+let genCount = 0;
+let playing = false;
+let playInterval = null;
+
+let phaseState = {p2:0, p3:0, p4:0};
+
+function showToast(msg, type='success') {
+    let t = document.getElementById('toast');
+    t.textContent = msg; t.className = `toast ${type}`;
+    t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2500);
+}
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now()-ast)/1000), action: a, target: t, value: v }); }
+function shakeEl(el) { el.style.animation = 'none'; el.offsetHeight; el.style.animation = 'shake 0.4s'; }
+
+function goPhase(p) {
+    if(p>cp) { let pt = document.querySelector(`.phase-tab[data-phase="${cp}"]`); if(pt) pt.classList.add('completed'); }
+    cp = p;
+    document.querySelectorAll('.phase-content').forEach(e => e.classList.remove('active'));
+    document.querySelectorAll('.phase-tab').forEach(e => { e.classList.remove('active'); if(e.dataset.phase==p) e.classList.add('active'); });
+    document.getElementById(`phase${p}`).classList.add('active');
+    li('change_phase', `phase_${p}`, '');
+}
+
+function initUI() {
+    let sg = document.getElementById('simGrid');
+    sg.innerHTML = '';
+    for(let i=0; i<SIZE*SIZE; i++) {
+        let c = document.createElement('div');
+        c.className = 'sim-cell';
+        c.onclick = () => {
+            if(playing) return;
+            grid[i] = 1 - grid[i];
+            initGridState[i] = grid[i];
+            genCount = 0; updateSimUI();
+            checkP1Progress();
+        };
+        sg.appendChild(c);
+    }
+}
+
+function updateSimUI() {
+    let cells = document.getElementById('simGrid').children;
+    for(let i=0; i<SIZE*SIZE; i++) {
+        cells[i].className = grid[i] ? 'sim-cell on' : 'sim-cell';
+    }
+    document.getElementById('gen-count').textContent = genCount;
+}
+
+function calcNextGen(currGrid) {
+    let next = [...currGrid];
+    for(let r=0; r<SIZE; r++) {
+        for(let c=0; c<SIZE; c++) {
+            let n = 0;
+            for(let dr=-1; dr<=1; dr++){
+                for(let dc=-1; dc<=1; dc++){
+                    if(dr===0&&dc===0) continue;
+                    let nr=r+dr, nc=c+dc;
+                    if(nr>=0&&nr<SIZE&&nc>=0&&nc<SIZE) n += currGrid[nr*SIZE+nc];
+                }
+            }
+            let idx = r*SIZE+c;
+            if(currGrid[idx]===1 && (n<2||n>3)) next[idx]=0;
+            else if(currGrid[idx]===0 && n===3) next[idx]=1;
+        }
+    }
+    return next;
+}
+
+function stepForward() {
+    grid = calcNextGen(grid);
+    genCount++;
+    updateSimUI();
+    checkP1Progress();
+}
+
+document.getElementById('btn-step').onclick = () => { if(!playing) stepForward(); };
+document.getElementById('btn-reset').onclick = () => {
+    if(playing) { playing=false; clearInterval(playInterval); }
+    grid = [...initGridState]; genCount=0; updateSimUI();
+};
+document.getElementById('btn-play').onclick = () => {
+    playing = !playing;
+    if(playing) { playInterval = setInterval(stepForward, 500); }
+    else { clearInterval(playInterval); }
+};
+
+function clearGrid() {
+    if(playing) { playing=false; clearInterval(playInterval); }
+    grid.fill(0); initGridState.fill(0); genCount=0; updateSimUI();
+}
+
+function loadPreset(type) {
+    clearGrid();
+    if(type === 'L') { grid[14]=1; grid[15]=1; grid[20]=1; } // 中间L
+    if(type === 'I') { grid[14]=1; grid[15]=1; grid[16]=1; } // 横向I (周期)
+    if(type === 'O') { grid[14]=1; grid[15]=1; grid[20]=1; grid[21]=1; } // 2x2方块
+    initGridState = [...grid];
+    updateSimUI();
+}
+
+let p1Records = new Set();
+function checkP1Progress() {
+    if(cr===1 && genCount >= 3) { p1Records.add(1); document.getElementById('p1-next-btn').classList.remove('hidden'); document.getElementById('p1-next-btn').classList.add('pulse'); }
+    if(cr===2 && genCount >= 2) { p1Records.add(2); document.getElementById('p1-next-btn').classList.remove('hidden'); document.getElementById('p1-next-btn').classList.add('pulse'); }
+    if(cr===3 && genCount >= 2) { document.getElementById('p1-finish-btn').classList.remove('hidden'); document.getElementById('p1-finish-btn').classList.add('pulse'); }
+}
+
+document.getElementById('p1-next-btn').onclick = () => {
+    cr++;
+    document.getElementById('p1-next-btn').classList.add('hidden');
+    document.getElementById('p1-next-btn').classList.remove('pulse');
+    if(cr===2) document.getElementById('p1-hint').textContent = "💬 第2轮：尝试分别加载‘I形(周期)’和‘方块(稳定)’看看！";
+    if(cr===3) document.getElementById('p1-hint').textContent = "💬 第3轮：自己画一个至少3个亮格的构型，演化2代试试！";
+};
+document.getElementById('p1-finish-btn').onclick = () => goPhase(2);
+
+// Phase 2
+document.querySelectorAll('#phase2 .quiz-option-group').forEach(grp => {
+    grp.querySelectorAll('.quiz-opt').forEach(opt => {
+        opt.onclick = () => {
+            if(opt.classList.contains('correct')) return;
+            grp.querySelectorAll('.quiz-opt').forEach(o=>o.classList.remove('selected','wrong'));
+            if(opt.dataset.val === grp.dataset.correct) {
+                opt.classList.add('correct'); showToast('正确！'); phaseState.p2++;
+                if(phaseState.p2 === 3) {
+                    document.getElementById('p2-summary').classList.remove('hidden');
+                    document.getElementById('p2-next-btn').classList.remove('hidden');
+                    document.getElementById('p2-next-btn').classList.add('pulse');
+                }
+            } else { opt.classList.add('wrong'); shakeEl(grp); showToast('再想想', 'error'); }
+        };
+    });
+});
+document.getElementById('p2-next-btn').onclick = () => goPhase(3);
+
+// Phase 3
+document.getElementById('randSlider').oninput = (e) => { document.getElementById('sliderVal').textContent = e.target.value; };
+function runSliderSim() {
+    let num = parseInt(document.getElementById('randSlider').value);
+    let tempGrid = Array(SIZE*SIZE).fill(0);
+    let count = 0;
+    while(count < num) {
+        let r = Math.floor(Math.random()*SIZE*SIZE);
+        if(tempGrid[r]===0) { tempGrid[r]=1; count++; }
+    }
+    for(let i=0; i<3; i++) tempGrid = calcNextGen(tempGrid);
+    let resOn = tempGrid.filter(x=>x).length;
+    let text = resOn === 0 ? "全部消亡了 💨" : `第3代剩余 ${resOn} 个亮格！`;
+    document.getElementById('sliderRes').textContent = text;
+}
+
+document.querySelectorAll('#phase3 .quiz-option-group').forEach(grp => {
+    grp.querySelectorAll('.quiz-opt').forEach(opt => {
+        opt.onclick = () => {
+            if(opt.classList.contains('correct')) return;
+            grp.querySelectorAll('.quiz-opt').forEach(o=>o.classList.remove('selected','wrong'));
+            if(opt.dataset.val === grp.dataset.correct) {
+                opt.classList.add('correct'); showToast('正确！'); phaseState.p3++;
+                if(phaseState.p3 === 2) {
+                    document.getElementById('p3-next-btn').classList.remove('hidden');
+                    document.getElementById('p3-next-btn').classList.add('pulse');
+                }
+            } else { opt.classList.add('wrong'); shakeEl(grp); }
+        };
+    });
+});
+document.getElementById('p3-next-btn').onclick = () => goPhase(4);
+
+// Phase 4
+document.querySelectorAll('#phase4 .quiz-option-group').forEach(grp => {
+    grp.querySelectorAll('.quiz-opt').forEach(opt => {
+        opt.onclick = () => {
+            if(opt.classList.contains('correct')) return;
+            grp.querySelectorAll('.quiz-opt').forEach(o=>o.classList.remove('selected','wrong'));
+            if(opt.dataset.val === grp.dataset.correct) {
+                opt.classList.add('correct'); showToast('正确！'); phaseState.p4++;
+                if(phaseState.p4 === 3) {
+                    document.getElementById('p4-finish-btn').classList.remove('hidden');
+                    document.getElementById('p4-finish-btn').classList.add('pulse');
+                }
+            } else { opt.classList.add('wrong'); shakeEl(grp); }
+        };
+    });
+});
+document.getElementById('p4-finish-btn').onclick = () => {
+    document.getElementById('finalAward').classList.remove('hidden');
+    document.getElementById('p4-finish-btn').classList.add('hidden');
+    showToast('🎉 设计大师！'); li('complete_all', '', '');
+};
+
+function collectPageData() {
+    let isDone = !document.getElementById('finalAward').classList.contains('hidden');
+    return {
+        timeSpentSeconds: Math.floor((Date.now() - ast)/1000),
+        simulationData: {
+            activityType: 'design_pattern', status: isDone ? 'completed' : 'in_progress', interactions: il,
+            finalState: { currentPhase: cp, currentRound: cr, grid: grid },
+            tasks: [{ taskName: '完成模拟器探究', isPassed: cp>1 }, { taskName: '理解生成式类型', isPassed: cp>2 }, { taskName: '通过终极应用', isPassed: isDone }]
+        }
+    };
+}
+window.addEventListener('message', e => {
+    if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+});
+
+initUI();
+</script>
+</body>
+</html>

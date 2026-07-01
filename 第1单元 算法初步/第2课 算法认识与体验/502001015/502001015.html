@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>综合应用：24点解码器</title>
+<style>
+    :root { --primary: #9C27B0; --primary-light: #E1BEE7; --text-color: #333; --bg: #F3E5F5; }
+    body {
+        background: linear-gradient(135deg, var(--bg), #FFFFFF);
+        min-height: 100vh; font-family: 'PingFang SC', sans-serif;
+        margin: 0; padding: 20px; color: var(--text-color); user-select: none;
+    }
+    .container { max-width: 1000px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 24px; }
+    h1 { color: #6A1B9A; font-size: 28px; margin: 0; }
+    .subtitle { color: #666; font-size: 16px; margin-top: 8px; }
+    
+    .tabs { display: flex; justify-content: center; gap: 12px; margin-bottom: 20px; }
+    .tab { padding: 10px 20px; border-radius: 20px; font-weight: bold; background: #fff; color: #ccc; border: 2px solid #ccc; transition: 0.3s; }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .tab.completed { background: #8BC34A; color: #fff; border-color: #8BC34A; cursor: pointer; }
+
+    .hint-box { background: #fff; border-left: 6px solid var(--primary); padding: 16px 20px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 20px; font-weight: bold; }
+    .toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; background: rgba(0,0,0,0.8); color: white; font-weight: bold; z-index: 999; display: none; }
+    .card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    .hidden { display: none !important; }
+    .btn { padding: 14px 24px; border-radius: 14px; font-size: 16px; font-weight: bold; border: none; cursor: pointer; color: white; background: var(--primary); transition: 0.3s; }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(156, 39, 176, 0.4); }
+
+    /* Decoder Layout */
+    .decoder-area { display: flex; background: #212121; padding: 20px; border-radius: 16px; color: white; gap: 20px; justify-content: space-between; margin-bottom: 20px; }
+    .panel { background: #424242; padding: 15px; border-radius: 12px; flex: 1; display: flex; flex-direction: column; align-items: center; }
+    .panel h4 { margin: 0 0 15px 0; color: var(--primary-light); }
+    
+    .card-deck { display: flex; gap: 8px; }
+    .poker { width: 40px; height: 60px; background: white; color: black; border-radius: 6px; display: flex; justify-content: center; align-items: center; font-size: 24px; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.5); }
+    
+    .expression-box { display: flex; align-items: center; gap: 10px; font-size: 24px; min-height: 60px; font-family: monospace; background: #000; padding: 10px 20px; border-radius: 8px; border: 1px solid #666; }
+    .drop-slot { width: 40px; height: 40px; border: 2px dashed #FFCA28; border-radius: 8px; display: flex; justify-content: center; align-items: center; background: rgba(255,202,40,0.2); }
+    
+    .light-bulb { width: 60px; height: 60px; border-radius: 50%; background: #333; border: 4px solid #555; display: flex; justify-content: center; align-items: center; font-size: 20px; font-weight: bold; color: #555; transition: 0.5s; }
+    .light-bulb.on { background: #FFEB3B; border-color: #FBC02D; color: #E65100; box-shadow: 0 0 30px #FFEB3B; }
+
+    .operator-tray { display: flex; justify-content: center; gap: 15px; background: #f0f0f0; padding: 15px; border-radius: 12px; }
+    .op-btn { width: 50px; height: 50px; border-radius: 10px; border: 2px solid var(--primary); font-size: 24px; font-weight: bold; background: white; color: var(--primary); cursor: pointer; display: flex; justify-content: center; align-items: center; }
+    .op-btn[draggable=true] { cursor: grab; }
+
+    /* Match Dropdowns */
+    .match-row { display: flex; justify-content: space-between; align-items: center; background: #FAFAFA; padding: 12px 20px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #eee; }
+    select { padding: 8px 12px; border-radius: 8px; font-size: 16px; border: 2px solid var(--primary-light); outline: none; cursor: pointer; }
+
+    /* Bubble Select */
+    .quiz-area { font-size: 18px; line-height: 2.2; background: #FAFAFA; padding: 20px; border-radius: 12px; }
+    .quiz-slot { display: inline-block; padding: 4px 16px; border-bottom: 2px solid var(--primary); min-width: 80px; text-align: center; color: var(--primary); font-weight: bold; cursor: pointer; background: #F3E5F5; border-radius: 8px 8px 0 0; }
+    .options-bubble { position: absolute; background: white; border-radius: 12px; padding: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.2); display: flex; gap: 10px; z-index: 100; }
+    .opt-btn { padding: 6px 12px; border: 1px solid #ddd; border-radius: 8px; background: #fafafa; cursor: pointer;}
+    .opt-btn:hover { background: var(--primary-light); border-color: var(--primary); }
+
+    /* MCQ */
+    .mcq-opt { display: block; padding: 12px 16px; border: 2px solid #ddd; border-radius: 8px; margin-top: 10px; cursor: pointer; font-weight: bold; background: white; transition: 0.2s; }
+    .mcq-opt.selected { background: #4CAF50; color: white; border-color: #4CAF50; }
+    .mcq-opt.wrong { background: #F44336; color: white; border-color: #F44336; }
+
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(156, 39, 176, 0.4); } 70% { box-shadow: 0 0 0 15px rgba(156, 39, 176, 0); } 100% { box-shadow: 0 0 0 0 rgba(156, 39, 176, 0); } }
+    .pulse-btn { animation: pulse 2s infinite; }
+    .shake { animation: shake 0.4s; }
+    @keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<div class="container">
+    <header>
+        <h1>🎮 24点解码器</h1>
+        <div class="subtitle">第四关：综合应用算法设计</div>
+    </header>
+
+    <div class="tabs">
+        <div class="tab active" id="tab1">🔍 动手探索</div>
+        <div class="tab" id="tab2">🔬 发现规律</div>
+        <div class="tab" id="tab3">✅ 归纳验证</div>
+        <div class="tab" id="tab4">🚀 迁移应用</div>
+    </div>
+
+    <main>
+        <div class="hint-box" id="hintBox">💡 第1轮：点击播放，观摩系统自动演示如何计算 24 点。</div>
+
+        <!-- Phase 1 -->
+        <section id="phase1" class="card">
+            <h3 style="margin-top:0;">第 <span id="crText">1</span>/3 轮：<span id="roundName">观摩算法</span></h3>
+            
+            <div class="decoder-area">
+                <div class="panel">
+                    <h4>📥 输入数据</h4>
+                    <div class="card-deck" id="inputDeck">
+                        <div class="poker">2</div><div class="poker">4</div><div class="poker">6</div><div class="poker">9</div>
+                    </div>
+                </div>
+                <div class="panel" style="flex: 2;">
+                    <h4>⚙️ 处理步骤 (算法)</h4>
+                    <div class="expression-box" id="exprBox"> 等待计算... </div>
+                </div>
+                <div class="panel">
+                    <h4>📤 输出结果</h4>
+                    <div class="light-bulb" id="bulb">24</div>
+                </div>
+            </div>
+
+            <div class="operator-tray hidden" id="tray">
+                <div class="op-btn" draggable="true" ondragstart="drag(event)" id="op_add">➕</div>
+                <div class="op-btn" draggable="true" ondragstart="drag(event)" id="op_sub">➖</div>
+                <div class="op-btn" draggable="true" ondragstart="drag(event)" id="op_mul">✖️</div>
+                <div class="op-btn" draggable="true" ondragstart="drag(event)" id="op_div">➗</div>
+            </div>
+
+            <div style="margin-top:20px;">
+                <button class="btn" id="runBtn" onclick="runLogic()">▶ 播放演示</button>
+            </div>
+            
+            <button class="btn pulse-btn hidden" id="nextPhase1Btn" onclick="goPhase(2)" style="background:#8BC34A; margin-top:20px;">🎉 探索完成，进入【发现规律】</button>
+        </section>
+
+        <!-- Phase 2 -->
+        <section id="phase2" class="card hidden">
+            <h3>🔬 发现规律：游戏中的I-P-O</h3>
+            <p>在24点游戏中，请将要素对应到算法的基本流程中：</p>
+            <div class="match-row">
+                <span>1. 抽取的4个随机数字属于：</span>
+                <select id="sel1" onchange="checkMatch()">
+                    <option value="">--请选择--</option>
+                    <option value="input">输入</option>
+                    <option value="process">处理</option>
+                    <option value="output">输出</option>
+                </select>
+            </div>
+            <div class="match-row">
+                <span>2. 思考先算什么、后算什么的运算步骤属于：</span>
+                <select id="sel2" onchange="checkMatch()">
+                    <option value="">--请选择--</option>
+                    <option value="input">输入</option>
+                    <option value="process">处理</option>
+                    <option value="output">输出</option>
+                </select>
+            </div>
+            <div class="match-row">
+                <span>3. 最终得出的结果“24”属于：</span>
+                <select id="sel3" onchange="checkMatch()">
+                    <option value="">--请选择--</option>
+                    <option value="input">输入</option>
+                    <option value="process">处理</option>
+                    <option value="output">输出</option>
+                </select>
+            </div>
+            
+            <div id="teacherCard4" class="hidden" style="margin-top:20px; background:#F3E5F5; padding:15px; border-left:4px solid var(--primary); border-radius:8px;">
+                <strong>👨‍🏫 老师点睛：</strong>“玩游戏也是在运行算法！我们的大脑就是最强大的处理器。”
+            </div>
+            <button class="btn pulse-btn hidden" id="nextPhase2Btn" onclick="goPhase(3)" style="background:#8BC34A; margin-top:15px;">进入【归纳验证】</button>
+        </section>
+
+        <!-- Phase 3 -->
+        <section id="phase3" class="card hidden">
+            <h3>✅ 总结填空</h3>
+            <div class="quiz-area">
+                算法是通过明确的、可执行的 <span class="quiz-slot" data-key="q1" onclick="showOptions(this, ['操作步骤', '随意想法'], '操作步骤')">❓点击填空</span> 描述的问题求解方案。
+                它的基本流程包含输入、 <span class="quiz-slot" data-key="q2" onclick="showOptions(this, ['思考', '处理'], '处理')">❓点击填空</span> 和输出三个基本部分。
+            </div>
+            <button class="btn pulse-btn hidden" id="nextPhase3Btn" onclick="goPhase(4)" style="background:#8BC34A; margin-top:20px;">进入【迁移应用】</button>
+        </section>
+
+        <!-- Phase 4 -->
+        <section id="phase4" class="card hidden">
+            <h3>🚀 回顾：生活中的算法</h3>
+            <div style="margin-bottom: 20px;">
+                <p>1. 下列选项中，最能体现算法思想的是：</p>
+                <div>
+                    <div class="mcq-opt" onclick="checkFinal(1, this, 'A')">A. 天空飘过一朵白云</div>
+                    <div class="mcq-opt" onclick="checkFinal(1, this, 'B')">B. 按照说明书一步步拼装乐高玩具</div>
+                    <div class="mcq-opt" onclick="checkFinal(1, this, 'C')">C. 听着音乐发呆</div>
+                </div>
+            </div>
+            <div>
+                <p>2. 音乐播放器播放一首歌曲，它的“输入”是什么？</p>
+                <div>
+                    <div class="mcq-opt" onclick="checkFinal(2, this, 'A')">A. 喇叭发出的声音</div>
+                    <div class="mcq-opt" onclick="checkFinal(2, this, 'B')">B. 播放器内部的解码过程</div>
+                    <div class="mcq-opt" onclick="checkFinal(2, this, 'C')">C. 歌曲的音频文件数据</div>
+                </div>
+            </div>
+            <div id="finalAward" class="hidden" style="margin-top:20px; background:#E8F5E9; border:2px dashed #4CAF50; padding:20px; border-radius:12px; text-align:center;">
+                <h2 style="color:#2E7D32; margin:0 0 10px 0;">🏆 恭喜你，算法大师！</h2>
+                <p style="margin:0;">恭喜你掌握了算法的思想！算法不仅在计算机里，更无处不在地存在于我们解决实际生活问题的过程中！</p>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- Option Bubble Container -->
+<div id="bubbleBox" class="options-bubble hidden"></div>
+
+<script>
+    let ast = Date.now(), il = [];
+    let cp = 1, cr = 1;
+    let foundRounds = new Set();
+    
+    function li(a, t, v){ il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+    function showToast(msg) {
+        let t = document.getElementById('toast');
+        t.innerText = msg; t.style.display = 'block';
+        setTimeout(() => { t.style.display = 'none'; }, 2000);
+    }
+    function updateHint(msg) { document.getElementById('hintBox').innerHTML = '💡 ' + msg; }
+
+    function collectPageData(){
+        let isDone = !document.getElementById('finalAward').classList.contains('hidden');
+        return {
+            timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+            simulationData: {
+                activityType: 'quiz_challenge', status: isDone ? 'completed' : 'in_progress', interactions: il,
+                finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) },
+                tasks: [ { taskName: '完成解码', isPassed: foundRounds.size>=3 }, { taskName: '通过最终挑战', isPassed: isDone } ]
+            }
+        };
+    }
+    function rsd(d){
+        if(!d) return; let s = d.simulationData?.finalState || d;
+        if(s.currentPhase) { for(let i=1;i<s.currentPhase;i++) goPhase(i+1, true); }
+        if(s.foundRounds) foundRounds = new Set(s.foundRounds);
+        if(s.currentRound) cr = s.currentRound; initRoundUI();
+    }
+    window.addEventListener('message', function(e){
+        if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+        if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+    });
+
+    function goPhase(n, auto=false) {
+        document.getElementById('phase'+cp).classList.add('hidden');
+        document.getElementById('tab'+cp).classList.remove('active');
+        document.getElementById('tab'+cp).classList.add('completed');
+        cp = n;
+        document.getElementById('phase'+cp).classList.remove('hidden');
+        document.getElementById('tab'+cp).classList.add('active');
+        
+        if(cp===2) updateHint("将左侧要素与右侧的流程（输入/处理/输出）匹配。");
+        if(cp===3) updateHint("点击空白处，选择正确的词语补充概念。");
+        if(cp===4) updateHint("完成最后的两道选择题通关吧！");
+        if(!auto) li('change_phase', 'phase'+n, '');
+    }
+
+    /* Phase 1 */
+    function initRoundUI() {
+        document.getElementById('crText').innerText = cr;
+        document.getElementById('bulb').classList.remove('on');
+        let deck = document.getElementById('inputDeck');
+        let box = document.getElementById('exprBox');
+        let btn = document.getElementById('runBtn');
+        
+        if(cr===1) {
+            document.getElementById('roundName').innerText = "观摩算法";
+            deck.innerHTML = '<div class="poker">2</div><div class="poker">4</div><div class="poker">6</div><div class="poker">9</div>';
+            box.innerHTML = "等待计算...";
+            document.getElementById('tray').classList.add('hidden');
+            btn.classList.remove('hidden'); btn.innerText = "▶ 播放演示";
+        }
+        else if(cr===2) {
+            document.getElementById('roundName').innerText = "补全算法";
+            deck.innerHTML = '<div class="poker">1</div><div class="poker">2</div><div class="poker">3</div><div class="poker">4</div>';
+            box.innerHTML = '(1 + 2 + 3) <div class="drop-slot" id="slot" ondrop="drop(event)" ondragover="allowDrop(event)">?</div> 4 = 24';
+            document.getElementById('tray').classList.remove('hidden');
+            btn.classList.add('hidden');
+            updateHint("第2轮：将下方托盘里的乘号✖️拖入虚线框中。");
+        }
+        else if(cr===3) {
+            document.getElementById('roundName').innerText = "自主选择";
+            deck.innerHTML = '<div class="poker">4</div><div class="poker">4</div><div class="poker">4</div><div class="poker">4</div>';
+            box.innerHTML = '<button onclick="verifyEq(1)" style="padding:10px; border-radius:8px; cursor:pointer;">A. 4 + 4 + 4 + 4</button><button onclick="verifyEq(2)" style="padding:10px; border-radius:8px; cursor:pointer;">B. 4 × 4 + 4 + 4</button>';
+            document.getElementById('tray').classList.add('hidden');
+            btn.classList.add('hidden');
+            updateHint("第3轮：点击选择能够计算出 24 的正确算式。");
+        }
+    }
+
+    function runLogic() {
+        if(cr===1) {
+            let box = document.getElementById('exprBox');
+            document.getElementById('runBtn').disabled = true;
+            box.innerHTML = "步骤1: 9 - 6 = 3";
+            setTimeout(()=>{ box.innerHTML = "步骤2: 3 × 4 = 12"; }, 1500);
+            setTimeout(()=>{ 
+                box.innerHTML = "步骤3: 12 × 2 = 24"; 
+                document.getElementById('bulb').classList.add('on');
+                showToast("✅ 算法演示完成！");
+                foundRounds.add(1);
+                setTimeout(() => { cr=2; initRoundUI(); }, 2500);
+            }, 3000);
+            li('watch_demo', '', '');
+        }
+    }
+
+    function allowDrop(ev) { ev.preventDefault(); }
+    function drag(ev) { ev.dataTransfer.setData("text", ev.target.id); }
+    function drop(ev) {
+        ev.preventDefault();
+        let data = ev.dataTransfer.getData("text");
+        if(data === 'op_mul') {
+            ev.target.innerHTML = "✖️"; ev.target.style.borderColor = "#4CAF50";
+            document.getElementById('bulb').classList.add('on');
+            showToast("✅ 填入正确！(6) × 4 = 24");
+            foundRounds.add(2); li('drop_operator', 'mul', 'correct');
+            setTimeout(() => { cr=3; initRoundUI(); }, 2000);
+        } else {
+            showToast("❌ 符号不对哦，再试一下！"); li('drop_operator', data, 'wrong');
+        }
+    }
+
+    function verifyEq(ans) {
+        if(ans === 2) {
+            document.getElementById('bulb').classList.add('on');
+            document.getElementById('exprBox').innerHTML = "4 × 4 + 4 + 4 = 24";
+            showToast("✅ 选择正确！");
+            foundRounds.add(3); li('select_equation', 'B', 'correct');
+            document.getElementById('nextPhase1Btn').classList.remove('hidden');
+        } else {
+            showToast("❌ 4+4+4+4=16，不够24哦！"); li('select_equation', 'A', 'wrong');
+        }
+    }
+
+    /* Phase 2 Match */
+    function checkMatch() {
+        let v1 = document.getElementById('sel1').value;
+        let v2 = document.getElementById('sel2').value;
+        let v3 = document.getElementById('sel3').value;
+        li('match', `v1=${v1},v2=${v2},v3=${v3}`, '');
+        
+        if(v1==='input' && v2==='process' && v3==='output') {
+            document.getElementById('teacherCard4').classList.remove('hidden');
+            document.getElementById('nextPhase2Btn').classList.remove('hidden');
+            showToast("✅ 连线匹配全部正确！");
+        }
+    }
+
+    /* Phase 3 Bubble */
+    let phase3Answers = { q1: false, q2: false };
+    let currentSlot = null;
+    function showOptions(el, options, correct) {
+        currentSlot = el;
+        let box = document.getElementById('bubbleBox');
+        box.innerHTML = '';
+        options.forEach(opt => {
+            let btn = document.createElement('button');
+            btn.className = 'opt-btn'; btn.innerText = opt;
+            btn.onclick = () => selectOption(opt, correct);
+            box.appendChild(btn);
+        });
+        let rect = el.getBoundingClientRect();
+        box.style.left = rect.left + 'px';
+        box.style.top = (rect.bottom + window.scrollY + 5) + 'px';
+        box.classList.remove('hidden');
+    }
+    function selectOption(opt, correct) {
+        if(!currentSlot) return;
+        currentSlot.innerText = opt; document.getElementById('bubbleBox').classList.add('hidden');
+        let key = currentSlot.getAttribute('data-key');
+        
+        if(opt === correct) {
+            currentSlot.style.color = 'white'; currentSlot.style.background = '#8BC34A';
+            phase3Answers[key] = true; showToast("✅ 正确！"); li('fill_blank', key, 'correct');
+        } else {
+            currentSlot.style.color = 'white'; currentSlot.style.background = '#F44336';
+            currentSlot.classList.add('shake'); setTimeout(()=>currentSlot.classList.remove('shake'), 400);
+            phase3Answers[key] = false; showToast("❌ 再想想看？"); li('fill_blank', key, 'wrong');
+        }
+        if(phase3Answers.q1 && phase3Answers.q2) document.getElementById('nextPhase3Btn').classList.remove('hidden');
+    }
+    document.addEventListener('click', (e) => {
+        if(!e.target.classList.contains('quiz-slot') && !e.target.classList.contains('opt-btn')) document.getElementById('bubbleBox').classList.add('hidden');
+    });
+
+    /* Phase 4 */
+    let finalAns = {1:false, 2:false};
+    function checkFinal(qNum, el, selected) {
+        let correct = {1:'B', 2:'C'};
+        let group = el.parentElement;
+        Array.from(group.children).forEach(c => c.classList.remove('selected', 'wrong'));
+        
+        if(selected === correct[qNum]) {
+            el.classList.add('selected'); finalAns[qNum] = true; showToast("✅ 回答正确！"); li('final', qNum, 'correct');
+        } else {
+            el.classList.add('wrong', 'shake'); setTimeout(()=>el.classList.remove('shake'), 400);
+            finalAns[qNum] = false; showToast("❌ 再仔细想想哦"); li('final', qNum, 'wrong');
+        }
+        if(finalAns[1] && finalAns[2]) document.getElementById('finalAward').classList.remove('hidden');
+    }
+</script>
+</body>
+</html>

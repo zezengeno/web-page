@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>破解密码 - 多人过河巧安排</title>
+    <style>
+        :root { --primary: #F57C00; --bg: #fff3e0; --text: #333; }
+        body { font-family: 'PingFang SC', sans-serif; background: var(--bg); margin: 0; padding: 0; color: var(--text); user-select: none; }
+        /* 导航栏样式对齐样例 */
+        .navbar { background: white; box-shadow: 0 2px 8px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 100; }
+        .nav-container { display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: 0 auto; padding: 0 20px; height: 64px; }
+        .nav-title { font-size: 22px; color: var(--primary); margin: 0; }
+        .nav-menu { list-style: none; display: flex; gap: 10px; margin: 0; padding: 0; }
+        .nav-menu a { text-decoration: none; color: #555; font-weight: bold; padding: 8px 16px; border-radius: 6px; transition: 0.3s; }
+        .nav-menu a:hover { background: #ffe0b2; color: var(--primary); }
+        .nav-menu a.active { background: var(--primary); color: white; }
+        
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        section { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 24px; }
+        .activity-header h2 { margin-top: 0; color: #333; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .problem-desc { font-size: 16px; line-height: 1.8; color: #555; background: #fff8e1; padding: 16px; border-left: 6px solid #ffc107; border-radius: 8px; }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        .puzzle-area { background: #fafafa; border: 2px dashed #ccc; border-radius: 16px; padding: 20px; min-height: 250px; }
+        
+        .slot { background: white; border: 2px solid #e0e0e0; border-radius: 12px; height: 60px; margin-bottom: 16px; display: flex; align-items: center; padding: 0 20px; font-weight: bold; color: #9e9e9e; transition: 0.3s; }
+        .slot.drag-over { background: #fff3e0; border-color: var(--primary); }
+        .slot.filled { background: #e8f5e9; border-color: #4caf50; color: #2e7d32; }
+        
+        .drag-item { background: white; border: 2px solid var(--primary); border-radius: 12px; padding: 16px; margin-bottom: 16px; cursor: grab; font-weight: bold; color: #e65100; box-shadow: 0 4px 6px rgba(245,124,0,0.15); display: flex; align-items: center; gap: 10px; font-size: 16px; }
+        .drag-item:active { cursor: grabbing; transform: scale(0.98); }
+        .drag-item .emoji { font-size: 24px; }
+        
+        .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 8px; color: white; font-weight: bold; z-index: 9999; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        .toast.success { background: #4CAF50; }
+        .toast.error { background: #f44336; }
+    </style>
+</head>
+<body>
+    <div id="toast" class="toast"></div>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1 class="nav-title">🚣 多人过河巧安排</h1>
+            <ul class="nav-menu">
+                <li><a href="1_思想导入_紧急救援队·过河挑战.html">探索方法</a></li>
+                <li><a href="#" class="active">破解密码</a></li>
+                <li><a href="3_结构学习2_算法工程师·搭建循环系统.html">搭建循环</a></li>
+                <li><a href="4_综合应用_智慧指挥官·新关卡挑战.html">综合挑战</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <section class="activity-header">
+            <h2>🎯 学习活动2：侦探实验室·破解过河密码</h2>
+            <div class="problem-desc">
+                <p>送1个成年人过河的4个标准步骤被打乱了。请你像侦探一样，把右侧的动作卡片拖拽到左侧正确的位置，找出"分解思维"的密码！</p>
+            </div>
+        </section>
+
+        <section>
+            <h3>🧩 互动游戏：步骤排序拼图</h3>
+            <div class="grid-2">
+                <div class="puzzle-area" id="slotsArea">
+                    <h4 style="margin-top:0; color:#666;">目标顺序</h4>
+                    <div class="slot" data-expected="A">第 1 步：拖拽卡片至此</div>
+                    <div class="slot" data-expected="B">第 2 步：拖拽卡片至此</div>
+                    <div class="slot" data-expected="C">第 3 步：拖拽卡片至此</div>
+                    <div class="slot" data-expected="D">第 4 步：拖拽卡片至此</div>
+                </div>
+                <div class="puzzle-area" style="background: #fff8e1; border-color: #ffb300;">
+                    <h4 style="margin-top:0; color:#f57c00;">动作卡片库 (请拖拽)</h4>
+                    <!-- 乱序排列 -->
+                    <div class="drag-item" draggable="true" id="drag_C">
+                        <span class="emoji">👨</span> 1个成年人划到对岸
+                    </div>
+                    <div class="drag-item" draggable="true" id="drag_A">
+                        <span class="emoji">🧒🧒</span> 2个少年划到对岸
+                    </div>
+                    <div class="drag-item" draggable="true" id="drag_D">
+                        <span class="emoji">🧒</span> 对岸的少年划回来
+                    </div>
+                    <div class="drag-item" draggable="true" id="drag_B">
+                        <span class="emoji">🧒</span> 1个少年划回来接人
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+<script>
+let draggedItem = null;
+
+function showToast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.innerText = msg; t.className = 'toast ' + type;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 3000);
+}
+
+document.querySelectorAll('.drag-item').forEach(item => {
+    item.addEventListener('dragstart', function(e) {
+        draggedItem = this;
+        setTimeout(() => this.style.display = 'none', 0);
+    });
+    item.addEventListener('dragend', function() {
+        this.style.display = 'flex';
+        draggedItem = null;
+    });
+});
+
+document.querySelectorAll('.slot').forEach(slot => {
+    slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('drag-over'); });
+    slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+    slot.addEventListener('drop', function(e) {
+        e.preventDefault();
+        this.classList.remove('drag-over');
+        if(draggedItem) {
+            const exp = this.dataset.expected;
+            if(draggedItem.id === 'drag_' + exp) {
+                this.innerHTML = draggedItem.innerHTML;
+                this.classList.add('filled');
+                draggedItem.remove();
+                showToast('✅ 顺序完全正确！');
+            } else {
+                showToast('❌ 顺序不对，想想这步谁最需要上船？', 'error');
+            }
+        }
+    });
+});
+</script>
+
+<script>
+// 【系统自动注入的通用收集代码】
+window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'REQUEST_SUBMISSION') {
+        const autoCollectedData = {};
+        document.querySelectorAll('input, textarea, select').forEach((el, index) => {
+            const key = el.name || el.id || ('input_' + index);
+            if (el.type === 'checkbox' || el.type === 'radio') {
+                if (el.checked) {
+                    autoCollectedData[key] = el.value || true;
+                    el.setAttribute('checked', 'checked'); 
+                } else {
+                    el.removeAttribute('checked');
+                }
+            } else {
+                autoCollectedData[key] = el.value;
+                el.setAttribute('value', el.value);
+                if(el.tagName === 'TEXTAREA') el.innerHTML = el.value;
+            }
+        });
+        const finalHtmlSnapshot = document.documentElement.outerHTML;
+        window.parent.postMessage({
+            type: 'SUBMIT_ACTIVITY_DATA',
+            data: autoCollectedData,
+            html: finalHtmlSnapshot
+        }, '*');
+    }
+});
+</script>
+</body>
+</html>

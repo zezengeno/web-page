@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第11课 活动1 - 生日侦探</title>
+<style>
+:root { --primary: #FF8C42; --primary-light: #FFE8D6; --bg-grad1: #FFF5F0; --bg-grad2: #FFE4D6; }
+body { background: linear-gradient(135deg, var(--bg-grad1), var(--bg-grad2)); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; }
+.container { max-width: 1000px; margin: 0 auto; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 20px; padding: 30px; box-shadow: 0 8px 30px rgba(0,0,0,0.08); margin-bottom: 20px; }
+.header { text-align: center; margin-bottom: 30px; }
+.header h1 { color: var(--primary); margin: 0; font-size: 28px; }
+.tabs { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; flex-wrap: wrap; }
+.tab { padding: 10px 24px; border-radius: 30px; background: #f0f0f0; color: #666; font-weight: bold; cursor: not-allowed; transition: 0.3s; }
+.tab.active { background: var(--primary); color: white; cursor: pointer; }
+.tab.completed { background: #10B981; color: white; cursor: pointer; }
+.hint-box { background: var(--primary-light); border-left: 4px solid var(--primary); padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; font-weight: bold; color: #D97706; display: flex; align-items: center; gap: 10px; }
+.btn-primary { display: inline-block; padding: 12px 28px; border-radius: 12px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: var(--primary); color: white; transition: 0.3s; margin-top: 15px; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255,140,66,0.4); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.grid-wrap { display: flex; flex-wrap: wrap; gap: 12px; }
+.year-btn { padding: 8px 16px; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; background: white; font-weight: bold; transition: 0.2s; }
+.year-btn:hover, .year-btn.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+.year-btn.leap { border-color: #10B981; background: #D1FAE5; color: #065F46; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; background: rgba(0,0,0,0.8); color: white; font-weight: bold; z-index: 999; display: none; text-align: center; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; margin-bottom: 10px; display: block; }
+.quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,140,66,0.4); } 50% { box-shadow: 0 0 0 15px rgba(255,140,66,0); } }
+.pulse-btn { animation: pulse 2s infinite; }
+.bubble-select { display: inline-block; padding: 2px 10px; border-bottom: 2px dashed var(--primary); color: var(--primary); font-weight: bold; cursor: pointer; position: relative; }
+.bubble-menu { position: absolute; top: 120%; left: 0; background: white; border: 1px solid #ddd; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); display: flex; flex-direction: column; z-index: 10; padding: 5px; }
+.bubble-opt { padding: 8px 16px; cursor: pointer; white-space: nowrap; border-radius: 4px; }
+.bubble-opt:hover { background: var(--primary-light); }
+.match-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.match-item { padding: 10px 20px; background: white; border: 2px solid #ddd; border-radius: 8px; cursor: pointer; width: 40%; text-align: center; font-weight: bold; }
+.match-item.active { border-color: var(--primary); background: var(--primary-light); }
+.match-item.matched { border-color: #10B981; background: #D1FAE5; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="toast" id="toast">提示信息</div>
+<div class="container">
+    <div class="header">
+        <h1>🕵️ 生日侦探——破解“11岁只过2次生日”的秘密</h1>
+    </div>
+    
+    <div class="tabs" id="tabs">
+        <div class="tab active" data-stage="1">1. 动手探索</div>
+        <div class="tab" data-stage="2">2. 发现规律</div>
+        <div class="tab" data-stage="3">3. 归归纳验证</div>
+        <div class="tab" data-stage="4">4. 迁移应用</div>
+    </div>
+
+    <div class="hint-box" id="global-hint">🔍 请滑动年份选择器，浏览不同年份的2月日历。</div>
+
+    <div class="card" id="stage-content">
+        <div id="stage1">
+            <h3 id="s1-title">第1轮：🔍 线索收集</h3>
+            <div id="s1-r1">
+                <p>小华递给你一份“生日档案”，里面记录了2000-2024年的2月日历。请你点击找出哪些年份的2月有29日！(请至少查看5个年份)</p>
+                <div class="grid-wrap" id="year-grid"></div>
+                <div style="margin-top:20px; padding:15px; background:#f8fafc; border-radius:8px;">
+                    <h4>日历显示：<span id="cal-year">----</span>年 2月</h4>
+                    <h2 style="color:var(--primary); font-size:36px; margin:10px 0;" id="cal-days">-- 天</h2>
+                    <p style="color:#64748b;" id="cal-desc">请点击上方年份</p>
+                </div>
+                <button class="btn-primary hidden" id="s1-next1">进入下一轮</button>
+            </div>
+            
+            <div id="s1-r2" class="hidden">
+                <p>把标记出来的年份放在一起观察，你能发现2月29日出现的规律吗？</p>
+                <div class="grid-wrap" id="leap-list" style="margin-bottom: 20px;"></div>
+                <button class="btn-primary" id="btn-pattern">显示规律</button>
+                <div id="pattern-result" class="hidden" style="margin-top:15px; color:#D97706; font-weight:bold;">
+                    💡 提示：这些年份都能被4整除！但...1900年呢？它能被4整除，却不是闰年哦！
+                </div>
+                <button class="btn-primary hidden" id="s1-next2" style="margin-top: 15px;">进入下一轮</button>
+            </div>
+
+            <div id="s1-r3" class="hidden">
+                <p>小华出生于2013年2月29日，今年11岁。请你帮他计算一下，他实际上过了几次生日？</p>
+                <button class="btn-primary" id="btn-calc">计算生日次数</button>
+                <div id="calc-result" class="hidden" style="margin-top:15px; font-weight:bold;">
+                    2013年~2024年间，闰年有：2016、2020、2024。<br>因为2024年的生日还没到，所以小华只过了 2 次生日！
+                </div>
+                <button class="btn-primary hidden" id="s1-next3" style="margin-top: 15px;">完成报告</button>
+            </div>
+
+            <div id="s1-r4" class="hidden">
+                <p>现在你已经有足够的证据了！请选择正确的谜底解释：</p>
+                <div id="report-opts">
+                    <button class="quiz-opt" data-c="0">A. 他忘记过生日了。</button>
+                    <button class="quiz-opt" data-c="1">B. 他出生在闰年的2月29日，这一天每4年才出现一次。</button>
+                    <button class="quiz-opt" data-c="0">C. 平年的2月有29天，但他出生在闰年。</button>
+                </div>
+                <button class="btn-primary hidden pulse-btn" id="s1-finish" onclick="goStage(2)">🔓 进入发现规律</button>
+            </div>
+        </div>
+
+        <div id="stage2" class="hidden">
+            <h3>归纳填空</h3>
+            <p>点击下划线区域，选择正确的答案填空：</p>
+            <div style="line-height: 2.5; font-size: 18px;">
+                1. 闰年的2月有 <span class="bubble-select" data-ans="29" data-opts="28,29,30,31">【点击选择】</span> 天，平年的2月只有 <span class="bubble-select" data-ans="28" data-opts="28,29,30,31">【点击选择】</span> 天。<br>
+                2. 2月29日出生的人，每 <span class="bubble-select" data-ans="4" data-opts="2,3,4,5">【点击选择】</span> 年才能过一次生日。<br>
+                3. 2000年是闰年，因为它能被 <span class="bubble-select" data-ans="400" data-opts="2,4,100,400">【点击选择】</span> 整除；而1900年是平年，因为它能被 <span class="bubble-select" data-ans="100" data-opts="2,4,100,400">【点击选择】</span> 整除但不能被400整除。<br>
+                4. “四年一闰，百年不闰，四百年又闰”的意思是：能被 <span class="bubble-select" data-ans="4" data-opts="2,4,100,400">【点击选择】</span> 整除的年份通常是闰年，但能被 <span class="bubble-select" data-ans="100" data-opts="2,4,100,400">【点击选择】</span> 整除的除外，不过能被400整除的又是闰年。
+            </div>
+            <div id="teacher-tip" class="hidden" style="margin-top:20px; padding:15px; background:#FEF3C7; border-radius:8px; color:#92400E;">
+                💡 老师点睛：<br>
+                “四年一闰，百年不闰，四百年又闰”<br>
+                ⚠️ 1900年是平年，2000年是闰年！
+            </div>
+            <button class="btn-primary hidden pulse-btn" id="s2-finish" onclick="goStage(3)">🔓 进入归纳验证</button>
+        </div>
+
+        <div id="stage3" class="hidden">
+            <h3>题目1：连线匹配（闰年配对）</h3>
+            <p>请点击左侧年份，再点击右侧对应的结果：</p>
+            <div id="match-area">
+                <div class="match-row"><div class="match-item left" data-val="L1">2008年</div><div class="match-item right" data-val="R1">闰年</div></div>
+                <div class="match-row"><div class="match-item left" data-val="L2">1900年</div><div class="match-item right" data-val="R2">平年</div></div>
+                <div class="match-row"><div class="match-item left" data-val="L3">2024年</div><div class="match-item right" data-val="R1">闰年</div></div>
+                <div class="match-row"><div class="match-item left" data-val="L4">2100年</div><div class="match-item right" data-val="R2">平年</div></div>
+            </div>
+
+            <h3 style="margin-top:30px;">题目2：纠错找茬</h3>
+            <p>下面的判断条件写错了，请点击红色错误部分修复它：</p>
+            <div style="background:#f1f5f9; padding:20px; border-radius:8px; font-family:monospace;">
+                如果（年份能被4整除） <span class="bubble-select error-spot" data-ans="且" data-opts="或,且,非" style="color:red;">或</span> （年份<span class="bubble-select error-spot" data-ans="不能被100整除" data-opts="能被100整除,不能被100整除" style="color:red;">能被100整除</span>），则“是闰年”
+            </div>
+            
+            <button class="btn-primary hidden pulse-btn" id="s3-finish" onclick="goStage(4)" style="margin-top:20px;">🔓 进入迁移应用</button>
+        </div>
+
+        <div id="stage4" class="hidden">
+            <h3>🏫 校园运动会开幕式</h3>
+            <p>学校计划在2028年举办运动会开幕式，需要确定2月份是否安排“倒计时29天”的活动。请判断2028年是闰年还是平年？</p>
+            
+            <div id="quiz1" style="margin-bottom:20px;">
+                <p>1. 2028年 ÷ 4 = 507，能整除。那么2028年能被100整除吗？(多选)</p>
+                <button class="quiz-opt mul" data-c="0">A. 能，因为2028以28结尾</button>
+                <button class="quiz-opt mul" data-c="1">B. 不能，因为2028不是整百数</button>
+                <button class="quiz-opt mul" data-c="1">C. 只有整百年份才能被100整除</button>
+                <button class="btn-primary" id="q1-submit" style="padding:8px 16px;">提交</button>
+            </div>
+
+            <div id="quiz2" class="hidden" style="margin-bottom:20px;">
+                <p>2. 根据规则，2028年应该是什么年？</p>
+                <button class="quiz-opt single" data-c="1">A. 闰年，因为能被4整除且不能被100整除</button>
+                <button class="quiz-opt single" data-c="0">B. 平年，因为不能被400整除</button>
+            </div>
+
+            <div id="quiz3" class="hidden" style="margin-bottom:20px;">
+                <p>3. 开幕式倒计时活动应该安排几天？</p>
+                <button class="quiz-opt single" data-c="0">A. 28天</button>
+                <button class="quiz-opt single" data-c="1">B. 29天</button>
+            </div>
+
+            <div id="finalAward" class="hidden" style="background:#D1FAE5; padding:20px; border-radius:12px; text-align:center; color:#065F46; border:2px solid #10B981;">
+                <h2>🎉 恭喜完成挑战！</h2>
+                <p>你已掌握闰年的定义和判断规则！</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 通用工具与数据
+const $ = id => document.getElementById(id);
+const $$ = sel => document.querySelectorAll(sel);
+const toast = msg => { let t = $('toast'); t.innerText=msg; t.style.display='block'; setTimeout(()=>t.style.display='none', 2000); }
+let ast = Date.now(), il = [];
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+const setHint = msg => $('global-hint').innerHTML = `🔍 ${msg}`;
+
+// 核心状态
+let currentStage = 1;
+let s1clicks = new Set(), s2correct = 0, s3matches = 0, s3errors = 0;
+let matchActive = null;
+
+// S1 逻辑
+const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+const yg = $('year-grid');
+for(let i=2000; i<=2024; i++) {
+    let btn = document.createElement('button');
+    btn.className = 'year-btn';
+    btn.innerText = i;
+    btn.onclick = () => {
+        s1clicks.add(i);
+        $('cal-year').innerText = i;
+        $('cal-days').innerText = isLeap(i) ? '29 天' : '28 天';
+        $('cal-desc').innerText = isLeap(i) ? '🎉 这一天只在闰年出现！' : '';
+        if(isLeap(i)) btn.classList.add('leap');
+        li('click_year', i, isLeap(i));
+        if(s1clicks.size >= 5) {
+            $('s1-next1').classList.remove('hidden');
+            $('s1-next1').classList.add('pulse-btn');
+            toast('✅ 线索收集足够，可以进入下一轮啦！');
+            setHint('请点击“进入下一轮”继续。');
+        }
+    };
+    yg.appendChild(btn);
+}
+$('s1-next1').onclick = () => { 
+    $('s1-r1').classList.add('hidden'); $('s1-r2').classList.remove('hidden'); 
+    setHint('观察线索列表，找出2月29日出现的规律！');
+    for(let i=2000; i<=2024; i++) if(isLeap(i)) {
+        let b = document.createElement('div'); b.className='year-btn leap'; b.innerText=i; $('leap-list').appendChild(b);
+    }
+};
+$('btn-pattern').onclick = () => {
+    $('pattern-result').classList.remove('hidden');
+    $('s1-next2').classList.remove('hidden');
+    $('s1-next2').classList.add('pulse-btn');
+    toast('✅ 发现规律！');
+};
+$('s1-next2').onclick = () => {
+    $('s1-r2').classList.add('hidden'); $('s1-r3').classList.remove('hidden');
+    setHint('点击计算按钮，还原案件真相！');
+};
+$('btn-calc').onclick = () => {
+    $('calc-result').classList.remove('hidden');
+    $('s1-next3').classList.remove('hidden');
+    $('s1-next3').classList.add('pulse-btn');
+};
+$('s1-next3').onclick = () => {
+    $('s1-r3').classList.add('hidden'); $('s1-r4').classList.remove('hidden');
+    setHint('完成侦探报告，选择正确的谜底解释！');
+};
+$$('#report-opts .quiz-opt').forEach(btn => {
+    btn.onclick = () => {
+        $$('#report-opts .quiz-opt').forEach(b => b.classList.remove('selected', 'wrong', 'correct'));
+        if(btn.dataset.c === '1') {
+            btn.classList.add('correct'); toast('✅ 回答正确！'); $('s1-finish').classList.remove('hidden'); setHint('点击进入下一阶段！');
+        } else {
+            btn.classList.add('wrong'); toast('❌ 再想想看，和闰年有关哦。');
+        }
+        li('report_select', btn.innerText, btn.dataset.c === '1');
+    }
+});
+
+// S2 气泡填空逻辑
+document.addEventListener('click', e => {
+    let old = document.querySelector('.bubble-menu');
+    if(old && !e.target.classList.contains('bubble-select')) old.remove();
+});
+$$('.bubble-select').forEach(span => {
+    span.onclick = function(e) {
+        e.stopPropagation();
+        let old = document.querySelector('.bubble-menu'); if(old) old.remove();
+        let menu = document.createElement('div'); menu.className = 'bubble-menu';
+        let opts = this.dataset.opts.split(',');
+        opts.forEach(opt => {
+            let d = document.createElement('div'); d.className = 'bubble-opt'; d.innerText = opt;
+            d.onclick = () => {
+                this.innerText = opt;
+                if(opt === this.dataset.ans) {
+                    this.style.color = '#10B981'; this.style.borderColor = '#10B981'; toast('✅ 填写正确！');
+                    if(this.classList.contains('error-spot')) {
+                        s3errors++; if(s3errors>=2) { $('s3-finish').classList.remove('hidden'); setHint('纠错完成，进入迁移应用。'); }
+                    } else {
+                        s2correct++; if(s2correct>=4) { $('teacher-tip').classList.remove('hidden'); $('s2-finish').classList.remove('hidden'); setHint('点击进入下一阶段！'); }
+                    }
+                } else {
+                    this.style.color = '#EF4444'; this.style.borderColor = '#EF4444'; toast('❌ 答案不完全正确哦。');
+                }
+                li('fill_blank', this.dataset.ans, opt === this.dataset.ans);
+                menu.remove();
+            };
+            menu.appendChild(d);
+        });
+        this.appendChild(menu);
+    };
+});
+
+// S3 连线逻辑
+const lToR = { 'L1':'R1', 'L3':'R1', 'L2':'R2', 'L4':'R2' };
+$$('.match-item').forEach(el => {
+    el.onclick = () => {
+        if(el.classList.contains('matched')) return;
+        if(!matchActive) { matchActive = el; el.classList.add('active'); return; }
+        if(matchActive === el) { matchActive = null; el.classList.remove('active'); return; }
+        
+        let isLeft1 = matchActive.classList.contains('left'), isLeft2 = el.classList.contains('left');
+        if(isLeft1 === isLeft2) { matchActive.classList.remove('active'); matchActive = el; el.classList.add('active'); return; }
+        
+        let leftNode = isLeft1 ? matchActive : el;
+        let rightNode = isLeft1 ? el : matchActive;
+        
+        if(lToR[leftNode.dataset.val] === rightNode.dataset.val) {
+            leftNode.classList.add('matched'); leftNode.classList.remove('active');
+            rightNode.style.borderColor = '#10B981'; rightNode.style.background = '#D1FAE5';
+            toast('✅ 匹配正确！'); s3matches++; matchActive = null;
+            if(s3matches>=4) setHint('配对完成！请继续完成题目2。');
+        } else {
+            toast('❌ 匹配错误，再想想！'); matchActive.classList.remove('active'); matchActive = null;
+        }
+        li('match', leftNode.innerText + '-' + rightNode.innerText, lToR[leftNode.dataset.val] === rightNode.dataset.val);
+    };
+});
+
+// S4 答题逻辑
+$$('.quiz-opt.mul').forEach(btn => {
+    btn.onclick = () => { btn.classList.toggle('selected'); }
+});
+$('q1-submit').onclick = () => {
+    let sels = $$('.quiz-opt.mul.selected');
+    let correct = true;
+    if(sels.length !== 2) correct = false;
+    sels.forEach(s => { if(s.dataset.c === '0') correct = false; });
+    if(correct) {
+        toast('✅ 回答正确！'); $('quiz2').classList.remove('hidden'); setHint('请回答第2题。');
+    } else { toast('❌ 答案不全对或有错误选项。'); }
+};
+$$('.quiz-opt.single').forEach(btn => {
+    btn.onclick = () => {
+        let p = btn.parentElement;
+        p.querySelectorAll('.quiz-opt').forEach(b => b.classList.remove('correct', 'wrong'));
+        if(btn.dataset.c === '1') {
+            btn.classList.add('correct'); toast('✅ 回答正确！');
+            if(p.id === 'quiz2') { $('quiz3').classList.remove('hidden'); setHint('请回答最后一题！'); }
+            if(p.id === 'quiz3') { $('finalAward').classList.remove('hidden'); setHint('🎉 恭喜完成全部任务！'); }
+        } else { btn.classList.add('wrong'); toast('❌ 回答错误。'); }
+    }
+});
+
+// 阶段导航
+function goStage(n) {
+    if(n > currentStage+1) return; 
+    currentStage = n;
+    $$('.tab').forEach((t, i) => {
+        t.classList.remove('active');
+        if(i < n-1) t.classList.add('completed');
+        if(i === n-1) { t.classList.add('active'); t.classList.remove('completed'); }
+    });
+    $$('#stage-content > div').forEach((d, i) => {
+        if(i === n-1) d.classList.remove('hidden'); else d.classList.add('hidden');
+    });
+    li('change_stage', n, true);
+    if(n===2) setHint('请点击下划线区域进行填空归纳。');
+    if(n===3) setHint('请将左侧年份与右侧结果连线配对。');
+    if(n===4) setHint('请完成校园运动会开幕式策划判断。');
+}
+
+// V2.0 数据对接
+function collectPageData(){
+    return {
+        timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+        simulationData: {
+            activityType: 'leap_year_intro',
+            status: !$('finalAward').classList.contains('hidden') ? 'completed' : 'in_progress',
+            interactions: il,
+            finalState: { currentStage }
+        },
+        competencies: [{ name: '计算思维', tags: ['模式识别','抽象化'] }]
+    };
+}
+function rsd(d){
+    if(!d) return; let s = d.simulationData?.finalState || d;
+    if(s.currentStage) goStage(s.currentStage);
+}
+window.addEventListener('message', e => {
+    if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+    if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

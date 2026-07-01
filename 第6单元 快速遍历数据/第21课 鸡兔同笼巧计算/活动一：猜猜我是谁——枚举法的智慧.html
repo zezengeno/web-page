@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>猜猜我是谁——枚举法的智慧</title>
+<style>
+:root {
+--primary: #10B981;
+--primary-light: #D1FAE5;
+--text: #1F2937;
+--bg: #F0FDF4;
+--card-bg: rgba(255, 255, 255, 0.95);
+}
+body {
+background: linear-gradient(135deg, var(--bg), #ECFDF5);
+min-height: 100vh;
+font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+margin: 0; padding: 20px; line-height: 1.6; color: var(--text);
+}
+.container { max-width: 1000px; margin: 0 auto; }
+header { text-align: center; margin-bottom: 24px; }
+h1 { color: var(--primary); font-size: 28px; margin: 0 0 8px 0; }
+.hint-box {
+background: #FEF3C7; color: #92400E; padding: 12px 20px;
+border-radius: 12px; font-weight: bold; margin-bottom: 20px;
+display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+}
+.tabs { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+.tab {
+padding: 12px 24px; background: white; border-radius: 12px;
+font-weight: 600; cursor: pointer; border: 2px solid transparent;
+transition: all 0.3s; color: #6B7280;
+}
+.tab.active { background: var(--primary); color: white !important; border-color: var(--primary); }
+.tab.locked { opacity: 0.5; cursor: not-allowed; background: #E5E7EB; }
+.tab.completed { border-color: var(--primary); color: var(--primary); }
+.phase-content { display: none; animation: fadeIn 0.4s ease; }
+.phase-content.active { display: block; }
+.card {
+background: var(--card-bg); backdrop-filter: blur(10px);
+border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+border: 1px solid rgba(0,0,0,0.05); margin-bottom: 24px;
+}
+.btn {
+display: inline-block; padding: 12px 24px; border-radius: 12px;
+font-weight: 600; font-size: 16px; border: none; cursor: pointer;
+transition: all 0.3s cubic-bezier(0.4,0,0.2,1); text-align: center;
+}
+.btn-primary { background: linear-gradient(135deg, var(--primary), #059669); color: white; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(16,185,129,0.3); }
+.btn-primary:disabled { background: #9CA3AF; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-secondary { background: white; color: var(--primary); border: 2px solid var(--primary); }
+.btn-secondary:hover { background: var(--primary-light); }
+.toast {
+position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+padding: 14px 28px; border-radius: 14px; color: white;
+font-weight: 600; font-size: 16px; z-index: 999; display: none;
+background: rgba(31, 41, 55, 0.9); box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+.flex-between { display: flex; justify-content: space-between; align-items: center; }
+.flex-center { display: flex; justify-content: center; align-items: center; gap: 16px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.hidden { display: none !important; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.4); } 50% { box-shadow: 0 0 0 12px rgba(16,185,129,0); } }
+@keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+.pulse-btn { animation: pulse 2s infinite; }
+.round-nav { display: flex; gap: 8px; margin-bottom: 20px; }
+.round-btn {
+padding: 8px 16px; border-radius: 8px; background: #E5E7EB;
+font-weight: bold; color: #4B5563; cursor: pointer; border: none;
+}
+.round-btn.active { background: var(--primary); color: white; }
+.num-picker { display: flex; align-items: center; justify-content: center; gap: 20px; font-size: 32px; font-weight: bold; margin: 20px 0; }
+.num-btn { width: 50px; height: 50px; border-radius: 25px; border: none; background: #F3F4F6; font-size: 24px; cursor: pointer; transition: 0.2s; }
+.num-btn:hover { background: #E5E7EB; }
+.record-list { max-height: 200px; overflow-y: auto; background: #F9FAFB; padding: 12px; border-radius: 12px; }
+.record-item { display: flex; justify-content: space-between; padding: 8px; border-bottom: 1px solid #E5E7EB; }
+.computer-area { text-align: center; padding: 30px; background: #F3F4F6; border-radius: 16px; }
+.progress-bar { width: 100%; height: 20px; background: #E5E7EB; border-radius: 10px; overflow: hidden; margin: 20px 0; }
+.progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.1s linear; }
+.quiz-opt { padding: 12px 20px; border: 2px solid #E5E7EB; border-radius: 12px; cursor: pointer; font-weight: 600; margin-bottom: 12px; transition: 0.3s; }
+.quiz-opt:hover { border-color: var(--primary); }
+.quiz-opt.selected { background: var(--primary); color: white; border-color: var(--primary); }
+.quiz-opt.wrong { background: #EF4444; color: white; border-color: #EF4444; animation: shake 0.4s; }
+.quiz-opt.correct { background: #10B981; color: white; border-color: #10B981; }
+.bubble-wrap { display: inline-block; position: relative; }
+.bubble-target { color: var(--primary); font-weight: bold; border-bottom: 2px dashed var(--primary); cursor: pointer; padding: 0 4px; }
+.bubble-menu { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); background: white; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); padding: 8px; display: none; gap: 8px; z-index: 10; white-space: nowrap; }
+.bubble-menu.show { display: flex; }
+.bubble-item { padding: 6px 12px; background: #F3F4F6; border-radius: 6px; cursor: pointer; }
+.bubble-item:hover { background: var(--primary-light); color: var(--primary); font-weight: bold; }
+.find-error-item { padding: 12px; border: 2px solid transparent; cursor: pointer; border-radius: 8px; transition: 0.3s; margin-bottom: 8px; }
+.find-error-item:hover { background: #F3F4F6; }
+.find-error-item.found { border-color: #EF4444; background: #FEF2F2; color: #B91C1C; }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+<header>
+<h1>🟢 猜猜我是谁——枚举法的智慧</h1>
+<p>第21课 | 体验计算机的枚举思维</p>
+</header>
+<div class="hint-box" id="globalHint">💡 任务：请选择阶段一开始学习！</div>
+<div class="tabs" id="tabNav">
+<div class="tab active" data-phase="1" onclick="sp(1)">阶段一：动手探索</div>
+<div class="tab locked" data-phase="2" onclick="sp(2)">阶段二：发现规律</div>
+<div class="tab locked" data-phase="3" onclick="sp(3)">阶段三：归纳验证</div>
+<div class="tab locked" data-phase="4" onclick="sp(4)">阶段四：迁移应用</div>
+</div>
+<div id="phase1" class="phase-content active">
+<div class="card">
+<div class="round-nav" id="roundNav1">
+<button class="round-btn active" onclick="sr(1)">轮次1: 手动破译</button>
+<button class="round-btn locked" onclick="sr(2)" disabled>轮次2: 记录尝试</button>
+<button class="round-btn locked" onclick="sr(3)" disabled>轮次3: 人机对战</button>
+<button class="round-btn locked" onclick="sr(4)" disabled>轮次4: 认识枚举法</button>
+</div>
+<div id="r1_1">
+<h3>🔍 密码破译挑战</h3>
+<p>任务：破译一个10~99之间的两位数字密码锁。</p>
+<div class="grid-2">
+<div>
+<div class="num-picker">
+<button class="num-btn" onclick="cn(-10)">-10</button>
+<button class="num-btn" onclick="cn(-1)">-1</button>
+<div id="p1Num">10</div>
+<button class="num-btn" onclick="cn(1)">+1</button>
+<button class="num-btn" onclick="cn(10)">+10</button>
+</div>
+<div class="text-center">
+<button class="btn btn-primary" onclick="submitP1()">确定猜测</button>
+</div>
+</div>
+<div>
+<h4>📋 尝试记录</h4>
+<div class="record-list" id="p1Record"></div>
+</div>
+</div>
+</div>
+<div id="r1_2" class="hidden">
+<h3>📝 观察记录规律</h3>
+<p>刚才你一共尝试了 <strong id="r1_2_tries" style="color:var(--primary);font-size:24px;">0</strong> 次找到了密码 78。</p>
+<p>如果这把锁的密码是随机的，你觉得一个一个试会觉得累吗？</p>
+<div class="quiz-opt" onclick="cq(this, true, 1)">A. 非常累，很麻烦，而且容易漏掉数字。</div>
+<div class="quiz-opt" onclick="cq(this, false, 1)">B. 一点也不累，我很喜欢一个一个试。</div>
+<div class="text-center mt-20 hidden" id="r1_2_next">
+<button class="btn btn-primary pulse-btn" onclick="ur(3)">进入人机对战</button>
+</div>
+</div>
+<div id="r1_3" class="hidden">
+<h3>🤖 人机对战</h3>
+<p>如果让计算机来猜这个密码，它需要多久？</p>
+<div class="computer-area">
+<div id="compDisplay" style="font-size: 48px; font-weight: bold; color: var(--primary);">10</div>
+<div class="progress-bar"><div class="progress-fill" id="compBar"></div></div>
+<button class="btn btn-primary" id="btnCompRun" onclick="runComp()">开始计算机模拟枚举</button>
+<p id="compResult" class="hidden" style="margin-top:10px; font-weight:bold;">✅ 计算机用了 0.01 秒完成枚举，尝试了 69 次！</p>
+</div>
+<div class="text-center hidden" id="r1_3_next" style="margin-top: 20px;">
+<button class="btn btn-primary pulse-btn" onclick="ur(4)">认识新朋友：枚举法</button>
+</div>
+</div>
+<div id="r1_4" class="hidden">
+<h3>💡 认识枚举法</h3>
+<div style="background:#ECFDF5; padding:20px; border-radius:12px; border-left:4px solid var(--primary);">
+<p><strong>📖 枚举法（也叫遍历法）</strong></p>
+<p>把问题的所有可能答案一个一个地列举出来，逐个检查是否符合条件，直到找到正确答案。</p>
+<p>就像你刚才猜密码一样，从10试到99。这个方法虽然“笨”，但计算机做起来又快又准！</p>
+</div>
+<div class="text-center" style="margin-top: 20px;">
+<button class="btn btn-primary pulse-btn" onclick="unlockPhase(2)">✓ 我明白了，进入下一阶段</button>
+</div>
+</div>
+</div>
+</div>
+<div id="phase2" class="phase-content">
+<div class="card">
+<h3>📊 发现规律</h3>
+<p>完成以下归纳，总结人类与计算机使用枚举法的差异：</p>
+<div style="margin-bottom: 24px;">
+<p>1. 枚举法是将所有可能的答案_________地列举出来。</p>
+<div class="quiz-opt" onclick="cq(this, false, 21)">A. 随机</div>
+<div class="quiz-opt" onclick="cq(this, true, 21)">B. 一个一个</div>
+<div class="quiz-opt" onclick="cq(this, false, 21)">C. 跳跃</div>
+</div>
+<div style="margin-bottom: 24px;">
+<p>2. 枚举法对于人类来说比较_________，但对于计算机来说非常_________。</p>
+<div class="quiz-opt" onclick="cq(this, false, 22)">A. 快速 / 慢</div>
+<div class="quiz-opt" onclick="cq(this, true, 22)">B. 笨拙 / 快速</div>
+<div class="quiz-opt" onclick="cq(this, false, 22)">C. 简单 / 复杂</div>
+</div>
+<div style="margin-bottom: 24px;">
+<p>3. 计算机之所以适合用枚举法，是因为它_________。</p>
+<div class="quiz-opt" onclick="cq(this, false, 23)">A. 会思考</div>
+<div class="quiz-opt" onclick="cq(this, true, 23)">B. 计算速度快、不怕重复</div>
+<div class="quiz-opt" onclick="cq(this, false, 23)">C. 能猜出答案</div>
+</div>
+<div id="p2Teacher" class="hidden" style="background:#FEF3C7; padding:20px; border-radius:12px; margin-top: 20px;">
+<p>💡 <strong>老师这样说：</strong></p>
+<p>“枚举法就是把所有可能的情况一个一个地试。人做起来很麻烦，但计算机计算速度飞快，最适合用这种方法。这就是我们这节课要学习的——利用计算机的特点来解决问题！”</p>
+<div class="text-center mt-20">
+<button class="btn btn-primary pulse-btn" onclick="unlockPhase(3)">进入归纳验证</button>
+</div>
+</div>
+</div>
+</div>
+<div id="phase3" class="phase-content">
+<div class="card">
+<h3>✅ 归纳验证</h3>
+<div style="margin-bottom: 30px;">
+<h4>任务1：排除入侵者</h4>
+<p>下面哪一项<strong>不是</strong>枚举法的特点？（请点击找出不合群的）</p>
+<div class="find-error-item" onclick="ce(this, false)">A. 一个一个地尝试</div>
+<div class="find-error-item" onclick="ce(this, false)">B. 需要按顺序列举</div>
+<div class="find-error-item" onclick="ce(this, true)">C. 能一次性猜出答案</div>
+<div class="find-error-item" onclick="ce(this, false)">D. 适合计算机来做</div>
+</div>
+<div style="margin-bottom: 30px;">
+<h4>任务2：补全句子</h4>
+<p>点击下划线选择正确的词语：</p>
+<div style="margin-bottom: 1em;">枚举法的另一个名字叫 
+<span class="bubble-wrap">
+<span class="bubble-target" onclick="tb(this, 'b1')">______</span>
+<span class="bubble-menu" id="b1">
+<span class="bubble-item" onclick="sb(this, '遍历', true)">遍历</span>
+<span class="bubble-item" onclick="sb(this, '计算', false)">计算</span>
+<span class="bubble-item" onclick="sb(this, '猜测', false)">猜测</span>
+</span>
+</span> 法。</div>
+<div style="margin-bottom: 1em;">用枚举法解决问题时，如果找到了正确答案，就可以用 
+<span class="bubble-wrap">
+<span class="bubble-target" onclick="tb(this, 'b2')">______</span>
+<span class="bubble-menu" id="b2">
+<span class="bubble-item" onclick="sb(this, 'break', true)">break</span>
+<span class="bubble-item" onclick="sb(this, 'continue', false)">continue</span>
+<span class="bubble-item" onclick="sb(this, 'stop', false)">stop</span>
+</span>
+</span> 语句结束循环。</div>
+</div>
+<div id="p3Next" class="text-center hidden">
+<button class="btn btn-primary pulse-btn" onclick="unlockPhase(4)">进入迁移应用</button>
+</div>
+</div>
+</div>
+<div id="phase4" class="phase-content">
+<div class="card">
+<h3>🚀 迁移应用</h3>
+<div style="background:#F3F4F6; padding:20px; border-radius:12px; margin-bottom: 20px;">
+<p>📦 <strong>快递分拣员小明的烦恼</strong></p>
+<p>小明有100个快递，编号001到100。他需要找到编号为 <strong>073</strong> 的包裹。他只能一个一个地看。</p>
+</div>
+<div id="q4_1">
+<p>1. 小明找包裹的方法属于什么算法？</p>
+<div class="quiz-opt" onclick="cq4(this, false, 1)">A. 二分法</div>
+<div class="quiz-opt" onclick="cq4(this, true, 1)">B. 枚举法</div>
+<div class="quiz-opt" onclick="cq4(this, false, 1)">C. 猜测法</div>
+</div>
+<div id="q4_2" class="hidden mt-20">
+<p>2. 小明最多需要查看多少个包裹才能找到073号？</p>
+<div class="quiz-opt" onclick="cq4(this, false, 2)">A. 73个</div>
+<div class="quiz-opt" onclick="cq4(this, false, 2)">B. 27个</div>
+<div class="quiz-opt" onclick="cq4(this, true, 2)">C. 100个</div>
+</div>
+<div id="q4_3" class="hidden mt-20">
+<p>3. 如果让计算机来做，以下说法正确的是？</p>
+<div class="quiz-opt" onclick="cq4(this, true, 3)">A. 计算机也需要一个一个看，但速度非常快</div>
+<div class="quiz-opt" onclick="cq4(this, false, 3)">B. 计算机可以直接知道在哪</div>
+<div class="quiz-opt" onclick="cq4(this, false, 3)">C. 计算机不需要枚举</div>
+</div>
+<div id="q4_4" class="hidden mt-20">
+<p>4. 枚举法最适合解决什么样的问题？</p>
+<div class="quiz-opt" onclick="cq4(this, true, 4)">A. 可能性很少，或者计算机可以快速遍历的问题</div>
+<div class="quiz-opt" onclick="cq4(this, false, 4)">B. 只有一个答案的问题</div>
+<div class="quiz-opt" onclick="cq4(this, false, 4)">C. 需要猜测的问题</div>
+</div>
+<div id="finalAward" class="hidden" style="margin-top: 30px; background:linear-gradient(135deg, #ECFDF5, #D1FAE5); padding:30px; border-radius:16px; text-align:center;">
+<h2 style="color:#059669; margin:0 0 16px 0;">🎉 恭喜通关！活动1知识点回顾</h2>
+<ul style="text-align:left; display:inline-block; margin:0; padding-left:20px; font-weight:600; color:#065F46; line-height:2;">
+<li>✅ 枚举法就是把所有可能的情况一个一个地尝试</li>
+<li>✅ 枚举法也叫“遍历法”——遍历所有数据</li>
+<li>✅ 人类做枚举很慢，但计算机做起来又快又准</li>
+<li>✅ 这就是我们这节课要学的核心：利用计算机解决问题</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<script>
+let ast=Date.now(),il=[],cp=1,cr=1,fr=new Set([1]);
+let curNum=10, tries=0;
+let q2Status={21:false,22:false,23:false};
+let bStatus={b1:false,b2:false}, ceStatus=false;
+let q4Status=1;
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v});}
+function st(msg){
+let t=document.getElementById('toast');
+t.innerText=msg; t.style.display='block'; t.style.animation='fadeIn 0.3s';
+setTimeout(()=>{t.style.display='none';}, 2500);
+}
+function sh(msg){document.getElementById('globalHint').innerHTML='💡 提示：'+msg;}
+function sp(p){
+if(document.querySelector(`.tab[data-phase="${p}"]`).classList.contains('locked'))return;
+document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+document.querySelector(`.tab[data-phase="${p}"]`).classList.add('active');
+document.querySelectorAll('.phase-content').forEach(c=>c.classList.remove('active'));
+document.getElementById('phase'+p).classList.add('active');
+cp=p; li('switch_phase','phase'+p,'');
+if(p===1) sh('完成四轮探索，体验枚举思维。');
+if(p===2) sh('回答三个问题，总结你的发现。');
+if(p===3) sh('找出错误的说法，并填补正确的词语。');
+if(p===4) sh('运用枚举法知识帮助快递员小明。');
+}
+function unlockPhase(p){
+let currentTab = document.querySelector(`.tab[data-phase="${cp}"]`);
+if(currentTab) currentTab.classList.add('completed');
+let t=document.querySelector(`.tab[data-phase="${p}"]`);
+if(t){t.classList.remove('locked'); t.classList.add('completed'); sp(p); st('🔓 成功解锁新阶段！'); li('unlock_phase','phase'+p,'');}
+}
+function sr(r){
+if(document.querySelector(`#roundNav1 .round-btn:nth-child(${r})`).disabled)return;
+document.querySelectorAll('#roundNav1 .round-btn').forEach(b=>b.classList.remove('active'));
+document.querySelector(`#roundNav1 .round-btn:nth-child(${r})`).classList.add('active');
+for(let i=1;i<=4;i++) document.getElementById('r1_'+i).classList.add('hidden');
+document.getElementById('r1_'+r).classList.remove('hidden');
+cr=r; fr.add(r); li('switch_round','round'+r,'');
+}
+function ur(r){
+let b=document.querySelector(`#roundNav1 .round-btn:nth-child(${r})`);
+if(b){b.disabled=false; b.classList.remove('locked'); sr(r); st('🔓 解锁新轮次！');}
+}
+function cn(d){
+let n=curNum+d;
+if(n>=10 && n<=99){curNum=n; document.getElementById('p1Num').innerText=curNum;}
+}
+function submitP1(){
+tries++; li('guess_num','p1Num',curNum);
+let res='', c='';
+if(curNum<78){res='🔽 太小了！'; c='#EF4444';}
+else if(curNum>78){res='🔼 太大了！'; c='#EF4444';}
+else{res='🎉 猜中！'; c='#10B981'; document.getElementById('r1_2_tries').innerText=tries; ur(2); setTimeout(()=>st('太棒了，你找到了密码！'),500);}
+let html=`<div class="record-item"><span>第 ${tries} 次：${curNum}</span><strong style="color:${c}">${res}</strong></div>`;
+document.getElementById('p1Record').insertAdjacentHTML('afterbegin', html);
+if(curNum!==78) st(res);
+}
+function cq(el, isCorrect, qid){
+let p=el.parentElement;
+p.querySelectorAll('.quiz-opt').forEach(o=>{o.classList.remove('selected','wrong','correct');});
+el.classList.add('selected');
+li('answer_quiz','q'+qid,isCorrect);
+if(isCorrect){
+el.classList.add('correct'); el.classList.remove('selected'); st('✅ 回答正确！');
+if(qid===1){document.getElementById('r1_2_next').classList.remove('hidden');}
+else{
+q2Status[qid]=true;
+if(q2Status[21]&&q2Status[22]&&q2Status[23]) document.getElementById('p2Teacher').classList.remove('hidden');
+}
+}else{
+el.classList.add('wrong'); el.classList.remove('selected'); st('❌ 不太对哦，再想想');
+}
+}
+function runComp(){
+let b=document.getElementById('btnCompRun'); b.disabled=true;
+let c=document.getElementById('compDisplay');
+let p=document.getElementById('compBar');
+let n=10;
+li('run_computer','','');
+let iv=setInterval(()=>{
+n++; c.innerText=n; p.style.width=((n-10)/68)*100+'%';
+if(n>=78){
+clearInterval(iv); document.getElementById('compResult').classList.remove('hidden');
+document.getElementById('r1_3_next').classList.remove('hidden'); st('⚡ 计算机就是这么快！');
+}
+},20);
+}
+function ce(el, isCorrect){
+if(isCorrect){el.classList.add('found'); ceStatus=true; st('✅ 找对了！枚举法必须逐个尝试。'); checkP3();}
+else{el.classList.add('wrong'); setTimeout(()=>el.classList.remove('wrong'),400); st('❌ 这个说法是正确的，再找找。');}
+li('find_error','',isCorrect);
+}
+function tb(el, id){
+document.querySelectorAll('.bubble-menu').forEach(m=>m.classList.remove('show'));
+document.getElementById(id).classList.add('show');
+}
+function sb(el, val, isCorrect){
+let w=el.closest('.bubble-wrap');
+w.querySelector('.bubble-menu').classList.remove('show');
+li('bubble_select',val,isCorrect);
+if(isCorrect){
+w.querySelector('.bubble-target').innerText=val;
+w.querySelector('.bubble-target').style.color='#10B981';
+w.querySelector('.bubble-target').style.borderColor='#10B981';
+if(val==='遍历') bStatus.b1=true;
+if(val==='break') bStatus.b2=true;
+st('✅ 填对了！'); checkP3();
+}else{st('❌ 不太对哦，再选选看。');}
+}
+function checkP3(){
+if(ceStatus && bStatus.b1 && bStatus.b2) document.getElementById('p3Next').classList.remove('hidden');
+}
+function cq4(el, isCorrect, qid){
+let p=el.parentElement;
+p.querySelectorAll('.quiz-opt').forEach(o=>{o.classList.remove('selected','wrong','correct');});
+if(isCorrect){
+el.classList.add('correct'); st('✅ 回答正确！'); li('q4',qid,true);
+if(qid<4){q4Status++; document.getElementById('q4_'+q4Status).classList.remove('hidden');}
+else{
+document.getElementById('finalAward').classList.remove('hidden');
+let finalTab = document.querySelector('.tab[data-phase="4"]');
+if(finalTab) finalTab.classList.add('completed');
+}
+}else{el.classList.add('wrong'); st('❌ 选错了，请重新选择。'); li('q4',qid,false);}
+}
+document.addEventListener('click', (e)=>{
+if(!e.target.closest('.bubble-wrap')){
+document.querySelectorAll('.bubble-menu').forEach(m=>m.classList.remove('show'));
+}
+});
+function collectPageData(){
+let isDone=!document.getElementById('finalAward').classList.contains('hidden');
+return{
+timeSpentSeconds:Math.floor((Date.now()-ast)/1000),
+simulationData:{activityType:'logic_build',status:isDone?'completed':'in_progress',interactions:il,
+finalState:{currentPhase:cp,currentRound:cr,foundRounds:Array.from(fr),tries:tries},
+tasks:[{taskName:'完成四轮探索',isPassed:fr.size>=4},{taskName:'掌握枚举法特点',isPassed:q2Status[21]&&q2Status[22]&&q2Status[23]},{taskName:'通关迁移应用',isPassed:isDone}]
+}};
+}
+function rsd(d){
+if(!d)return; let s=d.simulationData?.finalState||d;
+if(s.currentPhase) sp(s.currentPhase);
+if(s.currentRound){for(let i=1;i<=s.currentRound;i++)ur(i); sr(s.currentRound);}
+if(s.foundRounds) fr=new Set(s.foundRounds);
+}
+window.addEventListener('message', function(e){
+if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');
+if(e.data?.type==='RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

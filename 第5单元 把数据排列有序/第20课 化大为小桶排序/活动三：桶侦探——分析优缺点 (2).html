@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>桶侦探——分析优缺点</title>
+<style>
+body { background: linear-gradient(135deg, #f3e5f5, #e1bee7); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; --primary: #9B59B6; --primary-light: #D2B4DE; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.08); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 20px; }
+.container { max-width: 1000px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 30px; }
+.header h1 { color: var(--primary); font-size: 28px; margin: 0 0 10px 0; }
+.nav-tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; justify-content: center; }
+.tab { padding: 12px 24px; border-radius: 12px; background: #f0f0f0; cursor: pointer; font-weight: bold; transition: all 0.3s; border: none; }
+.tab.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(155,89,182,0.3); }
+.tab.disabled { opacity: 0.5; cursor: not-allowed; }
+.phase-content { display: none; animation: fadeIn 0.5s ease; }
+.phase-content.active { display: block; }
+.hint-box { background: #f3e5f5; border-left: 6px solid var(--primary); padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; font-weight: bold; font-size: 16px; color: #4a235a; }
+.btn-primary { display: inline-block; padding: 12px 24px; border-radius: 12px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), #8e44ad); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(155,89,182,0.4); }
+.btn-primary.pulse { animation: pulse 2s infinite; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; background: rgba(0,0,0,0.8); }
+.hidden { display: none !important; }
+.quiz-option-group { display: flex; flex-direction: column; gap: 10px; margin: 15px 0 25px 0; }
+.quiz-opt { padding: 12px 16px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; text-align: left; font-size: 15px; }
+.quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+.quiz-opt.selected.correct { background: #10B981; color: white; border-color: #10B981; }
+.quiz-opt.selected.wrong { background: #EF4444; color: white; border-color: #EF4444; animation: shake 0.4s; }
+.round-nav { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+.round-btn { padding: 8px 16px; border-radius: 20px; border: 2px solid var(--primary); background: transparent; color: var(--primary); cursor: pointer; font-weight: bold; }
+.round-btn.active { background: var(--primary); color: white; }
+
+.dashboard { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.panel { background: #fafafa; border: 2px solid #eee; border-radius: 12px; padding: 15px; }
+.bucket-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.b-bar { height: 20px; background: var(--primary-light); border-radius: 10px; transition: width 1s; }
+.progress-bar { width: 100%; height: 20px; background: #eee; border-radius: 10px; overflow: hidden; margin: 10px 0; }
+.progress-inner { height: 100%; width: 0%; background: #10B981; transition: width 0.1s; }
+.stars { color: #F59E0B; font-size: 20px; }
+
+.stamp-row { display: flex; align-items: center; justify-content: space-between; padding: 15px; background: #f9f9f9; border-radius: 12px; margin-bottom: 10px; border: 1px solid #eee; }
+.stamp-btns { display: flex; gap: 10px; }
+.s-btn { padding: 8px 15px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; }
+.s-btn.yes { background: #e8f5e9; color: #2e7d32; border: 2px solid #4caf50; }
+.s-btn.no { background: #ffebee; color: #c62828; border: 2px solid #f44336; }
+.s-btn:hover { filter: brightness(0.9); }
+.stamp-res { font-size: 24px; font-weight: bold; margin-left: 10px; width: 40px; text-align: center; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(155,89,182,0.4); } 50% { box-shadow: 0 0 0 10px rgba(155,89,182,0); } }
+@media (max-width: 768px) { .dashboard { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="toast" class="toast">提示信息</div>
+<div class="container">
+    <div class="header">
+        <h1>🕵️ 桶侦探——分析优缺点</h1>
+        <p>算法侦探出动，调查桶排序在不同情况下的表现！</p>
+    </div>
+    
+    <div class="nav-tabs" id="tabs">
+        <button class="tab active" data-target="phase1">探索 🔍</button>
+        <button class="tab disabled" data-target="phase2">发现 🔬</button>
+        <button class="tab disabled" data-target="phase3">验证 ✅</button>
+        <button class="tab disabled" data-target="phase4">应用 🚀</button>
+    </div>
+
+    <div id="phase1" class="phase-content active">
+        <div class="card">
+            <div class="hint-box" id="hintBox">均匀数据挑战：点击“开始实验”，观察效率。</div>
+            <div class="round-nav" id="roundNav">
+                <button class="round-btn active" data-round="1">1. 均匀数据</button>
+                <button class="round-btn disabled" data-round="2">2. 极端数据</button>
+                <button class="round-btn disabled" data-round="3">3. 未知范围</button>
+                <button class="round-btn disabled" data-round="4">4. 侦探报告</button>
+            </div>
+            
+            <div id="expArea">
+                <div class="dashboard">
+                    <div class="panel">
+                        <h3 style="margin-top:0;">📊 实验配置</h3>
+                        <p>当前数据：<strong id="dataTypeTxt">均匀分布 (0-100)</strong></p>
+                        <button class="btn-primary" id="btnStartExp">开始桶排序实验</button>
+                    </div>
+                    <div class="panel">
+                        <h3 style="margin-top:0;">📈 效率仪表盘</h3>
+                        <p>排序进度：</p>
+                        <div class="progress-bar"><div class="progress-inner" id="pBar"></div></div>
+                        <p>效率评分：<span class="stars" id="eStars">☆☆☆☆☆</span></p>
+                        <p id="eRes" style="color:var(--primary); font-weight:bold;"></p>
+                    </div>
+                </div>
+                <div class="panel" style="margin-top:20px;">
+                    <h3 style="margin-top:0;">🪣 桶区实时监控 (各桶数据量)</h3>
+                    <div id="bMon"></div>
+                </div>
+            </div>
+
+            <div id="reportArea" class="hidden">
+                <div class="panel">
+                    <h3>📋 填写侦探报告</h3>
+                    <p>多选题：以下哪些是桶排序的优缺点？（选对所有进入下一关）</p>
+                    <div id="reportOpts"></div>
+                </div>
+            </div>
+            <div class="flex-center" style="margin-top:20px;">
+                <button class="btn-primary hidden" id="btnNextPhase1">确认报告并进入下一阶段</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase2" class="phase-content">
+        <div class="card">
+            <div class="hint-box">通过实验观察，回答以下问题：</div>
+            <div id="q_phase2"></div>
+            <div class="flex-center" style="margin-top:20px;">
+                <button class="btn-primary hidden" id="btnNextPhase2">进入下一阶段</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase3" class="phase-content">
+        <div class="card">
+            <div class="hint-box">工程师盖章：判断以下说法的对错！</div>
+            <div id="stampArea"></div>
+            <div class="flex-center" style="margin-top:30px;">
+                <button class="btn-primary hidden" id="btnNextPhase3">全部正确，进入下一阶段</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase4" class="phase-content">
+        <div class="card">
+            <div class="hint-box">迁移应用：快递分拣中心每天处理10000个包裹，按20个城市分类。</div>
+            <div id="q_phase4"></div>
+            <div class="flex-center" style="margin-top:20px;">
+                <button class="btn-primary hidden" id="btnNextPhase4">完成活动</button>
+            </div>
+            <div id="finalAward" class="hidden" style="text-align:center; margin-top:30px;">
+                <h2 style="color:#10B981;">🎉 桶侦探结案报告</h2>
+                <div style="background:#ecfdf5; padding:20px; border-radius:12px; display:inline-block; text-align:left;">
+                    <p>✅ <b>优势：</b> 化大为小；数据均匀分布时效率高</p>
+                    <p>❌ <b>不足：</b> 需预先知道数据范围；数据不均匀时效率下降；大量重复数据会变慢</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+let cp = 1, cr = 1, doneRounds=new Set();
+
+function showToast(msg, isError = false) {
+    let t = document.getElementById('toast');
+    t.textContent = msg; t.style.display = 'block'; t.style.background = isError ? '#EF4444' : '#10B981';
+    setTimeout(() => { t.style.display = 'none'; }, 2000);
+}
+
+function switchTab(tId) {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.tab[data-target="${tId}"]`).classList.add('active');
+    document.querySelectorAll('.phase-content').forEach(c => c.classList.remove('active'));
+    document.getElementById(tId).classList.add('active');
+    cp = parseInt(tId.replace('phase', '')); li('switch_phase', tId, '');
+}
+
+document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', (e) => { if (!e.target.classList.contains('disabled')) switchTab(e.target.getAttribute('data-target')); });
+});
+
+let bMon = document.getElementById('bMon');
+function renderBMon(data) {
+    bMon.innerHTML = '';
+    data.forEach((v, i) => {
+        let r = document.createElement('div'); r.className='bucket-row';
+        r.innerHTML = `<span style="width:40px;">桶${i+1}</span><div class="b-bar" style="width:0%"></div><span>${v}个</span>`;
+        bMon.appendChild(r);
+        setTimeout(()=> r.querySelector('.b-bar').style.width = (v*5)+'px', 100);
+    });
+}
+
+document.getElementById('btnStartExp').addEventListener('click', ()=>{
+    let p = document.getElementById('pBar'); let es = document.getElementById('eStars'); let er = document.getElementById('eRes');
+    p.style.width='0%'; es.textContent='☆☆☆☆☆'; er.textContent='测试中...';
+    
+    if(cr===1) {
+        renderBMon([2,3,2,3,2]);
+        let w=0; let t = setInterval(()=>{ w+=10; p.style.width=w+'%'; if(w>=100){ clearInterval(t); es.textContent='⭐⭐⭐⭐⭐'; er.textContent='数据均匀，效率极高！'; doneRounds.add(1); document.querySelector('.round-btn[data-round="2"]').classList.remove('disabled'); setRound(2); showToast('均匀分布测试完成，进入下一关'); } }, 50);
+    } else if(cr===2) {
+        renderBMon([0,0,25,1,0]);
+        let w=0; let t = setInterval(()=>{ w+=2; p.style.width=w+'%'; if(w>=100){ clearInterval(t); es.textContent='⭐⭐'; er.textContent='数据集中在某桶，效率大幅下降！'; doneRounds.add(2); document.querySelector('.round-btn[data-round="3"]').classList.remove('disabled'); setRound(3); showToast('集中分布测试完成，进入盲测关卡'); } }, 100);
+    } else if(cr===3) {
+        er.textContent='错误：必须预先知道数据范围才能建桶！'; p.style.background='#EF4444'; p.style.width='100%'; es.textContent='☆';
+        doneRounds.add(3); document.querySelector('.round-btn[data-round="4"]').classList.remove('disabled'); setTimeout(()=>setRound(4), 2000); showToast('未知范围无法执行排序！');
+    }
+});
+
+function setRound(r) {
+    cr = r;
+    document.querySelectorAll('.round-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.round-btn[data-round="${r}"]`).classList.add('active');
+    if(r===1) document.getElementById('dataTypeTxt').textContent = '均匀分布 (0-100)';
+    if(r===2) document.getElementById('dataTypeTxt').textContent = '集中分布 (集中在90-100)';
+    if(r===3) document.getElementById('dataTypeTxt').textContent = '未知范围盲测 (??-??)';
+    if(r===4) { document.getElementById('expArea').classList.add('hidden'); document.getElementById('reportArea').classList.remove('hidden'); initReport(); }
+}
+
+function initReport() {
+    let opts = [
+        {t: '优势：化大为小，分而治之', v: true}, {t: '不足：数据不均匀时效率下降', v: true},
+        {t: '优势：不需要预先知道数据范围', v: false}, {t: '不足：大量重复数据会增加时间', v: true}
+    ];
+    let c = document.getElementById('reportOpts'); c.innerHTML='';
+    let checks = new Array(4).fill(false);
+    opts.forEach((o, i)=>{
+        let b = document.createElement('div'); b.className='quiz-opt'; b.textContent = o.t;
+        b.addEventListener('click', ()=>{
+            b.classList.toggle('selected');
+            if(b.classList.contains('selected')) {
+                if(o.v) { b.classList.add('correct'); checks[i]=true; showToast('分析正确！'); }
+                else { b.classList.add('wrong'); checks[i]=false; setTimeout(()=>b.classList.remove('selected','wrong'), 500); showToast('再想想，这个说法对吗？', true); }
+            } else { checks[i]=false; b.classList.remove('correct'); }
+            if(checks[0]&&checks[1]&&!checks[2]&&checks[3]) {
+                document.getElementById('btnNextPhase1').classList.remove('hidden'); document.getElementById('btnNextPhase1').classList.add('pulse');
+            }
+        });
+        c.appendChild(b);
+    });
+}
+
+document.getElementById('btnNextPhase1').addEventListener('click', ()=>{ switchTab('phase2'); document.querySelector(`.tab[data-target="phase2"]`).classList.remove('disabled'); });
+
+const qData2 = [
+    { q: '当数据分布怎样时，桶排序效率最高？', o: ['集中在少数区间','均匀分布','有大量重复值','只有两个值'], a: 1 },
+    { q: '桶排序需要预先知道什么，否则无法合理设桶？', o: ['数据的精确值','数据的颜色','数据的范围','数据顺序'], a: 2 },
+    { q: '如果所有数据都集中在同一个桶里，会发生什么？', o: ['排序变快','排序变慢','桶排序失效','数据消失'], a: 1 }
+];
+const qData4 = [
+    { q: '这个场景适合使用桶排序吗？', o: ['适合，大量数据且可按城市分桶','不适合，包裹太多','适合，因为编号是字母','不适合，城市太多'], a: 0 },
+    { q: '如果90%包裹都寄往同一个城市，会发生什么？', o: ['堆积导致分拣变慢','包裹消失','其他变慢','没问题'], a: 0 },
+    { q: '使用桶排序前，分拣员需要知道什么？', o: ['包裹重量','目的城市列表（数据范围）','颜色','大小'], a: 1 }
+];
+
+function renderQuiz(cid, data, nextBtnId, targetPhase) {
+    let c = document.getElementById(cid); let st = new Array(data.length).fill(false);
+    data.forEach((item, i) => {
+        let wr = document.createElement('div'); wr.innerHTML = `<p style="font-weight:bold;margin-top:15px;">${i+1}. ${item.q}</p>`;
+        let gr = document.createElement('div'); gr.className = 'quiz-option-group';
+        item.o.forEach((opt, j) => {
+            let b = document.createElement('div'); b.className = 'quiz-opt'; b.textContent = opt;
+            b.addEventListener('click', ()=>{
+                Array.from(gr.children).forEach(cb => { cb.classList.remove('selected', 'correct', 'wrong'); });
+                b.classList.add('selected');
+                if(j === item.a) { b.classList.add('correct'); st[i] = true; showToast('选择正确！'); } 
+                else { b.classList.add('wrong'); st[i] = false; showToast('再想想哦！', true); }
+                if(st.every(x=>x)) { document.getElementById(nextBtnId).classList.remove('hidden'); document.getElementById(nextBtnId).classList.add('pulse'); }
+            });
+            gr.appendChild(b);
+        });
+        wr.appendChild(gr); c.appendChild(wr);
+    });
+    document.getElementById(nextBtnId).addEventListener('click', ()=>{
+        if(targetPhase) { document.querySelector(`.tab[data-target="${targetPhase}"]`).classList.remove('disabled'); switchTab(targetPhase); } 
+        else { document.getElementById('finalAward').classList.remove('hidden'); document.getElementById(nextBtnId).classList.add('hidden'); showToast('恭喜通关！'); }
+    });
+}
+renderQuiz('q_phase2', qData2, 'btnNextPhase2', 'phase3');
+renderQuiz('q_phase4', qData4, 'btnNextPhase4', null);
+
+// 盖章交互
+let stamps = [
+    {q: '桶排序在任何情况下都比其他排序快', a: false},
+    {q: '桶排序核心思想是化大为小、分而治之', a: true},
+    {q: '使用前需要知道数据的范围', a: true},
+    {q: '数据分布不均匀时效率会下降', a: true}
+];
+let sArea = document.getElementById('stampArea');
+let sSt = new Array(4).fill(false);
+stamps.forEach((s, i)=>{
+    let r = document.createElement('div'); r.className='stamp-row';
+    let t = document.createElement('span'); t.textContent = `${i+1}. ${s.q}`; t.style.flex='1';
+    let acts = document.createElement('div'); acts.className='stamp-btns';
+    let by = document.createElement('button'); by.className='s-btn yes'; by.textContent='✅ 正确';
+    let bn = document.createElement('button'); bn.className='s-btn no'; bn.textContent='❌ 错误';
+    let res = document.createElement('div'); res.className='stamp-res';
+    
+    let fn = (isYes) => {
+        if(isYes === s.a) {
+            res.textContent = isYes ? '✅' : '❌'; showToast('盖章正确！'); sSt[i] = true;
+            by.disabled=true; bn.disabled=true;
+            if(sSt.every(x=>x)) { document.getElementById('btnNextPhase3').classList.remove('hidden'); document.getElementById('btnNextPhase3').classList.add('pulse'); }
+        } else {
+            res.textContent = '❓'; res.style.animation='shake 0.4s'; setTimeout(()=>res.style.animation='', 400); showToast('判断错误！', true);
+        }
+    };
+    by.addEventListener('click', ()=>fn(true)); bn.addEventListener('click', ()=>fn(false));
+    acts.appendChild(by); acts.appendChild(bn); r.appendChild(t); r.appendChild(acts); r.appendChild(res); sArea.appendChild(r);
+});
+document.getElementById('btnNextPhase3').addEventListener('click', ()=>{ switchTab('phase4'); document.querySelector(`.tab[data-target="phase4"]`).classList.remove('disabled'); });
+
+function collectPageData(){ return { timeSpentSeconds: Math.floor((Date.now() - ast) / 1000), simulationData: { status: !document.getElementById('finalAward').classList.contains('hidden') ? 'completed' : 'in_progress', interactions: il, finalState: { currentPhase: cp } } }; }
+window.addEventListener('message', function(e){
+    if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+    if(e.data?.type === 'RESTORE_DATA') { if(e.data.data?.simulationData?.finalState?.currentPhase) switchTab('phase'+e.data.data.simulationData.finalState.currentPhase); }
+});
+</script>
+</body>
+</html>

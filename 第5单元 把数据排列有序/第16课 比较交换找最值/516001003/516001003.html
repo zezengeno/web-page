@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动3：列表指挥官</title>
+<style>
+body { background: linear-gradient(135deg, #E8F5E9, #C8E6C9); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #1B5E20; }
+.container { max-width: 1000px; margin: 0 auto; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(27, 94, 32, 0.1); border: 1px solid rgba(27, 94, 32, 0.2); margin-bottom: 20px; }
+.title-area { text-align: center; margin-bottom: 20px; }
+h1 { color: #2E7D32; margin: 0 0 10px 0; font-size: 28px; }
+.subtitle { color: #388E3C; font-size: 16px; margin: 0; }
+.tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.tab-btn { padding: 12px 24px; border-radius: 30px; font-weight: bold; border: 2px solid #2E7D32; background: white; color: #2E7D32; cursor: pointer; transition: all 0.3s; }
+.tab-btn.active { background: #2E7D32; color: white; }
+.tab-btn.locked { border-color: #ccc; color: #999; background: #f5f5f5; cursor: not-allowed; }
+.phase-content { display: none; }
+.phase-content.active { display: block; animation: fadeIn 0.5s; }
+.round-nav { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #A5D6A7; padding-bottom: 10px; }
+.round-btn { padding: 8px 16px; border-radius: 10px; border: none; background: #C8E6C9; color: #2E7D32; cursor: pointer; font-weight: bold; }
+.round-btn.active { background: #2E7D32; color: white; }
+.round-btn.locked { background: #eee; color: #aaa; cursor: not-allowed; }
+.btn-primary { display: inline-block; padding: 12px 28px; border-radius: 12px; font-weight: bold; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #4CAF50, #2E7D32); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4); }
+
+.list-display { display: flex; align-items: center; justify-content: center; font-size: 24px; font-family: monospace; font-weight: bold; background: #F1F8E9; padding: 20px; border-radius: 12px; border: 2px solid #81C784; margin: 20px 0; }
+.list-bracket { color: #D32F2F; margin: 0 5px; }
+.list-item { padding: 5px 10px; background: white; border-radius: 6px; border: 1px solid #ccc; margin: 0 5px; position: relative; }
+.list-item.clickable { cursor: pointer; border-color: #4CAF50; }
+.list-item.clickable:hover { background: #E8F5E9; }
+.list-comma { color: #555; }
+.idx-label { position: absolute; bottom: -25px; left: 50%; transform: translateX(-50%); font-size: 12px; color: #1976D2; background: #E3F2FD; padding: 2px 5px; border-radius: 4px; white-space: nowrap; }
+
+.val-display { text-align: center; font-size: 20px; font-weight: bold; color: #D32F2F; min-height: 30px; margin: 15px 0; }
+
+.build-area { display: flex; gap: 10px; justify-content: center; margin: 20px 0; }
+.build-num { padding: 10px 15px; background: #FFE0B2; border: 2px solid #FF9800; border-radius: 8px; cursor: pointer; font-weight: bold; }
+.build-num:hover { background: #FFCC80; }
+
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 15px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #A5D6A7; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: bold; color: #555; }
+.quiz-opt:hover { border-color: #2E7D32; background: #F1F8E9; }
+.quiz-opt.selected { border-color: #2E7D32; background: #2E7D32; color: white; }
+.quiz-opt.correct { background: #4CAF50 !important; color: white !important; border-color: #4CAF50 !important; }
+.quiz-opt.wrong { background: #F44336 !important; color: white !important; border-color: #F44336 !important; }
+
+.match-container { display: flex; justify-content: space-between; max-width: 500px; margin: 0 auto 30px; position: relative; }
+.match-col { display: flex; flex-direction: column; gap: 15px; }
+.match-item { padding: 10px 20px; border: 2px solid #2E7D32; border-radius: 8px; background: white; cursor: pointer; font-family: monospace; font-weight: bold; text-align: center; }
+.match-item.selected { background: #FFF9C4; border-color: #FBC02D; }
+.match-item.matched { background: #E8F5E9; border-color: #4CAF50; cursor: default; color: #2E7D32; }
+
+.code-err { color: #D32F2F; text-decoration: underline; text-decoration-style: wavy; cursor: pointer; background: #FFEBEE; padding: 2px 4px; border-radius: 4px; }
+.code-err.fixed { color: #388E3C; text-decoration: none; cursor: default; background: #E8F5E9; }
+
+.toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; color: white; font-weight: bold; z-index: 9999; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+.hidden { display: none !important; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(46,125,50,0.7); } 70% { box-shadow: 0 0 0 15px rgba(46,125,50,0); } 100% { box-shadow: 0 0 0 0 rgba(46,125,50,0); } }
+.next-pulse { animation: pulse 2s infinite; }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div class="container">
+    <div class="card title-area">
+        <h1>📦 活动3：列表指挥官——认识数据仓库</h1>
+        <p class="subtitle">数据太多？Python的列表就像数据仓库，可以把数据装在一起！</p>
+    </div>
+
+    <div id="hintBox" class="card" style="padding: 15px; text-align: center; color: #2E7D32; font-weight: bold; font-size: 18px; border: 2px dashed #2E7D32;">
+        💡 观察列表的结构，注意括号和符号。
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" id="tab1">1. 动手探索</button>
+        <button class="tab-btn locked" id="tab2">2. 发现规律</button>
+        <button class="tab-btn locked" id="tab3">3. 归纳验证</button>
+        <button class="tab-btn locked" id="tab4">4. 迁移应用</button>
+    </div>
+
+    <div id="phase1" class="phase-content active">
+        <div class="card">
+            <div class="round-nav">
+                <button class="round-btn active" id="rbtn1">第1轮</button>
+                <button class="round-btn locked" id="rbtn2">第2轮</button>
+                <button class="round-btn locked" id="rbtn3">第3轮</button>
+                <button class="round-btn locked" id="rbtn4">第4轮</button>
+            </div>
+
+            <div id="round1" class="round-content">
+                <h3 style="color:#2E7D32;">👀 轮次1：认识列表</h3>
+                <div class="list-display">
+                    <span class="list-bracket">[</span>
+                    <span class="list-item">24</span><span class="list-comma">,</span>
+                    <span class="list-item">91</span><span class="list-comma">,</span>
+                    <span class="list-item">42</span><span class="list-comma">,</span>
+                    <span class="list-item">108</span><span class="list-comma">,</span>
+                    <span class="list-item">35</span>
+                    <span class="list-bracket">]</span>
+                </div>
+                <div id="q1Opts"></div>
+            </div>
+
+            <div id="round2" class="round-content hidden">
+                <h3 style="color:#2E7D32;">🎯 轮次2：下标探险</h3>
+                <p>点击数字，查看对应下标的值。注意：第一个数据对应哪个下标？</p>
+                <div class="list-display" id="r2List"></div>
+                <div class="val-display" id="r2Val">点击上面的格子查看值</div>
+                <div id="q2Opts" class="hidden"></div>
+            </div>
+
+            <div id="round3" class="round-content hidden">
+                <h3 style="color:#2E7D32;">📏 轮次3：测量长度</h3>
+                <p>使用len()函数获取列表长度。</p>
+                <div class="list-display" id="r3List"></div>
+                <div style="text-align:center; margin:15px;">
+                    <button class="btn-primary" id="addElBtn">增加一个数据</button>
+                    <button class="btn-primary" style="background:#E53935;" id="rmElBtn">删除一个数据</button>
+                </div>
+                <div class="val-display">当前 len(box) = <span id="r3Len">5</span></div>
+                <div id="q3Opts"></div>
+            </div>
+
+            <div id="round4" class="round-content hidden">
+                <h3 style="color:#2E7D32;">🔨 轮次4：建造列表</h3>
+                <p>点击下方数字加入你的新列表：</p>
+                <div class="build-area" id="buildBtns">
+                    <div class="build-num">15</div><div class="build-num">88</div><div class="build-num">73</div>
+                    <div class="build-num">99</div><div class="build-num">42</div>
+                </div>
+                <div class="list-display" id="r4List">
+                    <span class="list-bracket">[</span> <span id="r4Items"></span> <span class="list-bracket">]</span>
+                </div>
+                <div id="q4Opts" class="hidden"></div>
+            </div>
+            
+            <div style="text-align: right; margin-top: 20px;">
+                <button class="btn-primary hidden" id="toPhase2Btn">下一步：发现规律 ⏩</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase2" class="phase-content">
+        <div class="card">
+            <h3 style="color:#2E7D32;">🔬 发现规律</h3>
+            <p>请选择正确的选项，补全下面的规律：</p>
+            <div id="p2Quiz"></div>
+            <div id="p2Summary" class="hidden" style="margin-top:20px; padding:15px; background:#E8F5E9; border-radius:12px; border-left:4px solid #2E7D32;">
+                <h4>💡 老师点睛</h4>
+                <p>📦 列表像个大仓库，方括号里逗号隔<br>
+                🎯 <strong>下标从0开始数</strong>，len()测测有多少</p>
+                <div style="text-align: right;"><button class="btn-primary next-pulse" id="toPhase3Btn">下一步：归纳验证 ⏩</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase3" class="phase-content">
+        <div class="card">
+            <h3 style="color:#2E7D32;">✅ 归纳验证</h3>
+            <div style="margin-bottom: 30px;">
+                <h4>任务1：连线匹配</h4>
+                <p>box = [15, 28, 73, 99, 42]。点击左侧表达式，再点击右侧对应的值。</p>
+                <div class="match-container" id="matchBox">
+                    <div class="match-col" id="mLeft"></div>
+                    <div class="match-col" id="mRight"></div>
+                </div>
+            </div>
+            <div id="p3Task2" class="hidden">
+                <h4>任务2：纠错找茬</h4>
+                <p>下面的代码有3处错误，点击错误的地方修复它！</p>
+                <div style="background:#263238; color:#fff; padding:20px; font-family:monospace; border-radius:8px; font-size:18px;">
+                    box = <span class="code-err" data-ans="[" data-opts="(,[,{">(</span> 24, 91, 42, 108, 35 <span class="code-err" data-ans="]" data-opts="),],}">)</span><br>
+                    cc = <span class="code-err" data-ans="len(box)" data-opts="len.box,len(box),size(box)">len.box</span><br>
+                    a = box[<span class="code-err" data-ans="0" data-opts="1,0,cc">1</span>]<br>
+                    print("最大数是：" , a)
+                </div>
+            </div>
+            <div style="text-align: right; margin-top: 20px;">
+                <button class="btn-primary hidden" id="toPhase4Btn">下一步：迁移应用 ⏩</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase4" class="phase-content">
+        <div class="card">
+            <h3 style="color:#2E7D32;">🚀 迁移应用</h3>
+            <div style="background:#f0f8ff; padding:15px; border-radius:8px; margin-bottom:20px;">
+                <strong>📚 【新场景】图书馆书架</strong><br>
+                5层书架的页数：[120, 85, 200, 156, 93]，存在列表book_pages中。
+            </div>
+            <div id="p4Quiz"></div>
+            
+            <div id="finalAward" class="hidden" style="margin-top:30px; text-align:center; padding:30px; background:linear-gradient(135deg, #4CAF50, #2E7D32); border-radius:20px; color:white;">
+                <h2 style="margin:0 0 15px 0;">🎉 恭喜完成《列表指挥官》！</h2>
+                <p style="font-size:18px;">你已经掌握了Python列表的使用，现在你可以存储无限的数据了！</p>
+                <button class="btn-primary" style="background:white; color:#2E7D32; margin-top:15px;" onclick="window.parent.postMessage({type:'PHASE_COMPLETE'},'*')">返回主目录</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [], cp = 1, cr = 1, foundRounds = new Set([1]);
+const arr = [24, 91, 42, 108, 35];
+let r3arr = [...arr], userList = [];
+
+function li(a, t, v){ il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function sToast(msg, isErr=false){
+    let t = document.getElementById('toast'); t.innerText = msg;
+    t.style.background = isErr ? '#F44336' : '#4CAF50';
+    t.style.display = 'block'; t.style.animation = isErr ? 'shake 0.5s' : 'fadeIn 0.3s';
+    setTimeout(()=>t.style.display='none', 2000);
+}
+function uHint(msg){ document.getElementById('hintBox').innerHTML = '💡 ' + msg; }
+
+function unlockRound(r){
+    if(r>4){ document.getElementById('toPhase2Btn').classList.remove('hidden'); document.getElementById('toPhase2Btn').classList.add('next-pulse'); return; }
+    foundRounds.add(r); document.getElementById('rbtn'+r).classList.remove('locked');
+}
+
+function switchRound(r){
+    if(!foundRounds.has(r)) return; cr = r;
+    document.querySelectorAll('.round-btn').forEach((b,i)=>b.classList.toggle('active', i+1===r));
+    document.querySelectorAll('.round-content').forEach((c,i)=>c.classList.toggle('hidden', i+1!==r));
+    li('switch_round', r, null);
+    if(r===2) uHint('点击每个数字，观察下面的下标提示。');
+    if(r===3) uHint('点击增删按钮，看len()的值怎么变。');
+    if(r===4) uHint('点击黄色数字块，把它们装进你的新列表里！');
+}
+
+function renderQuiz(cId, qs, cb){
+    let html = '';
+    qs.forEach((q,i)=>{
+        html += `<div style="margin-bottom:15px;"><strong>${i+1}. ${q.q}</strong><div class="quiz-option-group" id="${cId}_q${i}">`;
+        q.o.forEach((opt,j)=>{ html += `<div class="quiz-opt" onclick="ansQuiz('${cId}',${i},${j})">${opt}</div>`; });
+        html += `</div></div>`;
+    });
+    document.getElementById(cId).innerHTML = html;
+    window[cId+'_data'] = qs; window[cId+'_state'] = qs.map(()=>-1); window[cId+'_cb'] = cb;
+}
+window.ansQuiz = function(cId, qi, oi){
+    let qs = window[cId+'_data'], st = window[cId+'_state'], box = document.getElementById(`${cId}_q${qi}`);
+    Array.from(box.children).forEach(c=>c.className='quiz-opt');
+    let sel = box.children[oi]; sel.classList.add('selected'); st[qi] = oi;
+    li('quiz_ans', cId+'_'+qi, oi);
+    if(oi === qs[qi].a){ sel.classList.add('correct'); sToast('正确！'); }
+    else { sel.classList.add('wrong'); sToast('不对哦', true); return; }
+    if(st.every((v,i)=>v===qs[i].a)) window[cId+'_cb']();
+};
+
+function initPhase1(){
+    renderQuiz('q1Opts', [{q:'列表用什么符号包裹？', o:['圆括号()','方括号[]','花括号{}'], a:1}], ()=>{ unlockRound(2); uHint('学会了样子，去第2轮探索下标。'); });
+    
+    // R2
+    let r2h = `<span class="list-bracket">[</span>`;
+    arr.forEach((v,i)=>{
+        r2h += `<span class="list-item clickable" onclick="clickR2(${i})">${v}<span class="idx-label hidden">下标${i}</span></span>${i<arr.length-1?'<span class="list-comma">,</span>':''}`;
+    });
+    r2h += `<span class="list-bracket">]</span>`;
+    document.getElementById('r2List').innerHTML = r2h;
+    
+    // R3
+    function upR3(){
+        let h = `<span class="list-bracket">[</span>`;
+        r3arr.forEach((v,i)=>{ h += `<span class="list-item">${v}</span>${i<r3arr.length-1?'<span class="list-comma">,</span>':''}`; });
+        h += `<span class="list-bracket">]</span>`;
+        document.getElementById('r3List').innerHTML = h;
+        document.getElementById('r3Len').innerText = r3arr.length;
+    }
+    upR3();
+    document.getElementById('addElBtn').onclick = ()=>{ r3arr.push(99); upR3(); li('r3_add',null,r3arr.length); };
+    document.getElementById('rmElBtn').onclick = ()=>{ if(r3arr.length>0) r3arr.pop(); upR3(); li('r3_rm',null,r3arr.length); };
+    renderQuiz('q3Opts', [{q:'len()函数的作用是？', o:['获取最大值','获取数据个数','获取最后一个数'], a:1}], ()=>{ unlockRound(4); uHint('准备好自己动手建造列表了吗？'); });
+    
+    // R4
+    document.querySelectorAll('.build-num').forEach(b=>{
+        b.onclick = ()=>{
+            if(userList.length>=5) return;
+            userList.push(b.innerText);
+            let h = userList.map(v=>`<span class="list-item">${v}</span>`).join('<span class="list-comma">,</span>');
+            document.getElementById('r4Items').innerHTML = h;
+            li('build_add', null, b.innerText);
+            if(userList.length===5){
+                document.getElementById('q4Opts').classList.remove('hidden');
+                renderQuiz('q4Opts', [{q:'你创建的列表，最后一个数下标是？', o:['5','4','1'], a:1}], ()=>{ unlockRound(5); uHint('太棒了，你已经是合格的指挥官了！进入发现规律。'); });
+            }
+        };
+    });
+    
+    document.querySelectorAll('.round-btn').forEach((b,i)=>b.onclick=()=>switchRound(i+1));
+    document.getElementById('toPhase2Btn').onclick = ()=>goPhase(2);
+}
+
+window.clickR2 = function(idx){
+    document.querySelectorAll('#r2List .idx-label').forEach(el=>el.classList.add('hidden'));
+    document.querySelectorAll('#r2List .idx-label')[idx].classList.remove('hidden');
+    document.getElementById('r2Val').innerText = `box[${idx}] 的值是 ${arr[idx]}`;
+    li('r2_click', idx, arr[idx]);
+    if(document.getElementById('q2Opts').classList.contains('hidden')){
+        document.getElementById('q2Opts').classList.remove('hidden');
+        renderQuiz('q2Opts', [{q:'找到下标为3的数据是什么？', o:['42','108','35'], a:1}], ()=>{ unlockRound(3); uHint('下标从0开始，记住这个坑哦！去第3轮。'); });
+    }
+};
+
+function goPhase(p){
+    cp = p;
+    document.querySelectorAll('.tab-btn').forEach((b,i)=>{ b.classList.toggle('active', i+1===p); if(i+1<=p) b.classList.remove('locked'); });
+    document.querySelectorAll('.phase-content').forEach((c,i)=>c.classList.toggle('active', i+1===p));
+    li('switch_phase', p, null);
+    if(p===2) uHint('根据探索归纳列表的规律。');
+    if(p===3) uHint('完成连线和纠错任务！');
+    if(p===4) uHint('把列表知识应用到图书馆情境中。');
+}
+
+function initPhase2(){
+    let qs = [
+        {q:'在Python中，列表用______包裹数据。', o:['圆括号()','方括号[]','花括号{}'], a:1},
+        {q:'列表box=[24,91,42,108,35]，box[2]的值是____。', o:['24','91','42'], a:2},
+        {q:'获取列表box中数据的个数，应使用____函数。', o:['size()','len()','length()'], a:1},
+        {q:'最后一个元素的下标是____。', o:['5','4','3'], a:1}
+    ];
+    renderQuiz('p2Quiz', qs, ()=>{
+        document.getElementById('p2Summary').classList.remove('hidden'); uHint('总结完毕，进入归纳验证！');
+    });
+    document.getElementById('toPhase3Btn').onclick = ()=>goPhase(3);
+}
+
+function initPhase3(){
+    // Task 1 Match
+    let pairs = [['box[0]','15'],['box[3]','99'],['box[4]','42'],['box[2]','73'],['len(box)','5']];
+    let lefts = pairs.map(p=>p[0]).sort(()=>Math.random()-0.5);
+    let rights = pairs.map(p=>p[1]).sort(()=>Math.random()-0.5);
+    let lC = document.getElementById('mLeft'), rC = document.getElementById('mRight');
+    lefts.forEach(t=>{let d=document.createElement('div'); d.className='match-item l-item'; d.innerText=t; d.dataset.v=t; lC.appendChild(d);});
+    rights.forEach(t=>{let d=document.createElement('div'); d.className='match-item r-item'; d.innerText=t; d.dataset.v=t; rC.appendChild(d);});
+    
+    let selL=null, matches=0;
+    document.querySelectorAll('.l-item').forEach(el=>{
+        el.onclick = ()=>{
+            if(el.classList.contains('matched')) return;
+            document.querySelectorAll('.l-item').forEach(c=>c.classList.remove('selected'));
+            el.classList.add('selected'); selL=el;
+        };
+    });
+    document.querySelectorAll('.r-item').forEach(el=>{
+        el.onclick = ()=>{
+            if(el.classList.contains('matched') || !selL) return;
+            let lv = selL.dataset.v, rv = el.dataset.v;
+            let correctR = pairs.find(p=>p[0]===lv)[1];
+            li('match', lv, rv);
+            if(rv === correctR){
+                selL.classList.remove('selected'); selL.classList.add('matched'); el.classList.add('matched'); selL=null; matches++; sToast('连对啦！');
+                if(matches===5){ document.getElementById('p3Task2').classList.remove('hidden'); uHint('完成下方的纠错任务。'); }
+            } else { sToast('不匹配哦',true); selL.classList.remove('selected'); selL=null; }
+        };
+    });
+    
+    // Task 2 Error Fix
+    let errs = document.querySelectorAll('.code-err');
+    let fixed = 0;
+    errs.forEach((e,i)=>{
+        e.onclick = ()=>{
+            if(e.classList.contains('fixed')) return;
+            let opts = e.dataset.opts.split(',');
+            let curIdx = opts.indexOf(e.innerText);
+            let nIdx = (curIdx+1)%opts.length;
+            e.innerText = opts[nIdx];
+            li('fix_err', i, opts[nIdx]);
+            if(opts[nIdx] === e.dataset.ans){
+                e.classList.add('fixed'); sToast('修复成功！'); fixed++;
+                if(fixed===4){ document.getElementById('toPhase4Btn').classList.remove('hidden'); document.getElementById('toPhase4Btn').classList.add('next-pulse'); uHint('代码修复完毕！'); }
+            }
+        };
+    });
+    document.getElementById('toPhase4Btn').onclick = ()=>goPhase(4);
+}
+
+function initPhase4(){
+    let qs = [
+        {q:'哪个代码正确创建了存储页数的列表？', o:['book_pages = (120, 85, 200, 156, 93)','book_pages = [120, 85, 200, 156, 93]','book_pages = "120,85,200,156,93"'], a:1},
+        {q:'获取第3层书的页数（200页），用哪个？', o:['book_pages[2]','book_pages[3]','book_pages[1]'], a:0},
+        {q:'获取书架一共有多少层，用哪个？', o:['book_pages.size()','len(book_pages)','book_pages.len()'], a:1}
+    ];
+    renderQuiz('p4Quiz', qs, ()=>{
+        document.getElementById('finalAward').classList.remove('hidden'); uHint('恭喜，所有挑战完成！'); li('complete', null, true);
+    });
+}
+
+function collectPageData(){ return { timeSpentSeconds: Math.floor((Date.now()-ast)/1000), simulationData: { activityType: 'A3_List', status: !document.getElementById('finalAward').classList.contains('hidden') ? 'completed' : 'in_progress', interactions: il, finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) } } }; }
+function rsd(d){ if(!d) return; let s = d.simulationData?.finalState || d; if(s.foundRounds) foundRounds = new Set(s.foundRounds); if(s.currentPhase) goPhase(s.currentPhase); if(s.currentRound) switchRound(s.currentRound); }
+window.addEventListener('message', e=>{ if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData() }, '*'); if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data); });
+
+window.onload = ()=>{ initPhase1(); initPhase2(); initPhase3(); initPhase4(); };
+</script>
+</body>
+</html>

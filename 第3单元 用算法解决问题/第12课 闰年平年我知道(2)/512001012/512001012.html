@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动1：智慧选择器——生活中的多分支</title>
+<style>
+:root {
+  --primary: #7C3AED;
+  --primary-light: #EDE9FE;
+  --primary-dark: #5B21B6;
+  --text-main: #1F2937;
+  --text-sub: #6B7280;
+  --bg-color: #F3F4F6;
+  --white: #FFFFFF;
+  --success: #10B981;
+  --danger: #EF4444;
+  --warning: #F59E0B;
+}
+* { box-sizing: border-box; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+body { background: linear-gradient(135deg, #F3E8FF, #E0E7FF); min-height: 100vh; margin: 0; padding: 20px; line-height: 1.6; color: var(--text-main); }
+.container { max-width: 1200px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { font-size: 32px; margin: 0 0 10px 0; background: linear-gradient(90deg, #7C3AED, #3B82F6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.hint-box { background: rgba(255,255,255,0.9); border-left: 6px solid var(--primary); padding: 16px 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 24px; display: flex; align-items: center; gap: 12px; font-weight: bold; font-size: 18px; }
+.tabs { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+.tab-btn { flex: 1; min-width: 150px; padding: 14px 0; border: none; background: var(--white); border-radius: 16px; font-size: 16px; font-weight: bold; color: var(--text-sub); cursor: pointer; transition: all 0.3s; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+.tab-btn.active { background: var(--primary); color: var(--white); box-shadow: 0 8px 20px rgba(124,58,237,0.3); }
+.tab-btn.locked { background: #E5E7EB; color: #9CA3AF; cursor: not-allowed; }
+.tab-btn.completed::after { content: ' ✓'; color: var(--success); }
+.tab-btn.active.completed::after { color: var(--white); }
+.phase-content { display: none; animation: fadeIn 0.5s ease; }
+.phase-content.active { display: block; }
+.card { background: rgba(255,255,255,0.95); border-radius: 24px; padding: 32px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); margin-bottom: 24px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.round-nav { display: flex; gap: 12px; margin-bottom: 24px; }
+.round-btn { padding: 10px 20px; border-radius: 12px; border: 2px solid var(--primary-light); background: var(--white); color: var(--text-main); font-weight: bold; cursor: pointer; transition: 0.3s; }
+.round-btn.active { background: var(--primary-light); border-color: var(--primary); color: var(--primary-dark); }
+.round-btn.done::after { content: ' ✅'; }
+.round-content { display: none; }
+.round-content.active { display: block; animation: scaleIn 0.3s ease; }
+.interactive-zone { background: #F8FAFC; border: 2px dashed #CBD5E1; border-radius: 16px; padding: 24px; text-align: center; }
+.output-zone { background: #1E293B; color: #10B981; font-family: monospace; padding: 20px; border-radius: 16px; font-size: 18px; min-height: 80px; display: flex; align-items: center; justify-content: center; }
+.slider-container { margin: 20px 0; }
+input[type=range] { width: 100%; margin: 10px 0; cursor: pointer; }
+.val-display { font-size: 24px; font-weight: bold; color: var(--primary); }
+.btn-primary { padding: 14px 32px; border-radius: 14px; font-weight: bold; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; transition: 0.3s; display: block; margin: 24px auto 0; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(124,58,237,0.3); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-pulse { animation: pulse 2s infinite; }
+.quiz-option-group { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.quiz-opt { padding: 12px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: bold; display: flex; align-items: center; gap: 10px; }
+.quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: var(--success) !important; color: white !important; border-color: var(--success) !important; }
+.quiz-opt.wrong { background: var(--danger) !important; color: white !important; border-color: var(--danger) !important; animation: shake 0.5s; }
+.drag-list { display: flex; flex-direction: column; gap: 12px; }
+.drag-item { padding: 16px; background: white; border: 2px solid #E2E8F0; border-radius: 12px; cursor: grab; font-weight: bold; display: flex; align-items: center; gap: 12px; transition: 0.2s; }
+.drag-item:active { cursor: grabbing; }
+.drag-item.dragging { opacity: 0.5; border-color: var(--primary); }
+.drag-item.over { border-color: var(--primary); border-style: dashed; padding-top: 24px; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; background: rgba(0,0,0,0.8); color: white; font-weight: bold; z-index: 999; display: none; }
+.traffic-light { display: flex; gap: 16px; justify-content: center; background: #333; padding: 20px; border-radius: 40px; width: fit-content; margin: 0 auto 20px; }
+.t-bulb { width: 60px; height: 60px; border-radius: 50%; background: #222; cursor: pointer; transition: 0.3s; box-shadow: inset 0 0 10px #000; }
+.t-bulb.green.active { background: #10B981; box-shadow: 0 0 20px #10B981, inset 0 0 10px #fff; }
+.t-bulb.yellow.active { background: #F59E0B; box-shadow: 0 0 20px #F59E0B, inset 0 0 10px #fff; }
+.t-bulb.red.active { background: #EF4444; box-shadow: 0 0 20px #EF4444, inset 0 0 10px #fff; }
+.t-bulb.broken.active { background: #9CA3AF; animation: blink 1s infinite; }
+.custom-rule { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
+.custom-rule select { padding: 8px; border-radius: 8px; border: 1px solid #ccc; flex: 1; }
+.hidden { display: none !important; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scaleIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(124,58,237,0.4); } 50% { box-shadow: 0 0 0 15px rgba(124,58,237,0); } }
+@keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+@media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } .tabs { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="container">
+  <div class="header">
+    <h1>第12课 闰年平年我知道（2）</h1>
+    <p>活动1：🧠 智慧选择器——生活中的多分支</p>
+  </div>
+  
+  <div class="hint-box" id="globalHint">
+    💡 欢迎来到智慧生活实验室！请先进入【动手探索】完成4个场景的体验。
+  </div>
+
+  <nav class="tabs" id="mainTabs">
+    <button class="tab-btn active" data-target="phase1">1. 动手探索</button>
+    <button class="tab-btn locked" data-target="phase2">2. 发现规律</button>
+    <button class="tab-btn locked" data-target="phase3">3. 归纳验证</button>
+    <button class="tab-btn locked" data-target="phase4">4. 迁移应用</button>
+  </nav>
+
+  <main>
+    <div id="phase1" class="phase-content active">
+      <div class="card">
+        <div class="round-nav" id="roundTabs">
+          <button class="round-btn active" data-target="r1">🌤️ 场景1</button>
+          <button class="round-btn" data-target="r2">🎢 场景2</button>
+          <button class="round-btn" data-target="r3">🚦 场景3</button>
+          <button class="round-btn" data-target="r4">✨ 场景4</button>
+        </div>
+
+        <div id="r1" class="round-content active">
+          <h3>🌤️ 场景1：上学出门穿什么？</h3>
+          <p>妈妈的规则：温度≥25°C穿短袖，温度≥15°C穿长袖，否则穿棉袄。</p>
+          <div class="grid-2">
+            <div class="interactive-zone">
+              <div class="slider-container">
+                <label>🌡️ 调整温度传感器：</label>
+                <input type="range" id="tempSlider" min="0" max="40" value="20">
+                <div class="val-display" id="tempVal">20 °C</div>
+              </div>
+            </div>
+            <div class="interactive-zone">
+              <h4>🧠 决策大脑输出：</h4>
+              <div class="output-zone" id="tempOutput">请滑动温度计测试</div>
+            </div>
+          </div>
+          <button class="btn-primary hidden" id="nextR1" onclick="switchRound('r2')">进入场景2</button>
+        </div>
+
+        <div id="r2" class="round-content">
+          <h3>🎢 场景2：游乐园门票怎么买？</h3>
+          <p>票务规则：身高≥120cm需买票；但年龄<6岁，即使身高≥120cm也免费。</p>
+          <div class="grid-2">
+            <div class="interactive-zone">
+              <div class="slider-container">
+                <label>📏 调整身高：</label>
+                <input type="range" id="heightSlider" min="90" max="150" value="110">
+                <div class="val-display" id="heightVal">110 cm</div>
+              </div>
+              <div class="slider-container">
+                <label>🎂 选择年龄：</label>
+                <div class="quiz-option-group" style="flex-direction: row; justify-content: center;">
+                  <button class="quiz-opt age-btn active" data-age="5">5岁</button>
+                  <button class="quiz-opt age-btn" data-age="10">10岁</button>
+                </div>
+              </div>
+            </div>
+            <div class="interactive-zone">
+              <h4>🎫 购票结果输出：</h4>
+              <div class="output-zone" id="ticketOutput">请测试身高和年龄组合</div>
+            </div>
+          </div>
+          <button class="btn-primary hidden" id="nextR2" onclick="switchRound('r3')">进入场景3</button>
+        </div>
+
+        <div id="r3" class="round-content">
+          <h3>🚦 场景3：路口红绿灯怎么走？</h3>
+          <p>交通规则：绿灯→快速通过，黄灯→停下等待，红灯→禁止通行，灯坏了→小心观察。</p>
+          <div class="interactive-zone">
+            <div class="traffic-light">
+              <div class="t-bulb green" id="lightG" onclick="setLight('G')"></div>
+              <div class="t-bulb yellow" id="lightY" onclick="setLight('Y')"></div>
+              <div class="t-bulb red" id="lightR" onclick="setLight('R')"></div>
+              <div class="t-bulb broken" id="lightB" onclick="setLight('B')"></div>
+            </div>
+            <h4>🚦 交通指令输出：</h4>
+            <div class="output-zone" id="lightOutput">请点击红绿灯进行测试</div>
+          </div>
+          <button class="btn-primary hidden" id="nextR3" onclick="switchRound('r4')">进入场景4</button>
+        </div>
+
+        <div id="r4" class="round-content">
+          <h3>✨ 场景4：小小规则设计师</h3>
+          <p>自定义你的周末规则，设定好后点击测试！</p>
+          <div class="grid-2">
+            <div class="interactive-zone" style="text-align: left;">
+              <label>选择场景：</label>
+              <select id="customScene" style="width: 100%; padding: 8px; margin-bottom: 10px;">
+                <option value="game">🎮 游戏难度选择</option>
+              </select>
+              <div class="custom-rule">
+                <span>如果 分数 >=</span>
+                <select id="c1"><option value="90">90</option><option value="80">80</option></select>
+                <span>，输出：</span>
+                <select id="o1"><option value="超神">超神</option><option value="高手">高手</option></select>
+              </div>
+              <div class="custom-rule">
+                <span>否则如果 分数 >=</span>
+                <select id="c2"><option value="60">60</option><option value="50">50</option></select>
+                <span>，输出：</span>
+                <select id="o2"><option value="普通">普通</option><option value="新手">新手</option></select>
+              </div>
+              <div class="custom-rule">
+                <span>否则，输出：</span>
+                <select id="o3"><option value="菜鸟">菜鸟</option><option value="再练练">再练练</option></select>
+              </div>
+            </div>
+            <div class="interactive-zone">
+              <div class="slider-container">
+                <label>测试你的规则，调整分数：</label>
+                <input type="range" id="scoreSlider" min="0" max="100" value="50">
+                <div class="val-display" id="scoreVal">50 分</div>
+              </div>
+              <div class="output-zone" id="customOutput">请滑动分数测试</div>
+            </div>
+          </div>
+          <button class="btn-primary hidden" id="finishP1" onclick="unlockPhase(2)">完成探索，进入规律发现</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="phase2" class="phase-content">
+      <div class="card">
+        <h3>🔬 发现规律</h3>
+        <p>通过刚才的四个场景，你发现多分支结构的秘密了吗？请完成下面的填空。</p>
+        
+        <div class="interactive-zone" style="text-align: left;">
+          <p><strong>【填空1】</strong> 多分支结构使用 <code>if</code>、______、<code>else</code> 关键字来构成。</p>
+          <div class="quiz-option-group" data-q="p2q1">
+            <button class="quiz-opt" data-v="A">A. then</button>
+            <button class="quiz-opt" data-v="B" data-ans="true">B. elif</button>
+            <button class="quiz-opt" data-v="C">C. elseif</button>
+          </div>
+
+          <p><strong>【填空2】</strong> 在多分支结构中，程序会按照条件出现的 ______ 依次判断。</p>
+          <div class="quiz-option-group" data-q="p2q2">
+            <button class="quiz-opt" data-v="A">A. 随机顺序</button>
+            <button class="quiz-opt" data-v="B">B. 从后往前</button>
+            <button class="quiz-opt" data-v="C" data-ans="true">C. 从前往后</button>
+          </div>
+
+          <p><strong>【填空3】</strong> <code>elif</code> 是 ______ 的缩写。</p>
+          <div class="quiz-option-group" data-q="p2q3">
+            <button class="quiz-opt" data-v="A" data-ans="true">A. else if</button>
+            <button class="quiz-opt" data-v="B">B. else in if</button>
+            <button class="quiz-opt" data-v="C">C. if else</button>
+          </div>
+
+          <p><strong>【填空4】</strong> 如果所有条件都不满足，程序会执行 ______ 分支。</p>
+          <div class="quiz-option-group" data-q="p2q4">
+            <button class="quiz-opt" data-v="A">A. if</button>
+            <button class="quiz-opt" data-v="B">B. elif</button>
+            <button class="quiz-opt" data-v="C" data-ans="true">C. else</button>
+          </div>
+        </div>
+        <button class="btn-primary hidden" id="finishP2" onclick="unlockPhase(3)">规律掌握，进入验证</button>
+      </div>
+    </div>
+
+    <div id="phase3" class="phase-content">
+      <div class="card">
+        <h3>✅ 归纳验证</h3>
+        <p>【任务】下面是一个“判断成绩等级”的多分支结构流程，请将打乱的步骤<strong>上下拖拽</strong>到正确的位置。</p>
+        <div class="interactive-zone">
+          <div class="drag-list" id="sortList">
+            <div class="drag-item" draggable="true" data-id="2">步骤B：如果成立 → 输出“优秀”并跳出</div>
+            <div class="drag-item" draggable="true" data-id="5">步骤E：判断 score >= 60</div>
+            <div class="drag-item" draggable="true" data-id="1">步骤A：判断 score >= 90</div>
+            <div class="drag-item" draggable="true" data-id="7">步骤G：都不成立 → 执行else输出“继续努力”</div>
+            <div class="drag-item" draggable="true" data-id="6">步骤F：如果成立 → 输出“及格”并跳出</div>
+            <div class="drag-item" draggable="true" data-id="4">步骤D：如果成立 → 输出“良好”并跳出</div>
+            <div class="drag-item" draggable="true" data-id="3">步骤C：判断 score >= 80</div>
+          </div>
+        </div>
+        <button class="btn-primary hidden" id="finishP3" onclick="unlockPhase(4)">验证成功，进入应用</button>
+      </div>
+    </div>
+
+    <div id="phase4" class="phase-content">
+      <div class="card">
+        <h3>🚀 迁移应用：校园午餐选择器</h3>
+        <p>学校食堂智能系统：价格≥18元建议“有点贵”，价格≥12元建议“价格适中”，否则建议“很划算”。（披萨20元，汉堡15元，面条10元）</p>
+        
+        <div class="interactive-zone" style="text-align: left;">
+          <p><strong>1. 上述规则应该使用什么程序结构？</strong></p>
+          <div class="quiz-option-group" data-q="p4q1">
+            <button class="quiz-opt" data-v="A">A. 单分支结构</button>
+            <button class="quiz-opt" data-v="C" data-ans="true">B. 多分支结构</button>
+            <button class="quiz-opt" data-v="D">C. 顺序结构</button>
+          </div>
+
+          <p><strong>2. 披萨（20元）会触发哪个建议？</strong></p>
+          <div class="quiz-option-group" data-q="p4q2">
+            <button class="quiz-opt" data-v="B">A. 价格适中，可以买</button>
+            <button class="quiz-opt" data-v="C" data-ans="true">B. 有点贵，今天少吃点</button>
+            <button class="quiz-opt" data-v="A">C. 很划算，买它！</button>
+          </div>
+
+          <p><strong>3. 哪个条件能正确判断“价格大于等于12且小于18”？</strong></p>
+          <div class="quiz-option-group" data-q="p4q3">
+            <button class="quiz-opt" data-v="A" data-ans="true">A. price >= 12 and price < 18</button>
+            <button class="quiz-opt" data-v="B">B. price >= 12 or price < 18</button>
+          </div>
+        </div>
+
+        <div id="finalSummary" class="hidden">
+          <div style="background: var(--primary-light); padding: 24px; border-radius: 16px; margin-top: 24px; border: 2px solid var(--primary); text-align: center;">
+            <h2 style="color: var(--primary-dark); margin-top: 0;">🎉 恭喜你完成活动1！</h2>
+            <p><strong>核心要点：</strong>多分支结构用 <code>if - elif - else</code> 实现多个条件判断。执行顺序从上到下，找到满足条件就执行并退出！</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+let cp = 1, cr = 'r1';
+let hints = {
+  1: "💡 欢迎来到智慧生活实验室！请依次完成4个场景的探索。",
+  2: "💡 规律发现：回顾刚才的操作，根据提示选择正确的关键字。",
+  3: "💡 归纳验证：鼠标按住列表项可以上下拖拽排序，梳理程序执行顺序。",
+  4: "💡 迁移应用：结合所学知识，解决校园午餐的实际问题。"
+};
+
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now()-ast)/1000), action: a, target: t, value: v }); }
+function showToast(msg) {
+  let t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2000);
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    if(e.target.classList.contains('locked')) return showToast("⚠️ 请先完成当前阶段的任务！");
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.phase-content').forEach(c => c.classList.remove('active'));
+    e.target.classList.add('active');
+    document.getElementById(e.target.dataset.target).classList.add('active');
+    document.getElementById('globalHint').innerHTML = hints[e.target.dataset.target.replace('phase','')];
+    li('switch_phase', e.target.dataset.target, 'view');
+  });
+});
+
+function switchRound(rid) {
+  document.querySelectorAll('.round-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.round-content').forEach(c => c.classList.remove('active'));
+  document.querySelector(`.round-btn[data-target="${rid}"]`).classList.add('active');
+  document.getElementById(rid).classList.add('active');
+  cr = rid; li('switch_round', rid, 'view');
+}
+
+function unlockPhase(p) {
+  let btn = document.querySelector(`.tab-btn[data-target="phase${p}"]`);
+  btn.classList.remove('locked');
+  document.querySelector(`.tab-btn[data-target="phase${p-1}"]`).classList.add('completed');
+  btn.click();
+  showToast("🎉 阶段解锁成功！");
+}
+
+let r1Tested = new Set();
+document.getElementById('tempSlider').addEventListener('input', (e) => {
+  let v = parseInt(e.target.value);
+  document.getElementById('tempVal').textContent = v + ' °C';
+  let out = v >= 25 ? "👕 建议穿：短袖 T恤" : (v >= 15 ? "👕 建议穿：长袖衬衫" : "👕 建议穿：棉袄外套");
+  document.getElementById('tempOutput').textContent = out;
+  if(v>=25) r1Tested.add('hot'); else if(v>=15) r1Tested.add('mid'); else r1Tested.add('cold');
+  if(r1Tested.size >= 3) {
+    document.querySelector('.round-btn[data-target="r1"]').classList.add('done');
+    let nxt = document.getElementById('nextR1');
+    nxt.classList.remove('hidden'); nxt.classList.add('btn-pulse');
+  }
+  li('slide_temp', 'r1', v);
+});
+
+let r2Tested = new Set();
+let curAge = 5;
+document.querySelectorAll('.age-btn').forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    document.querySelectorAll('.age-btn').forEach(b=>b.classList.remove('active'));
+    e.target.classList.add('active');
+    curAge = parseInt(e.target.dataset.age);
+    updateR2();
+  });
+});
+document.getElementById('heightSlider').addEventListener('input', (e) => {
+  document.getElementById('heightVal').textContent = e.target.value + ' cm';
+  updateR2();
+});
+function updateR2() {
+  let h = parseInt(document.getElementById('heightSlider').value);
+  let out = "";
+  if(h < 120) { out = "🎫 免费入园"; r2Tested.add('short'); }
+  else if(h >= 120 && curAge >= 6) { out = "🎫 需购买全票"; r2Tested.add('tall_old'); }
+  else { out = "🎫 免费入园（幼儿优惠）"; r2Tested.add('tall_young'); }
+  document.getElementById('ticketOutput').textContent = out;
+  li('update_ticket', 'r2', `h:${h},a:${curAge}`);
+  if(r2Tested.size >= 3) {
+    document.querySelector('.round-btn[data-target="r2"]').classList.add('done');
+    let nxt = document.getElementById('nextR2');
+    nxt.classList.remove('hidden'); nxt.classList.add('btn-pulse');
+  }
+}
+
+let r3Tested = new Set();
+function setLight(color) {
+  document.querySelectorAll('.t-bulb').forEach(b=>b.classList.remove('active'));
+  let out = "";
+  if(color==='G') { document.getElementById('lightG').classList.add('active'); out = "🚦 快速通过马路"; r3Tested.add('G'); }
+  if(color==='Y') { document.getElementById('lightY').classList.add('active'); out = "🚦 停下脚步等待"; r3Tested.add('Y'); }
+  if(color==='R') { document.getElementById('lightR').classList.add('active'); out = "🚦 禁止通行"; r3Tested.add('R'); }
+  if(color==='B') { document.getElementById('lightB').classList.add('active'); out = "🚦 小心观察后通过"; r3Tested.add('B'); }
+  document.getElementById('lightOutput').textContent = out;
+  li('click_light', 'r3', color);
+  if(r3Tested.size >= 4) {
+    document.querySelector('.round-btn[data-target="r3"]').classList.add('done');
+    let nxt = document.getElementById('nextR3');
+    nxt.classList.remove('hidden'); nxt.classList.add('btn-pulse');
+  }
+}
+
+let r4Tested = 0;
+document.getElementById('scoreSlider').addEventListener('input', (e) => {
+  let v = parseInt(e.target.value);
+  document.getElementById('scoreVal').textContent = v + ' 分';
+  let c1 = parseInt(document.getElementById('c1').value);
+  let c2 = parseInt(document.getElementById('c2').value);
+  let o1 = document.getElementById('o1').value;
+  let o2 = document.getElementById('o2').value;
+  let o3 = document.getElementById('o3').value;
+  
+  let out = v >= c1 ? o1 : (v >= c2 ? o2 : o3);
+  document.getElementById('customOutput').textContent = "结果：" + out;
+  r4Tested++;
+  li('slide_custom', 'r4', v);
+  if(r4Tested >= 2) {
+    document.querySelector('.round-btn[data-target="r4"]').classList.add('done');
+    let nxt = document.getElementById('finishP1');
+    nxt.classList.remove('hidden'); nxt.classList.add('btn-pulse');
+  }
+});
+
+let p2Correct = 0, p4Correct = 0;
+document.querySelectorAll('.quiz-option-group').forEach(group => {
+  group.querySelectorAll('.quiz-opt').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      if(e.target.classList.contains('correct') || e.target.classList.contains('wrong')) return;
+      let isCorrect = e.target.dataset.ans === 'true';
+      group.querySelectorAll('.quiz-opt').forEach(b => { b.classList.remove('selected'); b.style.pointerEvents = 'none'; });
+      if(isCorrect) {
+        e.target.classList.add('correct'); showToast("✅ 回答正确！");
+        if(group.dataset.q.startsWith('p2')) { p2Correct++; if(p2Correct>=4) document.getElementById('finishP2').classList.remove('hidden'); }
+        if(group.dataset.q.startsWith('p4')) { p4Correct++; if(p4Correct>=3) document.getElementById('finalSummary').classList.remove('hidden'); }
+      } else {
+        e.target.classList.add('wrong'); showToast("❌ 选错了，再想想~");
+        setTimeout(() => { e.target.classList.remove('wrong'); group.querySelectorAll('.quiz-opt').forEach(b => b.style.pointerEvents = 'auto'); }, 1000);
+      }
+      li('answer_quiz', group.dataset.q, isCorrect);
+    });
+  });
+});
+
+let draggedItem = null;
+const list = document.getElementById('sortList');
+list.addEventListener('dragstart', e => { draggedItem = e.target; e.target.classList.add('dragging'); });
+list.addEventListener('dragend', e => { e.target.classList.remove('dragging'); checkSort(); });
+list.addEventListener('dragover', e => {
+  e.preventDefault();
+  const afterElement = getDragAfterElement(list, e.clientY);
+  if (afterElement == null) list.appendChild(draggedItem);
+  else list.insertBefore(draggedItem, afterElement);
+});
+function getDragAfterElement(container, y) {
+  const draggableElements = [...container.querySelectorAll('.drag-item:not(.dragging)')];
+  return draggableElements.reduce((closest, child) => {
+    const box = child.getBoundingClientRect();
+    const offset = y - box.top - box.height / 2;
+    if (offset < 0 && offset > closest.offset) return { offset: offset, element: child };
+    else return closest;
+  }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
+function checkSort() {
+  let ids = [...list.querySelectorAll('.drag-item')].map(i => i.dataset.id).join('');
+  if(ids === '1234567') {
+    showToast("✅ 顺序完全正确！");
+    document.getElementById('finishP3').classList.remove('hidden');
+    list.querySelectorAll('.drag-item').forEach(i => i.style.borderColor = 'var(--success)');
+    li('sort_success', 'p3', ids);
+  }
+}
+
+function collectPageData() {
+  return {
+    timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+    simulationData: {
+      activityType: 'scenario_exploration',
+      status: document.getElementById('finalSummary').classList.contains('hidden') ? 'in_progress' : 'completed',
+      interactions: il,
+      finalState: { currentPhase: cp, currentRound: cr }
+    }
+  };
+}
+function rsd(d) { }
+window.addEventListener('message', function(e) {
+  if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+  if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

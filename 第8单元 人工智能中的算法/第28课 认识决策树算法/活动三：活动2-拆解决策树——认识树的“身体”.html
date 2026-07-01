@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动2：拆解决策树——认识树的“身体”</title>
+<style>
+body { background: linear-gradient(135deg, #E8F5E9, #C8E6C9); min-height: 100vh; font-family: 'PingFang SC', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.container { max-width: 1000px; margin: 0 auto; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); margin-bottom: 20px; }
+.btn-primary { padding: 12px 24px; border-radius: 12px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: #2D6A4F; color: white; transition: 0.3s; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(45,106,79,0.3); }
+.toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; color: white; font-weight: bold; z-index: 1000; display: none; }
+.hidden { display: none !important; }
+.flex-center { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #EEE; padding-bottom: 10px; overflow-x: auto; }
+.tab { padding: 10px 20px; border-radius: 10px; cursor: pointer; font-weight: bold; color: #666; background: #F8FAFC; white-space: nowrap; }
+.tab.active { background: #2D6A4F; color: white; }
+.hint-box { background: #FEF3C7; border-left: 4px solid #F59E0B; padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-weight: bold; color: #92400E; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 10px; margin: 15px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: bold; }
+.quiz-opt.selected { border-color: #2D6A4F; background: #2D6A4F; color: white; }
+.quiz-opt.correct { background: #10B981!important; color: white!important; border-color: #10B981!important; }
+.quiz-opt.wrong { background: #EF4444!important; color: white!important; border-color: #EF4444!important; animation: shake 0.4s; }
+.node-box { display: inline-block; padding: 15px; border: 2px solid #4CAF50; border-radius: 12px; background: #F1F8E9; text-align: center; cursor: pointer; position: relative; margin: 10px; font-weight: bold; }
+.fix-err { border-color: #EF4444; background: #FEE2E2; }
+.fix-err::after { content: '❌ 错误标记'; display: block; font-size: 12px; color: #EF4444; margin-top: 5px; }
+.fixed { border-color: #10B981; background: #D1FAE5; }
+.fixed::after { content: '✅ 修复正确'; display: block; font-size: 12px; color: #10B981; margin-top: 5px; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(45,106,79,0.6); } 50% { box-shadow: 0 0 0 10px rgba(45,106,79,0); } }
+.pulse-btn { animation: pulse 2s infinite; }
+@keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="container">
+    <div class="card">
+        <h1 style="color: #2D6A4F; margin-top:0;">🌳 拆解决策树——认识树的“身体”</h1>
+        <div class="tabs" id="tabs">
+            <div class="tab active" onclick="switchPhase(1)">阶段一：动手探索 🔍</div>
+            <div class="tab" onclick="switchPhase(2)">阶段二：发现规律 🔬</div>
+            <div class="tab" onclick="switchPhase(3)">阶段三：归纳验证 ✅</div>
+            <div class="tab" onclick="switchPhase(4)">阶段四：迁移应用 🚀</div>
+        </div>
+        <div class="hint-box" id="hintBox">💡 点击下面的树节点，观察它们的特点。</div>
+
+        <div id="phase1" class="phase-content text-center">
+            <div class="node-box" onclick="clickNode(this, '我是根节点！在最上面。')">天气好吗？ (顶端)</div><br>
+            <div style="width:2px; height:20px; background:#4CAF50; margin:0 auto;"></div>
+            <div class="node-box" onclick="clickNode(this, '我是内部节点！我还要继续问。')">有场地吗？ (中间)</div><br>
+            <div style="width:2px; height:20px; background:#4CAF50; margin:0 auto;"></div>
+            <div class="node-box" onclick="clickNode(this, '我是叶节点！我已经是最终结论啦。')">户外运动 (底端)</div>
+            
+            <div class="flex-center" style="margin-top: 30px;">
+                <button class="btn-primary hidden" id="nextPhaseBtn1" onclick="switchPhase(2)">进入发现规律 ➡️</button>
+            </div>
+        </div>
+
+        <div id="phase2" class="phase-content hidden">
+            <div id="quizArea2"></div>
+            <div class="flex-center" style="margin-top: 20px;">
+                <button class="btn-primary hidden pulse-btn" id="nextPhaseBtn2" onclick="switchPhase(3)">进入归纳验证 ➡️</button>
+            </div>
+        </div>
+
+        <div id="phase3" class="phase-content hidden text-center">
+            <p>下面这棵树有3处名称标记错误，请点击错误的位置进行修复！</p>
+            <div class="node-box fix-err" id="f1" onclick="fixError(1)">害怕高吗？ [叶节点]</div><br>
+            <div class="node-box fix-err" id="f2" onclick="fixError(2)">旋转木马 [内部节点]</div><br>
+            <div class="node-box fix-err" id="f3" onclick="fixError(3)">身高≥120 [根节点]</div>
+            <div class="flex-center" style="margin-top: 20px;">
+                <button class="btn-primary hidden pulse-btn" id="nextPhaseBtn3" onclick="switchPhase(4)">进入迁移应用 ➡️</button>
+            </div>
+        </div>
+
+        <div id="phase4" class="phase-content hidden">
+            <div id="quizArea4"></div>
+            <div id="finalAward" class="hidden text-center" style="margin-top: 20px; padding: 20px; background: #F0FDF4; border-radius: 12px; color: #166534; font-weight: bold;">
+                🎉 恭喜你掌握了决策树的结构！
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+let cp = 1, phaseStates = {1:false, 2:false, 3:false, 4:false};
+let clicks = 0, fixes = 0;
+
+function li(a, t, v) { il.push({timestamp: Math.floor((Date.now()-ast)/1000), action: a, target: t, value: v}); }
+function showToast(msg, isErr=false) {
+    let t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.background = isErr ? '#EF4444' : '#10B981';
+    t.style.display = 'block';
+    setTimeout(()=> t.style.display = 'none', 2000);
+}
+function setHint(msg) { document.getElementById('hintBox').innerHTML = '💡 ' + msg; }
+
+function switchPhase(p) {
+    if(p > 1 && !phaseStates[p-1]) { showToast('请先完成上一阶段任务！', true); return; }
+    document.querySelectorAll('.tab').forEach((el, i) => el.classList.toggle('active', i+1 === p));
+    document.querySelectorAll('.phase-content').forEach((el, i) => el.classList.toggle('hidden', i+1 !== p));
+    cp = p;
+    li('switch_phase', 'phase_'+p, '');
+    if(p===2) initPhase2();
+    if(p===3) setHint("点击红色的错误标记，修正它们的名字！");
+    if(p===4) initPhase4();
+}
+
+function clickNode(el, txt) {
+    if(el.dataset.clicked) return;
+    el.dataset.clicked = true;
+    el.style.background = '#C8E6C9';
+    showToast(txt);
+    clicks++;
+    li('click_node', txt, '');
+    if(clicks >= 3) {
+        phaseStates[1] = true;
+        let btn = document.getElementById('nextPhaseBtn1');
+        btn.classList.remove('hidden');
+        btn.classList.add('pulse-btn');
+        setHint("干得好！你已经认识了树的所有节点。");
+    }
+}
+
+let q2Data = [
+    { q: "决策树的第一个问题所在的节点叫做______。", o: ["叶节点", "根节点", "分支节点"], a: 1 },
+    { q: "能够引出新问题的节点是根节点和______。", o: ["叶节点", "内部节点", "分支"], a: 1 },
+    { q: "决策树的末端，得出结论的地方叫做______。", o: ["内部节点", "叶节点", "树干"], a: 1 }
+];
+let q2Ans = [false, false, false];
+
+function initPhase2() {
+    setHint("填空补全决策树的结构知识。");
+    let html = '';
+    q2Data.forEach((item, idx) => {
+        html += `<div><p><b>${idx+1}. ${item.q}</b></p><div class="quiz-option-group">`;
+        item.o.forEach((opt, oIdx) => {
+            html += `<div class="quiz-opt" id="q2_${idx}_${oIdx}" onclick="selectQ2(${idx}, ${oIdx})">${opt}</div>`;
+        });
+        html += `</div></div>`;
+    });
+    document.getElementById('quizArea2').innerHTML = html;
+}
+
+function selectQ2(qIdx, oIdx) {
+    document.querySelectorAll(`[id^="q2_${qIdx}_"]`).forEach(el => el.classList.remove('selected', 'wrong'));
+    let el = document.getElementById(`q2_${qIdx}_${oIdx}`);
+    el.classList.add('selected');
+    li('select_p2', qIdx, oIdx);
+    if(q2Data[qIdx].a === oIdx) {
+        el.classList.add('correct');
+        showToast("回答正确！");
+        q2Ans[qIdx] = true;
+    } else {
+        el.classList.add('wrong');
+        showToast("再想想结构！", true);
+    }
+    if(q2Ans.every(v => v)) {
+        phaseStates[2] = true;
+        document.getElementById('nextPhaseBtn2').classList.remove('hidden');
+    }
+}
+
+function fixError(id) {
+    let el = document.getElementById('f'+id);
+    if(el.classList.contains('fixed')) return;
+    el.classList.remove('fix-err');
+    el.classList.add('fixed');
+    
+    if(id===1) el.innerHTML = "害怕高吗？ [根节点]";
+    if(id===2) el.innerHTML = "旋转木马 [叶节点]";
+    if(id===3) el.innerHTML = "身高≥120 [内部节点]";
+    
+    showToast("修复成功！");
+    li('fix_error', id, '');
+    fixes++;
+    if(fixes >= 3) {
+        phaseStates[3] = true;
+        document.getElementById('nextPhaseBtn3').classList.remove('hidden');
+        setHint("全部修复完成！进入下一步吧。");
+    }
+}
+
+let q4Data = [
+    { q: "在医疗诊断树中，第一个问题“有发烧吗？”是什么节点？", o: ["根节点", "内部节点", "叶节点"], a: 0 },
+    { q: "下面哪个选项是一个“叶节点”？", o: ["有咳嗽吗？", "普通感冒，多喝水", "发烧超过3天吗？"], a: 1 }
+];
+let q4Ans = [false, false];
+
+function initPhase4() {
+    setHint("尝试将结构知识迁移到医疗诊断场景。");
+    let html = '';
+    q4Data.forEach((item, idx) => {
+        html += `<div><p><b>${idx+1}. ${item.q}</b></p><div class="quiz-option-group">`;
+        item.o.forEach((opt, oIdx) => {
+            html += `<div class="quiz-opt" id="q4_${idx}_${oIdx}" onclick="selectQ4(${idx}, ${oIdx})">${opt}</div>`;
+        });
+        html += `</div></div>`;
+    });
+    document.getElementById('quizArea4').innerHTML = html;
+}
+
+function selectQ4(qIdx, oIdx) {
+    document.querySelectorAll(`[id^="q4_${qIdx}_"]`).forEach(el => el.classList.remove('selected', 'wrong'));
+    let el = document.getElementById(`q4_${qIdx}_${oIdx}`);
+    el.classList.add('selected');
+    li('select_p4', qIdx, oIdx);
+    if(q4Data[qIdx].a === oIdx) {
+        el.classList.add('correct');
+        showToast("回答正确！");
+        q4Ans[qIdx] = true;
+    } else {
+        el.classList.add('wrong');
+        showToast("再检查一下节点特征", true);
+    }
+    if(q4Ans.every(v => v)) {
+        phaseStates[4] = true;
+        document.getElementById('finalAward').classList.remove('hidden');
+        setHint("恭喜完成！");
+        window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData() }, '*');
+    }
+}
+
+function collectPageData(){
+    return {
+        timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+        simulationData: { status: phaseStates[4] ? 'completed' : 'in_progress', interactions: il, finalState: { currentPhase: cp, phaseStates } }
+    };
+}
+function rsd(d){
+    if(!d) return;
+    let s = d.simulationData?.finalState || d;
+    if(s.phaseStates) phaseStates = s.phaseStates;
+    if(s.currentPhase) switchPhase(s.currentPhase);
+}
+window.addEventListener('message', function(e){
+    if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+    if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

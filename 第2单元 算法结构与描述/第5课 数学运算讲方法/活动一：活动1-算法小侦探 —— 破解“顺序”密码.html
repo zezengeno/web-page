@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动1：算法小侦探 —— 破解“顺序”密码</title>
+<style>
+body { background: linear-gradient(135deg, #2C3E50, #4CA1AF); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); border: 1px solid rgba(255,255,255,0.2); margin-bottom: 20px; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #E74C3C, #C0392B); color: white; transition: all 0.3s cubic-bezier(0.4,0,0.2,1); }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(231,76,60,0.4); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; color: #666; }
+.btn-secondary { display: inline-block; padding: 10px 24px; border-radius: 12px; font-weight: 600; font-size: 14px; cursor: pointer; background: white; color: #2C3E50; border: 2px solid #2C3E50; transition: all 0.3s ease; }
+.btn-secondary:hover { background: #2C3E50; color: white; }
+.container { max-width: 1000px; margin: 0 auto; }
+.flex-center { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; background: rgba(0,0,0,0.8); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes scaleIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(231,76,60,0.6); } 50% { box-shadow: 0 0 0 15px rgba(231,76,60,0); } }
+@keyframes scalePop { from { transform: scale(0); } to { transform: scale(1); } }
+.success-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.9); z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: fadeIn 0.3s; backdrop-filter: blur(5px); }
+.success-icon { font-size: 100px; margin-bottom: 20px; animation: scalePop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.success-title { font-size: 32px; color: #2C3E50; font-weight: bold; }
+.tabs { display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 10px; }
+.tab { padding: 12px 20px; border-radius: 12px; font-weight: bold; background: rgba(255,255,255,0.5); cursor: pointer; transition: 0.3s; white-space: nowrap; border: 2px solid transparent; }
+.tab.active { background: white; color: #E74C3C; border-color: #E74C3C; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+.tab.locked { background: rgba(200,200,200,0.3); color: #999; cursor: not-allowed; }
+.tab.completed { background: #D5F5E3; color: #27AE60; border-color: #27AE60; }
+.hint-box { background: #FFF3CD; color: #856404; padding: 15px 20px; border-radius: 12px; margin-bottom: 20px; font-weight: bold; border-left: 6px solid #FFC107; display: flex; align-items: center; gap: 10px; font-size: 18px; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 20px 0; }
+.quiz-opt { padding: 12px 24px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; font-size: 16px; color: #2C3E50; }
+.quiz-opt:hover { border-color: #3498DB; background: #EBF5FB; }
+.quiz-opt.selected { border-color: #3498DB; background: #3498DB; color: white; }
+.quiz-opt.correct { background: #27AE60 !important; color: white !important; border-color: #27AE60 !important; }
+.quiz-opt.wrong { background: #E74C3C !important; color: white !important; border-color: #E74C3C !important; }
+.header-title { color: white; text-align: center; margin-bottom: 20px; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+.pulse { animation: pulse 2s infinite; }
+.shake { animation: shake 0.5s; }
+.drag-container { display: flex; gap: 15px; justify-content: center; padding: 20px; background: #F8F9F9; border-radius: 16px; min-height: 100px; border: 2px dashed #BDC3C7; transition: 0.3s; }
+.drag-container.dragover { background: #EBF5FB; border-color: #3498DB; transform: scale(1.02); }
+.drag-item { padding: 15px 30px; background: white; border: 2px solid #2C3E50; border-radius: 12px; font-weight: bold; cursor: grab; font-size: 18px; color: #2C3E50; box-shadow: 0 4px 6px rgba(0,0,0,0.1); user-select: none; }
+.drag-item:active { cursor: grabbing; }
+.log-box { background: #1E272E; color: #4CD137; padding: 15px; border-radius: 12px; font-family: monospace; min-height: 100px; margin-top: 20px; }
+.result-box { text-align: center; font-size: 36px; font-weight: bold; color: #E74C3C; margin: 20px 0; }
+.table { width: 100%; border-collapse: collapse; margin: 20px 0; background: white; border-radius: 12px; overflow: hidden; }
+.table th, .table td { padding: 15px; border: 1px solid #E2E8F0; text-align: center; }
+.table th { background: #2C3E50; color: white; }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+<div class="success-overlay hidden" id="successOverlay">
+    <div class="success-icon">🎉</div>
+    <div class="success-title" id="successText">阶段完成！</div>
+</div>
+
+<div class="container">
+    <h1 class="header-title">🔍 算法小侦探 —— 破解“顺序”密码</h1>
+    
+    <div class="tabs" id="tabs">
+        <div class="tab active" data-phase="1">1. 动手探索</div>
+        <div class="tab locked" data-phase="2">2. 发现规律</div>
+        <div class="tab locked" data-phase="3">3. 归纳验证</div>
+        <div class="tab locked" data-phase="4">4. 迁移应用</div>
+        <div class="tab" style="background:#8E44AD;color:white;" data-phase="5">📚 知识讲堂</div>
+    </div>
+
+    <div class="hint-box" id="hintBox"></div>
+
+    <div class="card" id="phase1">
+        <h2 style="color:#2C3E50">案件：自动计算器发生故障，请排查顺序问题！</h2>
+        <div style="font-size:18px; margin-bottom:10px;">输入华氏温度：<strong>100 °F</strong></div>
+        
+        <div class="drag-container" id="dropZone">
+        </div>
+
+        <div class="flex-center" style="margin-top:20px;">
+            <button class="btn-primary" id="executeBtn">⚙️ 执行计算</button>
+        </div>
+
+        <div class="result-box" id="resultOutput">-- ℃</div>
+        <div class="log-box" id="sysLog">等待执行...</div>
+    </div>
+
+    <div class="card hidden" id="phase2">
+        <h2>实验报告对比</h2>
+        <table class="table">
+            <tr><th>对比项</th><th>正确顺序</th><th>错误顺序</th></tr>
+            <tr><td>步骤1</td><td>减32 (100→68)</td><td>乘5 (100→500)</td></tr>
+            <tr><td>步骤2</td><td>乘5 (68→340)</td><td>除9 (500→55.6)</td></tr>
+            <tr><td>步骤3</td><td>除9 (340→37.8)</td><td>减32 (55.6→23.6)</td></tr>
+            <tr><td>最终结果</td><td style="color:#27AE60;font-weight:bold;">37.8℃ (正确)</td><td style="color:#E74C3C;font-weight:bold;">23.6℃ (错误)</td></tr>
+        </table>
+        
+        <div style="font-size:18px; margin-top:20px; background:#F8F9F9; padding:20px; border-radius:12px;">
+            算法的步骤必须按照 <div class="quiz-option-group" id="q1a">
+                <div class="quiz-opt" data-val="1">A. 任意顺序</div>
+                <div class="quiz-opt" data-val="2">B. 从大到小</div>
+                <div class="quiz-opt" data-val="3" data-correct="true">C. 固定顺序</div>
+            </div> 执行，否则结果就会 <div class="quiz-option-group" id="q1b">
+                <div class="quiz-opt" data-val="1">A. 一样正确</div>
+                <div class="quiz-opt" data-val="2" data-correct="true">B. 可能错误</div>
+                <div class="quiz-opt" data-val="3">C. 算得更快</div>
+            </div> 。
+        </div>
+    </div>
+
+    <div class="card hidden" id="phase3">
+        <h2>小华想沏茶，请将步骤拖拽排序</h2>
+        <div style="display:flex; gap:20px;">
+            <div style="flex:1;">
+                <div style="font-weight:bold; margin-bottom:10px;">目标顺序（请将右侧卡片拖入对应位置）：</div>
+                <div class="drag-container" style="flex-direction:column;" id="teaDropZone">
+                    <div style="padding:10px; border:1px dashed #999; border-radius:8px; text-align:center;" data-step="1">第1步</div>
+                    <div style="padding:10px; border:1px dashed #999; border-radius:8px; text-align:center;" data-step="2">第2步</div>
+                    <div style="padding:10px; border:1px dashed #999; border-radius:8px; text-align:center;" data-step="3">第3步</div>
+                    <div style="padding:10px; border:1px dashed #999; border-radius:8px; text-align:center;" data-step="4">第4步</div>
+                </div>
+            </div>
+            <div style="flex:1;">
+                <div style="font-weight:bold; margin-bottom:10px;">乱序卡片：</div>
+                <div class="drag-container" style="flex-direction:column; background:none; border:none;" id="teaSrcZone">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card hidden" id="phase4">
+        <h2>图书馆借书流程</h2>
+        <p>流程步骤：① 刷卡验证 → ② 扫描图书 → ③ 消磁 → ④ 打印凭条</p>
+        
+        <div style="margin-bottom:20px;">
+            <div style="font-weight:bold; margin-bottom:10px;">1. 下面哪个步骤应该放在第一位？</div>
+            <div class="quiz-option-group" id="q2">
+                <div class="quiz-opt" data-val="A">A. 扫描图书</div>
+                <div class="quiz-opt" data-val="B" data-correct="true">B. 刷卡验证</div>
+                <div class="quiz-opt" data-val="C">C. 消磁</div>
+            </div>
+        </div>
+        
+        <div style="margin-bottom:20px;">
+            <div style="font-weight:bold; margin-bottom:10px;">2. 如果先“消磁”再“扫描图书”会发生什么？</div>
+            <div class="quiz-option-group" id="q3">
+                <div class="quiz-opt" data-val="A" data-correct="true">A. 书没扫描就消磁，可能警报</div>
+                <div class="quiz-opt" data-val="B">B. 没有影响</div>
+                <div class="quiz-opt" data-val="C">C. 无法打印</div>
+            </div>
+        </div>
+        
+        <div>
+            <div style="font-weight:bold; margin-bottom:10px;">3. 这个借书流程属于什么结构？</div>
+            <div class="quiz-option-group" id="q4">
+                <div class="quiz-opt" data-val="A" data-correct="true">A. 顺序结构</div>
+                <div class="quiz-opt" data-val="B">B. 循环结构</div>
+                <div class="quiz-opt" data-val="C">C. 分支结构</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card hidden" id="phase5">
+        <h2>🎉 恭喜你成为算法小侦探！</h2>
+        <div style="background:#EBF5FB; padding:20px; border-radius:12px; margin-bottom:15px; border-left:5px solid #3498DB;">
+            <h3>教材核心提炼</h3>
+            <ul style="font-size:18px; line-height:2;">
+                <li><strong>什么是算法？</strong> 算法是按顺序执行计算步骤解决问题的方法。</li>
+                <li><strong>什么是顺序结构？</strong> “一步一步按顺序做”的结构叫作顺序结构，是最基本的控制结构。</li>
+                <li><strong>关键注意：</strong> 只有执行完前一步，才能执行下一步。顺序错误会导致结果错误或流程失败。</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="flex-center" style="margin-top:20px; padding-bottom:40px;">
+        <button class="btn-primary" id="nextPhaseBtn">✓ 本关完成，进入下一阶段</button>
+    </div>
+</div>
+
+<script>
+let cp = 1, cr = 1, ast = Date.now(), il = [];
+let errCount = {};
+let phaseStatus = { 1: false, 2: false, 3: false, 4: false, 5: true };
+let roundStatus = { 1: false, 2: false, 3: false };
+let dragSrcEl = null;
+
+const cardsData = [
+    { id: 'c1', text: '减32', val: 'sub' },
+    { id: 'c2', text: '乘5', val: 'mul' },
+    { id: 'c3', text: '除9', val: 'div' }
+];
+
+const teaData = [
+    { id: 't1', text: '① 烧水', correct: 2 },
+    { id: 't2', text: '② 洗杯子', correct: 1 },
+    { id: 't3', text: '③ 放茶叶', correct: 3 },
+    { id: 't4', text: '④ 倒水', correct: 4 }
+];
+let teaAns = {};
+
+function li(a, t, v) {
+    il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v });
+}
+
+function showToast(msg, type = 'info') {
+    const t = document.getElementById('toast');
+    t.innerHTML = msg;
+    t.style.display = 'block';
+    t.style.background = type === 'error' ? 'rgba(231,76,60,0.9)' : (type === 'success' ? 'rgba(39,174,96,0.9)' : 'rgba(0,0,0,0.8)');
+    setTimeout(() => { t.style.display = 'none'; }, 2500);
+}
+
+function showSuccess(msg) {
+    const ov = document.getElementById('successOverlay');
+    document.getElementById('successText').innerText = msg;
+    ov.classList.remove('hidden');
+    setTimeout(() => { ov.classList.add('hidden'); }, 1500);
+}
+
+function updateHint() {
+    const hints = {
+        1: { 
+            1: "🧪 第1轮：标准模式，卡片已排好正确顺序，请直接点击【执行计算】。",
+            2: "🔍 第2轮：故障现场，顺序被打乱了！请拖动卡片恢复【减32 → 乘5 → 除9】的顺序后执行。",
+            3: "📊 第3轮：侦探报告，对比刚才的两次结果。请点击下方进入下一阶段。"
+        },
+        2: "💡 提示：仔细观察对比表中的数据，点击正确的选项完成报告填空。",
+        3: "💡 提示：洗杯子、烧水、放茶叶、倒水，你会按什么顺序做？拖拽卡片到左侧对应步骤。",
+        4: "💡 提示：根据图书馆借书的实际生活经验，完成3道单选题。",
+        5: "📚 知识讲堂：回顾并牢记这些重点知识！"
+    };
+    let box = document.getElementById('hintBox');
+    if (cp === 1) box.innerHTML = hints[1][cr];
+    else box.innerHTML = hints[cp] || "";
+}
+
+function initDragPhase1() {
+    const zone = document.getElementById('dropZone');
+    zone.innerHTML = '';
+    let arr = [...cardsData];
+    if (cr === 2) arr = [cardsData[1], cardsData[2], cardsData[0]]; 
+    
+    arr.forEach(c => {
+        let el = document.createElement('div');
+        el.className = 'drag-item';
+        el.draggable = (cr === 2);
+        el.innerText = c.text;
+        el.dataset.val = c.val;
+        
+        el.addEventListener('dragstart', function(e) {
+            dragSrcEl = this;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', this.dataset.val);
+            this.style.opacity = '0.4';
+        });
+        el.addEventListener('dragend', function(e) { this.style.opacity = '1'; });
+        zone.appendChild(el);
+    });
+
+    zone.addEventListener('dragover', function(e) {
+        if(cr !== 2) return;
+        e.preventDefault();
+        this.classList.add('dragover');
+    });
+    zone.addEventListener('dragleave', function(e) { this.classList.remove('dragover'); });
+    zone.addEventListener('drop', function(e) {
+        if(cr !== 2) return;
+        e.preventDefault();
+        this.classList.remove('dragover');
+        if (dragSrcEl && dragSrcEl.parentNode === this) {
+            const afterElement = getDragAfterElement(this, e.clientX);
+            if (afterElement == null) this.appendChild(dragSrcEl);
+            else this.insertBefore(dragSrcEl, afterElement);
+            li('drag_sort', 'phase1', 'reordered');
+        }
+    });
+}
+
+function getDragAfterElement(container, x) {
+    const draggableElements = [...container.querySelectorAll('.drag-item:not(.dragging)')];
+    return draggableElements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = x - box.left - box.width / 2;
+        if (offset < 0 && offset > closest.offset) return { offset: offset, element: child };
+        else return closest;
+    }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
+
+document.getElementById('executeBtn').addEventListener('click', () => {
+    let items = document.querySelectorAll('#dropZone .drag-item');
+    let seq = Array.from(items).map(i => i.dataset.val);
+    let log = document.getElementById('sysLog');
+    let res = document.getElementById('resultOutput');
+    let val = 100;
+    
+    let isCorrectOrder = seq[0]==='sub' && seq[1]==='mul' && seq[2]==='div';
+    
+    log.innerHTML = `初始值：${val}<br>`;
+    
+    seq.forEach((op, idx) => {
+        if(op === 'sub') { log.innerHTML += `步${idx+1}: 减32 -> ${val} - 32 = ${val-32}<br>`; val -= 32; }
+        if(op === 'mul') { log.innerHTML += `步${idx+1}: 乘5 -> ${val} * 5 = ${val*5}<br>`; val *= 5; }
+        if(op === 'div') { log.innerHTML += `步${idx+1}: 除9 -> ${val} / 9 = ${(val/9).toFixed(1)}<br>`; val = (val/9).toFixed(1); }
+    });
+
+    res.innerText = val + ' ℃';
+    li('execute_calc', `round${cr}`, seq.join(','));
+
+    if (cr === 1) {
+        showSuccess('第1轮完成，获得正确结果！');
+        roundStatus[1] = true;
+        cr = 2;
+        setTimeout(() => { initDragPhase1(); updateHint(); }, 1500);
+    } else if (cr === 2) {
+        if (isCorrectOrder) {
+            showSuccess('顺序修复成功，计算正确！');
+            roundStatus[2] = true;
+            cr = 3;
+            phaseStatus[1] = true;
+            checkPhaseComplete();
+            setTimeout(() => { updateHint(); }, 1500);
+        } else {
+            document.getElementById('executeBtn').classList.add('shake');
+            setTimeout(()=>document.getElementById('executeBtn').classList.remove('shake'), 500);
+            
+            errCount['p1_r2'] = (errCount['p1_r2'] || 0) + 1;
+            if(errCount['p1_r2'] >= 5) showToast('💡 提示：回忆温度公式，必须先减32求温差，再乘5除9。', 'error');
+            else showToast('❌ 结果不对！请检查步骤顺序是否和公式一致', 'error');
+        }
+    }
+});
+
+function initPhase3() {
+    const src = document.getElementById('teaSrcZone');
+    const dsts = document.querySelectorAll('#teaDropZone div');
+    src.innerHTML = '';
+    teaAns = {};
+    
+    let arr = [...teaData].sort(() => Math.random() - 0.5);
+    arr.forEach(t => {
+        let el = document.createElement('div');
+        el.className = 'drag-item';
+        el.draggable = true;
+        el.innerText = t.text;
+        el.dataset.id = t.id;
+        el.dataset.c = t.correct;
+        el.addEventListener('dragstart', function(e) {
+            dragSrcEl = this;
+            e.dataTransfer.effectAllowed = 'move';
+        });
+        src.appendChild(el);
+    });
+
+    dsts.forEach(dst => {
+        dst.addEventListener('dragover', function(e) { e.preventDefault(); this.style.background = '#EBF5FB'; });
+        dst.addEventListener('dragleave', function(e) { this.style.background = 'none'; });
+        dst.addEventListener('drop', function(e) {
+            e.preventDefault();
+            this.style.background = 'none';
+            if (dragSrcEl) {
+                this.innerHTML = '';
+                this.appendChild(dragSrcEl);
+                teaAns[this.dataset.step] = dragSrcEl.dataset.c;
+                li('drop_tea', this.dataset.step, dragSrcEl.dataset.id);
+                checkPhase3();
+            }
+        });
+    });
+}
+
+function checkPhase3() {
+    let allFilled = true;
+    let allCorrect = true;
+    for(let i=1; i<=4; i++) {
+        if(!teaAns[i]) allFilled = false;
+        if(teaAns[i] != i) allCorrect = false;
+    }
+    if (allFilled) {
+        if (allCorrect) {
+            showSuccess('排序完全正确！');
+            phaseStatus[3] = true;
+            checkPhaseComplete();
+        } else {
+            showToast('❌ 顺序有误，请重新排列', 'error');
+            errCount['p3'] = (errCount['p3'] || 0) + 1;
+            if(errCount['p3'] >= 5) showToast('💡 提示：先洗杯子才能烧水，水开了才能放茶叶倒水哦。', 'error');
+        }
+    }
+}
+
+document.querySelectorAll('.quiz-opt').forEach(opt => {
+    opt.addEventListener('click', function() {
+        let parent = this.parentElement;
+        let pId = parent.id;
+        parent.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('selected', 'correct', 'wrong'));
+        this.classList.add('selected');
+        
+        let isCorrect = this.dataset.correct === 'true';
+        if (isCorrect) {
+            this.classList.add('correct');
+            showToast('✅ 选择正确！', 'success');
+        } else {
+            this.classList.add('wrong');
+            this.classList.add('shake');
+            setTimeout(() => this.classList.remove('shake'), 500);
+            errCount[pId] = (errCount[pId] || 0) + 1;
+            if(errCount[pId] >= 5) showToast('💡 提示：顺序不能乱，必须固定执行。', 'error');
+            else showToast('❌ 选择错误，请重试', 'error');
+        }
+        
+        li('quiz_select', pId, this.dataset.val);
+        checkPhaseComplete();
+    });
+});
+
+function checkPhaseComplete() {
+    let btn = document.getElementById('nextPhaseBtn');
+    btn.classList.remove('pulse');
+    
+    if (cp === 1 && phaseStatus[1]) {
+        btn.classList.add('pulse');
+        document.querySelector('.tab[data-phase="2"]').classList.remove('locked');
+        document.querySelector('.tab[data-phase="2"]').classList.add('unlocked');
+    }
+    else if (cp === 2) {
+        let q1a = document.querySelector('#q1a .correct');
+        let q1b = document.querySelector('#q1b .correct');
+        if (q1a && q1b) {
+            phaseStatus[2] = true;
+            btn.classList.add('pulse');
+            document.querySelector('.tab[data-phase="3"]').classList.remove('locked');
+        }
+    }
+    else if (cp === 3 && phaseStatus[3]) {
+        btn.classList.add('pulse');
+        document.querySelector('.tab[data-phase="4"]').classList.remove('locked');
+    }
+    else if (cp === 4) {
+        let q2 = document.querySelector('#q2 .correct');
+        let q3 = document.querySelector('#q3 .correct');
+        let q4 = document.querySelector('#q4 .correct');
+        if (q2 && q3 && q4) {
+            phaseStatus[4] = true;
+            btn.classList.add('pulse');
+            btn.innerText = "进入知识讲堂";
+            setTimeout(() => { if (cp === 4) goPhase(5); }, 3000);
+        }
+    }
+}
+
+function goPhase(p) {
+    if (p < 5 && document.querySelector(`.tab[data-phase="${p}"]`).classList.contains('locked')) {
+        showToast('🔒 请先完成当前任务解锁！', 'error');
+        return;
+    }
+    
+    if (cp === 1 && !phaseStatus[1] && p > 1) { showToast('⚠️ 第一阶段未完成！', 'error'); return; }
+    if (cp === 2 && !phaseStatus[2] && p > 2) { showToast('⚠️ 请选出正确的结论！', 'error'); return; }
+    if (cp === 3 && !phaseStatus[3] && p > 3) { showToast('⚠️ 请完成正确排序！', 'error'); return; }
+    if (cp === 4 && !phaseStatus[4] && p > 4) { showToast('⚠️ 请答对所有题目！', 'error'); return; }
+
+    document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    
+    document.getElementById(`phase${p}`).classList.remove('hidden');
+    document.querySelector(`.tab[data-phase="${p}"]`).classList.add('active');
+    
+    if (cp > 0 && phaseStatus[cp]) document.querySelector(`.tab[data-phase="${cp}"]`).classList.add('completed');
+    
+    cp = p;
+    updateHint();
+    li('change_phase', 'nav', p);
+    
+    if (p === 3 && !teaAns[1]) initPhase3();
+    
+    let btn = document.getElementById('nextPhaseBtn');
+    btn.classList.remove('pulse');
+    if (p === 5) btn.classList.add('hidden');
+    else btn.classList.remove('hidden');
+    checkPhaseComplete();
+}
+
+document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', function() {
+        let p = parseInt(this.dataset.phase);
+        goPhase(p);
+    });
+});
+
+document.getElementById('nextPhaseBtn').addEventListener('click', () => {
+    if (cp < 5) goPhase(cp + 1);
+});
+
+function collectPageData() {
+    let t = Math.floor((Date.now() - ast) / 1000);
+    return {
+        timeSpentSeconds: t,
+        simulationData: {
+            activityType: 'algorithm_order_crack',
+            status: phaseStatus[4] ? 'completed' : 'in_progress',
+            interactions: il,
+            finalState: { currentPhase: cp, currentRound: cr, phases: phaseStatus }
+        }
+    };
+}
+
+function rsd(d) {
+    if(!d) return;
+    let s = d.simulationData?.finalState || d;
+    if(s.phases) phaseStatus = s.phases;
+    if(s.currentRound) cr = s.currentRound;
+    if(s.currentPhase) goPhase(s.currentPhase);
+}
+
+window.addEventListener('message', function(e) {
+    if(e.data?.type === 'REQUEST_SUBMISSION') {
+        window.parent.postMessage({
+            type: 'SUBMIT_ACTIVITY_DATA',
+            data: collectPageData(),
+            html: document.documentElement.outerHTML
+        }, '*');
+    }
+    if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+
+initDragPhase1();
+updateHint();
+</script>
+</body>
+</html>

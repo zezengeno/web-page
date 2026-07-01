@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第11课 活动4 - 小小算法工程师</title>
+<style>
+:root { --primary: #6A0DAD; --primary-light: #F3E8FF; }
+body { background: linear-gradient(135deg, #FAF5FF, #F3E8FF); min-height: 100vh; font-family: sans-serif; margin: 0; padding: 20px; }
+.card { background: white; border-radius: 20px; padding: 30px; box-shadow: 0 8px 30px rgba(0,0,0,0.08); max-width: 1000px; margin: 0 auto; }
+.tabs { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; }
+.tab { padding: 10px 24px; border-radius: 30px; background: #e2e8f0; font-weight: bold; }
+.tab.active { background: var(--primary); color: white; }
+.tab.completed { background: #10B981; color: white; }
+.hint-box { background: var(--primary-light); border-left: 4px solid var(--primary); padding: 15px; border-radius: 8px; margin-bottom: 20px; font-weight: bold; color: var(--primary); }
+.btn-primary { padding: 12px 28px; border-radius: 12px; font-weight: 600; border: none; cursor: pointer; background: var(--primary); color: white; transition: 0.3s; }
+.btn-primary:hover { transform: translateY(-2px); }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; background: rgba(0,0,0,0.8); color: white; z-index: 999; display: none; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; display: block; margin-bottom: 10px; font-weight: bold; }
+.quiz-opt.correct { background: #10B981 !important; color: white; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white; }
+.stamp-area { display: flex; gap: 10px; margin-bottom: 15px; align-items: center; }
+.stamp-btn { padding: 8px 16px; border: 2px solid #cbd5e1; border-radius: 8px; cursor: pointer; background: white; }
+.stamp-btn.stamped { border-color: var(--primary); background: var(--primary-light); pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="toast" id="toast">提示信息</div>
+<div class="card">
+    <h1 style="text-align:center;color:var(--primary);">🏗️ 小小算法工程师</h1>
+    <div class="tabs" id="tabs"><div class="tab active">1. 探索</div><div class="tab">2. 规律</div><div class="tab">3. 验证</div><div class="tab">4. 应用</div></div>
+    <div class="hint-box" id="global-hint">🔍 请根据火车票儿童购票规定，判断小夏该买什么票。</div>
+    
+    <div id="stage1">
+        <h3>购票分析（小夏：11岁）</h3>
+        <p>规定：满6岁且未满14岁购买儿童优惠票。</p>
+        <button class="quiz-opt" onclick="ans(this, 0, 1)">全价票</button>
+        <button class="quiz-opt" onclick="ans(this, 1, 1)">儿童优惠票</button>
+        <button class="quiz-opt" onclick="ans(this, 0, 1)">免费</button>
+        <button class="btn-primary hidden" id="s1-next" onclick="goStage(2)" style="margin-top:20px;">下一步</button>
+    </div>
+
+    <div id="stage2" class="hidden">
+        <h3>总结规律</h3>
+        <p>儿童购票问题和闰年判断问题都使用了哪种算法结构？</p>
+        <button class="quiz-opt" onclick="ans(this, 0, 2)">顺序结构</button>
+        <button class="quiz-opt" onclick="ans(this, 1, 2)">多分支结构</button>
+        <button class="quiz-opt" onclick="ans(this, 0, 2)">循环结构</button>
+        <button class="btn-primary hidden" id="s2-next" onclick="goStage(3)" style="margin-top:20px;">下一步</button>
+    </div>
+
+    <div id="stage3" class="hidden">
+        <h3>工程师盖章 (判断对错)</h3>
+        <div class="stamp-area">
+            <span>“能被4整除的年份一定是闰年”</span>
+            <button class="stamp-btn" onclick="stamp(this, 0, 3)">✅对</button>
+            <button class="stamp-btn" onclick="stamp(this, 1, 3)">❌错</button>
+        </div>
+        <div class="stamp-area">
+            <span>“算法可以用流程图来表示”</span>
+            <button class="stamp-btn" onclick="stamp(this, 1, 3)">✅对</button>
+            <button class="stamp-btn" onclick="stamp(this, 0, 3)">❌错</button>
+        </div>
+        <button class="btn-primary hidden" id="s3-next" onclick="goStage(4)" style="margin-top:20px;">下一步</button>
+    </div>
+
+    <div id="stage4" class="hidden">
+        <h3>医院挂号系统 (综合应用)</h3>
+        <p>规则：优先判断体温，≥37.3℃为发热门诊；否则按年龄，≥65岁为老年号。</p>
+        <p>1. 70岁老爷爷，体温36.5℃，挂什么号？</p>
+        <button class="quiz-opt" onclick="ans(this, 1, 4, 1)">老年号</button>
+        <button class="quiz-opt" onclick="ans(this, 0, 4, 1)">发热门诊</button>
+        <div id="finalAward" class="hidden" style="margin-top:20px; background:#F3E8FF; padding:20px; border-radius:12px; text-align:center; color:var(--primary); border:2px solid var(--primary);">🏆 恭喜获得“算法工程师”认证！</div>
+    </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id), $$ = sel => document.querySelectorAll(sel);
+const toast = msg => { let t = $('toast'); t.innerText=msg; t.style.display='block'; setTimeout(()=>t.style.display='none', 2000); }
+const setHint = msg => $('global-hint').innerText = `🔍 ${msg}`;
+
+function ans(el, correct, s, q) {
+    el.parentElement.querySelectorAll('.quiz-opt').forEach(b => b.classList.remove('wrong','correct'));
+    if(correct) { 
+        el.classList.add('correct'); toast('✅'); 
+        if(s===1) $('s1-next').classList.remove('hidden');
+        if(s===2) $('s2-next').classList.remove('hidden');
+        if(s===4) $('finalAward').classList.remove('hidden');
+    } else { el.classList.add('wrong'); toast('❌'); }
+}
+
+let stamps = 0;
+function stamp(el, correct, s) {
+    let p = el.parentElement;
+    if(correct) {
+        el.classList.add('stamped'); toast('✅ 判断正确！'); stamps++;
+        p.querySelectorAll('button').forEach(b => b.disabled = true);
+        if(stamps === 2) $('s3-next').classList.remove('hidden');
+    } else { toast('❌ 仔细想想哦，这句话是对还是错？'); }
+}
+
+function goStage(n) {
+    $$('.tab').forEach((t,i) => { t.className='tab'; if(i<n-1)t.classList.add('completed'); if(i===n-1)t.classList.add('active'); });
+    $$('[id^=stage]').forEach(d => d.classList.add('hidden')); $('stage'+n).classList.remove('hidden');
+    if(n===2) setHint('思考算法结构的类型'); if(n===3) setHint('为说法判断对错'); if(n===4) setHint('应用多分支结构解决挂号问题');
+}
+window.addEventListener('message', e => { if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: { status: !$('finalAward').classList.contains('hidden')?'completed':'in_progress' }, html: document.documentElement.outerHTML }, '*'); });
+</script>
+</body>
+</html>

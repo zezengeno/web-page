@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第29课 智能工具再体验 - 全流程互动大课件</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;color:#162033;background:#f5f7fb}
+body{overflow:hidden}
+button{font-family:inherit}
+.app{height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#fff8ef 0%,#eefcf8 35%,#edf4ff 70%,#fffaf2 100%);position:relative}
+.topbar{position:relative;height:92px;display:grid;grid-template-columns:310px 1fr auto;gap:18px;align-items:center;padding:12px 18px;background:rgba(255,255,255,.94);box-shadow:0 12px 30px rgba(15,23,42,.07);z-index:20}
+.topbar::after{content:"";position:absolute;bottom:-3px;left:0;right:0;height:3px;background:linear-gradient(90deg,#ef5d5d,#f59e0b,#14b8a6,#6366f1,#ef5d5d);background-size:200% 100%;animation:gradientMove 4s linear infinite;z-index:21}
+@keyframes gradientMove{0%{background-position:0 0}100%{background-position:200% 0}}
+.brand h1{margin:0;font-size:20px;line-height:1.2;color:#102033}
+.brand p{margin:6px 0 0;font-size:12px;color:#64748b}
+.progress{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;align-items:center}
+.node{min-height:58px;border:0;border-radius:14px;background:#eef4f8;color:#475569;padding:7px 5px;cursor:pointer;box-shadow:inset 0 0 0 1px #d7e2ec;transition:all .3s cubic-bezier(.25,.8,.25,1)}
+.node:hover{transform:translateY(-2px);background:#e2eff8;box-shadow:0 8px 16px rgba(15,23,42,.05)}
+.node b{display:block;font-size:17px;line-height:1}
+.node span{display:block;margin-top:5px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.active{background:#ef5d5d;color:#fff;box-shadow:0 12px 22px rgba(239,93,93,.24)}
+.node.done{background:#1fae74;color:#fff;box-shadow:0 12px 22px rgba(31,174,116,.2)}
+.tools{display:flex;gap:10px;justify-content:flex-end;align-items:center;white-space:nowrap}
+.tool-btn{height:42px;border:1px solid #dbe5ef;background:#fff;color:#334155;border-radius:13px;padding:0 18px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .25s}
+.tool-btn:hover{border-color:#ef5d5d;color:#ef5d5d;transform:translateY(-2px);box-shadow:0 6px 12px rgba(239,93,93,.15)}
+.mode-btn{min-width:120px}
+.stage-viewport{position:relative;flex:1;min-height:0;padding:18px 72px 62px;overflow:hidden;z-index:10}
+.stage{display:none;height:100%}
+.stage.active{display:block}
+.rich-layout{position:relative;height:100%;overflow:hidden;background:rgba(255,255,255,.92);border:1px solid rgba(148,163,184,.28);border-radius:26px;box-shadow:0 28px 76px rgba(15,23,42,.13)}
+.rich-layout::before{content:"✨";position:absolute;top:20px;left:24px;font-size:24px;opacity:.6;animation:floatObj 3s ease-in-out infinite alternate;z-index:1}
+.rich-layout::after{content:"💡";position:absolute;bottom:30px;right:30px;font-size:32px;opacity:.4;animation:floatObj 4s ease-in-out infinite alternate-reverse;z-index:1}
+@keyframes floatObj{from{transform:translateY(0)}to{transform:translateY(-15px)}}
+.stage-page{display:none;height:100%;padding:30px 34px;overflow:hidden;position:relative;z-index:2}
+.stage-page.active{display:block}
+.stage-page.active>*{animation:springUp .65s cubic-bezier(.175,.885,.32,1.275) both}
+.stage-page.active>*:nth-child(1){animation-delay:.05s}
+.stage-page.active>*:nth-child(2){animation-delay:.15s}
+.stage-page.active>*:nth-child(3){animation-delay:.25s}
+.stage-page.active>*:nth-child(4){animation-delay:.35s}
+@keyframes springUp{0%{opacity:0;transform:translateY(30px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.scroll-mode .stage-viewport{overflow:auto;padding-bottom:28px}
+.scroll-mode .stage{height:auto;display:block;margin-bottom:30px}
+.scroll-mode .rich-layout{height:auto;overflow:visible}
+.scroll-mode .stage-page{display:block;min-height:70vh;height:auto;overflow:visible;border-bottom:1px solid #e5edf5}
+.scroll-mode .pager{display:none}
+.page-center{display:flex;flex-direction:column;justify-content:center;min-height:100%}
+.scroll-mode .page-center{min-height:70vh}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:#fff0f0;color:#b42323;padding:7px 12px;font-size:13px;font-weight:900;width:max-content}
+h2{font-size:38px;line-height:1.2;margin:16px 0 30px;color:#101827;font-weight:900;letter-spacing:0}
+h3{font-size:23px;margin:0 0 10px;color:#142033}
+p,ul,li{font-size:max(16px,1.01vw);line-height:1.7;color:#334155}
+.hero-grid,.two-col{display:grid;grid-template-columns:1.04fr .96fr;gap:24px;align-items:stretch}
+.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.four-col{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:20px;box-shadow:0 12px 30px rgba(15,23,42,.06);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+.card:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 20px 40px rgba(15,23,42,.1)}
+.accent-red{border-left:5px solid #ef5d5d}.accent-teal{border-left:5px solid #14b8a6}.accent-amber{border-left:5px solid #f59e0b}.accent-indigo{border-left:5px solid #6366f1}.accent-green{border-left:5px solid #22c55e}
+.hl-red{color:#ef5d5d;font-weight:bold;padding:0 4px}.hl-teal{color:#14b8a6;font-weight:bold;padding:0 4px}.hl-amber{color:#f59e0b;font-weight:bold;padding:0 4px}.hl-indigo{color:#6366f1;font-weight:bold;padding:0 4px}.hl-green{color:#16a34a;font-weight:bold;padding:0 4px}
+.theme-red h2{color:#ef5d5d}.theme-teal h2{color:#14b8a6}.theme-amber h2{color:#d97706}.theme-indigo h2{color:#6366f1}.theme-green h2{color:#16a34a}
+.teacher-note{background:#f8fafc;border:1px solid #dbe5ef;border-radius:18px;padding:18px}
+.discovery{background:#fffbeb;border:2px dashed #f59e0b}
+.img-placeholder{width:100%;min-height:270px;border-radius:22px;background:linear-gradient(135deg,#f8fbff,#e8f5ff);border:2px dashed #93c5fd;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;overflow:hidden;color:#1e3a8a;transition:transform .3s}
+.img-placeholder:hover{transform:scale(1.02);box-shadow:0 15px 35px rgba(59,130,246,.15)}
+.img-placeholder .icon{font-size:60px;animation:floatObj 3s ease-in-out infinite alternate}
+.img-placeholder code{display:block;margin-top:10px;white-space:normal;color:#475569}
+.intro-slide{height:100%;display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:stretch;background:#edf3f8;border-radius:24px;padding:18px;overflow:hidden}
+.intro-letter{background:#fff;border:1px solid #cfe0f3;border-radius:16px;padding:22px;box-shadow:0 8px 18px rgba(15,23,42,.06)}
+.intro-letter h2{font-size:28px;margin:0 0 30px;color:#0f3fae}
+.letter-badge{background:#eef5ff;border-radius:12px;padding:14px 16px;color:#0f3fae;font-weight:900;margin-bottom:18px}
+.intro-cases{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:16px;height:100%;min-height:0}
+.intro-card{background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 18px rgba(15,23,42,.06);border:1px solid #e5eef8;height:100%;position:relative;overflow:hidden;transition:all .3s}
+.intro-card:hover{transform:translateY(-4px);box-shadow:0 15px 25px rgba(15,23,42,.1)}
+.intro-img-placeholder{width:100%;flex:1;min-height:0;border-radius:12px;background:linear-gradient(135deg,#fff7ed,#e0f2fe);border:1px dashed #bfdbfe;display:flex;align-items:center;justify-content:center;font-size:44px}
+.speech-bubble{position:relative;border:0;background:#eef6ff;color:#0f4bd4;border-radius:12px;padding:12px 14px;min-height:44px;font-size:14px;font-weight:900;line-height:1.3;cursor:pointer;transition:.22s;text-align:left}
+.speech-bubble::before{content:"";position:absolute;top:-8px;left:20px;border-width:0 8px 8px 8px;border-style:solid;border-color:transparent transparent #eef6ff transparent}
+.speech-bubble:hover{transform:translateY(-2px);background:#e2efff;box-shadow:0 8px 16px rgba(37,99,235,.14)}
+.keyword-pill{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.5);border-radius:999px;padding:12px 28px;color:#fff;font-size:22px;font-weight:900;box-shadow:0 15px 35px rgba(15,23,42,.3);opacity:0;pointer-events:none;transition:all .4s cubic-bezier(.34,1.56,.64,1)}
+.intro-card.revealed .keyword-pill{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.intro-card.revealed .intro-img-placeholder,.intro-card.revealed .speech-bubble{filter:blur(3px) opacity(.6)}
+.keyword-a{background:linear-gradient(135deg,#8b5cf6,#7c3aed)}.keyword-b{background:linear-gradient(135deg,#0ea5e9,#2563eb)}.keyword-c{background:linear-gradient(135deg,#14b8a6,#0d9488)}.keyword-d{background:linear-gradient(135deg,#f97316,#ea580c)}
+.explain-layout{display:flex;flex-direction:column;height:100%;gap:30px}
+.explain-top{text-align:center}
+.explain-top h2{margin-bottom:16px}
+.explain-top .conclusion{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,#f0f4ff,#e0e7ff);border-radius:999px;font-weight:900;color:#3730a3;font-size:20px;margin:0 0 30px;border:2px solid #c7d2fe;box-shadow:0 10px 25px rgba(99,102,241,.15)}
+.theme-red .explain-top .conclusion{background:linear-gradient(135deg,#fff0f0,#ffe4e6);color:#be123c;border-color:#fecdd3}
+.theme-teal .explain-top .conclusion{background:linear-gradient(135deg,#f0fdfa,#ccfbf1);color:#0f766e;border-color:#99f6e4}
+.theme-amber .explain-top .conclusion{background:linear-gradient(135deg,#fffbeb,#fef3c7);color:#b45309;border-color:#fde68a}
+.theme-green .explain-top .conclusion{background:linear-gradient(135deg,#f0fdf4,#dcfce7);color:#15803d;border-color:#bbf7d0}
+.explain-body{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:flex-start;flex:1}
+.explain-media{display:flex;align-items:flex-start;justify-content:center;height:auto;padding-top:0}
+.explain-media .img-placeholder{min-height:0;max-height:320px}
+.flowline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0}
+.chain-step{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px 18px;font-weight:900;color:#102033;box-shadow:0 6px 12px rgba(15,23,42,.04);transition:transform .2s}
+.chain-step:hover{transform:translateY(-3px);border-color:#93c5fd}
+.arrow{font-weight:900;color:#ef5d5d;font-size:20px}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:8px 12px;font-size:14px;font-weight:900}
+.pill-red{background:#fee2e2;color:#b91c1c}.pill-teal{background:#ccfbf1;color:#0f766e}.pill-blue{background:#dbeafe;color:#1d4ed8}.pill-amber{background:#ffedd5;color:#c2410c}.pill-green{background:#dcfce7;color:#15803d}.pill-indigo{background:#e0e7ff;color:#4338ca}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.bad{border-left:5px solid #ef4444}.good{border-left:5px solid #22c55e}
+.quiz{display:grid;gap:12px;margin-top:14px}
+.choice{border:2px solid #dbe5ef;background:#fff;border-radius:15px;padding:14px 18px;text-align:left;font-size:16px;line-height:1.45;cursor:pointer;color:#334155;transition:all .3s cubic-bezier(.25,.8,.25,1);font-weight:bold}
+.choice:hover{border-color:#ef5d5d;transform:translateX(8px);box-shadow:0 8px 20px rgba(239,93,93,.15)}
+.choice.correct{background:#ecfdf5;border-color:#22c55e;color:#14532d;transform:scale(1.02)}
+.choice.wrong{background:#fef2f2;border-color:#ef4444;color:#991b1b;animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.mini-table{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:180px 1fr;gap:14px;align-items:stretch}
+.row b{background:#f1f5f9;border-radius:14px;padding:14px;color:#102033;text-align:center;font-size:18px}
+.row span{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;color:#334155;box-shadow:0 4px 10px rgba(15,23,42,.03)}
+.def-stack{display:flex;flex-direction:column;gap:18px}
+.def-banner{display:flex;align-items:center;gap:14px;padding:18px 22px;border-radius:20px;color:#fff;font-size:30px;font-weight:900;box-shadow:0 14px 28px rgba(15,23,42,.12)}
+.def-banner .icon{font-size:34px}
+.theme-indigo .def-banner{background:linear-gradient(135deg,#6366f1,#8b5cf6)}
+.theme-teal .def-banner{background:linear-gradient(135deg,#14b8a6,#0ea5e9)}
+.theme-green .def-banner{background:linear-gradient(135deg,#22c55e,#16a34a)}
+.theme-red .def-banner{background:linear-gradient(135deg,#ef5d5d,#f97316)}
+.def-meaning{background:#fff;border-left:6px solid #22c55e;border-radius:18px;padding:18px 22px;border-top:1px solid #dcfce7;border-right:1px solid #dcfce7;border-bottom:1px solid #dcfce7;box-shadow:0 10px 24px rgba(34,197,94,.08)}
+.def-examples{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.def-examples .card{min-height:150px}
+.def-flow{display:grid;grid-template-columns:1fr 60px 1fr 60px 1fr;gap:10px;align-items:center}
+.flow-box{background:#fff;border:1px solid #dbe5ef;border-radius:16px;padding:16px 14px;text-align:center;box-shadow:0 10px 20px rgba(15,23,42,.05)}
+.flow-box b{display:block;font-size:18px;margin-bottom:6px}
+.flow-arrow{text-align:center;font-size:26px;font-weight:900;color:#ef5d5d}
+.def-stack.compact{gap:12px;transform:scale(.92);transform-origin:top center}
+.def-stack.compact .def-banner{padding:14px 18px;font-size:26px}
+.def-stack.compact .def-banner .icon{font-size:28px}
+.def-stack.compact .def-meaning{padding:14px 18px;font-size:18px;line-height:1.55}
+.def-stack.compact .def-examples{gap:10px}
+.def-stack.compact .def-examples .card{min-height:118px;padding:14px}
+.def-stack.compact .def-examples h3{font-size:20px;margin-bottom:6px}
+.def-stack.compact .def-examples p{font-size:15px;line-height:1.55}
+.def-stack.compact .flow-box{padding:12px 10px}
+.def-stack.compact .flow-box b{font-size:16px;margin-bottom:4px}
+.def-stack.compact .flow-box p{font-size:14px;line-height:1.45}
+.def-stack.compact .flow-arrow{font-size:22px}
+.activity-shell{height:100%;background:#fff;border:1px solid #dbe5ef;border-radius:26px;overflow:hidden;box-shadow:0 28px 76px rgba(15,23,42,.13);display:flex;flex-direction:column}
+.activity-brief{min-height:116px;padding:14px 18px;background:#102033;color:#fff;display:grid;grid-template-columns:1.1fr 1fr 168px;gap:16px;align-items:center}
+.activity-brief h2{font-size:22px;margin:0 0 8px;color:#fff}
+.activity-brief p{font-size:14px;line-height:1.5;color:#dbeafe;margin:0}
+.brief-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px;color:#fff}
+.brief-card b{display:block;margin-bottom:4px}
+.activity-actions{display:flex;flex-direction:column;gap:8px}
+.activity-actions button{border:0;border-radius:12px;background:#fff;color:#102033;padding:10px 12px;font-weight:900;cursor:pointer;white-space:nowrap;transition:.2s}
+.activity-actions button:hover{background:#ef5d5d;color:#fff}
+iframe{border:0;width:100%;flex:1;background:#fff}
+.side-nav{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:78px;border:0;border-radius:17px;background:#102033;color:#fff;font-size:28px;cursor:pointer;z-index:30;box-shadow:0 14px 30px rgba(15,23,42,.23);display:flex;align-items:center;justify-content:center;transition:.2s}
+.side-nav:hover{background:#ef5d5d;transform:translateY(-50%) scale(1.1)}
+.side-nav.left{left:14px}.side-nav.right{right:14px}
+.pager{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);height:42px;background:rgba(255,255,255,.95);border:1px solid #dbe5ef;border-radius:999px;display:flex;align-items:center;gap:11px;padding:0 15px;z-index:60;box-shadow:0 10px 30px rgba(15,23,42,.12);pointer-events:auto}
+.page-btn{width:32px;height:32px;border:0;border-radius:999px;background:#f1f5f9;cursor:pointer;white-space:nowrap;font-weight:900}
+.dots{display:flex;gap:7px}.dot{width:12px;height:12px;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:.3s;border:0;padding:0}.dot.seen{background:#22c55e}.dot.current{width:30px;background:#ef5d5d}
+.toast{position:fixed;top:104px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 24px;border-radius:999px;z-index:70;display:none;box-shadow:0 14px 42px rgba(15,23,42,.28);font-weight:800;font-size:16px;animation:springUp .4s}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:80}
+.music-spectrum{position:fixed;bottom:0;left:0;right:0;height:35px;display:flex;gap:4px;padding:0 5%;align-items:flex-end;z-index:5;pointer-events:none;opacity:.25}
+.s-bar{flex:1;background:linear-gradient(to top,#a78bfa,#34d399);border-radius:4px 4px 0 0;min-height:4px;animation:spectrum 1.2s ease-in-out infinite alternate}
+.s-bar:nth-child(2n){animation-delay:.2s;animation-duration:.9s}.s-bar:nth-child(3n){animation-delay:.5s;animation-duration:1.1s;background:linear-gradient(to top,#60a5fa,#f472b6)}.s-bar:nth-child(5n){animation-delay:.8s;animation-duration:.7s}.s-bar:nth-child(7n){animation-delay:.1s;animation-duration:1.3s;background:linear-gradient(to top,#fbbf24,#fb7185)}
+@keyframes spectrum{0%{height:4px}100%{height:100%}}
+.k-map{display:flex;flex-direction:column;align-items:center;gap:18px;padding:28px;background:linear-gradient(to bottom,#f8fafc,#eff6ff);border-radius:24px;border:1px solid #dbeafe}
+.k-root{background:#1e293b;color:#fff;padding:16px 36px;border-radius:14px;font-size:22px;font-weight:900;box-shadow:0 10px 25px rgba(15,23,42,.15);position:relative;text-align:center}
+.k-branches{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;width:100%}
+.k-branch{background:#fff;border-top:6px solid;border-radius:16px;padding:18px 14px;box-shadow:0 10px 20px rgba(15,23,42,.06);text-align:center;transition:.3s}
+.k-branch:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(15,23,42,.1)}
+.k-branch b{display:block;font-size:19px;margin-bottom:8px}.k-branch p{font-size:15px;margin:0}
+.k-branch.red{border-color:#ef5d5d}.k-branch.teal{border-color:#14b8a6}.k-branch.amber{border-color:#f59e0b}.k-branch.indigo{border-color:#6366f1}.k-branch.green{border-color:#22c55e}
+.hw-list{display:grid;gap:18px}
+.hw-item{display:grid;grid-template-columns:110px 1fr;gap:18px;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:16px;box-shadow:0 10px 20px rgba(15,23,42,.06)}
+.hw-level{border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;color:#fff;min-height:92px}.l1{background:#14b8a6}.l2{background:#f59e0b}.l3{background:#ef5d5d}
+.hw-content p{margin:0}
+@media (max-width:1100px){
+  .topbar{grid-template-columns:1fr;height:auto}
+  .progress{grid-template-columns:repeat(5,1fr)}
+  .tools{justify-content:flex-start}
+  .stage-viewport{padding:14px 54px 62px}
+  .hero-grid,.two-col,.explain-body,.intro-slide,.def-flow{grid-template-columns:1fr}
+  .three-col,.compare,.def-examples,.k-branches,.four-col{grid-template-columns:1fr}
+  .activity-brief{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>第29课 智能工具再体验</h1>
+      <p>第8单元 人工智能中的算法 · 全流程互动大课件</p>
+    </div>
+    <nav class="progress" id="progress" aria-label="课件环节导航"></nav>
+    <div class="tools">
+      <button class="tool-btn" onclick="moveStage(-1)">← 环节</button>
+      <button class="tool-btn mode-btn" id="modeBtn" onclick="toggleMode()">📖 幻灯片</button>
+      <button class="tool-btn" onclick="moveStage(1)">环节 →</button>
+    </div>
+  </header>
+
+  <button class="side-nav left" onclick="sideMove(-1)">‹</button>
+  <main class="stage-viewport" id="viewport">
+    <section class="stage theme-indigo" data-title="导入" data-icon="🎬" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active">
+          <div class="intro-slide">
+            <div class="intro-letter">
+              <div class="letter-badge">小夏的AI任务箱</div>
+              <h2>今天我们不只“玩AI”，而是学会把AI当成真正的学习助手</h2>
+              <p>这节课，小夏想让AI帮他完成四件事：写诗、解答问题、描述算法、生成程序。看起来很神奇，但真正厉害的不是“点一下就有答案”，而是知道怎么提要求、怎么检查结果。</p>
+              <p><b class="hl-indigo">本课挑战：</b>把“会用AI”升级成“会判断AI、会验证AI”。</p>
+            </div>
+            <div class="img-placeholder" data-src="assets/img_stage1_ai_taskbox.png" style="min-height:100%">
+              <div class="icon">🤖</div>
+              <b>img_stage1_ai_taskbox.png</b>
+              <code>桌面上的四个AI任务卡：写诗、解题、写代码、判断真假，柔和马卡龙课堂科技风</code>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page">
+          <div class="intro-slide">
+            <div class="intro-letter">
+              <div class="letter-badge">点击四个关键词</div>
+              <h2>用一节课搞清楚：AI为什么有用，又为什么不能全信</h2>
+              <p>点击右侧四个情境语句，看看这节课最重要的四个关键词会是什么。它们会决定我们今天怎样和AI合作。</p>
+              <p class="teacher-note"><b>课堂提醒：</b>同一个提示词，AI每次都可能给出不同结果，所以“我会提要求”特别重要。</p>
+            </div>
+            <div class="intro-cases">
+              <div class="intro-card" data-keyword="生成">
+                <div class="intro-img-placeholder">📝</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">让AI写一首诗，它为什么能写出新内容？</button>
+                <span class="keyword-pill keyword-a">生成</span>
+              </div>
+              <div class="intro-card" data-keyword="提示">
+                <div class="intro-img-placeholder">💬</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">想要更像样的答案，我应该怎样继续和AI说？</button>
+                <span class="keyword-pill keyword-b">提示</span>
+              </div>
+              <div class="intro-card" data-keyword="验证">
+                <div class="intro-img-placeholder">🧪</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">AI给出的算法和代码，能不能直接拿来就用？</button>
+                <span class="keyword-pill keyword-c">验证</span>
+              </div>
+              <div class="intro-card" data-keyword="判断">
+                <div class="intro-img-placeholder">🧠</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">如果AI说错了，最后谁来负责判断？</button>
+                <span class="keyword-pill keyword-d">判断</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">本课路线</span>
+          <h2>四个活动串成一条完整主线：从“会用”走向“会判断”</h2>
+          <div class="four-col">
+            <div class="card accent-indigo"><h3>1 AI写诗</h3><p>先感受生成式AI能根据提示词创造不同作品。</p></div>
+            <div class="card accent-teal"><h3>2 算法侦探</h3><p>再检查AI给出的算法描述有没有缺漏和顺序错误。</p></div>
+            <div class="card accent-green"><h3>3 代码工坊</h3><p>继续验证AI写出的程序，学会运行和调试。</p></div>
+            <div class="card accent-red"><h3>4 智多星挑战</h3><p>最后判断AI回答的真假，建立独立思考意识。</p></div>
+          </div>
+          <div class="flowline" style="margin-top:24px;justify-content:center">
+            <span class="chain-step">生成内容</span><span class="arrow">→</span>
+            <span class="chain-step">补充提示</span><span class="arrow">→</span>
+            <span class="chain-step">检查验证</span><span class="arrow">→</span>
+            <span class="chain-step">独立判断</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动一" data-icon="🔍" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>🔍 活动一：AI诗歌小助手</h2>
+            <p>任务：体验AI根据不同提示词生成不同诗歌，感受“生成”和“继续沟通”。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>同样主题换不同要求，AI输出会怎样变化？生成的内容为什么不是简单复制？</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(1)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动一：第29课 活动1-AI诗歌小助手.html" title="活动一：AI诗歌小助手"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-indigo" data-title="讲解一" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active page-center">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动一成果回收</span>
+              <h2>AI之所以“像会写诗”，关键在于它会根据你的提示词生成新内容</h2>
+              <p class="conclusion">生成式AI不是把现成答案照搬过来，而是根据你的要求重新组织和创造输出。</p>
+            </div>
+            <div class="explain-body">
+              <div>
+                <p>活动一里，你看到“初雪”这个主题，在自由诗、七言绝句、五言律诗三种要求下，AI会给出明显不同的结果。这说明它会跟着提示词里的<span class="hl-indigo">任务、格式、场景和细节</span>一起变化。</p>
+                <div class="flowline">
+                  <span class="pill pill-indigo">主题</span>
+                  <span class="pill pill-blue">格式</span>
+                  <span class="pill pill-teal">场景</span>
+                  <span class="pill pill-amber">补充要求</span>
+                </div>
+              </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage3_prompt.png">
+                  <div class="icon">✍️</div>
+                  <b>img_stage3_prompt.png</b>
+                  <code>学生和AI对话，提示词拆成任务、对象、格式、细节四部分的示意图</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">教材定义</span>
+          <h2>生成式人工智能：从“无”到“有”的内容创造工具</h2>
+          <div class="def-stack">
+            <div class="def-banner"><span class="icon">🤖</span><span>生成式人工智能</span></div>
+            <div class="def-meaning">
+              能够根据用户输入，自主创造<span class="hl-indigo">文本、图片、声音、视频、代码</span>等新内容。重点不是“找出来”，而是“生成出来”。
+            </div>
+            <div class="def-examples">
+              <div class="card accent-indigo"><h3>01 文本</h3><p>写诗、讲故事、写活动方案。</p></div>
+              <div class="card accent-teal"><h3>02 图像</h3><p>按要求生成海报、插图、角色画面。</p></div>
+              <div class="card accent-amber"><h3>03 代码</h3><p>描述程序思路，生成初步代码框架。</p></div>
+            </div>
+            <div class="def-flow">
+              <div class="flow-box"><b>用户输入</b><p>把需求说清楚</p></div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-box"><b>AI生成</b><p>根据提示词组织内容</p></div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-box"><b>得到作品</b><p>继续修改和完善</p></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">讲解深化</span>
+          <h2>想让AI更懂你，最有效的方法不是“重来一次”，而是继续把要求说具体</h2>
+          <div class="explain-body">
+            <div class="card accent-indigo discovery">
+              <h3>核心结论</h3>
+              <p>提示词越清晰，AI越容易给出符合需求的结果。PPT里专门强调：如果还想修改标题、字数、修辞手法，继续和AI聊天就行。</p>
+              <p>这说明我们用AI时，不能只会“提一个问题”，还要会<span class="hl-indigo">继续追问、继续限定、继续修改</span>。</p>
+            </div>
+            <div class="mini-table">
+              <div class="row"><b>模糊提示</b><span>写一首关于冬天的诗。</span></div>
+              <div class="row"><b>更清楚</b><span>写一首七言绝句，主题是校园初雪，语气轻快。</span></div>
+              <div class="row"><b>继续优化</b><span>把标题换得更有画面感，再加入一个比喻句。</span></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">易错辨析</span>
+          <h2>生成不等于复制，同样提示词也不保证每次完全一样</h2>
+          <div class="compare">
+            <div class="card bad"><h3>误解一</h3><p>“AI就是从网上找一段现成文字贴给我。”</p></div>
+            <div class="card good"><h3>正确理解</h3><p>生成式AI会根据需求重新组织内容，所以同一主题能写出多种风格。</p></div>
+            <div class="card bad"><h3>误解二</h3><p>“只要提示词一样，每次生成结果一定一模一样。”</p></div>
+            <div class="card good"><h3>正确理解</h3><p>PPT明确提醒：同样提示词的结果也可能不同，这正说明它是在生成，不是在复制同一份模板。</p></div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">互动测验</span>
+          <h2>哪一句提示词最容易让AI写出你想要的诗？</h2>
+          <div class="quiz" data-answer="b">
+            <button class="choice" data-v="a">A. 写首诗。</button>
+            <button class="choice" data-v="b">B. 写一首五言律诗，描写校园初雪，语气清新。</button>
+            <button class="choice" data-v="c">C. 随便写点冬天的句子就行。</button>
+          </div>
+          <p class="teacher-note" style="margin-top:22px"><b>过渡：</b>会写诗只是第一步。接下来我们让AI去描述算法，看看它说得全不全、对不对。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动二" data-icon="🧪" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>🧪 活动二：算法描述小侦探</h2>
+            <p>任务：检查AI描述的BMI算法有没有缺步骤、顺序错或条件说不清。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>算法描述看起来像是“有步骤”就够了吗？哪些关键步骤最容易被漏掉？</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(3)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动二：第29课 活动2-算法描述小侦探 (2).html" title="活动二：算法描述小侦探"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-teal" data-title="讲解二" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active page-center">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动二成果回收</span>
+              <h2>AI给出算法步骤很快，但“看上去像样”不等于“已经完整正确”</h2>
+              <p class="conclusion">当AI描述算法时，我们要主动检查输入、处理、输出和顺序，而不是直接相信。</p>
+            </div>
+            <div class="explain-body">
+              <div>
+                <p>活动二里，BMI算法最容易漏掉的不是公式本身，而是像“身高要不要换成米”这样的关键细节。少掉一步，整个算法就会出错。</p>
+                <div class="flowline">
+                  <span class="chain-step">输入了什么</span><span class="arrow">→</span>
+                  <span class="chain-step">怎么算</span><span class="arrow">→</span>
+                  <span class="chain-step">输出什么</span>
+                </div>
+              </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage5_algorithm_check.png">
+                  <div class="icon">🕵️</div>
+                  <b>img_stage5_algorithm_check.png</b>
+                  <code>BMI算法侦探板：输入、单位转换、平方计算、输出结果的线索图</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">教材定义</span>
+          <h2>算法描述：把解决问题的过程写成有顺序、可执行、可检查的步骤</h2>
+          <div class="def-stack">
+            <div class="def-banner"><span class="icon">📋</span><span>算法描述</span></div>
+            <div class="def-meaning">
+              算法不是一句“算一下就行”，而是把解决问题的过程拆成明确步骤，让别人或计算机都能照着做。
+            </div>
+            <div class="def-examples">
+              <div class="card accent-teal"><h3>01 输入</h3><p>先拿到哪些数据？例如身高、体重。</p></div>
+              <div class="card accent-indigo"><h3>02 处理</h3><p>数据怎样变换？例如换单位、平方、相除。</p></div>
+              <div class="card accent-amber"><h3>03 输出</h3><p>最后要告诉使用者什么结果？</p></div>
+            </div>
+            <div class="def-flow">
+              <div class="flow-box"><b>获取数据</b><p>先有输入</p></div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-box"><b>按顺序处理</b><p>一步都不能乱</p></div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-box"><b>输出结果</b><p>让人能看懂</p></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">讲解深化</span>
+          <h2>检查AI算法描述时，可以用“四问法”快速找漏洞</h2>
+          <div class="explain-body">
+            <div class="card accent-teal discovery">
+              <h3>核心结论</h3>
+              <p>AI能帮你快速列出步骤，但不一定会自动把关键条件写完整。尤其像单位转换、边界条件、判断顺序，最容易被漏掉。</p>
+            </div>
+            <div class="mini-table">
+              <div class="row"><b>第一问</b><span>输入拿全了吗？身高和体重都写了吗？</span></div>
+              <div class="row"><b>第二问</b><span>单位说清了吗？厘米要不要先换成米？</span></div>
+              <div class="row"><b>第三问</b><span>处理顺序对吗？先平方还是先相除？</span></div>
+              <div class="row"><b>第四问</b><span>最后输出什么？只是算数，还是还要解释结果？</span></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">易错辨析</span>
+          <h2>“有步骤”不代表“步骤完整”，顺序也不能随便换</h2>
+          <div class="compare">
+            <div class="card bad"><h3>误解一</h3><p>AI已经列成1、2、3、4步了，所以一定没问题。</p></div>
+            <div class="card good"><h3>正确理解</h3><p>步骤写出来只是开始，我们还要检查有没有漏掉单位、条件或中间过程。</p></div>
+            <div class="card bad"><h3>误解二</h3><p>只要所有步骤都在，顺序前后调整一点没关系。</p></div>
+            <div class="card good"><h3>正确理解</h3><p>算法最怕顺序乱。输入、计算、输出一旦颠倒，就可能得不到正确结果。</p></div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">互动测验</span>
+          <h2>哪一项最像活动二里最需要补上的关键步骤？</h2>
+          <div class="quiz" data-answer="c">
+            <button class="choice" data-v="a">A. 给程序起一个好听的名字。</button>
+            <button class="choice" data-v="b">B. 把BMI结果写得更长一点。</button>
+            <button class="choice" data-v="c">C. 把身高单位换成米，再参与计算。</button>
+          </div>
+          <p class="teacher-note" style="margin-top:22px"><b>过渡：</b>算法步骤检查完了，下一步更关键：让AI直接写代码后，我们还得亲自运行和调试。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动三" data-icon="🧩" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>🧩 活动三：代码工坊</h2>
+            <p>任务：阅读、运行、修复并升级AI生成的BMI程序，体验“代码要验证”。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>AI写出来的代码，哪些地方最容易出错？为什么一定要放进真实环境试一试？</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(5)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动三：第29课 活动3-代码工坊.html" title="活动三：代码工坊"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-green" data-title="讲解三" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active page-center">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动三成果回收</span>
+              <h2>AI会写代码，不代表这段代码已经能直接安全运行</h2>
+              <p class="conclusion">复制AI代码只是开始，真正重要的是读懂、试跑、发现错误，再调试修改。</p>
+            </div>
+            <div class="explain-body">
+              <div>
+                <p>活动三里最典型的问题是：`input` 得到的是文本，不是数字。AI如果忘了类型转换，公式看着没毛病，程序却会报错。</p>
+                <div class="flowline">
+                  <span class="chain-step">读代码</span><span class="arrow">→</span>
+                  <span class="chain-step">跑数据</span><span class="arrow">→</span>
+                  <span class="chain-step">找Bug</span><span class="arrow">→</span>
+                  <span class="chain-step">再修改</span>
+                </div>
+              </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage7_code_debug.png">
+                  <div class="icon">💻</div>
+                  <b>img_stage7_code_debug.png</b>
+                  <code>代码工坊中的Python界面，突出input、float、运行验证和调试流程</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">教材定义</span>
+          <h2>调试：通过运行、观察和修改，让程序真正达到预期</h2>
+          <div class="def-stack compact">
+            <div class="def-banner"><span class="icon">🛠️</span><span>调试</span></div>
+            <div class="def-meaning">
+              把程序放进真实环境中运行，观察它是正常工作、输出错误，还是直接报错，再根据现象修正代码。
+            </div>
+            <div class="def-examples">
+              <div class="card accent-green"><h3>01 运行</h3><p>用真实输入试一次，不靠“想当然”。</p></div>
+              <div class="card accent-amber"><h3>02 观察</h3><p>看结果对不对，有没有报错、格式混乱或逻辑问题。</p></div>
+              <div class="card accent-red"><h3>03 修改</h3><p>补类型转换、修判断条件、调整符号和输出格式。</p></div>
+            </div>
+            <div class="def-flow">
+              <div class="flow-box"><b>生成代码</b><p>拿到初稿</p></div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-box"><b>运行验证</b><p>找出问题</p></div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-box"><b>调试完善</b><p>变成可用程序</p></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">讲解深化</span>
+          <h2>代码验证最实用的三步：看输入、看计算、看输出</h2>
+          <div class="explain-body">
+            <div class="card accent-green discovery">
+              <h3>核心结论</h3>
+              <p>AI最容易在“数据类型”“判断条件”“标点符号”“输出格式”这些小地方出问题。小地方不修，程序就可能完全跑不起来。</p>
+            </div>
+            <div class="mini-table">
+              <div class="row"><b>看输入</b><span>用户输入进来的是字符串、整数还是小数？要不要 `float()` 或 `int()`？</span></div>
+              <div class="row"><b>看计算</b><span>公式有没有照着算法执行？顺序是不是正确？</span></div>
+              <div class="row"><b>看输出</b><span>最后打印出来的是数字、文字，还是报错信息？</span></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">易错辨析</span>
+          <h2>公式对，不代表程序就一定对；代码能跑，也不代表结果一定合理</h2>
+          <div class="compare">
+            <div class="card bad"><h3>误解一</h3><p>只要看见公式 `bmi = weight / (height * height)`，我就能确认程序没问题。</p></div>
+            <div class="card good"><h3>正确理解</h3><p>如果输入类型不对，哪怕公式写对，程序一样会出错。</p></div>
+            <div class="card bad"><h3>误解二</h3><p>代码能运行，就说明AI写得完全可靠。</p></div>
+            <div class="card good"><h3>正确理解</h3><p>运行只是第一关，还要看结果是不是合理、输出是否清楚、判断是否完整。</p></div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">互动测验</span>
+          <h2>下面哪一行最可能是年龄计算器出错的根源？</h2>
+          <div class="quiz" data-answer="a">
+            <button class="choice" data-v="a">A. `birth_year = input(\"请输入你的出生年份：\")`</button>
+            <button class="choice" data-v="b">B. `current_year = 2026`</button>
+            <button class="choice" data-v="c">C. `print(\"你的年龄是：\" + age)`</button>
+          </div>
+          <p class="teacher-note" style="margin-top:22px"><b>过渡：</b>会检查算法、会调试代码以后，还差最后一关：AI说的话，我们到底该怎么判断和使用？</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动四" data-icon="🏆" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>🏆 活动四：AI智多星挑战</h2>
+            <p>任务：判断AI回答的对错，分析它为什么会犯错，建立正确使用AI的态度。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>AI答对和答错的差别在哪里？哪些情况更需要我们查证、运行或请教老师同学？</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(7)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动四：第29课 活动4-AI智多星挑战.html" title="活动四：AI智多星挑战"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-red" data-title="讲解四" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active page-center">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动四成果回收</span>
+              <h2>AI有时很聪明，但“聪明”不等于“永远正确”</h2>
+              <p class="conclusion">AI是学习助手，不是最后裁判。最终的查证、思考和责任，要回到人身上。</p>
+            </div>
+            <div class="explain-body">
+              <div>
+                <p>活动四里，你已经当过AI小考官。你会发现：有些问题AI答得很好，有些事实类问题会出错，有些代码类问题会少转换、漏判断。这时候最重要的，不是生气，而是学会<span class="hl-red">判断和验证</span>。</p>
+                <div class="flowline">
+                  <span class="chain-step">先自己想</span><span class="arrow">→</span>
+                  <span class="chain-step">再用AI</span><span class="arrow">→</span>
+                  <span class="chain-step">最后核对</span>
+                </div>
+              </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage9_ai_limits.png">
+                  <div class="icon">🔎</div>
+                  <b>img_stage9_ai_limits.png</b>
+                  <code>AI助手旁边放着问号、核对清单和放大镜，表示验证事实与独立思考</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">教材定义</span>
+          <h2>正确使用AI：可以辅助学习，但不能单纯、过度依赖</h2>
+          <div class="def-stack">
+            <div class="def-banner"><span class="icon">⚖️</span><span>正确使用AI</span></div>
+            <div class="def-meaning">
+              生成式AI可以帮助我们创作、查资料、写代码，但它并不是无所不能的。作为学习者，要保持独立思考，知道什么时候该验证、该修改、该请教别人。
+            </div>
+            <div class="def-examples">
+              <div class="card accent-green"><h3>01 可用来辅助</h3><p>启发思路、整理步骤、生成初稿。</p></div>
+              <div class="card accent-amber"><h3>02 必须要验证</h3><p>事实知识、数学过程、程序代码。</p></div>
+              <div class="card accent-red"><h3>03 不能过度依赖</h3><p>作业、判断和责任不能完全交给AI。</p></div>
+            </div>
+            <div class="def-flow">
+              <div class="flow-box"><b>使用AI</b><p>提高效率</p></div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-box"><b>独立检查</b><p>发现风险</p></div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-box"><b>负责判断</b><p>形成自己的结论</p></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">讲解深化</span>
+          <h2>PPT里给出了三个关键提醒：数据有限、缺乏理解、概率生成</h2>
+          <div class="explain-body">
+            <div class="card accent-red discovery">
+              <h3>核心结论</h3>
+              <p>AI答错，不一定是“故意捣乱”，更多是因为它学到的数据有限、没有像人一样真正理解世界，而且很多回答是按“最可能”来生成的。</p>
+            </div>
+            <div class="mini-table">
+              <div class="row"><b>训练数据有限</b><span>如果学到的数据不全，AI可能会漏知识、混知识。</span></div>
+              <div class="row"><b>缺乏真实理解</b><span>它不像人一样有常识和生活经验，很多时候只是模仿。</span></div>
+              <div class="row"><b>概率生成</b><span>它会优先给出“看起来最像答案”的内容，但不保证100%正确。</span></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">易错辨析</span>
+          <h2>既不能神化AI，也不用把AI完全拒之门外</h2>
+          <div class="compare">
+            <div class="card bad"><h3>误解一</h3><p>AI很聪明，所以只要它说了，我就不用再想。</p></div>
+            <div class="card good"><h3>正确理解</h3><p>AI能提供帮助，但最后的理解、判断和责任都要由人来完成。</p></div>
+            <div class="card bad"><h3>误解二</h3><p>AI会犯错，所以以后完全不要用了。</p></div>
+            <div class="card good"><h3>正确理解</h3><p>会用、会查、会改，才是更成熟的使用方式。工具本身没有问题，关键在怎么用。</p></div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">拓展与测验</span>
+          <h2>如果以后遇到“智能体”或更高级的AI工具，我们最该保留什么能力？</h2>
+          <div class="quiz" data-answer="c">
+            <button class="choice" data-v="a">A. 只会复制AI给出的所有结果。</button>
+            <button class="choice" data-v="b">B. 只会让AI替我完成全部作业。</button>
+            <button class="choice" data-v="c">C. 会提要求、会验证结果、会独立判断。</button>
+          </div>
+          <p class="teacher-note" style="margin-top:22px"><b>过渡：</b>到这里，我们已经从“AI很神奇”走到了“AI要会用也要会查”。下面用三页把整课收束起来。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage theme-indigo" data-title="总结" data-icon="📚" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active page-center">
+          <span class="eyebrow">核心概括</span>
+          <h2 style="text-align:center">智能工具再体验：会用AI，更要会判断AI</h2>
+          <div class="two-col" style="align-items:flex-start">
+            <div>
+              <div class="def-stack">
+                <div class="def-banner"><span class="icon">🎯</span><span>本课核心</span></div>
+                <div class="def-meaning">生成式AI能根据提示词创造内容、描述算法和生成代码，但每一步都需要人来补充提示、检查结果、运行验证并做最后判断。</div>
+              </div>
+              <ul style="font-weight:900">
+                <li><b class="hl-indigo">生成：</b>AI可以从“无”到“有”生成文本、图像、代码。</li>
+                <li><b class="hl-blue">提示：</b>越会提要求，越容易得到更合适的结果。</li>
+                <li><b class="hl-teal">验证：</b>算法描述和程序代码都必须检查、运行、调试。</li>
+                <li><b class="hl-red">判断：</b>AI是助手，最终理解和责任要回到人。</li>
+              </ul>
+            </div>
+            <div class="img-placeholder" data-src="assets/img_summary_ai_use.png" style="min-height:330px">
+              <div class="icon">🧭</div>
+              <b>img_summary_ai_use.png</b>
+              <code>清楚提问、生成内容、检查验证、独立判断、安全使用的彩色流程图</code>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">知识脉络图</span>
+          <h2 style="text-align:center">从写诗到写代码，再到独立思考</h2>
+          <div class="k-map">
+            <div class="k-root">🎯 生成式AI是学习助手，不是替代思考的机器</div>
+            <div class="k-branches">
+              <div class="k-branch indigo"><b class="hl-indigo">1 生成</b><p>根据提示词创造文本、图片、代码</p></div>
+              <div class="k-branch teal"><b class="hl-teal">2 提示</b><p>继续追问，补充格式、对象和细节</p></div>
+              <div class="k-branch green"><b class="hl-green">3 算法</b><p>检查步骤是否完整、顺序是否正确</p></div>
+              <div class="k-branch amber"><b class="hl-amber">4 代码</b><p>复制后要运行验证，发现错误要调试</p></div>
+              <div class="k-branch red"><b class="hl-red">5 判断</b><p>AI会出错，独立思考最重要</p></div>
+            </div>
+            <div class="k-root" style="background:linear-gradient(135deg,#14b8a6,#ef5d5d)">✨ 会提问、会验证、会判断，才是真正会用智能工具</div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <div style="max-width:900px;margin:0 auto;width:100%">
+            <span class="eyebrow">课后作业</span>
+            <h2 style="text-align:center">AI学习小助手：由简到难三项任务</h2>
+            <div class="hw-list">
+              <div class="hw-item">
+                <div class="hw-level l1">⭐<br>基础</div>
+                <div class="hw-content"><p><strong>补一句提示词：</strong>把“写一首诗”改写成一条更清楚的提示词，至少写出<b class="hl-indigo">主题</b>和<b class="hl-indigo">格式</b>两个要求。</p></div>
+              </div>
+              <div class="hw-item">
+                <div class="hw-level l2">⭐⭐<br>进阶</div>
+                <div class="hw-content"><p><strong>检查一个回答：</strong>找一段AI给出的知识解释或算法描述，用<b class="hl-teal">输入、处理、输出</b>的方法检查有没有缺漏。</p></div>
+              </div>
+              <div class="hw-item">
+                <div class="hw-level l3">⭐⭐⭐<br>挑战</div>
+                <div class="hw-content"><p><strong>设计你的使用原则：</strong>写出3条你认为最重要的<b class="hl-red">AI使用守则</b>，其中至少有1条和<b class="hl-red">验证或独立判断</b>有关。</p></div>
+              </div>
+            </div>
+            <button class="tool-btn" style="height:60px;background:linear-gradient(135deg,#ef5d5d,#dc2626);color:#fff;border:0;margin-top:32px;width:100%;font-size:22px;border-radius:18px;box-shadow:0 12px 24px rgba(239,93,93,.3)" onclick="celebrate()">✨ 完成本课通关 ✨</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <button class="side-nav right" onclick="sideMove(1)">›</button>
+  <div class="music-spectrum">
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+  </div>
+  <div class="pager" id="pager"></div>
+  <div class="toast" id="toast"></div>
+  <canvas class="confetti" id="confetti"></canvas>
+</div>
+
+<script>
+const stageMeta=[
+  ['🎬','导入'],['🔍','活动一'],['📖','讲解一'],['🧪','活动二'],['📖','讲解二'],['🧩','活动三'],['📖','讲解三'],['🏆','活动四'],['📖','讲解四'],['📚','总结']
+];
+let stageIndex=0;
+let pageIndex=0;
+let mode='slide';
+const completed=new Set();
+
+function buildProgress(){
+  const box=document.getElementById('progress');
+  box.innerHTML=stageMeta.map((m,i)=>`<button class="node ${i===stageIndex?'active':''} ${completed.has(i)?'done':''}" onclick="goStage(${i})"><b>${m[0]}</b><span>${m[1]}</span></button>`).join('');
+}
+function stages(){return Array.from(document.querySelectorAll('.stage'))}
+function currentStage(){return stages()[stageIndex]}
+function pages(){return Array.from(currentStage().querySelectorAll('.stage-page'))}
+function render(){
+  stages().forEach((s,i)=>{
+    const show=i===stageIndex;
+    s.classList.toggle('active',show);
+    s.hidden=!show;
+    s.style.display=show?'block':'none';
+  });
+  if(currentStage().dataset.kind==='activity') loadIframe();
+  updatePages();
+  updatePager();
+  buildProgress();
+  bindQuizzes();
+  checkImages();
+}
+function goStage(i){
+  completed.add(stageIndex);
+  stageIndex=Math.max(0,Math.min(stages().length-1,i));
+  pageIndex=0;
+  render();
+  toast('进入：'+currentStage().dataset.title);
+}
+function moveStage(delta){goStage(stageIndex+delta)}
+function sideMove(delta){
+  if(mode==='scroll'){
+    document.getElementById('viewport').scrollBy({top:delta*440,behavior:'smooth'});
+    return;
+  }
+  const ps=pages();
+  if(ps.length){
+    const next=pageIndex+delta;
+    if(next>=0&&next<ps.length){setPage(next);return;}
+  }
+  moveStage(delta);
+}
+function setPage(i){
+  const ps=pages();
+  if(!ps.length)return;
+  pageIndex=Math.max(0,Math.min(ps.length-1,i));
+  updatePages();
+  updatePager();
+}
+function updatePages(){
+  const ps=pages();
+  if(!ps.length)return;
+  if(pageIndex>=ps.length)pageIndex=ps.length-1;
+  if(pageIndex<0)pageIndex=0;
+  ps.forEach((p,i)=>{
+    const show=mode==='scroll'||i===pageIndex;
+    p.classList.toggle('active',show);
+    p.hidden=!show;
+    p.style.display=show?'block':'none';
+    p.setAttribute('aria-hidden',show?'false':'true');
+  });
+}
+function updatePager(){
+  const pager=document.getElementById('pager');
+  const ps=pages();
+  if(mode==='scroll'||!ps.length){pager.style.display='none';return;}
+  pager.style.display='flex';
+  pager.innerHTML=`<button class="page-btn" type="button" onclick="sideMove(-1)">‹</button><span>${pageIndex+1}/${ps.length}</span><div class="dots">${ps.map((_,i)=>`<button class="dot ${i<pageIndex?'seen':''} ${i===pageIndex?'current':''}" type="button" onclick="setPage(${i})" aria-label="第${i+1}页"></button>`).join('')}</div><button class="page-btn" type="button" onclick="sideMove(1)">›</button>`;
+}
+function toggleMode(){
+  mode=mode==='slide'?'scroll':'slide';
+  document.getElementById('app').classList.toggle('scroll-mode',mode==='scroll');
+  document.getElementById('modeBtn').textContent=mode==='slide'?'📖 幻灯片':'📜 长滚动';
+  updatePages();
+  updatePager();
+  toast(mode==='slide'?'已切换到幻灯片模式':'已切换到长滚动模式');
+}
+function loadIframe(){
+  const iframe=currentStage().querySelector('iframe');
+  if(iframe&&!iframe.src)iframe.src=iframe.dataset.src;
+}
+function askIframe(){
+  const iframe=currentStage().querySelector('iframe');
+  if(iframe&&iframe.contentWindow){
+    iframe.contentWindow.postMessage({type:'REQUEST_SUBMISSION'},'*');
+    toast('已向活动页请求进度');
+  }
+}
+function markActivityDone(index){
+  completed.add(index);
+  buildProgress();
+  toast('活动证据已记录，返回主线继续提炼');
+}
+function revealIntroKeyword(btn){
+  const card=btn.closest('.intro-card');
+  if(!card)return;
+  card.classList.add('revealed');
+  toast('点亮关键词：'+card.dataset.keyword);
+}
+function bindQuizzes(){
+  document.querySelectorAll('.quiz').forEach(q=>{
+    q.querySelectorAll('.choice').forEach(btn=>{
+      if(btn.dataset.bound)return;
+      btn.dataset.bound='1';
+      btn.addEventListener('click',()=>{
+        const ok=btn.dataset.v===q.dataset.answer;
+        btn.classList.add(ok?'correct':'wrong');
+        toast(ok?'判断正确：抓住了这页重点':'再想想：这节课最重要的是提示、验证和判断');
+      });
+    });
+  });
+}
+function checkImages(){document.querySelectorAll('.img-placeholder').forEach(box=>{if(box.dataset.checked)return;box.dataset.checked='1';const src=box.dataset.src;if(!src)return;const img=new Image();img.onload=()=>{box.style.aspectRatio=img.naturalWidth/img.naturalHeight;box.style.minHeight='0';box.style.padding='0';box.innerHTML='<img src="'+src+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:18px;display:block">'};img.onerror=()=>{console.log('pic not found:',src)};img.src=src})}
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight')sideMove(1);
+  if(e.key==='ArrowLeft')sideMove(-1);
+});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第29课 活动4：AI智多星挑战</title>
+<style>
+    :root { --primary: #F59E0B; --primary-light: #FEF3C7; --bg-grad1: #fffbeb; --bg-grad2: #fef3c7; }
+    body { background: linear-gradient(135deg, var(--bg-grad1), var(--bg-grad2)); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+    .container { max-width: 1000px; margin: 0 auto; }
+    .header { text-align: center; margin-bottom: 24px; }
+    .header h1 { color: #D97706; margin: 0 0 10px 0; font-size: 28px; }
+    .tabs { display: flex; justify-content: center; gap: 12px; margin-bottom: 24px; }
+    .tab { padding: 12px 24px; background: white; border-radius: 20px; font-weight: bold; cursor: pointer; color: #94A3B8; box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: 0.3s; }
+    .tab.active { background: var(--primary); color: white; transform: scale(1.05); }
+    .tab.locked { cursor: not-allowed; opacity: 0.6; }
+    .card { background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    .hint-box { background: var(--primary-light); color: #B45309; padding: 16px 24px; border-radius: 16px; margin-bottom: 24px; font-weight: bold; display: flex; align-items: center; gap: 10px; font-size: 18px; }
+    .btn { padding: 12px 24px; border-radius: 12px; font-weight: bold; border: none; cursor: pointer; transition: 0.3s; font-size: 16px; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(245,158,11,0.4); transform: translateY(-2px); }
+    .hidden { display: none !important; }
+    
+    .toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; background: #3B82F6; color: white; font-weight: bold; z-index: 1000; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(245,158,11,0.4); } 50% { box-shadow: 0 0 0 10px rgba(245,158,11,0); } }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+    @keyframes stampAnim { 0% { transform: scale(2) rotate(-15deg); opacity:0; } 100% { transform: scale(1) rotate(-15deg); opacity:1; } }
+
+    .panel { animation: fadeIn 0.4s ease-out; }
+    .next-pulse { animation: pulse 2s infinite; }
+
+    /* 聊天气泡 */
+    .qa-box { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+    .q-msg { background: #E0F2FE; padding: 15px; border-radius: 16px 16px 16px 0; align-self: flex-start; max-width: 80%; border-left: 4px solid #3B82F6; }
+    .a-msg { background: #F1F5F9; padding: 15px; border-radius: 16px 16px 0 16px; align-self: flex-end; max-width: 80%; border-right: 4px solid #94A3B8; }
+
+    /* 测验选项 */
+    .quiz-group { margin: 15px 0; }
+    .quiz-title { font-weight: bold; margin-bottom: 10px; color: #475569; }
+    .quiz-options { display: flex; gap: 10px; flex-wrap: wrap; }
+    .quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; cursor: pointer; transition: 0.3s; font-weight: bold; background: white; }
+    .quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+    .quiz-opt.correct { background: #10B981 !important; border-color: #10B981 !important; color: white !important; }
+    .quiz-opt.wrong { background: #EF4444 !important; border-color: #EF4444 !important; color: white !important; animation: shake 0.4s; }
+
+    /* 多选题特有 */
+    .quiz-opt.multi-selected { border-color: var(--primary); background: var(--primary-light); color: #B45309; }
+
+    /* 盖章互动区 */
+    .stamp-tools { display: flex; justify-content: center; gap: 20px; margin-bottom: 20px; padding: 15px; background: #F8FAFC; border-radius: 16px; border: 2px dashed #CBD5E1; }
+    .stamp-btn { width: 60px; height: 60px; border-radius: 50%; border: 3px solid transparent; background: white; font-size: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .stamp-btn.active { border-color: var(--primary); transform: scale(1.1); box-shadow: 0 0 15px rgba(245,158,11,0.5); }
+    .stamp-target { padding: 20px; border: 2px solid #E2E8F0; border-radius: 12px; margin-bottom: 15px; background: white; position: relative; cursor: pointer; user-select: none; }
+    .stamp-target:hover { border-color: var(--primary); }
+    .stamp-mark { position: absolute; top: 10px; right: 20px; font-size: 40px; font-weight: bold; transform: rotate(-15deg); animation: stampAnim 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; pointer-events: none; }
+    .stamp-mark.green { color: #10B981; }
+    .stamp-mark.red { color: #EF4444; }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast">操作成功</div>
+
+<div class="header">
+    <h1>🧠 活动4：AI智多星挑战</h1>
+    <p>AI也会犯错？今天我们来当小考官，判断AI的回答是否正确！</p>
+</div>
+
+<div class="container tabs">
+    <div class="tab active" id="tab1" onclick="switchPhase(1)">1. 动手探索</div>
+    <div class="tab locked" id="tab2" onclick="switchPhase(2)">2. 发现规律</div>
+    <div class="tab locked" id="tab3" onclick="switchPhase(3)">3. 归纳验证</div>
+    <div class="tab locked" id="tab4" onclick="switchPhase(4)">4. 迁移应用</div>
+</div>
+
+<div class="container main-content">
+    <div class="hint-box" id="hintBox">💡 第1轮：看看AI在沙漏问题上的回答，它说对了吗？</div>
+
+    <!-- 阶段一：动手探索 -->
+    <div id="phase1" class="panel card">
+        <div id="r1_box">
+            <h3>🤔 第1轮：AI也会错？</h3>
+            <div class="qa-box">
+                <div class="q-msg">👤 问：有两个沙漏，大沙漏计7分钟，小沙漏计4分钟，怎样准确计9分钟？</div>
+                <div class="a-msg">🤖 AI答：先同时开始。大沙漏流完7分钟时，小沙漏剩3分钟。再翻转大沙漏... (经过一堆复杂的计算) 最后就是9分钟。</div>
+            </div>
+            <p>这个答案虽然看起来很厉害，但实际上是错误的。你觉得它错了吗？</p>
+            <div class="quiz-options">
+                <span class="quiz-opt" onclick="selR1(this, true)">A. 它是错的（AI也会答错）</span>
+                <span class="quiz-opt" onclick="selR1(this, false)">B. 它是对的（AI不可能错）</span>
+            </div>
+        </div>
+
+        <div id="r2_box" class="hidden" style="margin-top:30px; border-top: 2px dashed #E2E8F0; padding-top: 20px;">
+            <h3>👩‍⚖️ 第2轮：我是小考官</h3>
+            <p>判断下面AI的回答是对是错：</p>
+            <div class="qa-box" style="margin-bottom:10px;">
+                <div class="q-msg" style="padding:10px;">问：世界上最高的山是什么？</div>
+                <div class="a-msg" style="padding:10px;">答：世界上最高的山是富士山。</div>
+            </div>
+            <div class="quiz-options">
+                <span class="quiz-opt" onclick="selR2(this, false)">A. 正确</span>
+                <span class="quiz-opt" onclick="selR2(this, true)">B. 错误</span>
+            </div>
+        </div>
+
+        <div id="r3_box" class="hidden" style="margin-top:30px; border-top: 2px dashed #E2E8F0; padding-top: 20px;">
+            <h3>🔍 第3轮：为什么错了？</h3>
+            <p>AI为什么会把"世界最高山"说成富士山？</p>
+            <div class="quiz-options">
+                <span class="quiz-opt" onclick="selR3(this, false)">A. AI故意捣乱</span>
+                <span class="quiz-opt" onclick="selR3(this, true)">B. AI学习的资料库中有错误信息</span>
+            </div>
+        </div>
+
+        <div id="r4_box" class="hidden" style="margin-top:30px; border-top: 2px dashed #E2E8F0; padding-top: 20px;">
+            <h3>📝 第4轮：正确使用AI (多选)</h3>
+            <p>你知道应该怎样正确使用AI工具吗？（选出所有正确的，选完点击确定）</p>
+            <div class="quiz-options" id="multiQuiz">
+                <span class="quiz-opt" data-c="false" onclick="toggleMulti(this)">A. 把它当答案机，不用思考</span>
+                <span class="quiz-opt" data-c="true" onclick="toggleMulti(this)">B. 用它辅助学习，保持独立思考</span>
+                <span class="quiz-opt" data-c="true" onclick="toggleMulti(this)">C. 它给的代码也要运行检查一下</span>
+            </div>
+            <button class="btn btn-primary" style="margin-top:15px;" onclick="checkR4()">确认提交</button>
+            
+            <div style="text-align: right; margin-top: 20px;">
+                <button class="btn btn-primary hidden" id="nextToP2" onclick="switchPhase(2)">探索完成，进入发现规律</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 阶段二：发现规律 -->
+    <div id="phase2" class="panel card hidden">
+        <h3>📊 总结归纳</h3>
+        <div style="background: #F8FAFC; padding: 20px; border-radius: 12px; line-height: 2;">
+            我发现：<br>
+            生成式AI的回答
+            <span class="quiz-group" data-ans="1">
+                <span class="quiz-opt" onclick="selQuiz(this, 0)">一定都正确</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 1)">不一定都正确</span>
+            </span>，尤其是涉及事实类知识时可能出错。<br><br>
+
+            对于编程问题，AI可能生成有
+            <span class="quiz-group" data-ans="0">
+                <span class="quiz-opt" onclick="selQuiz(this, 1)">语法或逻辑错误</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 0)">彩色排版</span>
+            </span> 的代码。<br><br>
+
+            因此，使用AI时我们要保持
+            <span class="quiz-group" data-ans="1">
+                <span class="quiz-opt" onclick="selQuiz(this, 0)">完全相信</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 1)">独立思考</span> 
+            </span>，学会验证和判断。
+        </div>
+        
+        <div style="margin-top:20px; text-align:center;">
+             <button class="btn btn-primary hidden" id="nextToP3" onclick="switchPhase(3)">完成归纳，进入验证环节</button>
+        </div>
+    </div>
+
+    <!-- 阶段三：归纳验证 -->
+    <div id="phase3" class="panel card hidden">
+        <h3>🎯 工程师盖章（选择印章后，点击题目盖章）</h3>
+        
+        <div class="stamp-tools">
+            <div class="stamp-btn" id="stampRight" onclick="pickStamp('✅')">✅</div>
+            <div class="stamp-btn" id="stampWrong" onclick="pickStamp('❌')">❌</div>
+        </div>
+
+        <div class="stamp-target" data-ans="✅" onclick="doStamp(this)">
+            1. Python中，<code>print('Hello')</code> 可以在屏幕上显示文字。
+        </div>
+        <div class="stamp-target" data-ans="❌" onclick="doStamp(this)">
+            2. 中国的首都是上海。
+        </div>
+        <div class="stamp-target" data-ans="✅" onclick="doStamp(this)">
+            3. BMI = 体重 ÷ (身高 × 身高)，其中体重用千克，身高用米。
+        </div>
+        <div class="stamp-target" data-ans="❌" onclick="doStamp(this)">
+            4. 生成式AI非常聪明，永远不会犯错。
+        </div>
+
+        <div style="margin-top:20px; text-align:center;">
+             <button class="btn btn-primary hidden" id="nextToP4" onclick="switchPhase(4)">验证通过，开始最终挑战</button>
+        </div>
+    </div>
+
+    <!-- 阶段四：迁移应用 -->
+    <div id="phase4" class="panel card hidden">
+        <h3>🚀 场景挑战</h3>
+        <div style="background: #FFFBEB; padding: 15px; border-radius: 12px; margin-bottom: 20px; border-left: 4px solid #F59E0B;">
+            📚 场景：小明用AI帮他检查语文作文。老师发现作文里有一句："长颈鹿的脖子有100米长"。
+        </div>
+
+        <div class="quiz-group q4" data-ans="1">
+            <div class="quiz-title">1. AI为什么会写出"长颈鹿脖子100米"的错误？</div>
+            <div class="quiz-options">
+                <span class="quiz-opt" onclick="selQuiz(this, 0, true)">A. AI故意捣乱</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 1, true)">B. AI从错误的数据中学到了错误知识</span>
+            </div>
+        </div>
+
+        <div class="quiz-group q4" data-ans="1">
+            <div class="quiz-title">2. 小明应该怎么做？</div>
+            <div class="quiz-options">
+                <span class="quiz-opt" onclick="selQuiz(this, 0, true)">A. 不检查，反正AI很厉害</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 1, true)">B. 检查AI生成的内容，自己改正错误</span>
+            </div>
+        </div>
+
+        <div class="quiz-group q4" data-ans="1">
+            <div class="quiz-title">3. 下面哪个是使用生成式AI的正确态度？</div>
+            <div class="quiz-options">
+                <span class="quiz-opt" onclick="selQuiz(this, 0, true)">A. AI是老师，什么都听它的</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 1, true)">B. AI是助手帮我们提高效率，最终靠自己思考判断</span>
+            </div>
+        </div>
+
+        <div id="finalAward" class="hidden" style="margin-top: 30px; text-align: center; background: #ECFDF5; padding: 20px; border-radius: 16px; border: 2px dashed #10B981;">
+            <h2 style="color: #10B981; margin: 0 0 10px 0;">🎉 恭喜通关！活动4知识回顾</h2>
+            <p style="margin:5px 0;">1. 生成式AI也会犯错，不能盲目相信。</p>
+            <p style="margin:5px 0;">2. 使用AI工具时，要保持独立思考。</p>
+            <p style="margin:5px 0;">3. AI是学习的好帮手，但最终判断要靠自己。</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let cp = 1, ast = Date.now(), il = [];
+    let p1Status = 0, p2Status = 0, p3Status = 0, p4Status = 0;
+    
+    function showToast(msg, isError=false) {
+        let t = document.getElementById('toast');
+        t.innerText = msg;
+        t.style.background = isError ? '#EF4444' : '#10B981';
+        t.style.display = 'block';
+        setTimeout(() => t.style.display = 'none', 2000);
+    }
+    
+    function li(action, target, value) {
+        il.push({ timestamp: Math.floor((Date.now() - ast)/1000), action, target, value });
+    }
+
+    function switchPhase(p) {
+        if (document.getElementById(`tab${p}`).classList.contains('locked')) return;
+        document.querySelectorAll('.panel').forEach(el => el.classList.add('hidden'));
+        document.getElementById(`phase${p}`).classList.remove('hidden');
+        document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+        document.getElementById(`tab${p}`).classList.add('active');
+        cp = p;
+        
+        let hints = [
+            "💡 第1轮：看看AI在沙漏问题上的回答，它说对了吗？",
+            "💡 回顾刚才的探索，总结AI的局限性！",
+            "💡 先点击上方选中印章，然后点击下方的题目盖章！",
+            "💡 学以致用，面对新问题也要保持清醒头脑哦！"
+        ];
+        document.getElementById('hintBox').innerText = hints[p-1];
+        li('switch_phase', `phase_${p}`, 'view');
+    }
+
+    // 第1轮
+    function selR1(el, isCorrect) {
+        if(isCorrect) {
+            el.classList.add('correct');
+            showToast('✅ 说得很对！教材提示AI有时并不能给出准确做法。');
+            document.getElementById('r2_box').classList.remove('hidden');
+            document.getElementById('r1_box').style.opacity = '0.5';
+            document.getElementById('hintBox').innerText = "💡 第2轮：化身考官，判断AI这句话说得对不对。";
+            li('phase1_r1', 'hourglass', 'passed');
+        } else {
+            el.classList.add('wrong');
+            showToast('❌ 再仔细想想，如果沙漏问题那么简单就不会被拿来举例了。', true);
+        }
+    }
+
+    // 第2轮
+    function selR2(el, isCorrect) {
+        if(isCorrect) {
+            el.classList.add('correct');
+            showToast('✅ 判得好！世界最高峰是珠穆朗玛峰。');
+            document.getElementById('r3_box').classList.remove('hidden');
+            document.getElementById('r2_box').style.opacity = '0.5';
+            document.getElementById('hintBox').innerText = "💡 第3轮：分析AI为什么会给出错误的答案？";
+            li('phase1_r2', 'mount_fuji', 'passed');
+        } else {
+            el.classList.add('wrong');
+            showToast('❌ 等等，富士山是最高的吗？', true);
+        }
+    }
+
+    // 第3轮
+    function selR3(el, isCorrect) {
+        if(isCorrect) {
+            el.classList.add('correct');
+            showToast('✅ 没错，AI是根据数据学习的，数据错它也会错。');
+            document.getElementById('r4_box').classList.remove('hidden');
+            document.getElementById('r3_box').style.opacity = '0.5';
+            document.getElementById('hintBox').innerText = "💡 第4轮：多选题！选出所有正确使用AI的方法。";
+            li('phase1_r3', 'why_wrong', 'passed');
+        } else {
+            el.classList.add('wrong');
+            showToast('❌ AI不会故意捣乱，它是机器哦。', true);
+        }
+    }
+
+    // 第4轮 多选
+    function toggleMulti(el) {
+        el.classList.toggle('multi-selected');
+    }
+    function checkR4() {
+        let opts = document.querySelectorAll('#multiQuiz .quiz-opt');
+        let allCorrect = true;
+        let countSelected = 0;
+        opts.forEach(o => {
+            let isSel = o.classList.contains('multi-selected');
+            let shouldSel = o.dataset.c === 'true';
+            if(isSel !== shouldSel) allCorrect = false;
+            if(isSel) countSelected++;
+        });
+
+        if(allCorrect && countSelected === 2) {
+            showToast('✅ 完全正确！探索阶段完成！');
+            document.getElementById('nextToP2').classList.remove('hidden');
+            document.getElementById('nextToP2').classList.add('next-pulse');
+            document.getElementById('tab2').classList.remove('locked');
+            p1Status = 1;
+            li('phase1_r4', 'multi_select', 'passed');
+        } else {
+            showToast('❌ 好像选多了或者少选了，AI不能代替思考哦！', true);
+        }
+    }
+
+    // 阶段二、四：单选
+    function selQuiz(el, isCorrect, isP4 = false) {
+        let group = el.parentElement;
+        group.querySelectorAll('.quiz-opt').forEach(opt => opt.classList.remove('selected', 'correct', 'wrong'));
+        
+        if (isCorrect) {
+            el.classList.add('correct');
+            showToast('✅ 回答正确！');
+            li('quiz', group.className, 'correct');
+            checkPhaseProgress(isP4 ? 4 : 2);
+        } else {
+            el.classList.add('wrong');
+            showToast('❌ 再想想看哦！', true);
+            li('quiz', group.className, 'wrong');
+        }
+    }
+
+    function checkPhaseProgress(p) {
+        if(p === 2) {
+            let groups = document.querySelectorAll('#phase2 .quiz-group');
+            let correctCount = Array.from(groups).filter(g => g.querySelector('.correct')).length;
+            if(correctCount === 3 && p2Status === 0) {
+                p2Status = 1;
+                document.getElementById('nextToP3').classList.remove('hidden');
+                document.getElementById('nextToP3').classList.add('next-pulse');
+                document.getElementById('tab3').classList.remove('locked');
+            }
+        } else if(p === 4) {
+            let groups = document.querySelectorAll('#phase4 .quiz-group');
+            let correctCount = Array.from(groups).filter(g => g.querySelector('.correct')).length;
+            if(correctCount === 3 && p4Status === 0) {
+                p4Status = 1;
+                document.getElementById('finalAward').classList.remove('hidden');
+                document.getElementById('finalAward').scrollIntoView({behavior: 'smooth'});
+                li('finish_activity', 'all', 'success');
+            }
+        }
+    }
+
+    // 阶段三：盖章
+    let currentStamp = null;
+    function pickStamp(type) {
+        currentStamp = type;
+        document.querySelectorAll('.stamp-btn').forEach(b => b.classList.remove('active'));
+        if(type === '✅') document.getElementById('stampRight').classList.add('active');
+        if(type === '❌') document.getElementById('stampWrong').classList.add('active');
+        document.getElementById('hintBox').innerText = `💡 已经拿起 [${type}] 印章，点击下方题目盖下去吧！`;
+    }
+
+    function doStamp(el) {
+        if(!currentStamp) {
+            showToast('⚠️ 请先在上方选择一个印章！', true);
+            return;
+        }
+        if(el.querySelector('.stamp-mark')) return; // 已经盖过正确的了
+        
+        let correctAns = el.dataset.ans;
+        if(currentStamp === correctAns) {
+            let mark = document.createElement('div');
+            mark.className = `stamp-mark ${currentStamp === '✅' ? 'green' : 'red'}`;
+            mark.innerText = currentStamp;
+            el.appendChild(mark);
+            showToast('✅ 盖对啦！');
+            li('stamp', correctAns, 'correct');
+            
+            let marksCount = document.querySelectorAll('.stamp-mark').length;
+            if(marksCount === 4 && p3Status === 0) {
+                p3Status = 1;
+                document.getElementById('nextToP4').classList.remove('hidden');
+                document.getElementById('nextToP4').classList.add('next-pulse');
+                document.getElementById('tab4').classList.remove('locked');
+            }
+        } else {
+            showToast('❌ 这个题目的判断不对哦，再换个印章试试！', true);
+            el.style.animation = 'shake 0.4s';
+            setTimeout(()=>el.style.animation='', 400);
+            li('stamp', currentStamp, 'wrong');
+        }
+    }
+
+    function collectPageData() {
+        return {
+            timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+            simulationData: {
+                activityType: 'ai_judge',
+                status: p4Status === 1 ? 'completed' : 'in_progress',
+                interactions: il,
+                finalState: { currentPhase: cp, p1Status, p2Status, p3Status, p4Status }
+            }
+        };
+    }
+
+    function rsd(d) {
+        if(!d) return;
+        let s = d.simulationData?.finalState || d;
+        if(s.p1Status) { p1Status = 1; document.getElementById('tab2').classList.remove('locked'); }
+        if(s.p2Status) { p2Status = 1; document.getElementById('tab3').classList.remove('locked'); }
+        if(s.p3Status) { p3Status = 1; document.getElementById('tab4').classList.remove('locked'); }
+        if(s.p4Status) { p4Status = 1; document.getElementById('finalAward').classList.remove('hidden'); }
+        if(s.currentPhase) switchPhase(s.currentPhase);
+    }
+
+    window.addEventListener('message', function(e){
+        if(e.data?.type === 'REQUEST_SUBMISSION')
+            window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData() }, '*');
+        if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+    });
+</script>
+</body>
+</html>

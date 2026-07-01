@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第3课 活动1：初探汉诺塔</title>
+<style>
+body { background: linear-gradient(135deg, #fefae0, #e9edc9); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.card { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px); border-radius: 24px; padding: 40px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 20px; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #D4A373, #bc8a5f); color: white; transition: all 0.3s cubic-bezier(0.4,0,0.2,1); }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(212,163,115,0.35); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-secondary { display: inline-block; padding: 12px 28px; border-radius: 14px; font-weight: 600; font-size: 16px; cursor: pointer; background: white; color: #D4A373; border: 2px solid #D4A373; transition: all 0.3s ease; }
+.btn-secondary:hover { background: #faedcd; }
+.container { max-width: 1200px; margin: 0 auto; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.flex-wrap { display: flex; flex-wrap: wrap; gap: 16px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 16px; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; background: #3B82F6; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+.toast.success { background: #10B981; }
+.toast.error { background: #EF4444; }
+.toast.warning { background: #F59E0B; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes scaleIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(212,163,115,0.4); } 50% { box-shadow: 0 0 0 15px rgba(212,163,115,0); } }
+.pulse { animation: pulse 2s infinite; }
+.shake-anim { animation: shake 0.4s ease-in-out; }
+.tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; overflow-x: auto; }
+.tab { padding: 10px 20px; border-radius: 8px 8px 0 0; cursor: pointer; font-weight: bold; color: #888; transition: 0.3s; }
+.tab.active { color: #D4A373; border-bottom: 3px solid #D4A373; }
+.tab.completed { color: #10B981; }
+.hint-box { background: #e0f2fe; border-left: 4px solid #3b82f6; padding: 16px; border-radius: 0 8px 8px 0; margin-bottom: 24px; font-weight: 500; color: #1e3a8a; display: flex; align-items: center; gap: 12px; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.quiz-opt { padding: 12px 24px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; font-size: 16px; }
+.quiz-opt:hover { border-color: #D4A373; background: #faedcd; }
+.quiz-opt.selected { border-color: #D4A373; background: #D4A373; color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.hanoi-stage { display: flex; justify-content: space-around; align-items: flex-end; height: 250px; background: rgba(255,255,255,0.5); border-radius: 16px; padding: 20px 0; margin-bottom: 20px; }
+.peg-container { display: flex; flex-direction: column; align-items: center; cursor: pointer; padding: 0 20px; border-radius: 12px; transition: 0.2s; }
+.peg-container:hover { background: rgba(212,163,115,0.1); }
+.peg-container.selected { background: rgba(212,163,115,0.2); }
+.peg { width: 12px; height: 180px; background: #bc8a5f; border-radius: 6px 6px 0 0; position: relative; display: flex; flex-direction: column-reverse; align-items: center; }
+.peg-base { width: 120px; height: 16px; background: #8b5a2b; border-radius: 8px; margin-top: -8px; z-index: 2; }
+.ring { height: 30px; border-radius: 15px; margin-bottom: 2px; border: 2px solid rgba(0,0,0,0.2); transition: all 0.3s cubic-bezier(0.4,0,0.2,1); box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
+.bubble-slot { display: inline-block; min-width: 80px; text-align: center; border-bottom: 2px dashed #D4A373; color: #D4A373; cursor: pointer; padding: 0 8px; font-weight: bold; position: relative; }
+.bubble-menu { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); background: white; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); padding: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 10; min-width: 120px; }
+.bubble-item { padding: 8px 16px; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+.bubble-item:hover { background: #f0f9ff; color: #3b82f6; }
+.table-ui { width: 100%; border-collapse: collapse; margin: 20px 0; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+.table-ui th, .table-ui td { padding: 16px; text-align: center; border-bottom: 1px solid #eee; }
+.table-ui th { background: #faedcd; color: #8b5a2b; font-weight: bold; }
+@media (max-width: 768px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } .card { padding: 24px; } body { padding: 12px; } .hanoi-stage { height: 200px; } .ring { height: 24px; } .peg { height: 140px; } .peg-base { width: 90px; } }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div class="container">
+  <div class="card" style="margin-bottom: 20px; text-align: center; padding: 24px;">
+    <h1 style="margin: 0; color: #8b5a2b; font-size: 28px;">🏰 初探汉诺塔 —— 小圆环，大智慧</h1>
+    <p style="color: #666; margin-top: 8px;">古老的寺庙里，僧侣们正在移动64个金盘。今天你先挑战基础版！</p>
+  </div>
+
+  <div class="tabs" id="tabContainer">
+    <div class="tab active" onclick="navTo(1)">阶段一：动手探索</div>
+    <div class="tab" onclick="navTo(2)">阶段二：发现规律</div>
+    <div class="tab" onclick="navTo(3)">阶段三：归纳验证</div>
+    <div class="tab" onclick="navTo(4)">阶段四：迁移应用</div>
+  </div>
+
+  <div class="hint-box" id="globalHint">
+    <span style="font-size: 24px;">🎯</span> <span id="hintText">提示：先试试2个圆环！点击柱子上的圆环即可移动（目标：全部移到柱3）</span>
+  </div>
+
+  <div id="phase1" class="card">
+    <div class="flex-between" style="margin-bottom: 20px;">
+      <h2 style="margin:0; color: #D4A373;" id="roundTitle">第1轮：新手试炼</h2>
+      <div>
+        <span style="font-size: 18px; font-weight: bold; margin-right: 20px;">当前步数: <span id="stepCount" style="color: #3b82f6;">0</span></span>
+        <button class="btn-secondary" onclick="resetGame()">🔁 重置本轮</button>
+      </div>
+    </div>
+    
+    <div class="hanoi-stage" id="hanoiStage">
+      <div class="peg-container" onclick="handlePegClick(0)" id="pegBox0">
+        <div class="peg" id="peg0"></div>
+        <div class="peg-base"></div>
+        <div style="margin-top: 10px; font-weight: bold; color: #8b5a2b;">柱 1</div>
+      </div>
+      <div class="peg-container" onclick="handlePegClick(1)" id="pegBox1">
+        <div class="peg" id="peg1"></div>
+        <div class="peg-base"></div>
+        <div style="margin-top: 10px; font-weight: bold; color: #8b5a2b;">柱 2</div>
+      </div>
+      <div class="peg-container" onclick="handlePegClick(2)" id="pegBox2">
+        <div class="peg" id="peg2"></div>
+        <div class="peg-base"></div>
+        <div style="margin-top: 10px; font-weight: bold; color: #8b5a2b;">柱 3</div>
+      </div>
+    </div>
+
+    <div id="logPanel" class="hidden" style="background: #f8fafc; padding: 16px; border-radius: 12px; margin-bottom: 20px; max-height: 150px; overflow-y: auto;">
+      <h3 style="margin-top:0;">📝 移动步骤日志</h3>
+      <ul id="logList" style="margin:0; padding-left: 20px; color: #475569;"></ul>
+    </div>
+
+    <div class="text-center" style="margin-top: 30px;">
+      <button class="btn-primary hidden" id="nextRoundBtn" onclick="nextRound()">进入下一轮</button>
+      <button class="btn-primary hidden" id="toPhase2Btn" onclick="unlockPhase(2)">进入发现规律</button>
+    </div>
+  </div>
+
+  <div id="phase2" class="card hidden">
+    <h2 style="color: #D4A373;">🔍 对比分析，发现规律</h2>
+    <table class="table-ui">
+      <tr><th>圆环数量</th><th>你用的最少步数</th><th>建议最优步数</th></tr>
+      <tr><td>2个</td><td id="tableP1R1">-</td><td>3</td></tr>
+      <tr><td>3个</td><td id="tableP1R2">-</td><td>7</td></tr>
+    </table>
+
+    <div style="margin-top: 30px;">
+      <p style="font-weight: bold; font-size: 18px;">📌 我发现：</p>
+      
+      <div style="margin-bottom: 20px;">
+        <div>1. 移动2个圆环最少需要：</div>
+        <div class="quiz-option-group" id="q2_1">
+          <div class="quiz-opt" onclick="selOpt('q2_1', 0, false)">2步</div>
+          <div class="quiz-opt" onclick="selOpt('q2_1', 1, true)">3步</div>
+          <div class="quiz-opt" onclick="selOpt('q2_1', 2, false)">4步</div>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <div>2. 移动3个圆环最少需要：</div>
+        <div class="quiz-option-group" id="q2_2">
+          <div class="quiz-opt" onclick="selOpt('q2_2', 0, false)">5步</div>
+          <div class="quiz-opt" onclick="selOpt('q2_2', 1, true)">7步</div>
+          <div class="quiz-opt" onclick="selOpt('q2_2', 2, false)">9步</div>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <div>3. 移动更多圆环时，步数会：</div>
+        <div class="quiz-option-group" id="q2_3">
+          <div class="quiz-opt" onclick="selOpt('q2_3', 0, true)">越来越多</div>
+          <div class="quiz-opt" onclick="selOpt('q2_3', 1, false)">越来越少</div>
+          <div class="quiz-opt" onclick="selOpt('q2_3', 2, false)">保持不变</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="teacherCard2" class="hidden" style="background: #fffbeb; border: 2px solid #fde68a; padding: 20px; border-radius: 16px; margin-top: 20px;">
+      <h3 style="margin-top:0; color: #d97706;">💡 老师点睛</h3>
+      <p style="margin:0; color: #92400e;">汉诺塔游戏中，圆环数量越多，需要的步骤也越多。移动2环至少3步，移动3环至少7步。你会发现，每增加一个圆环，步骤数大约是原来的2倍再加1。</p>
+    </div>
+
+    <div class="text-center" style="margin-top: 30px;">
+      <button class="btn-primary hidden" id="toPhase3Btn" onclick="unlockPhase(3)">进入归纳验证</button>
+    </div>
+  </div>
+
+  <div id="phase3" class="card hidden">
+    <h2 style="color: #D4A373;">✅ 规则小专家</h2>
+    <p style="font-size: 18px; line-height: 2;">
+      汉诺塔游戏规则中，每次只能移动 <span class="bubble-slot" id="b1" onclick="openBubble('b1', ['一个', '两个', '任意数量'], '一个')">点击选择</span> 圆环。在移动过程中，必须保持 <span class="bubble-slot" id="b2" onclick="openBubble('b2', ['小环在上', '大环在上', '任意顺序'], '小环在上')">点击选择</span> 。我们可以借助 <span class="bubble-slot" id="b3" onclick="openBubble('b3', ['任意柱子', '只能空柱子', '只能目标柱'], '任意柱子')">点击选择</span> 来完成移动。
+    </p>
+
+    <div id="teacherCard3" class="hidden" style="text-align: center; margin-top: 30px;">
+      <div style="font-size: 40px; margin-bottom: 10px;">✅</div>
+      <h3 style="color: #10B981;">你已成为规则小专家！</h3>
+      <button class="btn-primary pulse" style="margin-top: 20px;" onclick="unlockPhase(4)">进入迁移应用</button>
+    </div>
+  </div>
+
+  <div id="phase4" class="card hidden">
+    <h2 style="color: #D4A373;">🚀 挑战新场景：玩具收纳盒</h2>
+    <div style="background: #f0fdf4; padding: 20px; border-radius: 16px; margin-bottom: 24px;">
+      <p style="margin:0; font-size: 16px;">🧸 <strong>情境：</strong>你有4个大小不同的玩具熊，需要从左边盒子移到右边盒子，中间有一个空盒子可以借用。规则：每次只能拿一个玩具，小的玩具不能放在大的玩具下面（否则会压坏）。</p>
+    </div>
+
+    <div id="q4_container">
+      <div class="quiz-block" id="qb4_1" style="margin-bottom: 24px;">
+        <p style="font-weight: bold;">1. 这个收纳问题与汉诺塔最大的相同点是？</p>
+        <div class="quiz-option-group" style="flex-direction: column;">
+          <div class="quiz-opt" onclick="selPhase4(1, 0, false)">A. 都有三个盒子</div>
+          <div class="quiz-opt" onclick="selPhase4(1, 1, true)">B. 都要遵守“小不能在大下面”的规则，且每次只能移动一个</div>
+          <div class="quiz-opt" onclick="selPhase4(1, 2, false)">C. 都只能移动最小那个玩具</div>
+        </div>
+      </div>
+
+      <div class="quiz-block hidden" id="qb4_2" style="margin-bottom: 24px;">
+        <p style="font-weight: bold;">2. 如果只有2个玩具熊，最少需要移动几次？</p>
+        <div class="quiz-option-group" style="flex-direction: column;">
+          <div class="quiz-opt" onclick="selPhase4(2, 0, false)">A. 2次</div>
+          <div class="quiz-opt" onclick="selPhase4(2, 1, true)">B. 3次</div>
+          <div class="quiz-opt" onclick="selPhase4(2, 2, false)">C. 4次</div>
+        </div>
+      </div>
+
+      <div class="quiz-block hidden" id="qb4_3" style="margin-bottom: 24px;">
+        <p style="font-weight: bold;">3. 你觉得可以用什么方法来解决4个玩具熊的问题？</p>
+        <div class="quiz-option-group" style="flex-direction: column;">
+          <div class="quiz-opt" onclick="selPhase4(3, 0, false)">A. 硬想，一步步试</div>
+          <div class="quiz-opt" onclick="selPhase4(3, 1, true)">B. 先把上面3个移到中间盒，再移最大的，最后移3个</div>
+          <div class="quiz-opt" onclick="selPhase4(3, 2, false)">C. 随便移，总能成功</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="finalAward" class="hidden" style="text-align: center; background: linear-gradient(135deg, #fce7f3, #fbcfe8); padding: 30px; border-radius: 20px; margin-top: 30px;">
+      <h2 style="margin: 0 0 16px 0; color: #be185d;">🎉 恭喜通关！本节课你学会了：</h2>
+      <ul style="text-align: left; display: inline-block; font-size: 18px; color: #831843; line-height: 2;">
+        <li>1. 汉诺塔的规则：一次一环，小环在上。</li>
+        <li>2. 移动2环需3步，3环需7步。</li>
+        <li>3. 遇到复杂问题，可以尝试“先处理上面的整体”的方法。</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let ast=Date.now(),il=[],cp=1,cr=1,foundRounds=new Set();
+let pegs=[[],[],[]], rings=[], selectedPeg=null, steps=0, minStepsR1=0, minStepsR2=0;
+let colors=['#ef4444','#f59e0b','#10b981','#3b82f6'];
+let q2_states=[0,0,0], b_states=[0,0,0], q4_states=[0,0,0];
+let errCounts={};
+
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v});}
+function showToast(m,type='success'){
+  let t=document.getElementById('toast');
+  t.textContent=m; t.className='toast '+type; t.style.display='block';
+  t.style.animation='fadeIn 0.3s forwards';
+  setTimeout(()=>{t.style.display='none';}, 2500);
+}
+function navTo(p){
+  if(p>cp && !foundRounds.has(p-1)){
+    showToast('请先完成当前阶段的任务哦！','warning');
+    document.getElementById('tabContainer').children[cp-1].classList.add('shake-anim');
+    setTimeout(()=>document.getElementById('tabContainer').children[cp-1].classList.remove('shake-anim'),400);
+    return;
+  }
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.className='tab'+(i+1===p?' active':(i+1<cp||foundRounds.has(i+1)?' completed':''));
+  });
+  document.querySelectorAll('.card:not(.hint-box)').forEach(c=>c.classList.add('hidden'));
+  document.getElementById('phase'+p).classList.remove('hidden');
+  cp=p; li('nav_phase','phase'+p,'');
+  updateHint();
+}
+function unlockPhase(p){ foundRounds.add(cp); cp=p; navTo(p); }
+function updateHint(){
+  let h=document.getElementById('hintText');
+  if(cp===1){
+    if(cr===1) h.textContent='🎯 提示：先试试2个圆环！点击柱子上的圆环即可移动（目标：全部移到柱3）';
+    if(cr===2) h.textContent='🚀 提示：现在是3个圆环！想想刚才2个环是怎么移的？';
+    if(cr===3) h.textContent='📝 提示：把你刚才的移动步骤填进日志表（系统已自动记录）。点击完成。';
+  } else if(cp===2) h.textContent='🔍 提示：观察表格数据，找出规律并选择正确的选项。';
+  else if(cp===3) h.textContent='📝 提示：点击虚线框，选择正确的词语补全汉诺塔规则。';
+  else if(cp===4) h.textContent='💡 提示：将刚才学到的规律应用到玩具收纳的新场景中吧！';
+}
+
+function initHanoi(ringCount){
+  pegs=[[],[],[]]; rings=[];
+  for(let i=ringCount; i>=1; i--){
+    let r={id:i, width: 40+i*20, color:colors[i-1]};
+    rings.push(r); pegs[0].push(r);
+  }
+  selectedPeg=null; steps=0; document.getElementById('stepCount').textContent=0;
+  document.getElementById('logList').innerHTML='';
+  renderHanoi(); updateHint();
+}
+function renderHanoi(){
+  for(let i=0; i<3; i++){
+    let pc=document.getElementById('pegBox'+i);
+    let p=document.getElementById('peg'+i);
+    p.innerHTML='';
+    if(selectedPeg===i) pc.classList.add('selected');
+    else pc.classList.remove('selected');
+    pegs[i].forEach(r=>{
+      let el=document.createElement('div');
+      el.className='ring'; el.style.width=r.width+'px'; el.style.background=r.color;
+      el.textContent=r.id;
+      p.appendChild(el);
+    });
+  }
+}
+function handlePegClick(i){
+  if(selectedPeg===null){
+    if(pegs[i].length>0) { selectedPeg=i; renderHanoi(); li('select_peg',i,''); }
+  } else {
+    if(selectedPeg===i) { selectedPeg=null; renderHanoi(); return; }
+    let ringToMove = pegs[selectedPeg][pegs[selectedPeg].length-1];
+    let targetTop = pegs[i].length>0 ? pegs[i][pegs[i].length-1] : null;
+    if(targetTop && ringToMove.id > targetTop.id){
+      showToast('❌ 大环不能压小环哦！', 'error'); li('invalid_move',selectedPeg+'->'+i,'size_error');
+      document.getElementById('pegBox'+i).classList.add('shake-anim');
+      setTimeout(()=>document.getElementById('pegBox'+i).classList.remove('shake-anim'),400);
+      selectedPeg=null; renderHanoi();
+    } else {
+      pegs[i].push(pegs[selectedPeg].pop());
+      steps++; document.getElementById('stepCount').textContent=steps;
+      let log=document.createElement('li'); log.textContent=`第${steps}步：把圆环${ringToMove.id} 从 柱${selectedPeg+1} 移到 柱${i+1}`;
+      document.getElementById('logList').appendChild(log);
+      li('move_ring',selectedPeg+'->'+i,ringToMove.id);
+      selectedPeg=null; renderHanoi(); checkWin();
+    }
+  }
+}
+function checkWin(){
+  let targetCount = cr===1 ? 2 : 3;
+  if(pegs[2].length===targetCount){
+    if(cr===1){
+      minStepsR1 = steps; document.getElementById('tableP1R1').textContent=steps;
+      showToast('🎉 成功！准备挑战进阶版！'); li('win_round',1,steps);
+      document.getElementById('nextRoundBtn').classList.remove('hidden');
+      document.getElementById('nextRoundBtn').classList.add('pulse');
+    } else if(cr===2){
+      minStepsR2 = steps; document.getElementById('tableP1R2').textContent=steps;
+      if(steps>7) showToast('👍 成功了！但用了'+steps+'步，最优解是7步，继续加油！');
+      else showToast('🏆 完美！你用了最少步数完成！');
+      li('win_round',2,steps);
+      document.getElementById('nextRoundBtn').classList.remove('hidden');
+      document.getElementById('nextRoundBtn').classList.add('pulse');
+    }
+  }
+}
+function nextRound(){
+  document.getElementById('nextRoundBtn').classList.remove('pulse');
+  document.getElementById('nextRoundBtn').classList.add('hidden');
+  cr++;
+  if(cr===2){
+    document.getElementById('roundTitle').textContent='第2轮：进阶挑战'; initHanoi(3);
+  } else if(cr===3){
+    document.getElementById('roundTitle').textContent='第3轮：步数大师';
+    document.getElementById('logPanel').classList.remove('hidden');
+    document.getElementById('hanoiStage').classList.add('hidden');
+    document.getElementById('toPhase2Btn').classList.remove('hidden');
+    document.getElementById('toPhase2Btn').classList.add('pulse');
+    updateHint();
+  }
+}
+function resetGame(){ initHanoi(cr===1?2:3); li('reset_game',cr,''); }
+
+function selOpt(gid, idx, isCorr){
+  let p=document.getElementById(gid);
+  Array.from(p.children).forEach(c=>c.className='quiz-opt');
+  p.children[idx].classList.add('selected');
+  let qidx = parseInt(gid.split('_')[1])-1;
+  li('quiz_ans',gid,idx);
+  if(isCorr){
+    p.children[idx].classList.add('correct'); q2_states[qidx]=1; showToast('✅ 答对了！');
+    if(q2_states[0]&&q2_states[1]&&q2_states[2]){
+      document.getElementById('teacherCard2').classList.remove('hidden');
+      document.getElementById('toPhase3Btn').classList.remove('hidden');
+      document.getElementById('toPhase3Btn').classList.add('pulse');
+      li('phase2_pass','','');
+    }
+  } else {
+    p.children[idx].classList.add('wrong'); q2_states[qidx]=0; showToast('❌ 再想想看哦', 'error');
+    errCounts[gid]=(errCounts[gid]||0)+1;
+    if(errCounts[gid]>=3) showToast('💡 提示：步骤随圆环数增加而快速增多！','warning');
+  }
+}
+
+let activeBubble=null;
+function openBubble(id, opts, correctAns){
+  let el=document.getElementById(id);
+  if(document.getElementById('bb_'+id)) return;
+  let menu=document.createElement('div'); menu.id='bb_'+id; menu.className='bubble-menu';
+  opts.forEach((o,i)=>{
+    let d=document.createElement('div'); d.className='bubble-item'; d.textContent=o;
+    d.onclick=(e)=>{
+      e.stopPropagation(); li('bubble_ans',id,o);
+      if(o===correctAns){
+        el.textContent=o; el.style.color='#10B981'; el.style.borderColor='#10B981';
+        menu.remove(); showToast('✅ 填对了！');
+        let idx=parseInt(id.replace('b',''))-1; b_states[idx]=1;
+        if(b_states[0]&&b_states[1]&&b_states[2]){
+          document.getElementById('teacherCard3').classList.remove('hidden'); li('phase3_pass','','');
+        }
+      } else {
+        showToast('❌ 再读一下规则哦', 'error'); menu.remove();
+      }
+    };
+    menu.appendChild(d);
+  });
+  el.appendChild(menu);
+}
+document.addEventListener('click', (e)=>{
+  document.querySelectorAll('.bubble-menu').forEach(m=>{
+    if(!m.parentElement.contains(e.target)) m.remove();
+  });
+});
+
+function selPhase4(q, opt, isCorr){
+  let c=document.getElementById('qb4_'+q).querySelector('.quiz-option-group');
+  Array.from(c.children).forEach(el=>el.className='quiz-opt');
+  c.children[opt].classList.add(isCorr?'correct':'wrong');
+  li('phase4_ans',q,opt);
+  if(isCorr){
+    showToast('✅ 回答正确！'); q4_states[q-1]=1;
+    if(q<3) document.getElementById('qb4_'+(q+1)).classList.remove('hidden');
+    if(q4_states[0]&&q4_states[1]&&q4_states[2]){
+      document.getElementById('finalAward').classList.remove('hidden');
+      li('activity_complete','','');
+    }
+  } else {
+    showToast('❌ 仔细想想相似之处哦', 'error');
+  }
+}
+
+function collectPageData(){
+  let t=Math.floor((Date.now()-ast)/1000);
+  let d=!document.getElementById('finalAward').classList.contains('hidden');
+  return { timeSpentSeconds:t, simulationData:{ activityType:'quiz_challenge', status:d?'completed':'in_progress', interactions:il, finalState:{ currentPhase:cp, currentRound:cr, foundRounds:Array.from(foundRounds) }, tasks:[ {taskName:'完成探索',isPassed:foundRounds.has(1)}, {taskName:'完成规律提取',isPassed:foundRounds.has(2)}, {taskName:'完成通关',isPassed:d} ] } };
+}
+function rsd(d){
+  if(!d)return; let s=d.simulationData?.finalState||d;
+  if(s.currentPhase){ foundRounds=new Set(s.foundRounds||[]); navTo(s.currentPhase); }
+}
+window.addEventListener('message',function(e){
+  if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');
+  if(e.data?.type==='RESTORE_DATA') rsd(e.data.data);
+});
+
+initHanoi(2);
+</script>
+</body>
+</html>

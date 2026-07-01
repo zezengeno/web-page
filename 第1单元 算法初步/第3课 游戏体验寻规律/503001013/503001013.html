@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第3课 活动2：发现分解秘诀</title>
+<style>
+body { background: linear-gradient(135deg, #e6fcf5, #e0f2fe); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 40px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 20px; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #2A9D8F, #21867a); color: white; transition: all 0.3s ease; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(42,157,143,0.35); }
+.btn-secondary { display: inline-block; padding: 12px 28px; border-radius: 14px; font-weight: 600; font-size: 16px; cursor: pointer; background: white; color: #2A9D8F; border: 2px solid #2A9D8F; transition: all 0.3s ease; }
+.btn-secondary:hover { background: #e6fcf5; }
+.container { max-width: 1200px; margin: 0 auto; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; background: #2A9D8F; }
+.toast.error { background: #EF4444; }
+.toast.warning { background: #F59E0B; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(42,157,143,0.4); } 50% { box-shadow: 0 0 0 15px rgba(42,157,143,0); } }
+.pulse { animation: pulse 2s infinite; }
+.shake-anim { animation: shake 0.4s ease-in-out; }
+.tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; overflow-x: auto; }
+.tab { padding: 10px 20px; border-radius: 8px 8px 0 0; cursor: pointer; font-weight: bold; color: #888; transition: 0.3s; }
+.tab.active { color: #2A9D8F; border-bottom: 3px solid #2A9D8F; }
+.tab.completed { color: #10B981; }
+.hint-box { background: #e0f2fe; border-left: 4px solid #3b82f6; padding: 16px; border-radius: 0 8px 8px 0; margin-bottom: 24px; font-weight: 500; color: #1e3a8a; display: flex; align-items: center; gap: 12px; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.quiz-opt { padding: 12px 24px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { border-color: #2A9D8F; background: #e6fcf5; }
+.quiz-opt.selected { border-color: #2A9D8F; background: #2A9D8F; color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.hanoi-stage { display: flex; justify-content: space-around; align-items: flex-end; height: 220px; background: rgba(42,157,143,0.05); border-radius: 16px; padding: 20px 0; margin-bottom: 20px; }
+.peg-container { display: flex; flex-direction: column; align-items: center; cursor: pointer; padding: 0 20px; transition: 0.2s; }
+.peg-container.selected { background: rgba(42,157,143,0.1); border-radius: 12px; }
+.peg { width: 12px; height: 160px; background: #6c757d; border-radius: 6px 6px 0 0; display: flex; flex-direction: column-reverse; align-items: center; z-index: 1; }
+.peg-base { width: 120px; height: 16px; background: #495057; border-radius: 8px; margin-top: -8px; z-index: 2; }
+.ring { height: 24px; border-radius: 12px; margin-bottom: 2px; transition: 0.3s; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+.drag-container { display: flex; flex-direction: column; gap: 12px; background: #f8fafc; padding: 20px; border-radius: 12px; min-height: 200px; }
+.drag-item { background: white; padding: 16px; border-radius: 8px; border: 2px solid #e2e8f0; cursor: grab; display: flex; align-items: center; gap: 12px; font-weight: bold; }
+.drag-item:active { cursor: grabbing; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+.drop-zone { background: #f1f5f9; border: 2px dashed #cbd5e1; border-radius: 8px; min-height: 60px; display: flex; align-items: center; justify-content: center; color: #94a3b8; transition: 0.2s; }
+.drop-zone.hover { border-color: #2A9D8F; background: #e6fcf5; color: #2A9D8F; }
+.table-ui { width: 100%; border-collapse: collapse; margin: 20px 0; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+.table-ui th, .table-ui td { padding: 16px; text-align: left; border-bottom: 1px solid #eee; }
+.table-ui th { background: #e6fcf5; color: #21867a; }
+.bubble-slot { display: inline-block; min-width: 60px; text-align: center; border-bottom: 2px dashed #2A9D8F; color: #2A9D8F; cursor: pointer; padding: 0 8px; font-weight: bold; position: relative; }
+.bubble-menu { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); background: white; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); padding: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 10; min-width: 100px; }
+.bubble-item { padding: 8px; border-radius: 8px; cursor: pointer; transition: 0.2s; text-align: center; }
+.bubble-item:hover { background: #e6fcf5; color: #2A9D8F; }
+.match-col { display: flex; flex-direction: column; gap: 16px; width: 45%; }
+.match-item { padding: 16px; border: 2px solid #e2e8f0; border-radius: 12px; text-align: center; cursor: pointer; transition: 0.3s; background: white; }
+.match-item.selected { border-color: #3b82f6; background: #eff6ff; box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
+.match-item.matched { border-color: #10B981; background: #ecfdf5; color: #065f46; cursor: default; }
+@media (max-width: 768px) { .flex-between { flex-direction: column; gap: 16px; align-items: flex-start; } }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div class="container">
+  <div class="card" style="margin-bottom: 20px; text-align: center; padding: 24px;">
+    <h1 style="margin: 0; color: #21867a; font-size: 28px;">🧩 发现分解秘诀 —— 把大事化小</h1>
+    <p style="color: #666; margin-top: 8px;">寻找汉诺塔移动的共同套路，看看能否把大问题拆解成小问题！</p>
+  </div>
+
+  <div class="tabs" id="tabContainer">
+    <div class="tab active" onclick="navTo(1)">阶段一：动手探索</div>
+    <div class="tab" onclick="navTo(2)">阶段二：发现规律</div>
+    <div class="tab" onclick="navTo(3)">阶段三：归纳验证</div>
+    <div class="tab" onclick="navTo(4)">阶段四：迁移应用</div>
+  </div>
+
+  <div class="hint-box" id="globalHint">
+    <span style="font-size: 24px;">🎯</span> <span id="hintText">提示：先移动2个圆环，用最少步数（3步）完成！</span>
+  </div>
+
+  <div id="phase1" class="card">
+    <div class="flex-between" style="margin-bottom: 20px;">
+      <h2 style="margin:0; color: #2A9D8F;" id="roundTitle">第1轮：重温2环</h2>
+      <button class="btn-secondary" onclick="resetGame()">🔁 重置本轮</button>
+    </div>
+    
+    <div style="display: flex; gap: 20px; align-items: flex-start;">
+      <div style="flex: 1;" id="hanoiArea">
+        <div class="hanoi-stage" id="hanoiStage">
+          <div class="peg-container" onclick="handlePegClick(0)" id="pegBox0">
+            <div class="peg" id="peg0"></div><div class="peg-base"></div><div>柱 1</div>
+          </div>
+          <div class="peg-container" onclick="handlePegClick(1)" id="pegBox1">
+            <div class="peg" id="peg1"></div><div class="peg-base"></div><div>柱 2</div>
+          </div>
+          <div class="peg-container" onclick="handlePegClick(2)" id="pegBox2">
+            <div class="peg" id="peg2"></div><div class="peg-base"></div><div>柱 3</div>
+          </div>
+        </div>
+      </div>
+      
+      <div id="statusPanel" style="width: 250px; background: #f8fafc; padding: 16px; border-radius: 12px; font-size: 14px;">
+        <h4 style="margin-top:0;">📡 拆解雷达</h4>
+        <div id="stepDesc" style="color: #64748b; font-style: italic;">请开始移动...</div>
+      </div>
+    </div>
+
+    <div id="dragArea" class="hidden" style="margin-top: 20px;">
+      <h3 style="color: #2A9D8F;">任务：排列移动4个圆环的三大步骤</h3>
+      <div style="display: flex; gap: 20px;">
+        <div style="flex: 1;">
+          <p>请将下方卡片拖入右侧框内排序：</p>
+          <div class="drag-container" id="sourceBox">
+            <div class="drag-item" draggable="true" id="d1" data-val="1">A. 移 3 个环从 柱1 → 柱2</div>
+            <div class="drag-item" draggable="true" id="d2" data-val="2">B. 移 1 个最大环从 柱1 → 柱3</div>
+            <div class="drag-item" draggable="true" id="d3" data-val="3">C. 移 3 个环从 柱2 → 柱3</div>
+          </div>
+        </div>
+        <div style="flex: 1;">
+          <p>目标排序：</p>
+          <div class="drag-container" id="targetBox" style="background: #e2e8f0;">
+            <div class="drop-zone" data-pos="1">步骤 1</div>
+            <div class="drop-zone" data-pos="2">步骤 2</div>
+            <div class="drop-zone" data-pos="3">步骤 3</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center" style="margin-top: 30px;">
+      <button class="btn-primary hidden" id="nextRoundBtn" onclick="nextRound()">进入下一轮</button>
+      <button class="btn-primary hidden" id="toPhase2Btn" onclick="unlockPhase(2)">进入发现规律</button>
+    </div>
+  </div>
+
+  <div id="phase2" class="card hidden">
+    <h2 style="color: #2A9D8F;">🔬 规律：整体移动思想</h2>
+    <table class="table-ui">
+      <tr><th>问题规模</th><th>解决思路 (分治)</th></tr>
+      <tr><td>2个圆环</td><td>直接移动：小环→柱2，大环→柱3，小环→柱3</td></tr>
+      <tr><td>3个圆环</td><td>把上面 <b>2</b> 个环看成整体 → 移 <b>2</b> 个到柱2，移最大环到柱3，移 <b>2</b> 个到柱3</td></tr>
+      <tr><td>4个圆环</td><td>把上面 <b>3</b> 个环看成整体 → 移 <b>3</b> 个到柱2，移最大环到柱3，移 <b>3</b> 个到柱3</td></tr>
+    </table>
+
+    <div style="margin-top: 30px; line-height: 2.5; font-size: 18px;">
+      📌 <b>规律：</b>移动 n 个圆环（n>1）时，我们可以先把上面 <span class="bubble-slot" id="b2_1" onclick="openBubble('b2_1',['n-1','n','1'],'n-1')">选择</span> 个圆环移动到中间柱，然后把最下面 <span class="bubble-slot" id="b2_2" onclick="openBubble('b2_2',['最大的','最小的'],'最大的')">选择</span> 圆环移到目标柱，最后再把那 <span class="bubble-slot" id="b2_3" onclick="openBubble('b2_3',['n-1','n'],'n-1')">选择</span> 个圆环从中间柱移到目标柱。
+    </div>
+
+    <div id="teacherCard2" class="hidden" style="background: #f0fdf4; border: 2px solid #bbf7d0; padding: 20px; border-radius: 16px; margin-top: 20px;">
+      <h3 style="margin-top:0; color: #166534;">💡 老师点睛</h3>
+      <p style="margin:0; color: #14532d;">这种“把上面所有圆环先移走，移动最下面一个，再把上面的移回来”的方法，叫做<b>递归</b>。就像俄罗斯套娃，一层包含一层。</p>
+      <div class="text-center" style="margin-top: 20px;">
+        <button class="btn-primary pulse" onclick="unlockPhase(3)">进入归纳验证</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase3" class="card hidden">
+    <h2 style="color: #2A9D8F;">✅ 连线匹配：拆解步骤</h2>
+    <p>点击左侧的“问题”，再点击右侧对应的“分解步骤”进行匹配。</p>
+    
+    <div style="display: flex; justify-content: space-between; margin-top: 30px; padding: 0 40px;">
+      <div class="match-col" id="matchLeft">
+        <div class="match-item" data-id="L1">问题：移动4个圆环</div>
+        <div class="match-item" data-id="L2">问题：移动5个圆环</div>
+      </div>
+      <div class="match-col" id="matchRight">
+        <div class="match-item" data-id="R2">先移4个到柱2；移最大到柱3；移4个到柱3</div>
+        <div class="match-item" data-id="R1">先移3个到柱2；移最大到柱3；移3个到柱3</div>
+      </div>
+    </div>
+
+    <div id="phase3Success" class="hidden text-center" style="margin-top: 30px;">
+      <div style="font-size: 40px; margin-bottom: 10px;">🎉</div>
+      <h3 style="color: #10B981;">匹配完全正确！</h3>
+      <button class="btn-primary pulse" style="margin-top: 10px;" onclick="unlockPhase(4)">进入迁移应用</button>
+    </div>
+  </div>
+
+  <div id="phase4" class="card hidden">
+    <h2 style="color: #2A9D8F;">🚀 图书管理员的挑战</h2>
+    <div style="background: #e0f2fe; padding: 20px; border-radius: 16px; margin-bottom: 24px;">
+      <p style="margin:0;">📚 有5层书（1最小，5最大）要从小推车移到书柜，中间有空桌子借用。每次只能搬一本，不能把大书压在小书上面。你想用“整体移动”法解决。</p>
+    </div>
+
+    <div class="quiz-block" id="qb4_1">
+      <p style="font-weight: bold;">1. 根据递归思想，搬5本书时，应该先把上面几本书搬到桌子？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" onclick="selPhase4(1, 0, false)">A. 1本</div>
+        <div class="quiz-opt" onclick="selPhase4(1, 1, true)">B. 4本</div>
+        <div class="quiz-opt" onclick="selPhase4(1, 2, false)">C. 5本</div>
+      </div>
+    </div>
+    <div class="quiz-block hidden" id="qb4_2">
+      <p style="font-weight: bold;">2. 搬完最大那本（第5本）之后，需要做什么？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" onclick="selPhase4(2, 0, false)">A. 直接把桌子上的书再搬到书柜</div>
+        <div class="quiz-opt" onclick="selPhase4(2, 1, true)">B. 把桌子上的4本按同样方法搬到书柜</div>
+        <div class="quiz-opt" onclick="selPhase4(2, 2, false)">C. 结束</div>
+      </div>
+    </div>
+    <div class="quiz-block hidden" id="qb4_3">
+      <p style="font-weight: bold;">3. 这种“大事化小”的方法在计算机科学中叫做？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" onclick="selPhase4(3, 0, false)">A. 循环</div>
+        <div class="quiz-opt" onclick="selPhase4(3, 1, true)">B. 递归</div>
+        <div class="quiz-opt" onclick="selPhase4(3, 2, false)">C. 顺序</div>
+      </div>
+    </div>
+
+    <div id="finalAward" class="hidden" style="text-align: center; background: #ecfdf5; padding: 30px; border-radius: 20px; margin-top: 30px;">
+      <h2 style="margin: 0 0 10px 0; color: #065f46;">🧠 你发现了递归的奥秘！</h2>
+      <p style="color: #047857; font-size: 18px; margin: 0;">当遇到一个复杂任务时，先完成一个小规模的相同任务，再处理剩下的，这就是算法中的“分而治之”。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+let ast=Date.now(), il=[], cp=1, cr=1, foundRounds=new Set();
+let pegs=[[],[],[]], rings=[], selectedPeg=null;
+let colors=['#4ade80','#facc15','#f87171','#60a5fa'];
+let b2_states=[0,0,0], matchPairs={L1:'R1', L2:'R2'}, matchedCount=0, activeMatch=null;
+
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v});}
+function showToast(m,type='success'){
+  let t=document.getElementById('toast');
+  t.textContent=m; t.className='toast '+type; t.style.display='block';
+  t.style.animation='fadeIn 0.3s forwards';
+  setTimeout(()=>{t.style.display='none';}, 2500);
+}
+
+function navTo(p){
+  if(p>cp && !foundRounds.has(p-1)){
+    showToast('请先完成当前阶段的任务哦！','warning'); return;
+  }
+  document.querySelectorAll('.tab').forEach((t,i)=>t.className='tab'+(i+1===p?' active':(i+1<cp||foundRounds.has(i+1)?' completed':'')));
+  document.querySelectorAll('.card:not(.hint-box)').forEach(c=>c.classList.add('hidden'));
+  document.getElementById('phase'+p).classList.remove('hidden'); cp=p;
+  let h=document.getElementById('hintText');
+  if(p===1) h.textContent = cr===1 ? '🎯 提示：先移动2个圆环，体验整体移动。' : (cr===2 ? '🔍 提示：移动3环，观察右侧雷达分析你的步骤。' : '🔮 提示：拖拽卡片，排布4环的拆解步骤。');
+  else if(p===2) h.textContent = '📝 提示：补全规律公式。';
+  else if(p===3) h.textContent = '✅ 提示：点击左右选项连线匹配。';
+  else if(p===4) h.textContent = '🚀 提示：将递归思想应用到图书整理。';
+}
+function unlockPhase(p){ foundRounds.add(cp); cp=p; navTo(p); }
+
+function initHanoi(n){
+  pegs=[[],[],[]]; rings=[]; selectedPeg=null;
+  for(let i=n; i>=1; i--){ let r={id:i,w:50+i*20,c:colors[i-1]}; rings.push(r); pegs[0].push(r); }
+  renderHanoi();
+}
+function renderHanoi(){
+  for(let i=0;i<3;i++){
+    let p=document.getElementById('peg'+i), pc=document.getElementById('pegBox'+i);
+    p.innerHTML=''; pc.className='peg-container'+(selectedPeg===i?' selected':'');
+    pegs[i].forEach(r=>{
+      let el=document.createElement('div'); el.className='ring';
+      el.style.width=r.w+'px'; el.style.background=r.c; el.textContent=r.id; p.appendChild(el);
+    });
+  }
+}
+function handlePegClick(i){
+  if(cr===3) return; 
+  if(selectedPeg===null){
+    if(pegs[i].length>0){ selectedPeg=i; renderHanoi(); }
+  } else {
+    if(selectedPeg===i) { selectedPeg=null; renderHanoi(); return; }
+    let rt=pegs[selectedPeg][pegs[selectedPeg].length-1];
+    let tt=pegs[i].length>0 ? pegs[i][pegs[i].length-1] : null;
+    if(tt && rt.id>tt.id){
+      showToast('❌ 大环不能压小环', 'error'); selectedPeg=null; renderHanoi();
+    } else {
+      pegs[i].push(pegs[selectedPeg].pop()); selectedPeg=null; renderHanoi(); analyzeStep(); checkWin();
+    }
+  }
+}
+function analyzeStep(){
+  let desc=document.getElementById('stepDesc');
+  if(cr===2){
+    if(pegs[2].length===0 && pegs[1].length>0 && !pegs[1].find(r=>r.id===3)){
+      desc.innerHTML='<span style="color:#2A9D8F;font-weight:bold;">✨ 正在执行：移上面2个环到辅助柱</span>';
+    } else if(pegs[2].length===1 && pegs[2][0].id===3){
+      desc.innerHTML='<span style="color:#f59e0b;font-weight:bold;">🔥 正在执行：移最大环到目标柱</span>';
+    } else if(pegs[2].length>1){
+      desc.innerHTML='<span style="color:#3b82f6;font-weight:bold;">🚀 正在执行：把上面2个环移回目标柱</span>';
+    }
+  }
+}
+function checkWin(){
+  let tc=cr===1?2:3;
+  if(pegs[2].length===tc){
+    showToast('🎉 完成本轮！'); li('win_round',cr,'');
+    document.getElementById('nextRoundBtn').classList.remove('hidden');
+    document.getElementById('nextRoundBtn').classList.add('pulse');
+  }
+}
+function nextRound(){
+  document.getElementById('nextRoundBtn').classList.add('hidden');
+  document.getElementById('nextRoundBtn').classList.remove('pulse');
+  cr++; navTo(1);
+  if(cr===2){ document.getElementById('roundTitle').textContent='第2轮：3环大拆解'; initHanoi(3); }
+  else if(cr===3){
+    document.getElementById('roundTitle').textContent='第3轮：4环预言家';
+    document.getElementById('hanoiArea').classList.add('hidden');
+    document.getElementById('statusPanel').classList.add('hidden');
+    document.getElementById('dragArea').classList.remove('hidden');
+    initDragDrop();
+  }
+}
+function resetGame(){ initHanoi(cr===1?2:3); document.getElementById('stepDesc').textContent='请开始移动...'; }
+
+// Drag Drop Logic
+let draggedItem=null;
+function initDragDrop(){
+  document.querySelectorAll('.drag-item').forEach(i=>{
+    i.addEventListener('dragstart',e=>{ draggedItem=e.target; setTimeout(()=>e.target.style.opacity='0.5',0); });
+    i.addEventListener('dragend',e=>{ e.target.style.opacity='1'; draggedItem=null; });
+  });
+  document.querySelectorAll('.drop-zone').forEach(z=>{
+    z.addEventListener('dragover',e=>{ e.preventDefault(); z.classList.add('hover'); });
+    z.addEventListener('dragleave',e=>{ z.classList.remove('hover'); });
+    z.addEventListener('drop',e=>{
+      e.preventDefault(); z.classList.remove('hover');
+      if(z.children.length>0) return;
+      z.appendChild(draggedItem); z.style.borderStyle='solid'; z.style.borderColor='#2A9D8F';
+      checkDragWin();
+    });
+  });
+}
+function checkDragWin(){
+  let zones=document.querySelectorAll('.drop-zone');
+  if(zones[0].children.length&&zones[1].children.length&&zones[2].children.length){
+    let v1=zones[0].firstChild.dataset.val, v2=zones[1].firstChild.dataset.val, v3=zones[2].firstChild.dataset.val;
+    if(v1==='1' && v2==='2' && v3==='3'){
+      showToast('✅ 排序完全正确！'); li('drag_sort_win','','');
+      document.getElementById('toPhase2Btn').classList.remove('hidden');
+      document.getElementById('toPhase2Btn').classList.add('pulse');
+    } else { showToast('❌ 顺序不对，再想想三大步的顺序', 'error'); }
+  }
+}
+
+function openBubble(id, opts, correctAns){
+  let el=document.getElementById(id); if(document.getElementById('bb_'+id)) return;
+  let m=document.createElement('div'); m.id='bb_'+id; m.className='bubble-menu';
+  opts.forEach(o=>{
+    let d=document.createElement('div'); d.className='bubble-item'; d.textContent=o;
+    d.onclick=(e)=>{
+      e.stopPropagation(); m.remove();
+      if(o===correctAns){
+        el.textContent=o; el.style.color='#10B981'; el.style.borderColor='#10B981'; showToast('✅ 正确！');
+        let idx=parseInt(id.split('_')[1])-1; b2_states[idx]=1;
+        if(b2_states[0]&&b2_states[1]&&b2_states[2]) document.getElementById('teacherCard2').classList.remove('hidden');
+      } else { showToast('❌ 不太对哦', 'error'); }
+    }; m.appendChild(d);
+  }); el.appendChild(m);
+}
+document.addEventListener('click', e=>{ document.querySelectorAll('.bubble-menu').forEach(m=>{ if(!m.parentElement.contains(e.target)) m.remove(); }); });
+
+// Match Logic
+document.querySelectorAll('.match-item').forEach(i=>{
+  i.addEventListener('click', ()=>{
+    if(i.classList.contains('matched')) return;
+    if(!activeMatch){
+      activeMatch=i; i.classList.add('selected');
+    } else {
+      if(activeMatch.parentElement===i.parentElement){
+        activeMatch.classList.remove('selected'); activeMatch=i; i.classList.add('selected'); return;
+      }
+      let left = activeMatch.parentElement.id==='matchLeft' ? activeMatch : i;
+      let right = activeMatch.parentElement.id==='matchRight' ? activeMatch : i;
+      if(matchPairs[left.dataset.id] === right.dataset.id){
+        left.classList.remove('selected'); right.classList.remove('selected');
+        left.classList.add('matched'); right.classList.add('matched');
+        matchedCount++; showToast('🔗 匹配成功！'); activeMatch=null;
+        if(matchedCount===2) document.getElementById('phase3Success').classList.remove('hidden');
+      } else {
+        showToast('❌ 不匹配，再想想！', 'error');
+        activeMatch.classList.remove('selected'); i.classList.add('shake-anim');
+        setTimeout(()=>i.classList.remove('shake-anim'),400); activeMatch=null;
+      }
+    }
+  });
+});
+
+let q4_st=[0,0,0];
+function selPhase4(q, opt, isCorr){
+  let c=document.getElementById('qb4_'+q).querySelector('.quiz-option-group');
+  Array.from(c.children).forEach(el=>el.className='quiz-opt');
+  c.children[opt].classList.add(isCorr?'correct':'wrong');
+  if(isCorr){
+    showToast('✅ 回答正确！'); q4_st[q-1]=1;
+    if(q<3) document.getElementById('qb4_'+(q+1)).classList.remove('hidden');
+    if(q4_st[0]&&q4_st[1]&&q4_st[2]) document.getElementById('finalAward').classList.remove('hidden');
+  } else { showToast('❌ 再想想递归拆解的过程', 'error'); }
+}
+
+function collectPageData(){
+  let t=Math.floor((Date.now()-ast)/1000), d=!document.getElementById('finalAward').classList.contains('hidden');
+  return { timeSpentSeconds:t, simulationData:{ activityType:'quiz_challenge', status:d?'completed':'in_progress', interactions:il, finalState:{ currentPhase:cp, currentRound:cr, foundRounds:Array.from(foundRounds) }, tasks:[{taskName:'完成通关',isPassed:d}] } };
+}
+function rsd(d){
+  if(!d)return; let s=d.simulationData?.finalState||d;
+  if(s.currentPhase){ foundRounds=new Set(s.foundRounds||[]); navTo(s.currentPhase); }
+}
+window.addEventListener('message',e=>{
+  if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');
+  if(e.data?.type==='RESTORE_DATA') rsd(e.data.data);
+});
+
+initHanoi(2);
+</script>
+</body>
+</html>

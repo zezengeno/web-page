@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动3：购物推荐小助手</title>
+<style>
+body { background: linear-gradient(135deg, #F3E8FF, #E9D5FF); min-height: 100vh; font-family: 'PingFang SC', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.container { max-width: 1000px; margin: 0 auto; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); margin-bottom: 20px; }
+.btn-primary { padding: 12px 24px; border-radius: 12px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: #7B2CBF; color: white; transition: 0.3s; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(123,44,191,0.3); }
+.toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; color: white; font-weight: bold; z-index: 1000; display: none; }
+.hidden { display: none !important; }
+.flex-center { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #EEE; padding-bottom: 10px; overflow-x: auto; }
+.tab { padding: 10px 20px; border-radius: 10px; cursor: pointer; font-weight: bold; color: #666; background: #F8FAFC; white-space: nowrap; }
+.tab.active { background: #7B2CBF; color: white; }
+.hint-box { background: #FEF3C7; border-left: 4px solid #F59E0B; padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-weight: bold; color: #92400E; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 10px; margin: 15px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: bold; }
+.quiz-opt.selected { border-color: #7B2CBF; background: #7B2CBF; color: white; }
+.quiz-opt.correct { background: #10B981!important; color: white!important; border-color: #10B981!important; }
+.quiz-opt.wrong { background: #EF4444!important; color: white!important; border-color: #EF4444!important; animation: shake 0.4s; }
+.path-btn { padding: 15px 30px; border: 2px solid #C4B5FD; border-radius: 16px; background: #F5F3FF; cursor: pointer; font-weight: bold; color: #5B21B6; transition: 0.3s; display: block; margin: 10px auto; width: 60%; text-align: center; }
+.path-btn:hover { background: #EDE9FE; border-color: #8B5CF6; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(123,44,191,0.6); } 50% { box-shadow: 0 0 0 10px rgba(123,44,191,0); } }
+.pulse-btn { animation: pulse 2s infinite; }
+@keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="container">
+    <div class="card">
+        <h1 style="color: #7B2CBF; margin-top:0;">🛒 购物推荐小助手</h1>
+        <div class="tabs" id="tabs">
+            <div class="tab active" onclick="switchPhase(1)">阶段一：动手探索 🔍</div>
+            <div class="tab" onclick="switchPhase(2)">阶段二：发现规律 🔬</div>
+            <div class="tab" onclick="switchPhase(3)">阶段三：归纳验证 ✅</div>
+            <div class="tab" onclick="switchPhase(4)">阶段四：迁移应用 🚀</div>
+        </div>
+        <div class="hint-box" id="hintBox">💡 请根据小明的个人信息（12岁，男，爱运动），走一遍推荐流程！</div>
+
+        <div id="phase1" class="phase-content text-center">
+            <div style="background:#F5F3FF; padding:15px; border-radius:12px; margin-bottom:20px; font-weight:bold;">当前用户：小明 (12岁 / 男生 / 运动)</div>
+            <p id="qText">第一个问题：年龄 ≥ 18岁吗？</p>
+            <div class="quiz-option-group" style="justify-content:center;">
+                <div class="quiz-opt" onclick="walkPath(true)">是</div>
+                <div class="quiz-opt" onclick="walkPath(false)">否</div>
+            </div>
+            
+            <div class="flex-center" style="margin-top: 30px;">
+                <button class="btn-primary hidden" id="nextPhaseBtn1" onclick="switchPhase(2)">进入发现规律 ➡️</button>
+            </div>
+        </div>
+
+        <div id="phase2" class="phase-content hidden">
+            <div id="quizArea2"></div>
+            <div class="flex-center" style="margin-top: 20px;">
+                <button class="btn-primary hidden pulse-btn" id="nextPhaseBtn2" onclick="switchPhase(3)">进入归纳验证 ➡️</button>
+            </div>
+        </div>
+
+        <div id="phase3" class="phase-content hidden text-center">
+            <p>为下列用户匹配对应的推荐区域（点击用户卡片即可匹配）</p>
+            <div class="quiz-option-group" style="justify-content:center; flex-direction:column; align-items:center;">
+                <div class="path-btn" id="m1" onclick="matchUser(1)">小文 (8岁女生，爱画画) -> 匹配图书区</div>
+                <div class="path-btn" id="m2" onclick="matchUser(2)">小刚 (14岁男生，爱足球) -> 匹配运动区</div>
+                <div class="path-btn" id="m3" onclick="matchUser(3)">小琪 (11岁女生，爱玩偶) -> 匹配玩具区</div>
+            </div>
+            <div class="flex-center" style="margin-top: 20px;">
+                <button class="btn-primary hidden pulse-btn" id="nextPhaseBtn3" onclick="switchPhase(4)">进入迁移应用 ➡️</button>
+            </div>
+        </div>
+
+        <div id="phase4" class="phase-content hidden">
+            <div id="quizArea4"></div>
+            <div id="finalAward" class="hidden text-center" style="margin-top: 20px; padding: 20px; background: #F3E8FF; border-radius: 12px; color: #5B21B6; font-weight: bold;">
+                🎉 恭喜你成为“推荐小助手”！
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+let cp = 1, phaseStates = {1:false, 2:false, 3:false, 4:false};
+
+function li(a, t, v) { il.push({timestamp: Math.floor((Date.now()-ast)/1000), action: a, target: t, value: v}); }
+function showToast(msg, isErr=false) {
+    let t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.background = isErr ? '#EF4444' : '#10B981';
+    t.style.display = 'block';
+    setTimeout(()=> t.style.display = 'none', 2000);
+}
+function setHint(msg) { document.getElementById('hintBox').innerHTML = '💡 ' + msg; }
+
+function switchPhase(p) {
+    if(p > 1 && !phaseStates[p-1]) { showToast('请先完成上一阶段任务！', true); return; }
+    document.querySelectorAll('.tab').forEach((el, i) => el.classList.toggle('active', i+1 === p));
+    document.querySelectorAll('.phase-content').forEach((el, i) => el.classList.toggle('hidden', i+1 !== p));
+    cp = p;
+    li('switch_phase', 'phase_'+p, '');
+    if(p===2) initPhase2();
+    if(p===3) setHint("点击用户条目，直接完成区域匹配！");
+    if(p===4) initPhase4();
+}
+
+let pStep = 0;
+function walkPath(ans) {
+    if(phaseStates[1]) return;
+    li('walk_path', pStep, ans);
+    if(pStep === 0 && ans === false) {
+        document.getElementById('qText').innerHTML = "第二个问题：是男生吗？";
+        pStep = 1;
+    } else if(pStep === 1 && ans === true) {
+        document.getElementById('qText').innerHTML = "🎯 推荐结果：运动鞋！";
+        phaseStates[1] = true;
+        document.getElementById('nextPhaseBtn1').classList.remove('hidden');
+        document.getElementById('nextPhaseBtn1').classList.add('pulse-btn');
+        setHint("干得好！这就是决策树运行的流程。");
+    } else {
+        showToast("小明的真实情况不是这样哦，请重新判断！", true);
+        pStep = 0;
+        document.getElementById('qText').innerHTML = "第一个问题：年龄 ≥ 18岁吗？";
+    }
+}
+
+let q2Data = [
+    { q: "从根走到叶的路径，是由用户对每个问题的______决定的。", o: ["答案", "疑问", "猜测"], a: 0 },
+    { q: "不同的用户走同一棵决策树，会得到______的推荐结果。", o: ["完全相同", "可能不同", "一定不同"], a: 1 },
+    { q: "购物网站使用决策树推荐商品的优点是______。", o: ["推荐同一商品", "个性化推荐", "无需信息"], a: 1 }
+];
+let q2Ans = [false, false, false];
+
+function initPhase2() {
+    setHint("填空补全决策树运行原理的知识。");
+    let html = '';
+    q2Data.forEach((item, idx) => {
+        html += `<div><p><b>${idx+1}. ${item.q}</b></p><div class="quiz-option-group">`;
+        item.o.forEach((opt, oIdx) => {
+            html += `<div class="quiz-opt" id="q2_${idx}_${oIdx}" onclick="selectQ2(${idx}, ${oIdx})">${opt}</div>`;
+        });
+        html += `</div></div>`;
+    });
+    document.getElementById('quizArea2').innerHTML = html;
+}
+
+function selectQ2(qIdx, oIdx) {
+    document.querySelectorAll(`[id^="q2_${qIdx}_"]`).forEach(el => el.classList.remove('selected', 'wrong'));
+    let el = document.getElementById(`q2_${qIdx}_${oIdx}`);
+    el.classList.add('selected');
+    li('select_p2', qIdx, oIdx);
+    if(q2Data[qIdx].a === oIdx) {
+        el.classList.add('correct');
+        showToast("回答正确！");
+        q2Ans[qIdx] = true;
+    } else {
+        el.classList.add('wrong');
+        showToast("再想想！", true);
+    }
+    if(q2Ans.every(v => v)) {
+        phaseStates[2] = true;
+        document.getElementById('nextPhaseBtn2').classList.remove('hidden');
+    }
+}
+
+let mState = [false, false, false];
+function matchUser(id) {
+    if(mState[id-1]) return;
+    let el = document.getElementById('m'+id);
+    el.style.background = '#10B981';
+    el.style.color = 'white';
+    el.style.borderColor = '#10B981';
+    el.innerHTML += " ✅已匹配";
+    mState[id-1] = true;
+    showToast("匹配成功！");
+    li('match_user', id, '');
+    if(mState.every(v=>v)) {
+        phaseStates[3] = true;
+        document.getElementById('nextPhaseBtn3').classList.remove('hidden');
+        setHint("全部分配完成！进入下一步。");
+    }
+}
+
+let q4Data = [
+    { q: "早上8:30（高峰期），路上不堵车，公交车会几点到？", o: ["晚点0-5分钟", "晚点5-10分钟", "晚点10-15分钟"], a: 1 },
+    { q: "预测公交车到站时间，主要考虑了什么因素？", o: ["司机的年龄", "公交车的颜色", "时间和路况、天气"], a: 2 }
+];
+let q4Ans = [false, false];
+
+function initPhase4() {
+    setHint("尝试将流程知识迁移到公交预测场景。");
+    let html = '';
+    q4Data.forEach((item, idx) => {
+        html += `<div><p><b>${idx+1}. ${item.q}</b></p><div class="quiz-option-group">`;
+        item.o.forEach((opt, oIdx) => {
+            html += `<div class="quiz-opt" id="q4_${idx}_${oIdx}" onclick="selectQ4(${idx}, ${oIdx})">${opt}</div>`;
+        });
+        html += `</div></div>`;
+    });
+    document.getElementById('quizArea4').innerHTML = html;
+}
+
+function selectQ4(qIdx, oIdx) {
+    document.querySelectorAll(`[id^="q4_${qIdx}_"]`).forEach(el => el.classList.remove('selected', 'wrong'));
+    let el = document.getElementById(`q4_${qIdx}_${oIdx}`);
+    el.classList.add('selected');
+    li('select_p4', qIdx, oIdx);
+    if(q4Data[qIdx].a === oIdx) {
+        el.classList.add('correct');
+        showToast("回答正确！");
+        q4Ans[qIdx] = true;
+    } else {
+        el.classList.add('wrong');
+        showToast("根据规则再判断一次", true);
+    }
+    if(q4Ans.every(v => v)) {
+        phaseStates[4] = true;
+        document.getElementById('finalAward').classList.remove('hidden');
+        setHint("全部完成！");
+        window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData() }, '*');
+    }
+}
+
+function collectPageData(){
+    return { timeSpentSeconds: Math.floor((Date.now() - ast)/1000), simulationData: { status: phaseStates[4] ? 'completed' : 'in_progress', interactions: il, finalState: { currentPhase: cp, phaseStates } } };
+}
+function rsd(d){
+    if(!d) return; let s = d.simulationData?.finalState || d; if(s.phaseStates) phaseStates = s.phaseStates; if(s.currentPhase) switchPhase(s.currentPhase);
+}
+window.addEventListener('message', function(e){
+    if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+    if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

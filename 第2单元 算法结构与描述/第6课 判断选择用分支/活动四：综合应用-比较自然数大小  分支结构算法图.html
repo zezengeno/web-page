@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>综合应用：比较自然数大小 | 分支结构算法图</title>
+<style>
+* {
+    box-sizing: border-box;
+    user-select: none;
+}
+body {
+    background: linear-gradient(135deg, #f3e8ff, #d8b4fe);
+    min-height: 100vh;
+    font-family: 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    margin: 0;
+    padding: 20px;
+    line-height: 1.6;
+}
+.card {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 24px;
+    padding: 40px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+    border: 1px solid rgba(0,0,0,0.05);
+    margin-bottom: 20px;
+}
+.btn-primary {
+    display: inline-block;
+    padding: 14px 32px;
+    border-radius: 14px;
+    font-weight: 600;
+    font-size: 16px;
+    border: none;
+    cursor: pointer;
+    background: linear-gradient(135deg, #9333EA, #7E22CE);
+    color: white;
+    transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+.btn-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(147,51,234,0.35);
+}
+.container {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+.flex-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.hidden {
+    display: none !important;
+}
+.toast {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 14px 28px;
+    border-radius: 14px;
+    color: white;
+    font-weight: 600;
+    font-size: 16px;
+    z-index: 999;
+    display: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+}
+@keyframes scalePop {
+    from { transform: scale(0); }
+    to { transform: scale(1); }
+}
+@keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(147,51,234,0.4); }
+    50% { box-shadow: 0 0 0 15px rgba(147,51,234,0); }
+}
+.pulse {
+    animation: pulse 2s infinite;
+}
+.success-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.9);
+    z-index: 100;
+    border-radius: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.5s;
+    backdrop-filter: blur(4px);
+}
+.success-icon {
+    font-size: 80px;
+    margin-bottom: 20px;
+    animation: scalePop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.tabs {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+.tab {
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+    background: #E2E8F0;
+    color: #64748B;
+    border: 2px solid transparent;
+}
+.tab.unlocked {
+    background: white;
+    color: #9333EA;
+    border-color: #D8B4FE;
+}
+.tab.active {
+    background: #9333EA;
+    color: white;
+    border-color: #9333EA;
+}
+.tab.completed {
+    background: #10B981;
+    color: white;
+    border-color: #10B981;
+}
+.tab.completed::after {
+    content: ' ✓';
+}
+.tab.locked {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+.hint-box {
+    background: #FAF5FF;
+    border: 1px solid #D8B4FE;
+    padding: 16px;
+    border-radius: 16px;
+    margin-bottom: 20px;
+    font-weight: bold;
+    color: #7E22CE;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 18px;
+}
+/* 机器样式 (不变) */
+.machine-box {
+    background: #1E293B;
+    border-radius: 20px;
+    padding: 30px;
+    color: white;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+    border: 4px solid #475569;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+}
+.m-screen {
+    background: #0F172A;
+    border: 2px solid #334155;
+    border-radius: 12px;
+    width: 100%;
+    height: 120px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    font-size: 30px;
+    font-family: monospace;
+}
+.m-var {
+    background: #1E293B;
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: 1px dashed #64748B;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.m-logic-opts {
+    display: flex;
+    gap: 10px;
+}
+.logic-btn {
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 18px;
+    cursor: pointer;
+    border: none;
+    background: #334155;
+    color: white;
+    transition: 0.3s;
+}
+.logic-btn:hover {
+    background: #475569;
+}
+.logic-btn.selected {
+    background: #10B981;
+    box-shadow: 0 0 10px #10B981;
+}
+.m-output {
+    background: #FDE047;
+    color: #854D0E;
+    font-weight: bold;
+    padding: 15px 30px;
+    border-radius: 12px;
+    font-size: 24px;
+    margin-top: 10px;
+    min-width: 150px;
+    text-align: center;
+}
+/* 流程图区域 — 完全重制连线结构 (整齐直角连线) */
+.flow-diagram {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 20px 0;
+    min-height: 480px;
+}
+.diagram-svg-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 20;
+}
+.node-action {
+    width: 160px;
+    height: 50px;
+    border: 2px dashed #94A3B8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    color: #94A3B8;
+    cursor: pointer;
+    border-radius: 8px;
+    background: white;
+    transition: 0.1s;
+}
+.node-action:hover {
+    border-color: #9333EA;
+    color: #9333EA;
+    background: #FAF5FF;
+}
+.node-action.filled {
+    border-style: solid;
+    border-color: #3B82F6;
+    color: #1E40AF;
+    background: #EFF6FF;
+    cursor: default;
+}
+.node-cond {
+    width: 180px;
+    height: 100px;
+    background: white;
+    border: 2px dashed #9333EA;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: scale(1, 0.5) rotate(45deg);
+    cursor: pointer;
+    margin: 15px 0;
+}
+.node-cond-inner {
+    transform: rotate(-45deg) scale(1, 2);
+    font-weight: bold;
+    color: #9333EA;
+    text-align: center;
+}
+.node-cond.filled {
+    border-style: solid;
+    background: #FAF5FF;
+}
+.arrow-down {
+    width: 2px;
+    height: 25px;
+    background: #94A3B8;
+    position: relative;
+    margin: 8px 0;
+}
+.arrow-down::after {
+    content: '';
+    position: absolute;
+    bottom: -5px;
+    left: -4px;
+    border-width: 5px 5px 0;
+    border-style: solid;
+    border-color: #94A3B8 transparent transparent;
+}
+.branch-container {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    gap: 80px;
+    margin-top: 35px;
+    margin-bottom: 15px;
+    position: relative;
+    z-index: 5;
+}
+.branch-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+.branch-label {
+    font-weight: 800;
+    background: #F1F5F9;
+    border-radius: 30px;
+    padding: 4px 14px;
+    font-size: 0.9rem;
+}
+.branch-label.yes {
+    background: #DCFCE7;
+    color: #15803D;
+}
+.branch-label.no {
+    background: #FEE2E2;
+    color: #B91C1C;
+}
+.merge-line {
+    display: flex;
+    align-items: center;
+    width: 70%;
+    margin: 10px auto 8px;
+}
+.merge-line .line {
+    flex: 1;
+    height: 2px;
+    background: #94A3B8;
+}
+.slot {
+    transition: all 0.1s;
+}
+.opts-pool {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+.opt-chip {
+    padding: 10px 20px;
+    background: white;
+    border: 2px solid #CBD5E1;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.3s;
+}
+.opt-chip:hover {
+    border-color: #9333EA;
+    color: #9333EA;
+}
+.opt-chip.used {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+.knowledge-content {
+    background: #F8FAFC;
+    padding: 24px;
+    border-radius: 16px;
+    border-left: 6px solid #9333EA;
+    font-size: 18px;
+    line-height: 1.8;
+}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="success-overlay hidden" id="successOverlay">
+    <div class="success-icon">🎯</div>
+    <h2 style="font-size: 28px; color: #10B981; margin:0;">逻辑构建成功！</h2>
+</div>
+
+<div class="container">
+    <div class="card" style="padding: 20px 40px;">
+        <h1 style="margin:0; background: linear-gradient(135deg, #6B21A8, #9333EA); -webkit-background-clip: text; background-clip: text; color:transparent;">综合应用：计算机比大小机器</h1>
+        <div class="tabs" id="tabs">
+            <div class="tab active unlocked" data-phase="1">1. 机器测试</div>
+            <div class="tab locked" data-phase="2">2. 核心算法图</div>
+            <div class="tab unlocked" data-phase="5" style="margin-left:auto; background:#FEF3C7; color:#D97706;">📚 知识讲堂</div>
+        </div>
+    </div>
+
+    <div class="hint-box" id="hintBox">
+        <span>💡</span> <span id="hintText">我们需要配置这台机器，让它永远输出较小的那个数。</span>
+    </div>
+
+    <!-- 阶段1：机器测试 -->
+    <div id="phase1" class="phase-container">
+        <div class="card">
+            <p style="font-size:18px; margin-top:0;">人眼一眼就能看出两个数哪个小，但计算机需要明确的逻辑判断。请点击下方逻辑按钮进行测试。</p>
+            <div class="machine-box">
+                <div class="m-screen">
+                    <div class="m-var"><span style="font-size:16px;color:#94A3B8;">自然数 a</span><span>25</span></div>
+                    <div class="m-logic-opts">
+                        <button class="logic-btn" data-logic=">">a > b</button>
+                        <button class="logic-btn" data-logic="<">a < b</button>
+                    </div>
+                    <div class="m-var"><span style="font-size:16px;color:#94A3B8;">自然数 b</span><span>42</span></div>
+                </div>
+                <div style="color:#94A3B8; font-size:16px;">如果中间的条件成立（是），机器会输出 a；否则（否），输出 b。</div>
+                <div style="display:flex; align-items:center; gap:15px;">
+                    <div style="font-size:20px;">输出结果：</div>
+                    <div class="m-output" id="machineOut">?</div>
+                </div>
+            </div>
+        </div>
+        <div class="text-center" style="margin-top:24px;">
+            <button id="nextBtn1" class="btn-primary hidden" onclick="goNextPhase()">✓ 本关完成，进入下一阶段</button>
+        </div>
+    </div>
+
+    <!-- 阶段2：核心算法图 (修复整齐连线) -->
+    <div id="phase2" class="phase-container hidden">
+        <div class="card flex-center" style="gap: 40px; align-items: flex-start; flex-wrap: wrap;">
+            <div style="flex:1; min-width: 420px;">
+                <h3 style="margin-top:0; text-align:center;">“输出较小数”的算法图</h3>
+                <div class="flow-diagram" id="flowDiagramArea">
+                    <!-- 静态节点 -->
+                    <div class="node-action" style="border:none; background:#F1F5F9; cursor:default;">输入自然数 a, b</div>
+                    <div class="arrow-down"></div>
+                    <!-- 菱形判断槽位 -->
+                    <div class="node-cond slot" id="s-cond"><div class="node-cond-inner">点击填入条件</div></div>
+                    <div class="branch-container">
+                        <div class="branch-item">
+                            <div class="branch-label yes">✅ 是</div>
+                            <div class="node-action slot" id="s-yes">填入输出</div>
+                        </div>
+                        <div class="branch-item">
+                            <div class="branch-label no">❌ 否</div>
+                            <div class="node-action slot" id="s-no">填入输出</div>
+                        </div>
+                    </div>
+                    <div class="merge-line">
+                        <div class="line"></div>
+                        <div style="width:12px;"></div>
+                        <div class="line"></div>
+                    </div>
+                    <div class="arrow-down"></div>
+                    <div class="node-action" style="border:none; background:#F1F5F9; cursor:default; border-radius:30px;">结束</div>
+                    <!-- SVG 连线层（动态绘制整齐直角连线） -->
+                    <svg id="lineConnectorSvg" class="diagram-svg-layer" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"></svg>
+                </div>
+            </div>
+            <div style="flex:1; border-left: 2px solid #E2E8F0; padding-left: 20px;">
+                <h3 style="margin-top:0;">可选卡片</h3>
+                <p style="color:#64748B;">点击左侧虚线框，再点击卡片完成逻辑连线。</p>
+                <div class="opts-pool" style="flex-direction: column; align-items: stretch;">
+                    <button class="opt-chip" data-card-type="cond" data-value="a < b">🔹 a < b</button>
+                    <button class="opt-chip" data-card-type="action" data-val="a">📤 输出 a</button>
+                    <button class="opt-chip" data-card-type="action" data-val="b">📤 输出 b</button>
+                </div>
+            </div>
+        </div>
+        <div class="text-center" style="margin-top: 24px;">
+            <button id="nextBtn2" class="btn-primary hidden" onclick="goNextPhase()">进入知识讲堂</button>
+        </div>
+    </div>
+
+    <!-- 阶段5 知识讲堂 -->
+    <div id="phase5" class="phase-container hidden">
+        <div class="card">
+            <h2 style="color:#D97706; margin-top:0;">📚 知识讲堂：用算法解决问题</h2>
+            <div class="knowledge-content">
+                <p>恭喜你！你已经学会了如何教计算机做选择题。</p>
+                <ul>
+                    <li>不管是买票打折、选择过马路的方式，还是比较数字的大小，核心都是<strong>“判断条件”</strong>。</li>
+                    <li>计算机非常聪明，但它需要我们将问题拆解成明确的<strong>分支结构流程图</strong>。</li>
+                    <li>只要逻辑设计得对（比如 <code>如果 a < b 是真的，就输出 a</code>），计算机就能瞬间完成千万次比较而不会出错！</li>
+                </ul>
+                <p style="text-align:center; font-size:24px; margin-top:20px;">🎉 算法结构学习圆满完成！</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 全局状态 ---
+    let startTime = Date.now();
+    let currentPhase = 1;
+    let p1Done = false;
+    let activeSlot = null;
+    let fState = { cond: null, yes: null, no: null };
+    let errorCount = {};
+
+    // DOM 元素
+    const phase1Div = document.getElementById('phase1');
+    const phase2Div = document.getElementById('phase2');
+    const phase5Div = document.getElementById('phase5');
+    const nextBtn1 = document.getElementById('nextBtn1');
+    const nextBtn2 = document.getElementById('nextBtn2');
+    const hintSpan = document.getElementById('hintText');
+    const toast = document.getElementById('toast');
+
+    function showToast(msg, isError = false) {
+        toast.textContent = msg;
+        toast.style.background = isError ? '#EF4444' : '#10B981';
+        toast.style.display = 'block';
+        setTimeout(() => toast.style.display = 'none', 2500);
+    }
+    function updateHint(text) { hintSpan.innerHTML = text; }
+    function logAction(action, target, val) { /* 静默记录，保留兼容 */ }
+
+    // 阶段切换
+    function switchToPhase(phase) {
+        if(phase === 2 && !p1Done) {
+            showToast('请先完成机器测试（点击正确的逻辑按钮）', true);
+            return;
+        }
+        currentPhase = phase;
+        phase1Div.classList.add('hidden');
+        phase2Div.classList.add('hidden');
+        phase5Div.classList.add('hidden');
+        if(phase === 1) phase1Div.classList.remove('hidden');
+        if(phase === 2) phase2Div.classList.remove('hidden');
+        if(phase === 5) phase5Div.classList.remove('hidden');
+
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.classList.remove('active');
+            if(parseInt(tab.getAttribute('data-phase')) === phase) tab.classList.add('active');
+        });
+        if(phase === 1) updateHint('测试机器逻辑: 点击 a < b 让机器输出较小数');
+        else if(phase === 2) {
+            updateHint('拖拽卡片填充流程图，线条会自动整齐连接');
+            drawLines(); // 绘制整齐连线
+        }
+        else if(phase === 5) updateHint('知识总结，巩固算法分支思想');
+    }
+
+    // ----- 阶段1: 机器测试逻辑 -----
+    function testMachine(logicBtn, logic) {
+        const btn = logicBtn;
+        document.querySelectorAll('.logic-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        let a = 25, b = 42;
+        let outBox = document.getElementById('machineOut');
+        if(logic === '<') {
+            outBox.textContent = a;
+            outBox.style.color = "#10B981";
+            showToast('正确！机器输出了较小的数 25。', false);
+            p1Done = true;
+            // 解锁阶段2
+            const tab2 = document.querySelector('.tab[data-phase="2"]');
+            if(tab2) {
+                tab2.classList.remove('locked');
+                tab2.classList.add('unlocked');
+            }
+            nextBtn1.classList.remove('hidden');
+            nextBtn1.classList.add('pulse');
+            updateHint('测试成功！点击进入核心算法图。');
+            // 弹出成功动画
+            const overlay = document.getElementById('successOverlay');
+            overlay.classList.remove('hidden');
+            setTimeout(() => overlay.classList.add('hidden'), 1200);
+        } else {
+            outBox.textContent = b;
+            outBox.style.color = "#EF4444";
+            showToast('输出的是较大的数，试试“a < b”', true);
+            errorCount.m1 = (errorCount.m1 || 0) + 1;
+            if(errorCount.m1 >= 2) updateHint('💡 提示：要找较小的数，条件应该是 a < b');
+        }
+    }
+
+    // 绑定机器按钮事件
+    document.querySelectorAll('.logic-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const logic = btn.getAttribute('data-logic');
+            testMachine(btn, logic);
+        });
+    });
+
+    // ----- 阶段2: 拖拽卡片填充 (保留原逻辑) -----
+    function selectSlot(slotId, slotType) {
+        const slotEl = document.getElementById(slotId);
+        if(slotEl.classList.contains('filled')) return;
+        document.querySelectorAll('.slot').forEach(s => s.style.border = '');
+        slotEl.style.border = '3px solid #F59E0B';
+        activeSlot = { id: slotId, type: slotType };
+        updateHint('已选中框，点击右侧卡片填入');
+    }
+
+    function useCard(btn) {
+        if(!activeSlot) {
+            showToast('请先点击左侧流程图中的虚线框', true);
+            return;
+        }
+        if(btn.classList.contains('used')) {
+            showToast('这张卡片已经用过啦', true);
+            return;
+        }
+        const cardType = btn.getAttribute('data-card-type');
+        const slotId = activeSlot.id;
+        const slotType = activeSlot.type;
+        // 校验类型匹配
+        if((slotType === 'cond' && cardType !== 'cond') || (slotType !== 'cond' && cardType !== 'action')) {
+            showToast('卡片类型与虚线框不匹配', true);
+            btn.style.animation = 'shake 0.3s';
+            setTimeout(()=> btn.style.animation = '', 300);
+            return;
+        }
+        // 条件框专用
+        if(slotType === 'cond') {
+            const val = btn.innerText.trim();
+            if(val !== 'a < b') {
+                showToast('条件必须是 “a < b” 才能找出较小数', true);
+                return;
+            }
+            const slotDiv = document.getElementById(slotId);
+            slotDiv.innerHTML = `<div class="node-cond-inner">${val}</div>`;
+            slotDiv.classList.add('filled');
+            fState.cond = val;
+            btn.classList.add('used');
+            activeSlot = null;
+            showToast('条件填入正确！', false);
+            drawLines();
+            checkPhase2Complete();
+            return;
+        }
+        // 处理分支 action 框 (输出a 或 输出b)
+        if(slotType === 'yes' || slotType === 'no') {
+            if(!fState.cond) {
+                showToast('请先填写判断条件 (a < b) 再填写分支结果', true);
+                return;
+            }
+            const val = btn.innerText; // "输出 a" 或 "输出 b"
+            const targetVal = btn.getAttribute('data-val');
+            // 逻辑验证：如果条件是 a < b，那么“是”分支应该输出 a，“否”分支输出 b
+            const isYesSlot = (slotId === 's-yes');
+            if(fState.cond === 'a < b') {
+                if((isYesSlot && targetVal !== 'a') || (!isYesSlot && targetVal !== 'b')) {
+                    showToast(`逻辑不对！如果 ${fState.cond} 成立（是分支）应该输出较小的数 a，否则输出 b`, true);
+                    btn.style.animation = 'shake 0.3s';
+                    setTimeout(()=> btn.style.animation = '', 300);
+                    return;
+                }
+            }
+            const slotElement = document.getElementById(slotId);
+            slotElement.innerText = val;
+            slotElement.classList.add('filled');
+            if(slotId === 's-yes') fState.yes = val;
+            else fState.no = val;
+            btn.classList.add('used');
+            activeSlot = null;
+            showToast('分支结果填入正确！', false);
+            drawLines();
+            checkPhase2Complete();
+        }
+    }
+
+    function checkPhase2Complete() {
+        if(fState.cond && fState.yes && fState.no) {
+            // 完成所有填充
+            const overlay = document.getElementById('successOverlay');
+            overlay.classList.remove('hidden');
+            setTimeout(() => overlay.classList.add('hidden'), 1300);
+            const tab2 = document.querySelector('.tab[data-phase="2"]');
+            if(tab2) tab2.classList.add('completed');
+            nextBtn2.classList.remove('hidden');
+            nextBtn2.classList.add('pulse');
+            updateHint('完美！算法图构建完成，点击进入知识讲堂');
+        }
+    }
+
+    // ---------- 核心：绘制整齐直角连线 (SVG) ----------
+    function drawLines() {
+        const svg = document.getElementById('lineConnectorSvg');
+        const diagram = document.getElementById('flowDiagramArea');
+        if(!svg || !diagram) return;
+        const rect = diagram.getBoundingClientRect();
+        if(rect.width === 0) return;
+        svg.setAttribute('width', rect.width);
+        svg.setAttribute('height', rect.height);
+        svg.innerHTML = '';
+
+        // 获取菱形判断框和左右矩形框位置 (相对svg容器)
+        const diamond = document.getElementById('s-cond');
+        const leftBox = document.getElementById('s-yes');
+        const rightBox = document.getElementById('s-no');
+        if(!diamond || !leftBox || !rightBox) return;
+
+        const diamondRect = diamond.getBoundingClientRect();
+        const leftRect = leftBox.getBoundingClientRect();
+        const rightRect = rightBox.getBoundingClientRect();
+
+        // 计算相对于 diagram 的偏移
+        const offsetX = rect.left;
+        const offsetY = rect.top;
+
+        // 菱形底部中心点
+        const startX = diamondRect.left + diamondRect.width / 2 - offsetX;
+        const startY = diamondRect.bottom - offsetY;
+
+        // 左分支目标矩形顶部中点
+        const leftTargetX = leftRect.left + leftRect.width / 2 - offsetX;
+        const leftTargetY = leftRect.top - offsetY;
+
+        // 右分支目标矩形顶部中点
+        const rightTargetX = rightRect.left + rightRect.width / 2 - offsetX;
+        const rightTargetY = rightRect.top - offsetY;
+
+        // 拐点 Y 坐标 (菱形底部下方一点，保证水平线)
+        const turnY = startY + 35;
+
+        // 左分支路径: 起点 → 垂直向下到 turnY → 水平到 leftTargetX → 垂直向下到 leftTargetY
+        const leftPoints = [
+            { x: startX, y: startY },
+            { x: startX, y: turnY },
+            { x: leftTargetX, y: turnY },
+            { x: leftTargetX, y: leftTargetY }
+        ];
+        // 右分支路径
+        const rightPoints = [
+            { x: startX, y: startY },
+            { x: startX, y: turnY },
+            { x: rightTargetX, y: turnY },
+            { x: rightTargetX, y: rightTargetY }
+        ];
+
+        function createPolyline(points, color, width=2.5) {
+            const polyline = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+            let ptsStr = points.map(p => `${p.x},${p.y}`).join(' ');
+            polyline.setAttribute("points", ptsStr);
+            polyline.setAttribute("stroke", color);
+            polyline.setAttribute("stroke-width", width);
+            polyline.setAttribute("fill", "none");
+            polyline.setAttribute("stroke-linecap", "round");
+            polyline.setAttribute("stroke-linejoin", "round");
+            svg.appendChild(polyline);
+        }
+        createPolyline(leftPoints, '#10B981', 3);
+        createPolyline(rightPoints, '#EF4444', 3);
+
+        // 添加“是”和“否”文字标签，放在水平线段附近
+        function addLabel(text, x, y, bgColor, textColor) {
+            const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            const rectTag = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            const textTag = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            const padding = 8;
+            textTag.textContent = text;
+            textTag.setAttribute("font-size", "13");
+            textTag.setAttribute("font-weight", "bold");
+            textTag.setAttribute("fill", textColor);
+            textTag.setAttribute("x", x);
+            textTag.setAttribute("y", y);
+            textTag.setAttribute("dominant-baseline", "middle");
+            textTag.setAttribute("text-anchor", "middle");
+            const bbox = text.length * 8 + 12;
+            rectTag.setAttribute("x", x - bbox/2);
+            rectTag.setAttribute("y", y - 11);
+            rectTag.setAttribute("width", bbox);
+            rectTag.setAttribute("height", 20);
+            rectTag.setAttribute("fill", bgColor);
+            rectTag.setAttribute("rx", "10");
+            rectTag.setAttribute("stroke", textColor);
+            rectTag.setAttribute("stroke-width", "1");
+            group.appendChild(rectTag);
+            group.appendChild(textTag);
+            svg.appendChild(group);
+        }
+        // 左侧标签位置：水平线段靠左分支的上方
+        const leftLabelX = startX + (leftTargetX - startX) / 2;
+        const leftLabelY = turnY - 10;
+        const rightLabelX = startX + (rightTargetX - startX) / 2;
+        const rightLabelY = turnY - 10;
+        addLabel("是", leftLabelX, leftLabelY, '#DCFCE7', '#15803D');
+        addLabel("否", rightLabelX, rightLabelY, '#FEE2E2', '#B91C1C');
+    }
+
+    // 监听尺寸变化和填充变化重新绘制连线
+    const resizeObserver = new ResizeObserver(() => {
+        if(currentPhase === 2) drawLines();
+    });
+    window.addEventListener('load', () => {
+        if(document.getElementById('flowDiagramArea')) resizeObserver.observe(document.getElementById('flowDiagramArea'));
+        drawLines();
+    });
+    window.addEventListener('resize', () => { if(currentPhase === 2) drawLines(); });
+
+    // 绑定卡片和槽位事件 (动态)
+    function bindEvents() {
+        document.querySelectorAll('.slot').forEach(slot => {
+            slot.removeEventListener('click', slotClickHandler);
+            slot.addEventListener('click', slotClickHandler);
+        });
+        document.querySelectorAll('.opt-chip').forEach(opt => {
+            opt.removeEventListener('click', optClickHandler);
+            opt.addEventListener('click', optClickHandler);
+        });
+    }
+    function slotClickHandler(e) {
+        const target = e.currentTarget;
+        const id = target.id;
+        if(id === 's-cond') selectSlot('s-cond', 'cond');
+        else if(id === 's-yes') selectSlot('s-yes', 'yes');
+        else if(id === 's-no') selectSlot('s-no', 'no');
+    }
+    function optClickHandler(e) {
+        useCard(e.currentTarget);
+    }
+
+    // 阶段切换方法暴露全局
+    window.goNextPhase = function() {
+        if(currentPhase === 1 && p1Done) {
+            switchToPhase(2);
+        } else if(currentPhase === 2 && fState.cond && fState.yes && fState.no) {
+            switchToPhase(5);
+        } else {
+            showToast('请先完成当前阶段的所有任务', true);
+        }
+    };
+    window.goPhase = function(phase) {
+        const tab = document.querySelector(`.tab[data-phase="${phase}"]`);
+        if(tab && tab.classList.contains('locked')) {
+            showToast('当前阶段未解锁，请先完成之前的挑战', true);
+            return;
+        }
+        switchToPhase(phase);
+    };
+
+    // 初始绑定和恢复
+    window.addEventListener('load', () => {
+        bindEvents();
+        // 初始清除锁定样式等
+        if(p1Done) document.querySelector('.tab[data-phase="2"]')?.classList.remove('locked');
+        drawLines();
+    });
+    // 因为卡片动态点击, 确保每次填充后重绘线条，在useCard最后调用drawLines();
+    // 添加MutationObserver后备
+    const observer = new MutationObserver(() => { if(currentPhase === 2) drawLines(); });
+    if(document.getElementById('flowDiagramArea')) observer.observe(document.getElementById('flowDiagramArea'), { attributes: true, subtree: true, childList: true });
+    // 重写部分原生函数保证drawLines调用
+    const originalDraw = drawLines;
+    window.drawLines = drawLines;
+    // 导出数据兼容（保留原有数据收集接口）
+    window.collectPageData = function() {
+        return { phase1Done: p1Done, fState, currentPhase };
+    };
+</script>
+
+<script>
+// 【系统自动注入的通用收集代码】
+window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'REQUEST_SUBMISSION') {
+        const autoCollectedData = {};
+        document.querySelectorAll('input, textarea, select').forEach((el, index) => {
+            const key = el.name || el.id || ('input_' + index);
+            if (el.type === 'checkbox' || el.type === 'radio') {
+                if (el.checked) {
+                    autoCollectedData[key] = el.value || true;
+                    el.setAttribute('checked', 'checked'); 
+                } else {
+                    el.removeAttribute('checked');
+                }
+            } else {
+                autoCollectedData[key] = el.value;
+                el.setAttribute('value', el.value);
+                if(el.tagName === 'TEXTAREA') el.innerHTML = el.value;
+            }
+        });
+        const finalHtmlSnapshot = document.documentElement.outerHTML;
+        window.parent.postMessage({
+            type: 'SUBMIT_ACTIVITY_DATA',
+            data: autoCollectedData,
+            html: finalHtmlSnapshot
+        }, '*');
+    }
+});
+</script>
+</body>
+</html>

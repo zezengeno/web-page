@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3_结构学习2_排序侦探所</title>
+<style>
+body{background:linear-gradient(135deg,#f3e8ff,#e0e7ff);min-height:100vh;font-family:'PingFang SC','Microsoft YaHei',sans-serif;margin:0;padding:20px;line-height:1.6;color:#333}
+.card{background:rgba(255,255,255,0.92);backdrop-filter:blur(10px);border-radius:24px;padding:30px;box-shadow:0 10px 40px rgba(0,0,0,0.06);border:1px solid rgba(0,0,0,0.04);margin-bottom:20px}
+.header{text-align:center;margin-bottom:20px}
+.header h1{color:#6b21a8;margin:0 0 10px 0;font-size:28px}
+.nav-tabs{display:flex;justify-content:center;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.tab-btn{padding:10px 20px;border-radius:20px;border:none;background:#f1f5f9;color:#64748b;font-weight:bold;cursor:pointer;transition:all .3s}
+.tab-btn.active{background:#7e22ce;color:#fff;box-shadow:0 4px 12px rgba(126,34,206,0.3)}
+.tab-btn.disabled{opacity:0.5;cursor:not-allowed}
+.phase-content{display:none}
+.phase-content.active{display:block;animation:fadeIn .5s}
+.hint-box{background:#fdf4ff;border-left:4px solid #d946ef;padding:12px 20px;border-radius:8px;margin-bottom:20px;font-weight:bold;color:#86198f}
+.btn-primary{display:inline-block;padding:12px 28px;border-radius:14px;font-weight:600;font-size:16px;border:none;cursor:pointer;background:linear-gradient(135deg,#9333ea,#7e22ce);color:#fff;transition:all .3s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(126,34,206,0.3)}
+.toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);padding:14px 28px;border-radius:14px;color:#fff;font-weight:600;font-size:16px;z-index:999;display:none;box-shadow:0 4px 12px rgba(0,0,0,0.15)}
+.toast.success{background:#10b981}
+.toast.error{background:#ef4444}
+.flex-center{display:flex;align-items:center;justify-content:center;gap:15px;flex-wrap:wrap}
+.pulse{animation:pulse 2s infinite}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(126,34,206,0.4)}70%{box-shadow:0 0 0 10px rgba(126,34,206,0)}100%{box-shadow:0 0 0 0 rgba(126,34,206,0)}}
+.round-nav{display:flex;justify-content:center;gap:10px;margin-bottom:20px}
+.round-btn{padding:8px 16px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer}
+.round-btn.active{background:#7e22ce;color:#fff;border-color:#7e22ce}
+.num-box{display:flex;justify-content:center;gap:10px;margin:20px 0;font-size:24px;font-weight:bold}
+.num-item{width:60px;height:60px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#e2e8f0;border:2px solid #94a3b8}
+.num-item.fixed{background:#fef08a;border-color:#eab308;color:#a16207}
+.quiz-group{margin:20px 0}
+.quiz-title{font-weight:bold;margin-bottom:10px}
+.quiz-options{display:flex;gap:10px;flex-wrap:wrap}
+.quiz-opt{padding:10px 20px;border:2px solid #e2e8f0;border-radius:12px;background:#fff;cursor:pointer;transition:all .3s;font-weight:bold}
+.quiz-opt.selected{border-color:#7e22ce;background:#7e22ce;color:#fff}
+.quiz-opt.correct{background:#10b981;border-color:#10b981;color:#fff}
+.quiz-opt.wrong{background:#ef4444;border-color:#ef4444;color:#fff}
+.bubble-blank{display:inline-block;padding:2px 10px;min-width:40px;text-align:center;border-bottom:2px solid #7e22ce;color:#7e22ce;cursor:pointer;font-weight:bold;margin:0 5px;position:relative}
+.bubble-menu{position:absolute;top:-45px;left:50%;transform:translateX(-50%);background:#fff;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.1);display:none;flex-direction:row;gap:5px;padding:5px;z-index:100;border:1px solid #e2e8f0}
+.bubble-menu div{padding:5px 15px;background:#f1f5f9;border-radius:4px;cursor:pointer}
+.bubble-menu div:hover{background:#7e22ce;color:#fff}
+.drag-opt{display:inline-block;padding:8px 16px;background:#fff;border:2px solid #cbd5e1;border-radius:8px;cursor:grab;margin:5px;font-weight:bold}
+.drop-inline{display:inline-block;width:40px;height:24px;border-bottom:2px dashed #94a3b8;vertical-align:middle;text-align:center;line-height:24px}
+.drop-inline.filled{border-bottom:2px solid #10b981;color:#059669;font-weight:bold}
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container" style="max-width:1000px;margin:0 auto">
+    <div class="header">
+        <h1>🕵️ 排序侦探所</h1>
+        <p>找出“每轮固定最大值”和“比较次数递减”的秘密</p>
+    </div>
+    
+    <div class="nav-tabs">
+        <button class="tab-btn active" data-target="phase1">探索：收集线索</button>
+        <button class="tab-btn disabled" data-target="phase2">发现：梳理规律</button>
+        <button class="tab-btn disabled" data-target="phase3">验证：补全档案</button>
+        <button class="tab-btn disabled" data-target="phase4">应用：独立破案</button>
+    </div>
+
+    <div class="hint-box" id="global-hint">💡 侦探，请查看四条线索，分析每轮结束后数组的变化。</div>
+
+    <div id="phase1" class="phase-content active">
+        <div class="card">
+            <div class="round-nav">
+                <button class="round-btn active" data-r="1">1. 谁被固定了</button>
+                <button class="round-btn" data-r="2" disabled>2. 范围侦探</button>
+                <button class="round-btn" data-r="3" disabled>3. 算术侦探</button>
+                <button class="round-btn" data-r="4" disabled>4. 完成判定</button>
+            </div>
+            
+            <div id="p1-desc" style="text-align:center;font-weight:bold;margin-bottom:20px">
+                数列: [6, 3, 8, 2, 5]，第一轮结束后变成了下面的样子。点击被固定的数！
+            </div>
+
+            <div class="num-box" id="num-box"></div>
+            
+            <div class="flex-center" style="margin-top:20px;height:50px">
+                <button id="p1-action" class="btn-primary" style="display:none">标记确认</button>
+            </div>
+        </div>
+        <div class="flex-center"><button id="to-p2" class="btn-primary hidden">进入“发现规律”阶段 ➡️</button></div>
+    </div>
+
+    <div id="phase2" class="phase-content">
+        <div class="card">
+            <h3 style="margin-top:0">🔬 梳理规律</h3>
+            <p>拖拽选项填入空格，完成规律总结表。</p>
+            <div style="background:#f8fafc;padding:15px;border-radius:12px;margin-bottom:20px">
+                选项：
+                <div class="drag-opt" draggable="true" data-v="4">4</div>
+                <div class="drag-opt" draggable="true" data-v="3">3</div>
+                <div class="drag-opt" draggable="true" data-v="2">2</div>
+                <div class="drag-opt" draggable="true" data-v="1">1</div>
+            </div>
+            <div style="font-size:18px;line-height:2">
+                5个数排序：<br>
+                第1轮比较 <span class="drop-inline" data-a="4"></span> 次<br>
+                第2轮比较 <span class="drop-inline" data-a="3"></span> 次<br>
+                第3轮比较 <span class="drop-inline" data-a="2"></span> 次<br>
+                第4轮比较 <span class="drop-inline" data-a="1"></span> 次
+            </div>
+            <div class="quiz-group" id="q2-2">
+                <div class="quiz-title" style="margin-top:20px">总结：n个数排序，第1轮需要比较___次。</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="0">A. n</div>
+                    <div class="quiz-opt" data-a="1">B. n-1</div>
+                    <div class="quiz-opt" data-a="0">C. n-2</div>
+                </div>
+            </div>
+        </div>
+        <div class="flex-center"><button id="to-p3" class="btn-primary hidden">进入“归纳验证”阶段 ➡️</button></div>
+    </div>
+
+    <div id="phase3" class="phase-content">
+        <div class="card">
+            <h3 style="margin-top:0">✅ 补全档案</h3>
+            <p>点击空格，从弹出的气泡中选择正确的数字。</p>
+            <div style="font-size:18px;line-height:2.5;background:#f8fafc;padding:20px;border-radius:12px">
+                冒泡排序中，如果有 <b>6</b> 个数需要排序：<br>
+                - 第1轮需要比较 <span class="bubble-blank" data-a="5" onclick="showBubble(this, ['4','5','6'])">【 ? 】</span> 次<br>
+                - 第2轮需要比较 <span class="bubble-blank" data-a="4" onclick="showBubble(this, ['3','4','5'])">【 ? 】</span> 次<br>
+                - 第3轮需要比较 <span class="bubble-blank" data-a="3" onclick="showBubble(this, ['2','3','4'])">【 ? 】</span> 次<br>
+                - 第4轮需要比较 <span class="bubble-blank" data-a="2" onclick="showBubble(this, ['1','2','3'])">【 ? 】</span> 次<br>
+                - 第5轮需要比较 <span class="bubble-blank" data-a="1" onclick="showBubble(this, ['0','1','2'])">【 ? 】</span> 次<br>
+                - 一共需要比较 <span class="bubble-blank" data-a="15" onclick="showBubble(this, ['10','15','21'])">【 ? 】</span> 次
+            </div>
+        </div>
+        <div class="flex-center"><button id="to-p4" class="btn-primary hidden" style="margin-top:20px">进入“迁移应用”阶段 ➡️</button></div>
+    </div>
+
+    <div id="phase4" class="phase-content">
+        <div class="card">
+            <h3 style="margin-top:0">🚀 独立破案挑战</h3>
+            <div class="quiz-group" id="q4-1">
+                <div class="quiz-title">1. 8个数从小到大冒泡排序，第1轮需要比较几次？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="0">A. 8</div>
+                    <div class="quiz-opt" data-a="1">B. 7</div>
+                    <div class="quiz-opt" data-a="0">C. 6</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4-2">
+                <div class="quiz-title">2. 第3轮结束后，已经固定了几个数？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="0">A. 2</div>
+                    <div class="quiz-opt" data-a="1">B. 3</div>
+                    <div class="quiz-opt" data-a="0">C. 4</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4-3">
+                <div class="quiz-title">3. 要完成所有排序(n个数)，总共需要进行几轮比较？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="0">A. n轮</div>
+                    <div class="quiz-opt" data-a="1">B. n-1轮</div>
+                    <div class="quiz-opt" data-a="0">C. n-2轮</div>
+                </div>
+            </div>
+        </div>
+        <div class="card hidden" id="final-award" style="text-align:center;background:#fffbeb;border-color:#fcd34d">
+            <h2 style="color:#a16207;margin:0 0 10px 0">🏆 结案！神探勋章！</h2>
+            <p>你完美掌握了冒泡排序的次数规律：n个数，第一轮n-1次，每轮递减！</p>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast=Date.now(),il=[];
+let cp=1,cr=1,foundRounds=new Set();
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v});}
+function collectPageData(){return{timeSpentSeconds:Math.floor((Date.now()-ast)/1000),simulationData:{activityType:'quiz_challenge',status:document.getElementById('final-award').classList.contains('hidden')?'in_progress':'completed',interactions:il,finalState:{currentPhase:cp,currentRound:cr,foundRounds:Array.from(foundRounds)}},competencies:[{name:'计算思维',tags:['规律发现','抽象化']}]};}
+function rsd(d){if(!d)return;}
+window.addEventListener('message',e=>{if(e.data?.type==='REQUEST_SUBMISSION')window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');if(e.data?.type==='RESTORE_DATA')rsd(e.data.data);});
+function showToast(m,type='info'){let t=document.getElementById('toast');t.textContent=m;t.className='toast '+type;t.style.display='block';t.style.animation='fadeIn 0.3s ease';setTimeout(()=>{t.style.animation='fadeIn 0.3s ease reverse';setTimeout(()=>{t.style.display='none';},280)},2000);}
+function updateHint(m){document.getElementById('global-hint').innerHTML='💡 '+m;}
+
+let phase1Data={
+    1:{arr:[3,6,2,5,8],desc:"第一轮结束后，哪个数被固定到了最后？点击它！",ansIdx:4},
+    2:{arr:[3,2,5,6,8],desc:"第二轮结束后，又固定了一个数。请点击新被固定的数！",ansIdx:3},
+    3:{arr:[4,1,7,3,9,2],desc:"这是一组新的6个数，第1轮要比较几次？点击正确的按钮",btns:[4,5,6],ansBtn:5},
+    4:{arr:[1,2,3,5,8],desc:"如果所有数都已经按顺序排好了，还需要继续交换吗？",btns:['需要','不需要'],ansBtn:'不需要'}
+};
+
+function renderP1(){
+    const b=document.getElementById('num-box');
+    const d=phase1Data[cr];
+    b.innerHTML='';
+    document.getElementById('p1-action').style.display='none';
+    document.getElementById('p1-desc').textContent=d.desc;
+    
+    if(cr<=2){
+        d.arr.forEach((v,i)=>{
+            let div=document.createElement('div');
+            div.className='num-item'; div.textContent=v;
+            if(cr===2 && i===4) div.classList.add('fixed');
+            div.onclick=()=>{
+                if(i===d.ansIdx){
+                    div.classList.add('fixed');
+                    showToast('找对了！','success');
+                    roundDone();
+                }else{
+                    showToast('不对哦，被固定的是最大的数，并且在后面。','error');
+                }
+            };
+            b.appendChild(div);
+        });
+    }else{
+        d.btns.forEach(v=>{
+            let btn=document.createElement('button');
+            btn.className='btn-secondary'; btn.textContent=v;
+            btn.onclick=()=>{
+                if(v===d.ansBtn){
+                    showToast('完全正确！','success');
+                    roundDone();
+                }else{
+                    showToast('再仔细想想规律哦。','error');
+                }
+            };
+            b.appendChild(btn);
+        });
+    }
+}
+function roundDone(){
+    foundRounds.add(cr);
+    if(cr<4){
+        document.querySelector(`[data-r="${cr+1}"]`).disabled=false;
+        setTimeout(()=>document.querySelector(`[data-r="${cr+1}"]`).click(),1000);
+    }else{
+        document.getElementById('to-p2').classList.remove('hidden');
+        document.getElementById('to-p2').classList.add('pulse');
+        updateHint('线索收集完毕！去梳理规律吧。');
+    }
+}
+document.querySelectorAll('.round-btn').forEach(btn=>{
+    btn.onclick=()=>{
+        document.querySelectorAll('.round-btn').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        cr=parseInt(btn.getAttribute('data-r'));
+        renderP1();
+    };
+});
+renderP1();
+
+let draggedOpt=null;
+document.querySelectorAll('.drag-opt').forEach(i=>{
+    i.ondragstart=(e)=>{draggedOpt=i;};
+});
+document.querySelectorAll('.drop-inline').forEach(s=>{
+    s.ondragover=e=>e.preventDefault();
+    s.ondrop=e=>{
+        e.preventDefault();
+        if(draggedOpt){
+            let ans=s.getAttribute('data-a');
+            let val=draggedOpt.getAttribute('data-v');
+            if(ans===val){
+                s.textContent=val;
+                s.classList.add('filled');
+                showToast('填入正确！','success');
+                checkP2();
+            }else{
+                showToast('填错啦，次数是递减的哦。','error');
+            }
+        }
+    };
+});
+function checkP2(){
+    let drops=document.querySelectorAll('.drop-inline.filled').length===4;
+    let sel=document.querySelector('#q2-2 .quiz-opt.correct');
+    if(drops && sel){
+        document.getElementById('to-p3').classList.remove('hidden');
+        document.getElementById('to-p3').classList.add('pulse');
+        updateHint('规律梳理完成！前往验证阶段。');
+    }
+}
+document.querySelectorAll('#q2-2 .quiz-opt').forEach(opt=>{
+    opt.onclick=()=>{
+        let p=opt.parentElement;
+        p.querySelectorAll('.quiz-opt').forEach(o=>o.classList.remove('selected','correct','wrong'));
+        opt.classList.add('selected');
+        if(opt.getAttribute('data-a')==='1'){
+            opt.classList.add('correct'); showToast('正确！','success');
+        }else{
+            opt.classList.add('wrong'); showToast('错误！','error');
+        }
+        checkP2();
+    };
+});
+
+let curBubble=null;
+function showBubble(el, opts){
+    if(el.classList.contains('filled')) return;
+    if(curBubble) curBubble.remove();
+    let menu=document.createElement('div');
+    menu.className='bubble-menu';
+    opts.forEach(o=>{
+        let d=document.createElement('div');
+        d.textContent=o;
+        d.onclick=(e)=>{
+            e.stopPropagation();
+            if(o===el.getAttribute('data-a')){
+                el.textContent='【 '+o+' 】';
+                el.classList.add('filled');
+                el.style.color='#10b981';
+                el.style.borderBottomColor='#10b981';
+                showToast('正确！','success');
+                menu.remove();
+                checkP3();
+            }else{
+                showToast('不对哦，再算算。','error');
+                menu.remove();
+            }
+        };
+        menu.appendChild(d);
+    });
+    el.appendChild(menu);
+    menu.style.display='flex';
+    curBubble=menu;
+}
+document.onclick=(e)=>{
+    if(curBubble && !e.target.classList.contains('bubble-blank')){
+        curBubble.remove(); curBubble=null;
+    }
+};
+function checkP3(){
+    if(document.querySelectorAll('.bubble-blank.filled').length===6){
+        document.getElementById('to-p4').classList.remove('hidden');
+        document.getElementById('to-p4').classList.add('pulse');
+        updateHint('档案补全成功！去挑战最终破案。');
+    }
+}
+
+function checkP4(){
+    if(document.querySelectorAll('#phase4 .quiz-opt.correct').length===3){
+        document.getElementById('final-award').classList.remove('hidden');
+        updateHint('破案成功！恭喜通关！');
+        showToast('恭喜通关！','success');
+        collectPageData();
+    }
+}
+document.querySelectorAll('#phase4 .quiz-opt').forEach(opt=>{
+    opt.onclick=()=>{
+        let p=opt.parentElement;
+        p.querySelectorAll('.quiz-opt').forEach(o=>o.classList.remove('selected','correct','wrong'));
+        opt.classList.add('selected');
+        if(opt.getAttribute('data-a')==='1'){
+            opt.classList.add('correct'); showToast('回答正确！','success');
+        }else{
+            opt.classList.add('wrong'); showToast('回答错误。','error');
+        }
+        checkP4();
+    };
+});
+
+function switchPhase(p){
+    cp=p;
+    document.querySelectorAll('.phase-content').forEach(c=>c.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.getElementById('phase'+p).classList.add('active');
+    document.querySelector(`[data-target="phase${p}"]`).classList.add('active');
+    document.querySelector(`[data-target="phase${p}"]`).classList.remove('disabled');
+    li('switch_phase',p,'');
+}
+document.getElementById('to-p2').onclick=()=>switchPhase(2);
+document.getElementById('to-p3').onclick=()=>switchPhase(3);
+document.getElementById('to-p4').onclick=()=>switchPhase(4);
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.onclick=()=>{if(!btn.classList.contains('disabled'))switchPhase(parseInt(btn.getAttribute('data-target').replace('phase','')));};
+});
+</script>
+</body>
+</html>

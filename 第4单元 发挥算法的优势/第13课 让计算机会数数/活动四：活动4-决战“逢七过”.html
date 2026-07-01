@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动4：决战“逢七过”</title>
+<style>
+:root { --primary: #9C27B0; --primary-dark: #7B1FA2; --bg: #F3E5F5; }
+body { background: linear-gradient(135deg, var(--bg), #FFFFFF); min-height: 100vh; font-family: sans-serif; margin: 0; padding: 20px; color: #333; }
+.container { max-width: 1200px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 20px; color: var(--primary-dark); }
+.tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; }
+.tab { padding: 12px 24px; border-radius: 12px; background: white; font-weight: bold; cursor: pointer; border: 2px solid #EEE; transition: 0.3s; }
+.tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+.tab.locked { opacity: 0.5; pointer-events: none; }
+.card { background: white; border-radius: 20px; padding: 30px; box-shadow: 0 8px 30px rgba(0,0,0,0.05); margin-bottom: 20px; }
+.hidden { display: none !important; }
+.btn { padding: 10px 20px; border-radius: 8px; font-weight: bold; border: none; cursor: pointer; background: var(--primary); color: white; transition: 0.3s; }
+.toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; color: white; z-index: 1000; display: none; }
+.code-box { background: #282A36; color: #F8F8F2; padding: 20px; border-radius: 12px; font-family: monospace; font-size: 16px; line-height: 2; }
+.out-box { background: #000; color: #0F0; padding: 15px; border-radius: 12px; height: 200px; overflow-y: auto; font-family: monospace; }
+.click-fix { background: rgba(255,0,0,0.3); border-bottom: 2px dashed red; cursor: pointer; padding: 0 5px; }
+.fixed { background: rgba(0,255,0,0.3); border-bottom: none; cursor: default; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(156,39,176,0.6); } 50% { box-shadow: 0 0 0 15px rgba(156,39,176,0); } }
+.pulse { animation: pulse 1.5s infinite; }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="container">
+  <div class="header"><h1>活动4：决战“逢七过”</h1></div>
+  <div class="tabs">
+    <div class="tab active" onclick="goPhase(0)" id="tab-0">阶段一：构建算法</div>
+    <div class="tab locked" onclick="goPhase(1)" id="tab-1">阶段二：纠错找茬</div>
+    <div class="tab locked" onclick="goPhase(2)" id="tab-2">阶段三：迁移应用</div>
+  </div>
+
+  <div id="phase-0" class="card">
+    <p>目标：在下方拼出正确的条件：(c是7的倍数) 或者 (c的个位是7)</p>
+    <div class="code-box">
+      if ( <span id="p1" style="color:yellow">c % 7 == 0</span> <select id="logicOp" style="background:#444;color:white;border:none;"><option>选择</option><option>and</option><option>or</option></select> <span id="p2" style="color:yellow">c % 10 == 7</span> ):<br>
+      &nbsp;&nbsp;print("过")<br>
+      else:<br>
+      &nbsp;&nbsp;print(c)
+    </div>
+    <button class="btn" onclick="run()" style="margin-top:15px;">▶️ 运行游戏</button>
+    <div class="out-box" id="oB" style="margin-top:15px;"></div>
+    <button class="btn hidden" id="nxt0" onclick="goPhase(1)" style="margin-top:20px; float:right;">下一阶段 ➡️</button>
+  </div>
+
+  <div id="phase-1" class="card hidden">
+    <h3>点击错误代码进行修复</h3>
+    <div class="code-box">
+      if c % 7 == 0 or <span class="click-fix" onclick="fix(this)">c // 10 == 7</span>:<br>
+      &nbsp;&nbsp;print("过")
+    </div>
+    <button class="btn hidden" id="nxt1" onclick="goPhase(2)" style="margin-top:20px;">下一阶段 ➡️</button>
+  </div>
+
+  <div id="phase-2" class="card hidden">
+    <h2>🎉 算法设计大师！核心知识：大问题拆解成 循环 + 分支。</h2>
+  </div>
+</div>
+
+<script>
+function tst(m,e=false){ let t=document.getElementById('toast'); t.innerText=m; t.style.background=e?'#F44336':'#4CAF50'; t.style.display='block'; setTimeout(()=>t.style.display='none',2000); }
+function run(){
+  if(document.getElementById('logicOp').value!=='or') return tst("逻辑关系不对哦(应为或)",true);
+  let o=document.getElementById('oB'); o.innerHTML=''; let c=1;
+  let ti=setInterval(()=>{
+    if(c<=20){ o.innerHTML+=(c%7===0||c%10===7?"过":c)+' '; c++; }
+    else{ clearInterval(ti); tst("完美运行！"); document.getElementById('nxt0').classList.remove('hidden'); document.getElementById('nxt0').classList.add('pulse'); document.getElementById('tab-1').classList.remove('locked'); }
+  },100);
+}
+function fix(el){
+  el.innerText='c % 10 == 7'; el.className='fixed'; tst("修复成功！//是整除，%才是取余！");
+  document.getElementById('nxt1').classList.remove('hidden'); document.getElementById('nxt1').classList.add('pulse'); document.getElementById('tab-2').classList.remove('locked');
+}
+function goPhase(p){ if(!document.getElementById(`tab-${p}`).classList.contains('locked')){ document.querySelectorAll('.card').forEach(x=>x.classList.add('hidden')); document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active')); document.getElementById(`phase-${p}`).classList.remove('hidden'); document.getElementById(`tab-${p}`).classList.add('active'); } }
+</script>
+
+<script>
+// 【系统自动注入的通用收集代码】
+window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'REQUEST_SUBMISSION') {
+        const autoCollectedData = {};
+        document.querySelectorAll('input, textarea, select').forEach((el, index) => {
+            const key = el.name || el.id || ('input_' + index);
+            if (el.type === 'checkbox' || el.type === 'radio') {
+                if (el.checked) {
+                    autoCollectedData[key] = el.value || true;
+                    el.setAttribute('checked', 'checked'); 
+                } else {
+                    el.removeAttribute('checked');
+                }
+            } else {
+                autoCollectedData[key] = el.value;
+                el.setAttribute('value', el.value);
+                if(el.tagName === 'TEXTAREA') el.innerHTML = el.value;
+            }
+        });
+        const finalHtmlSnapshot = document.documentElement.outerHTML;
+        window.parent.postMessage({
+            type: 'SUBMIT_ACTIVITY_DATA',
+            data: autoCollectedData,
+            html: finalHtmlSnapshot
+        }, '*');
+    }
+});
+</script>
+</body>
+</html>

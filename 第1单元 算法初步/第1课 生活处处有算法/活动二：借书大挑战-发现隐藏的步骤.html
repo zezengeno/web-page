@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>借书大挑战：发现隐藏的步骤</title>
+<style>
+:root { --primary: #2A9D8F; --primary-light: #E9F5F4; }
+body { background: linear-gradient(135deg, #f0f9ff, #e0f2fe); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; user-select: none; }
+.card { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px); border-radius: 24px; padding: 40px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), #21867a); color: white; transition: all 0.3s ease; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(42,157,143,0.35); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.container { max-width: 1200px; margin: 0 auto; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; background: rgba(0,0,0,0.8); color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(42,157,143,0.4); } 50% { box-shadow: 0 0 0 15px rgba(42,157,143,0); } }
+.pulse-anim { animation: pulse 2s infinite; }
+@media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } .card { padding: 24px; } body { padding: 12px; } }
+.tabs { display: flex; gap: 12px; margin-bottom: 24px; border-bottom: 2px solid #E2E8F0; padding-bottom: 12px; overflow-x: auto; }
+.tab { padding: 12px 24px; border-radius: 12px 12px 0 0; cursor: pointer; font-weight: 600; transition: 0.3s; background: #F1F5F9; color: #64748B; white-space: nowrap; }
+.tab.active { background: var(--primary); color: white; transform: translateY(-2px); }
+.hint-box { background: var(--primary-light); border-left: 4px solid var(--primary); padding: 16px; border-radius: 8px; margin-bottom: 24px; font-weight: 600; color: #333; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; margin: 12px 0; }
+.quiz-opt { padding: 8px 16px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.flow-node { padding: 16px; background: white; border: 2px solid var(--primary); border-radius: 12px; text-align: center; cursor: pointer; position: relative; font-weight: bold; margin-bottom: 16px; transition: 0.3s; }
+.flow-node:hover { background: var(--primary-light); }
+.flow-arrow { text-align: center; font-size: 24px; color: var(--primary); margin-bottom: 16px; }
+.teacher-card { background: linear-gradient(135deg, #E9F5F4, #D1EAE7); border-radius: 16px; padding: 20px; border-left: 6px solid var(--primary); font-size: 18px; margin-top: 20px; font-weight: bold; }
+.draggable-card { padding: 12px 16px; background: white; border: 2px solid #E2E8F0; border-radius: 8px; cursor: grab; font-weight: bold; text-align: center; margin-bottom: 8px; }
+.drop-slot { min-height: 50px; border: 2px dashed #CBD5E1; border-radius: 8px; background: #F8FAFC; display: flex; align-items: center; justify-content: center; padding: 4px; margin-bottom: 8px; }
+.fix-node { background: #FEE2E2; border-color: #EF4444; }
+.fix-node.fixed { background: #D1FAE5; border-color: #10B981; }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+    <div class="card" style="margin-bottom: 20px; padding: 20px;">
+        <h1 style="margin:0; color: var(--primary);">📚 活动2：借书大挑战 —— 发现隐藏的步骤</h1>
+        <p style="margin: 8px 0 0 0; color: #64748B;">图书馆的借书流程出现了问题，有些步骤被漏掉或顺序错了，导致读者借不到书。请你帮忙修复流程。</p>
+    </div>
+    <div class="card">
+        <div class="tabs">
+            <div class="tab active" onclick="goPhase(1)" id="tab1">阶段一：动手探索</div>
+            <div class="tab" onclick="goPhase(2)" id="tab2" style="pointer-events:none;opacity:0.5;">阶段二：发现规律</div>
+            <div class="tab" onclick="goPhase(3)" id="tab3" style="pointer-events:none;opacity:0.5;">阶段三：归纳验证</div>
+            <div class="tab" onclick="goPhase(4)" id="tab4" style="pointer-events:none;opacity:0.5;">阶段四：迁移应用</div>
+        </div>
+        <div id="phase1" class="phase-content">
+            <div id="hintBox" class="hint-box">💡 第1轮：点击下方每一个步骤，了解完整的借书流程。</div>
+            <div id="r1">
+                <div style="display: flex; flex-direction: column; max-width: 400px; margin: 0 auto;">
+                    <div class="flow-node" onclick="viewNode(1, this)">🚪📖 进入图书馆</div>
+                    <div class="flow-arrow">↓</div>
+                    <div class="flow-node" onclick="viewNode(2, this)">💻🔍 在系统中查找图书</div>
+                    <div class="flow-arrow">↓</div>
+                    <div class="flow-node" onclick="viewNode(3, this)">📝🔢 记录书架编号</div>
+                    <div class="flow-arrow">↓</div>
+                    <div class="flow-node" onclick="viewNode(4, this)">📚➡️ 到书架找书</div>
+                    <div class="flow-arrow">↓</div>
+                    <div class="flow-node" onclick="viewNode(5, this)">📋✅ 办理借阅手续</div>
+                    <div class="flow-arrow">↓</div>
+                    <div class="flow-node" onclick="viewNode(6, this)">🚶📚 带书离开</div>
+                </div>
+                <div class="text-center" style="margin-top: 24px;">
+                    <button id="btnR1" class="btn-primary hidden pulse-anim" onclick="goR(2)">进入第2轮 🔄</button>
+                </div>
+            </div>
+            <div id="r2" class="hidden">
+                <div style="display: flex; flex-direction: column; max-width: 400px; margin: 0 auto;" id="r2flow">
+                    <div class="flow-node">🚪📖 进入图书馆</div>
+                    <div class="flow-arrow">↓</div>
+                    <div class="flow-node" style="background:#FEF3C7; border-color:#F59E0B;" onclick="swapR2(this)" data-id="4">📚➡️ 到书架找书 (点击交换)</div>
+                    <div class="flow-arrow">↓</div>
+                    <div class="flow-node">📝🔢 记录书架编号</div>
+                    <div class="flow-arrow">↓</div>
+                    <div class="flow-node" style="background:#FEF3C7; border-color:#F59E0B;" onclick="swapR2(this)" data-id="2">💻🔍 在系统中查找图书 (点击交换)</div>
+                    <div class="flow-arrow">↓</div>
+                    <div class="flow-node">📋✅ 办理借阅手续</div>
+                    <div class="flow-arrow">↓</div>
+                    <div class="flow-node">🚶📚 带书离开</div>
+                </div>
+                <div class="text-center" style="margin-top: 24px;">
+                    <button id="btnR2" class="btn-primary hidden pulse-anim" onclick="goR(3)">进入第3轮 🧩</button>
+                </div>
+            </div>
+            <div id="r3" class="hidden">
+                <div class="grid-2">
+                    <div style="display: flex; flex-direction: column; max-width: 400px; margin: 0 auto;">
+                        <div class="flow-node">到书架找书</div>
+                        <div class="flow-arrow">↓</div>
+                        <div class="drop-slot" id="slotR3" data-slot="5" style="border-color: var(--primary); background: var(--primary-light);">请拖入缺失的步骤</div>
+                        <div class="flow-arrow">↓</div>
+                        <div class="flow-node">带书离开</div>
+                    </div>
+                    <div>
+                        <h4>备选区</h4>
+                        <div class="cards-pool" id="pool3" style="min-height: 100px; border: 2px dashed #CBD5E1; padding: 16px; border-radius: 12px; background: #F8FAFC;">
+                            <div class="draggable-card" draggable="true" data-id="5">📋✅ 办理借阅手续</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center" style="margin-top: 24px;">
+                    <button id="btnR3" class="btn-primary hidden pulse-anim" onclick="goR(4)">进入第4轮 🔍</button>
+                </div>
+            </div>
+            <div id="r4" class="hidden">
+                <div class="grid-2">
+                    <div>
+                        <h4 style="margin-top:0;">内部子步骤 (拖拽排序)</h4>
+                        <div class="cards-pool" id="pool4" style="min-height: 200px; border: 2px dashed #CBD5E1; padding: 16px; border-radius: 12px; background: #F8FAFC;">
+                            <div class="draggable-card" draggable="true" data-id="3">📖🔢 扫描图书编码</div>
+                            <div class="draggable-card" draggable="true" data-id="1">🪪📇 扫描借阅卡</div>
+                            <div class="draggable-card" draggable="true" data-id="4">✅📱 显示借阅成功</div>
+                            <div class="draggable-card" draggable="true" data-id="2">📊🔢 查看借阅数量</div>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 style="margin-top:0;">正确顺序</h4>
+                        <div id="slots4">
+                            <div class="flex-center" style="gap:8px;"><span>1</span><div class="drop-slot" data-slot="1" style="flex-grow:1;"></div></div>
+                            <div class="flex-center" style="gap:8px;"><span>2</span><div class="drop-slot" data-slot="2" style="flex-grow:1;"></div></div>
+                            <div class="flex-center" style="gap:8px;"><span>3</span><div class="drop-slot" data-slot="3" style="flex-grow:1;"></div></div>
+                            <div class="flex-center" style="gap:8px;"><span>4</span><div class="drop-slot" data-slot="4" style="flex-grow:1;"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="phase2" class="phase-content hidden">
+            <div class="hint-box">💡 总结规律，完成填空。</div>
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px; text-align: left;">
+                <tr style="background: #F1F5F9;"><th style="padding: 12px; border: 1px solid #CBD5E1;">流程状态</th><th style="padding: 12px; border: 1px solid #CBD5E1;">能否借到书？</th><th style="padding: 12px; border: 1px solid #CBD5E1;">哪里出了问题？</th></tr>
+                <tr><td style="padding: 12px; border: 1px solid #CBD5E1;">先找书再查系统</td><td style="padding: 12px; border: 1px solid #CBD5E1;">❌ 不能</td><td style="padding: 12px; border: 1px solid #CBD5E1;">顺序反了，找不到书</td></tr>
+                <tr><td style="padding: 12px; border: 1px solid #CBD5E1;">没有“办理借阅手续”</td><td style="padding: 12px; border: 1px solid #CBD5E1;">❌ 不能</td><td style="padding: 12px; border: 1px solid #CBD5E1;">缺少关键步骤</td></tr>
+                <tr><td style="padding: 12px; border: 1px solid #CBD5E1;">借阅手续内部顺序错乱</td><td style="padding: 12px; border: 1px solid #CBD5E1;">❌ 不能</td><td style="padding: 12px; border: 1px solid #CBD5E1;">子步骤顺序不对</td></tr>
+                <tr style="background: var(--primary-light);"><td style="padding: 12px; border: 1px solid #CBD5E1;">完整的正确流程</td><td style="padding: 12px; border: 1px solid #CBD5E1;">✅ 能</td><td style="padding: 12px; border: 1px solid #CBD5E1;">每一步都明确、有序</td></tr>
+            </table>
+            <div style="font-size: 18px; line-height: 2;">
+                图书馆借书的过程也包含算法。如果步骤的顺序错了，或者缺少某一步，整个事情就会
+                <div class="quiz-option-group">
+                    <div class="quiz-opt" onclick="sel2(1, 'A', this)">A. 更快</div>
+                    <div class="quiz-opt" onclick="sel2(1, 'B', this)">B. 失败 / 做不成</div>
+                </div>
+                这说明算法必须是
+                <div class="quiz-option-group">
+                    <div class="quiz-opt" onclick="sel2(2, 'A', this)">A. 快速的</div>
+                    <div class="quiz-opt" onclick="sel2(2, 'B', this)">B. 明确的</div>
+                    <div class="quiz-opt" onclick="sel2(2, 'C', this)">C. 好看的</div>
+                </div>
+                和 <b>可执行的</b>，每个步骤都要清晰、能做得到。
+            </div>
+            <div id="teacherCard2" class="teacher-card hidden">
+                📖 教材原话：“算法是将解决一个问题或做某件事情的过程描述为一些明确的、可操作的步骤。”<br>图书馆的借书流程就是一个算法，它保证了每个人都能快速、顺利地借到书。
+            </div>
+        </div>
+        <div id="phase3" class="phase-content hidden">
+            <div class="hint-box">💡 下面是教室打扫流程图，其中有3处错误。请点击红色错误的节点进行修复。</div>
+            <div style="display: flex; flex-direction: column; max-width: 400px; margin: 0 auto;">
+                <div class="flow-node">拿扫把</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-node">扫地</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-node fix-node" id="f1" onclick="fix(1, this)">❌ 擦黑板 (位置不对，点击修复)</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-node">倒垃圾</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-node fix-node" id="f2" onclick="fix(2, this)">❌ 缺少步骤 (点击补充)</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-node fix-node" id="f3" onclick="fix(3, this)">❌ 整理桌椅 (过早，点击修复)</div>
+            </div>
+        </div>
+        <div id="phase4" class="phase-content hidden">
+            <div class="hint-box">💡 班长组织学校运动会报名，请回答以下问题。</div>
+            <div style="margin-bottom: 24px;">
+                <h4>1. 如果班长先“统计名单”再“发布通知”，会发生什么？</h4>
+                <div class="quiz-option-group" style="flex-direction: column;">
+                    <div class="quiz-opt" onclick="sel4(1, 'A', this)">A. 报名更高效</div>
+                    <div class="quiz-opt" onclick="sel4(1, 'B', this)">B. 没有人报名，因为还没通知</div>
+                    <div class="quiz-opt" onclick="sel4(1, 'C', this)">C. 体育老师会直接确认</div>
+                </div>
+            </div>
+            <div style="margin-bottom: 24px;">
+                <h4>2. 以下哪个步骤在“提交给体育老师”之后必须做？</h4>
+                <div class="quiz-option-group" style="flex-direction: column;">
+                    <div class="quiz-opt" onclick="sel4(2, 'A', this)">A. 同学报名</div>
+                    <div class="quiz-opt" onclick="sel4(2, 'B', this)">B. 发布通知</div>
+                    <div class="quiz-opt" onclick="sel4(2, 'C', this)">C. 老师确认</div>
+                </div>
+            </div>
+            <div style="margin-bottom: 24px;">
+                <h4>3. 这个报名流程中，哪个环节体现了“可执行”的特征？</h4>
+                <div class="quiz-option-group" style="flex-direction: column;">
+                    <div class="quiz-opt" onclick="sel4(3, 'A', this)">A. “发布通知”需要明确写清楚报名截止时间和方式</div>
+                    <div class="quiz-opt" onclick="sel4(3, 'B', this)">B. “统计名单”可以随便写</div>
+                    <div class="quiz-opt" onclick="sel4(3, 'C', this)">C. “老师确认”可以不通知老师</div>
+                </div>
+            </div>
+            <div id="finalAward" class="teacher-card hidden" style="background: linear-gradient(135deg, #D4EDDA, #C3E6CB); border-left-color: #28A745;">
+                🎉 恭喜成为图书馆小管理员！你学到了：<br>1️⃣ 算法中的步骤必须有明确的顺序。<br>2️⃣ 缺少任何一步都会导致失败。<br>3️⃣ 一个步骤内部还可以包含更细的子步骤。
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+let cp = 1; let cr = 1; let foundRounds = new Set(); let ast = Date.now(); let il = []; let fails = {}; let views = 0;
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function showToast(msg) { let t = document.getElementById('toast'); t.innerText = msg; t.style.display = 'block'; t.style.animation = 'fadeIn 0.3s, fadeIn 0.3s 2s reverse forwards'; setTimeout(() => { t.style.display = 'none'; t.style.animation = ''; }, 2300); }
+function setHint(msg) { document.getElementById('hintBox').innerText = '💡 ' + msg; }
+function goPhase(p) { cp = p; document.querySelectorAll('.phase-content').forEach(el => el.classList.add('hidden')); document.getElementById('phase' + p).classList.remove('hidden'); document.querySelectorAll('.tab').forEach((el, i) => { if(i + 1 === p) el.classList.add('active'); else el.classList.remove('active'); }); li('change_phase', 'phase_' + p, ''); }
+function unlockPhase(p) { let t = document.getElementById('tab' + p); t.style.pointerEvents = 'auto'; t.style.opacity = '1'; t.classList.add('pulse-anim'); }
+function goR(r) {
+    cr = r; document.getElementById('r1').classList.add('hidden'); document.getElementById('r2').classList.add('hidden'); document.getElementById('r3').classList.add('hidden');
+    if(r===2) { document.getElementById('r2').classList.remove('hidden'); setHint('第2轮：两个关键步骤顺序颠倒了，请点击交换它们。'); }
+    if(r===3) { document.getElementById('r3').classList.remove('hidden'); setHint('第3轮：缺少了“办理借阅手续”，请拖进去。'); }
+    if(r===4) { document.getElementById('r4').classList.remove('hidden'); setHint('第4轮：“办理借阅手续”其实包含4个小步骤，请把它们按正确顺序排列。'); }
+    li('change_round', 'round_' + r, '');
+}
+function viewNode(id, el) {
+    if(!el.dataset.viewed) { el.dataset.viewed = "1"; el.style.background = "var(--primary-light)"; views++; }
+    let msgs = ["走进图书馆大门", "使用图书管理系统搜索", "记下图书所在位置", "根据编号找到并取出", "在服务台完成借阅登记", "拿着书走出图书馆"];
+    showToast(msgs[id-1]); li('view_node', id, '');
+    if(views === 6) { foundRounds.add(1); document.getElementById('btnR1').classList.remove('hidden'); }
+}
+let r2s = null;
+function swapR2(el) {
+    if(!r2s) { r2s = el; el.style.border = '2px solid var(--primary)'; li('click_swap_1', el.dataset.id, ''); }
+    else {
+        let p1 = r2s.parentNode; let p2 = el.parentNode;
+        let sib1 = r2s.nextSibling; let sib2 = el.nextSibling;
+        p1.insertBefore(el, sib1); p2.insertBefore(r2s, sib2);
+        r2s.style.border = ''; li('click_swap_2', el.dataset.id, '');
+        let items = document.querySelectorAll('#r2flow .flow-node');
+        if(items[1].dataset.id === '2' && items[3].dataset.id === '4') {
+            showToast('✅ 顺序对了！'); foundRounds.add(2); document.getElementById('btnR2').classList.remove('hidden');
+            items[1].style.background = ''; items[3].style.background = '';
+        } else { showToast('❌ 不查系统怎么知道书在哪个书架？'); }
+        r2s = null;
+    }
+}
+let dEl = null;
+document.addEventListener('dragstart', e => { if(e.target.classList.contains('draggable-card')) { dEl = e.target; e.dataTransfer.effectAllowed = 'move'; li('drag_start', e.target.dataset.id, ''); } });
+document.addEventListener('dragover', e => { if(e.target.classList.contains('drop-slot') || e.target.classList.contains('cards-pool')) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } });
+document.addEventListener('drop', e => {
+    if(dEl) {
+        if(e.target.classList.contains('drop-slot') && e.target.children.length === 0) {
+            e.preventDefault(); e.target.appendChild(dEl); li('drop', e.target.dataset.slot, ''); checkDrop();
+        } else if (e.target.classList.contains('cards-pool')) { e.preventDefault(); e.target.appendChild(dEl); }
+        dEl = null;
+    }
+});
+function checkDrop() {
+    if(cp===1 && cr===3) {
+        let s = document.getElementById('slotR3');
+        if(s.children.length>0 && s.children[0].dataset.id === '5') { showToast('🎉 补充成功！'); foundRounds.add(3); document.getElementById('btnR3').classList.remove('hidden'); }
+    }
+    if(cp===1 && cr===4) {
+        let s = document.querySelectorAll('#slots4 .drop-slot'); let ok = true; let c = 0;
+        s.forEach(x => { if(x.children.length>0){ c++; if(x.dataset.slot !== x.children[0].dataset.id) ok = false; } else { ok = false; } });
+        if(c===4) {
+            if(ok) { showToast('🎉 借书手续完整了！'); foundRounds.add(4); unlockPhase(2); }
+            else { showToast('❌ 顺序不对，先扫卡，看数量，再扫书'); }
+        }
+    }
+}
+let p2ans = { q1: 'B', q2: 'B' }; let p2sel = { q1: '', q2: '' };
+function sel2(qid, val, el) {
+    p2sel['q'+qid] = val; let grp = el.parentElement; Array.from(grp.children).forEach(c => c.classList.remove('selected', 'correct', 'wrong'));
+    el.classList.add('selected'); li('select_p2', qid, val);
+    if(val === p2ans['q'+qid]) { el.classList.add('correct'); showToast('✅ 正确'); }
+    else { el.classList.add('wrong'); showToast('❌ 再想想看'); }
+    if(p2sel.q1 === p2ans.q1 && p2sel.q2 === p2ans.q2) { document.getElementById('teacherCard2').classList.remove('hidden'); unlockPhase(3); }
+}
+let fixed = 0;
+function fix(id, el) {
+    if(el.classList.contains('fixed')) return;
+    el.classList.remove('fix-node'); el.classList.add('fixed'); fixed++;
+    if(id===1) el.innerText = '✅ 擦黑板 (应在扫地前)';
+    if(id===2) el.innerText = '✅ 拖地 (补充步骤)';
+    if(id===3) el.innerText = '✅ 整理桌椅 (最后做)';
+    showToast('✅ 修复成功'); li('fix_node', id, '');
+    if(fixed===3) { showToast('🎉 全部修复完成！'); unlockPhase(4); }
+}
+let p4ans = { q1: 'B', q2: 'C', q3: 'A' }; let p4sel = { q1: '', q2: '', q3: '' };
+function sel4(qid, val, el) {
+    p4sel['q'+qid] = val; let grp = el.parentElement; Array.from(grp.children).forEach(c => c.classList.remove('selected', 'correct', 'wrong'));
+    el.classList.add('selected'); li('select_p4', qid, val);
+    if(val === p4ans['q'+qid]) { el.classList.add('correct'); showToast('✅ 正确'); }
+    else { el.classList.add('wrong'); showToast('❌ 不太对哦'); }
+    if(p4sel.q1 === p4ans.q1 && p4sel.q2 === p4ans.q2 && p4sel.q3 === p4ans.q3) {
+        document.getElementById('finalAward').classList.remove('hidden'); window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData() }, '*');
+    }
+}
+function collectPageData() { let t = Math.floor((Date.now() - ast) / 1000); let isDone = !document.getElementById('finalAward').classList.contains('hidden'); return { timeSpentSeconds: t, simulationData: { activityType: 'quiz_challenge', status: isDone ? 'completed' : 'in_progress', interactions: il, finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) }, tasks: [ { taskName: '完成探索', isPassed: foundRounds.size >= 4 }, { taskName: '通过归纳', isPassed: !document.getElementById('teacherCard2').classList.contains('hidden') }, { taskName: '完成迁移', isPassed: isDone } ], highlights: [ { label: '探索轮次', value: foundRounds.size + '/4', type: 'info' } ] }, competencies: [ { name: '计算思维', tags: ['算法定义', '顺序性'] } ] }; }
+function rsd(d) { if(!d) return; let s = d.simulationData?.finalState || d; if(s.currentPhase) goPhase(s.currentPhase); if(s.foundRounds) foundRounds = new Set(s.foundRounds); }
+window.addEventListener('message', function(e) { if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*'); if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data); });
+</script>
+</body>
+</html>

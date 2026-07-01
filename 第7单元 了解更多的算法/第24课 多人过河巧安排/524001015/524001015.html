@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>拓展提升 - 多人过河巧安排</title>
+    <style>
+        :root { --primary: #7B1FA2; --bg: #f3e5f5; --text: #333; }
+        body { font-family: 'PingFang SC', sans-serif; background: var(--bg); margin: 0; padding: 0; color: var(--text); user-select: none; }
+        
+        .navbar { background: white; box-shadow: 0 2px 8px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 100; }
+        .nav-container { display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: 0 auto; padding: 0 20px; height: 64px; }
+        .nav-title { font-size: 22px; color: var(--primary); margin: 0; }
+        .nav-menu { list-style: none; display: flex; gap: 10px; margin: 0; padding: 0; }
+        .nav-menu a { text-decoration: none; color: #555; font-weight: bold; padding: 8px 16px; border-radius: 6px; transition: 0.3s; }
+        .nav-menu a:hover { background: #e1bee7; color: var(--primary); }
+        .nav-menu a.active { background: var(--primary); color: white; }
+        
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        section { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 24px; }
+        .activity-header h2 { margin-top: 0; color: #333; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .problem-desc { font-size: 16px; line-height: 1.8; color: #555; background: #fff8e1; padding: 16px; border-left: 6px solid #ffc107; border-radius: 8px; }
+        
+        /* 核心动画场景：严格对齐 DOM 结构 */
+        .game-scene { display: flex; height: 350px; border: 3px solid #b0bec5; border-radius: 16px; overflow: hidden; background: #e0f7fa; position: relative; }
+        .shore-area { width: 25%; background: #a5d6a7; position: relative; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; border-right: 4px solid #81c784; }
+        .shore-area.right-shore { border-right: none; border-left: 4px solid #81c784; }
+        .shore-title { text-align: center; margin: 0 0 10px 0; color: #2e7d32; font-size: 20px; text-shadow: 1px 1px white; }
+        .people-container { display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-end; justify-content: center; height: 100%; }
+        
+        .river-area { width: 50%; position: relative; background: linear-gradient(180deg, #81d4fa 0%, #4fc3f7 100%); display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+        .wave-animation { position: absolute; bottom: 0; left: 0; width: 200%; height: 40px; background: rgba(255,255,255,0.2); border-radius: 50% 50% 0 0; animation: wave 3s infinite linear; }
+        
+        /* 船体和人物容器 */
+        .boat-wrapper { position: absolute; bottom: 40px; width: 140px; transition: left 1.2s cubic-bezier(0.4, 0, 0.2, 1); left: 5%; }
+        .boat-container { position: relative; text-align: center; }
+        .boat-img { font-size: 70px; line-height: 1; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.2)); }
+        .boat-people { position: absolute; top: -15px; left: 0; width: 100%; display: flex; justify-content: center; gap: 10px; height: 50px; align-items: flex-end; }
+        
+        /* 新角色区分度设计 */
+        .character { cursor: pointer; transition: all 0.2s; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); display: inline-block; background: white; border-radius: 50%; padding: 4px; border: 2px solid #ccc; }
+        .character:hover { transform: scale(1.15) translateY(-5px); border-color: var(--primary); }
+        .char-hunter { font-size: 40px; border-color: #8D6E63; }
+        .char-wolf { font-size: 34px; border-color: #757575; }
+        .char-sheep { font-size: 34px; border-color: #9E9E9E; }
+        .char-cabbage { font-size: 34px; border-color: #4CAF50; }
+        
+        .river-controls { position: absolute; bottom: 10px; left: 0; width: 100%; display: flex; justify-content: center; gap: 16px; z-index: 10; }
+        .control-btn { padding: 10px 24px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .control-btn.primary { background: var(--primary); color: white; }
+        .control-btn.primary:hover { background: #6A1B9A; transform: translateY(-2px); }
+        .control-btn.secondary { background: white; color: #555; }
+        .control-btn.secondary:hover { background: #f5f5f5; }
+        
+        .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 8px; color: white; font-weight: bold; z-index: 9999; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        .toast.error { background: #f44336; }
+        .toast.success { background: #4CAF50; }
+        .toast.warning { background: #FF9800; }
+        
+        @keyframes wave { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+    </style>
+</head>
+<body>
+    <div id="toast" class="toast"></div>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1 class="nav-title">🚣 多人过河巧安排</h1>
+            <ul class="nav-menu">
+                <li><a href="1_思想导入_紧急救援队·过河挑战.html">探索方法</a></li>
+                <li><a href="2_结构学习1_侦探实验室·破解过河密码.html">破解密码</a></li>
+                <li><a href="3_结构学习2_算法工程师·搭建循环系统.html">搭建循环</a></li>
+                <li><a href="#" class="active">综合挑战</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <section class="activity-header">
+            <h2>🌟 拓展与提升：智慧指挥官·猎人过河问题</h2>
+            <div class="problem-desc">
+                <p>猎人带着狼🐺、羊🐑、白菜🥬过河，船每次只能带一样东西。</p>
+                <p>⚠️ 约束条件：猎人不在时，<strong>狼会吃羊</strong>，<strong>羊会吃白菜</strong>。运用"分解"与"试探"思想，找出安全过河的方案！</p>
+            </div>
+        </section>
+
+        <section class="game-section">
+            <h3>🎮 互动游戏：帮助猎人过河</h3>
+            
+            <div class="game-container">
+                <div class="game-scene">
+                    <div class="shore-area left-shore">
+                        <h4 class="shore-title">左岸</h4>
+                        <div id="leftBank" class="people-container"></div>
+                    </div>
+
+                    <div class="river-area">
+                        <div class="river-bg">
+                            <div class="wave-animation"></div>
+                        </div>
+                        
+                        <div id="boatWrapper" class="boat-wrapper">
+                            <div id="boat" class="boat-container">
+                                <div class="boat-img">🚣</div>
+                                <div id="boatPeople" class="boat-people"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="river-controls">
+                            <button class="control-btn primary" onclick="crossRiver()">➡️ 划船过河</button>
+                            <button class="control-btn secondary" onclick="resetGame()">🔄 重新开始</button>
+                        </div>
+                    </div>
+
+                    <div class="shore-area right-shore">
+                        <h4 class="shore-title">右岸</h4>
+                        <div id="rightBank" class="people-container"></div>
+                    </div>
+                </div>
+                
+                <div style="text-align:center; padding:15px; color:#555; font-weight:bold;">
+                    💡 点击岸上的物品让它上船，猎人必须在船上才能开船！
+                </div>
+            </div>
+        </section>
+    </div>
+
+<script>
+// 初始状态
+let s = { l: ['hunter', 'wolf', 'sheep', 'cabbage'], r: [], b: [], pos: 'left' };
+
+const charConfig = {
+    'hunter': { emoji: '🧑‍🌾', cls: 'char-hunter', label: '猎人' },
+    'wolf': { emoji: '🐺', cls: 'char-wolf', label: '狼' },
+    'sheep': { emoji: '🐑', cls: 'char-sheep', label: '羊' },
+    'cabbage': { emoji: '🥬', cls: 'char-cabbage', label: '白菜' }
+};
+
+function showToast(msg, type='error') {
+    const t = document.getElementById('toast');
+    t.innerText = msg; t.className = 'toast ' + type;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 3000);
+}
+
+function render() {
+    const lb = document.getElementById('leftBank');
+    const rb = document.getElementById('rightBank');
+    const bp = document.getElementById('boatPeople');
+    
+    lb.innerHTML = ''; rb.innerHTML = ''; bp.innerHTML = '';
+    
+    s.l.forEach(c => lb.innerHTML += `<div class="character ${charConfig[c].cls}" onclick="board('${c}', 'left')">${charConfig[c].emoji}</div>`);
+    s.r.forEach(c => rb.innerHTML += `<div class="character ${charConfig[c].cls}" onclick="board('${c}', 'right')">${charConfig[c].emoji}</div>`);
+    s.b.forEach(c => bp.innerHTML += `<div class="character ${charConfig[c].cls}" onclick="alight('${c}')">${charConfig[c].emoji}</div>`);
+    
+    document.getElementById('boatWrapper').style.left = s.pos === 'left' ? '5%' : 'calc(95% - 140px)';
+}
+
+function board(c, side) {
+    if(s.pos !== side) { showToast('船不在这一边！', 'warning'); return; }
+    if(s.b.length >= 2) { showToast('船太小了，装不下更多东西！', 'warning'); return; }
+    
+    if(side === 'left') { s.l.splice(s.l.indexOf(c), 1); s.b.push(c); } 
+    else { s.r.splice(s.r.indexOf(c), 1); s.b.push(c); }
+    render();
+}
+
+function alight(c) {
+    s.b.splice(s.b.indexOf(c), 1);
+    if(s.pos === 'left') s.l.push(c); else s.r.push(c);
+    render();
+}
+
+function checkDanger(arr) {
+    if(!arr.includes('hunter')) {
+        if(arr.includes('wolf') && arr.includes('sheep')) return '狼把羊吃掉了！';
+        if(arr.includes('sheep') && arr.includes('cabbage')) return '羊把白菜吃掉了！';
+    }
+    return null;
+}
+
+function crossRiver() {
+    if(!s.b.includes('hunter')) { showToast('猎人不在船上，没人划船！', 'error'); return; }
+    
+    s.pos = s.pos === 'left' ? 'right' : 'left';
+    render();
+    
+    setTimeout(() => {
+        let err = checkDanger(s.l) || checkDanger(s.r);
+        if(err) {
+            showToast('⚠️ 失败：' + err, 'error');
+            setTimeout(resetGame, 2000);
+        } else if(s.r.length === 4) {
+            showToast('🎉 完美通关！你成功保护了所有物品！', 'success');
+        }
+    }, 1200);
+}
+
+function resetGame() {
+    s = { l: ['hunter', 'wolf', 'sheep', 'cabbage'], r: [], b: [], pos: 'left' };
+    render();
+}
+
+render();
+</script>
+
+<script>
+// 【系统自动注入的通用收集代码】
+window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'REQUEST_SUBMISSION') {
+        const autoCollectedData = {};
+        document.querySelectorAll('input, textarea, select').forEach((el, index) => {
+            const key = el.name || el.id || ('input_' + index);
+            if (el.type === 'checkbox' || el.type === 'radio') {
+                if (el.checked) {
+                    autoCollectedData[key] = el.value || true;
+                    el.setAttribute('checked', 'checked'); 
+                } else {
+                    el.removeAttribute('checked');
+                }
+            } else {
+                autoCollectedData[key] = el.value;
+                el.setAttribute('value', el.value);
+                if(el.tagName === 'TEXTAREA') el.innerHTML = el.value;
+            }
+        });
+        const finalHtmlSnapshot = document.documentElement.outerHTML;
+        window.parent.postMessage({
+            type: 'SUBMIT_ACTIVITY_DATA',
+            data: autoCollectedData,
+            html: finalHtmlSnapshot
+        }, '*');
+    }
+});
+</script>
+</body>
+</html>

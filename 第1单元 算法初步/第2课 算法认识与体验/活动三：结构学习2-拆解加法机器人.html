@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>结构学习2：拆解加法机器人</title>
+<style>
+    :root { --primary: #4CAF50; --primary-light: #C8E6C9; --text-color: #333; --bg: #E8F5E9; }
+    body {
+        background: linear-gradient(135deg, var(--bg), #FFFFFF);
+        min-height: 100vh; font-family: 'PingFang SC', sans-serif;
+        margin: 0; padding: 20px; color: var(--text-color); user-select: none;
+    }
+    .container { max-width: 1000px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 24px; }
+    h1 { color: #2E7D32; font-size: 28px; margin: 0; }
+    .subtitle { color: #666; font-size: 16px; margin-top: 8px; }
+    
+    .tabs { display: flex; justify-content: center; gap: 12px; margin-bottom: 20px; }
+    .tab { padding: 10px 20px; border-radius: 20px; font-weight: bold; background: #fff; color: #ccc; border: 2px solid #ccc; transition: 0.3s; }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .tab.completed { background: #FF9800; color: #fff; border-color: #FF9800; cursor: pointer; }
+
+    .hint-box { background: #fff; border-left: 6px solid var(--primary); padding: 16px 20px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 20px; font-weight: bold; }
+    .toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; background: rgba(0,0,0,0.8); color: white; font-weight: bold; z-index: 999; display: none; }
+    .card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    .hidden { display: none !important; }
+    .btn { padding: 14px 24px; border-radius: 14px; font-size: 16px; font-weight: bold; border: none; cursor: pointer; color: white; background: var(--primary); transition: 0.3s; }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(76, 175, 80, 0.4); }
+
+    /* Machine Layout */
+    .machine-area { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin: 20px 0; }
+    .calc-board { background: #263238; color: #00E676; padding: 30px; border-radius: 16px; font-family: monospace; font-size: 36px; text-align: right; position: relative; letter-spacing: 15px;}
+    .chips-panel { background: #ECEFF1; padding: 20px; border-radius: 16px; border: 2px solid #CFD8DC; }
+    
+    .chip { 
+        background: #fff; border: 2px solid #B0BEC5; padding: 12px 16px; border-radius: 8px; 
+        margin-bottom: 12px; font-weight: bold; display: flex; justify-content: space-between; align-items: center;
+        cursor: pointer; transition: 0.3s;
+    }
+    .chip.active { border-color: var(--primary); box-shadow: 0 4px 10px rgba(76,175,80,0.2); }
+    .chip.inactive { opacity: 0.5; border-style: dashed; }
+    .status-dot { width: 12px; height: 12px; border-radius: 50%; background: #ccc; }
+    .chip.active .status-dot { background: var(--primary); box-shadow: 0 0 8px var(--primary); }
+    
+    .line { height: 4px; background: #00E676; margin: 10px 0; }
+    .error-text { color: #FF5252 !important; }
+
+    /* Quiz Group */
+    .quiz-option-group { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    .quiz-opt { padding: 8px 16px; border: 2px solid #E2E8F0; border-radius: 12px; cursor: pointer; font-weight: bold; background: white; }
+    .quiz-opt.selected { background: var(--primary); color: white; border-color: var(--primary); }
+    .quiz-opt.wrong { background: #F44336; color: white; border-color: #F44336; }
+
+    /* Phase 3 Fix Code */
+    .code-block { background: #FAFAFA; padding: 20px; border-radius: 12px; border: 1px solid #eee; font-size: 18px; line-height: 2; }
+    .bug-word { background: #FFCDD2; color: #C62828; padding: 2px 8px; border-radius: 4px; cursor: pointer; font-weight: bold; border: 1px dashed #C62828; }
+    .bug-word.fixed { background: #C8E6C9; color: #2E7D32; border: 1px solid #4CAF50; cursor: default; }
+    
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 152, 0, 0.4); } 70% { box-shadow: 0 0 0 15px rgba(255, 152, 0, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 152, 0, 0); } }
+    .pulse-btn { animation: pulse 2s infinite; }
+    .shake { animation: shake 0.4s; }
+    @keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<div class="container">
+    <header>
+        <h1>🤖 拆解加法机器人</h1>
+        <div class="subtitle">第三关：发现算法处理过程的严谨性</div>
+    </header>
+
+    <div class="tabs">
+        <div class="tab active" id="tab1">🔍 动手探索</div>
+        <div class="tab" id="tab2">🔬 发现规律</div>
+        <div class="tab" id="tab3">✅ 归纳验证</div>
+        <div class="tab" id="tab4">🚀 迁移应用</div>
+    </div>
+
+    <main>
+        <div class="hint-box" id="hintBox">💡 加法机器人的处理阶段包含三个精密芯片。点击运行看看。</div>
+
+        <!-- Phase 1 -->
+        <section id="phase1" class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="margin:0;">第 <span id="crText">1</span>/3 轮：<span id="roundName">正常运行</span></h3>
+                <button class="btn" id="runBtn" onclick="runRobot()">▶ 运行处理</button>
+            </div>
+            
+            <div class="machine-area">
+                <div class="calc-board" id="calcBoard">
+                    <div id="row1"> 136</div>
+                    <div id="row2">+ 92</div>
+                    <div class="line"></div>
+                    <div id="row3" style="min-height: 40px;"></div>
+                </div>
+                
+                <div class="chips-panel">
+                    <h4>指令芯片组 (点击可插拔)</h4>
+                    <div class="chip active" id="chip_align" onclick="toggleChip('align')">
+                        <span>1. 🔌 按个位上下对齐</span><div class="status-dot"></div>
+                    </div>
+                    <div class="chip active" id="chip_add" onclick="toggleChip('add')">
+                        <span>2. 🔌 按位相加</span><div class="status-dot"></div>
+                    </div>
+                    <div class="chip active" id="chip_carry" onclick="toggleChip('carry')">
+                        <span>3. 🔌 满十进一</span><div class="status-dot"></div>
+                    </div>
+                </div>
+            </div>
+            <button class="btn pulse-btn hidden" id="nextPhase1Btn" onclick="goPhase(2)" style="background:#FF9800;">🎉 发现故障原因，进入【发现规律】</button>
+        </section>
+
+        <!-- Phase 2 -->
+        <section id="phase2" class="card hidden">
+            <h3>🔬 实验记录本</h3>
+            <table width="100%" border="1" style="border-collapse:collapse; text-align:left; margin-bottom:20px; border-color:#ddd;">
+                <tr style="background:var(--primary-light);"><th>移除的指令</th><th>故障现象</th><th>结论</th></tr>
+                <tr><td>按个位上下对齐</td><td>数位错乱，导致把个位和十位乱加</td><td>这一步必不可少</td></tr>
+                <tr><td>满十进一</td><td>十位直接写了12，未向百位进1</td><td>这一步必不可少</td></tr>
+            </table>
+            <p>通过测试，我们发现算法的“处理”过程并不是黑魔法，而是由一系列更细小的：</p>
+            <div class="quiz-option-group">
+                <div class="quiz-opt" onclick="checkQuiz(1, this, true)">执行步骤</div>
+                <div class="quiz-opt" onclick="checkQuiz(1, this, false)">机器零件</div>
+            </div>
+            <p>每一个步骤都必须非常：</p>
+            <div class="quiz-option-group">
+                <div class="quiz-opt" onclick="checkQuiz(2, this, false)">快速执行</div>
+                <div class="quiz-opt" onclick="checkQuiz(2, this, true)">明确可执行</div>
+            </div>
+            <p>哪怕缺少一步，整个算法都会：</p>
+            <div class="quiz-option-group">
+                <div class="quiz-opt" onclick="checkQuiz(3, this, true)">产生错误</div>
+                <div class="quiz-opt" onclick="checkQuiz(3, this, false)">自动跳过</div>
+            </div>
+            
+            <div id="teacherCard3" class="hidden" style="margin-top:20px; background:#E8F5E9; padding:15px; border-left:4px solid var(--primary); border-radius:8px;">
+                <strong>👨‍🏫 老师点睛：</strong>“像‘136+92’这样的数学计算，也是遵循着严谨的算法步骤一步一步完成的。错一步，结果全错！”
+            </div>
+            <button class="btn pulse-btn hidden" id="nextPhase2Btn" onclick="goPhase(3)" style="background:#FF9800; margin-top:15px;">进入【归纳验证】</button>
+        </section>
+
+        <!-- Phase 3 -->
+        <section id="phase3" class="card hidden">
+            <h3>✅ 纠错找茬鉴定</h3>
+            <p>下面这组加法计算算法中有一处明显的错误，<strong style="color:#C62828;">请点击图文中的错误文字修复它！</strong></p>
+            <div class="code-block">
+                步骤1：把两个自然数按个位上下对齐。<br>
+                步骤2：从 <span class="bug-word" id="bugWord" onclick="fixBug()">【最高位】</span> 开始相加。<br>
+                步骤3：如果相加和大于或等于10，向左进一位。<br>
+            </div>
+            <button class="btn pulse-btn hidden" id="nextPhase3Btn" onclick="goPhase(4)" style="background:#FF9800; margin-top:20px;">进入【迁移应用】</button>
+        </section>
+
+        <!-- Phase 4 -->
+        <section id="phase4" class="card hidden">
+            <h3>🚀 场景应用：减法算法</h3>
+            <div style="margin-bottom: 20px;">
+                <p>1. 既然加法有算法，那计算减法（如 136-92）有算法步骤吗？</p>
+                <div class="quiz-option-group" style="flex-direction:column; align-items:flex-start;">
+                    <div class="quiz-opt" style="width:100%" onclick="checkFinal(1, this, 'A')">A. 有，需要按位对齐、不够减要退位等明确步骤。</div>
+                    <div class="quiz-opt" style="width:100%" onclick="checkFinal(1, this, 'B')">B. 没有，减法全凭感觉，看心情算。</div>
+                </div>
+            </div>
+            <div>
+                <p>2. 在减法算法中，“如果不够减，向前一位借1当10”属于算法的哪个环节？</p>
+                <div class="quiz-option-group" style="justify-content:flex-start;">
+                    <div class="quiz-opt" onclick="checkFinal(2, this, 'A')">A. 输入</div>
+                    <div class="quiz-opt" onclick="checkFinal(2, this, 'B')">B. 处理</div>
+                    <div class="quiz-opt" onclick="checkFinal(2, this, 'C')">C. 输出</div>
+                </div>
+            </div>
+            <div id="finalAward" class="hidden" style="margin-top:20px; background:#FFF3E0; border:2px dashed #FF9800; padding:20px; border-radius:12px; text-align:center;">
+                <h2 style="color:#E65100; margin:0 0 10px 0;">🎉 恭喜通关！</h2>
+                <p style="margin:0;">算法的“处理”阶段需要极其严密的步骤逻辑，<strong>差之毫厘，谬以千里！</strong></p>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    let ast = Date.now(), il = [];
+    let cp = 1, cr = 1;
+    let foundRounds = new Set();
+    
+    // Chips state
+    let chips = { align: true, add: true, carry: true };
+
+    function li(a, t, v){ il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+    function showToast(msg) {
+        let t = document.getElementById('toast');
+        t.innerText = msg; t.style.display = 'block';
+        setTimeout(() => { t.style.display = 'none'; }, 2000);
+    }
+    function updateHint(msg) { document.getElementById('hintBox').innerHTML = '💡 ' + msg; }
+
+    function collectPageData(){
+        let isDone = !document.getElementById('finalAward').classList.contains('hidden');
+        return {
+            timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+            simulationData: {
+                activityType: 'quiz_challenge', status: isDone ? 'completed' : 'in_progress', interactions: il,
+                finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) },
+                tasks: [ { taskName: '完成故障诊断', isPassed: foundRounds.size>=3 }, { taskName: '通过迁移应用', isPassed: isDone } ]
+            }
+        };
+    }
+    function rsd(d){
+        if(!d) return; let s = d.simulationData?.finalState || d;
+        if(s.currentPhase) { for(let i=1;i<s.currentPhase;i++) goPhase(i+1, true); }
+        if(s.foundRounds) foundRounds = new Set(s.foundRounds);
+        if(s.currentRound) cr = s.currentRound; updateRoundUI();
+    }
+    window.addEventListener('message', function(e){
+        if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+        if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+    });
+
+    function goPhase(n, auto=false) {
+        document.getElementById('phase'+cp).classList.add('hidden');
+        document.getElementById('tab'+cp).classList.remove('active');
+        document.getElementById('tab'+cp).classList.add('completed');
+        cp = n;
+        document.getElementById('phase'+cp).classList.remove('hidden');
+        document.getElementById('tab'+cp).classList.add('active');
+        if(cp===2) updateHint("根据你诊断出的故障，总结处理步骤的规律。");
+        if(cp===3) updateHint("这三步里混进了一个严重错误，点击文字修复它！");
+        if(cp===4) updateHint("运用所学知识完成最终测试！");
+        if(!auto) li('change_phase', 'phase'+n, '');
+    }
+
+    /* Phase 1 */
+    function updateRoundUI() {
+        document.getElementById('crText').innerText = cr;
+        if(cr===1) document.getElementById('roundName').innerText = "正常运行";
+        if(cr===2) document.getElementById('roundName').innerText = "失去对齐指令";
+        if(cr===3) document.getElementById('roundName').innerText = "失去进位指令";
+        
+        // Reset display
+        document.getElementById('row1').innerHTML = " 136";
+        document.getElementById('row2').innerHTML = "+ 92";
+        document.getElementById('row3').innerHTML = "";
+        
+        // Force chip states based on round if needed, but we let user click it based on hint
+        if(cr===2) updateHint("请点击拔掉【按个位对齐】芯片，再点击运行！");
+        if(cr===3) updateHint("插回对齐芯片，拔掉【满十进一】芯片，再点击运行！");
+    }
+
+    function toggleChip(name) {
+        if(cr===1) { showToast("第一轮请先观察完整运行！"); return; }
+        let el = document.getElementById('chip_'+name);
+        chips[name] = !chips[name];
+        if(chips[name]) {
+            el.classList.remove('inactive'); el.classList.add('active');
+        } else {
+            el.classList.remove('active'); el.classList.add('inactive');
+        }
+        li('toggle_chip', name, chips[name]);
+    }
+
+    function runRobot() {
+        document.getElementById('row3').innerHTML = "处理中...";
+        li('run_robot', 'round_'+cr, JSON.stringify(chips));
+        
+        setTimeout(() => {
+            if(cr === 1 && chips.align && chips.add && chips.carry) {
+                document.getElementById('row3').innerHTML = " 228";
+                showToast("计算正确！准备进入下一轮测试故障。");
+                foundRounds.add(1); setTimeout(() => { cr=2; updateRoundUI(); }, 2000);
+            } 
+            else if (cr === 2) {
+                if(!chips.align && chips.add && chips.carry) {
+                    // simulate misalignment 136 + 920 = 1056
+                    document.getElementById('row1').innerHTML = "136 ";
+                    document.getElementById('row2').innerHTML = "+ 92";
+                    document.getElementById('row3').innerHTML = "<span class='error-text'> 1056</span>";
+                    showToast("❌ 缺少对齐，数位错乱算错了！");
+                    foundRounds.add(2); setTimeout(() => { cr=3; updateRoundUI(); }, 2500);
+                } else {
+                    showToast("提示：请【只拔掉】对齐芯片！"); document.getElementById('row3').innerHTML = "";
+                }
+            }
+            else if (cr === 3) {
+                if(chips.align && chips.add && !chips.carry) {
+                    // simulate no carry: 1(3+9=12)(6+2=8) -> 1 12 8
+                    document.getElementById('row3').innerHTML = "<span class='error-text'> 1 12 8</span>";
+                    showToast("❌ 缺少进位，十位直接写了12！");
+                    foundRounds.add(3); document.getElementById('nextPhase1Btn').classList.remove('hidden');
+                } else {
+                    showToast("提示：请【只拔掉】进位芯片！"); document.getElementById('row3').innerHTML = "";
+                }
+            }
+        }, 1000);
+    }
+
+    /* Phase 2 */
+    let qStatus = {1:false, 2:false, 3:false};
+    function checkQuiz(qNum, el, isCorrect) {
+        let group = el.parentElement;
+        Array.from(group.children).forEach(c => c.classList.remove('selected', 'wrong'));
+        
+        if(isCorrect) {
+            el.classList.add('selected'); qStatus[qNum] = true; showToast("✅ 正确！"); li('quiz', qNum, 'correct');
+        } else {
+            el.classList.add('wrong', 'shake'); setTimeout(()=>el.classList.remove('shake'), 400);
+            qStatus[qNum] = false; showToast("❌ 再想想看？"); li('quiz', qNum, 'wrong');
+        }
+        if(qStatus[1] && qStatus[2] && qStatus[3]) {
+            document.getElementById('teacherCard3').classList.remove('hidden');
+            document.getElementById('nextPhase2Btn').classList.remove('hidden');
+        }
+    }
+
+    /* Phase 3 */
+    function fixBug() {
+        let el = document.getElementById('bugWord');
+        if(el.classList.contains('fixed')) return;
+        el.innerText = '【个位】';
+        el.classList.remove('bug-word');
+        el.classList.add('fixed');
+        showToast("✅ 修复成功！加法必须从个位开始。");
+        li('fix_bug', 'highest_digit', 'fixed');
+        document.getElementById('nextPhase3Btn').classList.remove('hidden');
+    }
+
+    /* Phase 4 */
+    let finalAns = {1:false, 2:false};
+    function checkFinal(qNum, el, selected) {
+        let correct = {1:'A', 2:'B'};
+        let group = el.parentElement;
+        Array.from(group.children).forEach(c => c.classList.remove('selected', 'wrong'));
+        
+        if(selected === correct[qNum]) {
+            el.classList.add('selected'); el.style.background = '#4CAF50'; el.style.color = 'white'; el.style.borderColor = '#4CAF50';
+            finalAns[qNum] = true; showToast("✅ 回答正确！"); li('final', qNum, 'correct');
+        } else {
+            el.classList.add('wrong', 'shake'); setTimeout(()=>el.classList.remove('shake'), 400);
+            finalAns[qNum] = false; showToast("❌ 再仔细分析一下"); li('final', qNum, 'wrong');
+        }
+        if(finalAns[1] && finalAns[2]) document.getElementById('finalAward').classList.remove('hidden');
+    }
+</script>
+</body>
+</html>

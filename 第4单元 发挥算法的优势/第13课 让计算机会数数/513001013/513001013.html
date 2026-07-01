@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动2：揭秘“数数大师”</title>
+<style>
+:root { --primary: #2196F3; --primary-dark: #1976D2; --primary-light: #E3F2FD; --bg: #F0F8FF; }
+body { background: linear-gradient(135deg, var(--bg), #FFFFFF); min-height: 100vh; font-family: sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.container { max-width: 1200px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 30px; color: var(--primary-dark); }
+.tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.tab { padding: 12px 24px; border-radius: 12px; background: white; color: #666; font-weight: bold; cursor: pointer; border: 2px solid #EEE; transition: 0.3s; }
+.tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+.tab.locked { opacity: 0.5; cursor: not-allowed; background: #F5F5F5; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 30px; box-shadow: 0 8px 30px rgba(0,0,0,0.05); margin-bottom: 20px; animation: fadeIn 0.5s ease; }
+.hidden { display: none !important; }
+.btn-primary { padding: 12px 28px; border-radius: 12px; font-weight: bold; border: none; cursor: pointer; background: var(--primary); color: white; transition: 0.3s; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(33, 150, 243, 0.3); }
+.toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; color: white; font-weight: bold; z-index: 1000; display: none; }
+.hint-box { background: var(--primary-light); border-left: 4px solid var(--primary); padding: 15px; border-radius: 0 12px 12px 0; margin-bottom: 20px; font-weight: bold; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.code-panel { background: #282A36; color: #F8F8F2; padding: 20px; border-radius: 12px; font-family: monospace; font-size: 18px; line-height: 2; }
+.output-panel { background: #000; color: #0F0; padding: 15px; border-radius: 12px; height: 200px; overflow-y: auto; font-family: monospace; }
+.inline-select { background: #444; color: #FFEB3B; border: 1px dashed #FFEB3B; padding: 2px 8px; border-radius: 4px; cursor: pointer; }
+.drop-zone { display: inline-block; width: 120px; height: 30px; border: 2px dashed #FF5722; border-radius: 4px; vertical-align: middle; background: rgba(255,87,34,0.1); }
+.drag-item { display: inline-block; background: #FF5722; color: white; padding: 5px 10px; border-radius: 4px; cursor: grab; font-weight: bold; }
+.tracker { background: white; border: 2px solid var(--primary); padding: 15px; border-radius: 12px; text-align: center; }
+.tracker-val { font-size: 36px; color: var(--primary); font-weight: bold; }
+.sort-list { display: flex; flex-direction: column; gap: 10px; }
+.sort-item { background: white; border: 2px solid #EEE; padding: 15px; border-radius: 8px; cursor: grab; font-family: monospace; font-size: 16px; font-weight: bold; }
+.quiz-opt { padding: 10px 15px; border: 2px solid #EEE; border-radius: 8px; margin-top: 8px; cursor: pointer; transition: 0.3s; }
+.quiz-opt.correct { background: #4CAF50 !important; color: white !important; }
+.quiz-opt.wrong { background: #F44336 !important; color: white !important; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(33,150,243,0.6); } 50% { box-shadow: 0 0 0 15px rgba(33,150,243,0); } }
+.pulse { animation: pulse 1.5s infinite; }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="container">
+  <div class="header"><h1>活动2：揭秘“数数大师”</h1><p>🔍 调节三要素，掌握循环的核心机制</p></div>
+  <div class="tabs">
+    <div class="tab active" onclick="goPhase(0)" id="tab-0">阶段一：动手探索</div>
+    <div class="tab locked" onclick="goPhase(1)" id="tab-1">阶段二：发现规律</div>
+    <div class="tab locked" onclick="goPhase(2)" id="tab-2">阶段三：归纳验证</div>
+    <div class="tab locked" onclick="goPhase(3)" id="tab-3">阶段四：迁移应用</div>
+  </div>
+  <div class="hint-box" id="hintBox">💡 提示：按要求完成4轮代码调试。</div>
+
+  <div id="phase-0" class="card">
+    <div style="margin-bottom:15px;">
+      <select id="roundSel" onchange="changeRound()" style="padding:8px; border-radius:8px; border:2px solid var(--primary); font-weight:bold;">
+        <option value="1">第1轮：标准程序分析</option>
+        <option value="2">第2轮：修改起点 (从5开始)</option>
+        <option value="3">第3轮：修改终点 (数到5就停)</option>
+        <option value="4">第4轮：修复死循环</option>
+      </select>
+    </div>
+    <div class="grid-2">
+      <div>
+        <div class="code-panel" id="codePanel"></div>
+        <div id="dragBank" class="hidden" style="margin-top:15px; padding:15px; background:#FFF3E0; border-radius:8px;">
+          零件库：<div class="drag-item" draggable="true" ondragstart="drag(event)" id="drag1">c = c + 1</div>
+        </div>
+        <button class="btn-primary" style="margin-top:15px; width:100%;" onclick="runCode()">▶️ 运行程序</button>
+      </div>
+      <div>
+        <div class="tracker">变量追踪器<br>c = <span class="tracker-val" id="cTracker">?</span></div>
+        <div class="output-panel" id="outBox" style="margin-top:15px;"></div>
+      </div>
+    </div>
+    <div style="text-align:right; margin-top:20px;">
+      <button class="btn-primary hidden" id="nextP0" onclick="goPhase(1)">进入下一阶段 ➡️</button>
+    </div>
+  </div>
+
+  <div id="phase-1" class="card hidden">
+    <h3>📊 循环三要素规律</h3>
+    <p>将 c=1 改为 c=5，修改的是 <select id="s1" onchange="checkS()"><option>请选择</option><option value="1">初值</option><option value="2">条件</option></select>，输出从5开始。</p>
+    <p>将 c<=10 改为 c<=5，修改的是 <select id="s2" onchange="checkS()"><option>请选择</option><option value="1">初值</option><option value="2">条件</option></select>，输出到5结束。</p>
+    <p>忘记写 c=c+1，缺少了 <select id="s3" onchange="checkS()"><option>请选择</option><option value="1">更新语句</option><option value="2">初值</option></select>，会导致死循环。</p>
+    <button class="btn-primary hidden" id="nextP1" onclick="goPhase(2)" style="margin-top:20px;">进入下一阶段 ➡️</button>
+  </div>
+
+  <div id="phase-2" class="card hidden">
+    <h3>🧩 逻辑重组：从1加到100</h3>
+    <div class="sort-list" id="sortList">
+      <div class="sort-item" draggable="true" ondragstart="sDrag(event)" ondrop="sDrop(event)" ondragover="allowDrop(event)">sum = sum + c</div>
+      <div class="sort-item" draggable="true" ondragstart="sDrag(event)" ondrop="sDrop(event)" ondragover="allowDrop(event)">while c &lt;= 100:</div>
+      <div class="sort-item" draggable="true" ondragstart="sDrag(event)" ondrop="sDrop(event)" ondragover="allowDrop(event)">c = c + 1</div>
+      <div class="sort-item" draggable="true" ondragstart="sDrag(event)" ondrop="sDrop(event)" ondragover="allowDrop(event)">c = 1</div>
+    </div>
+    <button class="btn-primary" onclick="checkSort()" style="margin-top:15px;">验证顺序</button>
+    <button class="btn-primary hidden" id="nextP2" onclick="goPhase(3)" style="float:right; margin-top:15px;">进入下一阶段 ➡️</button>
+  </div>
+
+  <div id="phase-3" class="card hidden">
+    <div id="qBox"></div>
+  </div>
+</div>
+
+<script>
+let cp=0, cr=1, found=new Set(), ast=Date.now(), il=[];
+let params = {v1:1, v2:10};
+let r4Fixed = false;
+
+function showT(msg, e=false){ let t=document.getElementById('toast'); t.innerText=msg; t.style.background=e?'#F44336':'#4CAF50'; t.style.display='block'; setTimeout(()=>t.style.display='none',2000); }
+function upH(msg){ document.getElementById('hintBox').innerText = '💡 提示：'+msg; }
+function li(a,t,v){ il.push({time: Math.floor((Date.now()-ast)/1000), act:a, tgt:t, val:v}); }
+
+function changeRound(){
+  cr = parseInt(document.getElementById('roundSel').value);
+  let html = '';
+  document.getElementById('dragBank').classList.add('hidden');
+  if(cr===1){
+    params={v1:1, v2:10};
+    html = `c = 1<br>while c &lt;= 10:<br>&nbsp;&nbsp;print(c)<br>&nbsp;&nbsp;c = c + 1`;
+    upH("直接点击运行，观察标准输出。");
+  }else if(cr===2){
+    params={v1:1, v2:10};
+    html = `c = <select id="p_v1" class="inline-select" onchange="params.v1=parseInt(this.value)"><option value="1">1</option><option value="3">3</option><option value="5">5</option></select><br>while c &lt;= 10:<br>&nbsp;&nbsp;print(c)<br>&nbsp;&nbsp;c = c + 1`;
+    upH("目标：让程序从5开始数。");
+  }else if(cr===3){
+    params={v1:1, v2:10};
+    html = `c = 1<br>while c &lt;= <select id="p_v2" class="inline-select" onchange="params.v2=parseInt(this.value)"><option value="10">10</option><option value="8">8</option><option value="5">5</option></select>:<br>&nbsp;&nbsp;print(c)<br>&nbsp;&nbsp;c = c + 1`;
+    upH("目标：让程序数到5就停。");
+  }else if(cr===4){
+    params={v1:1, v2:10}; r4Fixed=false;
+    html = `c = 1<br>while c &lt;= 10:<br>&nbsp;&nbsp;print(c)<br>&nbsp;&nbsp;<div id="dropz" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>`;
+    document.getElementById('dragBank').classList.remove('hidden');
+    upH("警告！缺少更新语句。请从零件库拖拽代码进行修复。");
+  }
+  document.getElementById('codePanel').innerHTML = html;
+  document.getElementById('outBox').innerHTML = '';
+  document.getElementById('cTracker').innerText = '?';
+}
+
+function runCode(){
+  if(cr===2 && params.v1!==5) return showT("起点不是5哦", true);
+  if(cr===3 && params.v2!==5) return showT("终点不是5哦", true);
+  if(cr===4 && !r4Fixed) return showT("发生死循环！浏览器差点卡死！", true);
+
+  let out = document.getElementById('outBox'); out.innerHTML='';
+  let c = params.v1; let end = params.v2;
+  let t = setInterval(()=>{
+    if(c<=end){
+      out.innerHTML += `> ${c}<br>`; out.scrollTop=out.scrollHeight;
+      document.getElementById('cTracker').innerText = c;
+      c++;
+    }else{
+      clearInterval(t); found.add(cr); checkP0();
+      showT(`第${cr}轮成功！`); li('run_success', cr, '');
+    }
+  }, 300);
+}
+
+function checkP0(){
+  if(found.size>=4){
+    let b = document.getElementById('nextP0'); b.classList.remove('hidden'); b.classList.add('pulse');
+    document.getElementById('tab-1').classList.remove('locked');
+  }
+}
+
+function allowDrop(e){ e.preventDefault(); }
+function drag(e){ e.dataTransfer.setData("text", e.target.id); }
+function drop(e){
+  e.preventDefault();
+  let data = e.dataTransfer.getData("text");
+  if(data==='drag1'){
+    e.target.innerHTML = 'c = c + 1';
+    e.target.style.border = 'none'; e.target.style.background = 'none';
+    r4Fixed = true; showT("修复成功，请运行！");
+  }
+}
+
+let srcEl=null;
+function sDrag(e){ srcEl=e.target; e.dataTransfer.effectAllowed='move'; }
+function sDrop(e){
+  e.preventDefault();
+  if(srcEl!==e.target){
+    let p = srcEl.parentNode;
+    let s = Array.from(p.children);
+    let i1 = s.indexOf(srcEl), i2 = s.indexOf(e.target);
+    if(i1<i2) p.insertBefore(srcEl, e.target.nextSibling);
+    else p.insertBefore(srcEl, e.target);
+  }
+}
+function checkSort(){
+  let items = document.querySelectorAll('.sort-item');
+  let res = Array.from(items).map(i=>i.innerText.trim()[0]).join('');
+  if(res==='cws'){
+    showT("逻辑正确！");
+    document.getElementById('nextP2').classList.remove('hidden'); document.getElementById('nextP2').classList.add('pulse');
+    document.getElementById('tab-3').classList.remove('locked');
+  }else{ showT("顺序不对哦", true); }
+}
+
+function checkS(){
+  if(document.getElementById('s1').value==='1' && document.getElementById('s2').value==='2' && document.getElementById('s3').value==='1'){
+    showT("总结完全正确！");
+    document.getElementById('nextP1').classList.remove('hidden'); document.getElementById('nextP1').classList.add('pulse');
+    document.getElementById('tab-2').classList.remove('locked');
+  }
+}
+
+function goPhase(p){
+  if(document.getElementById(`tab-${p}`).classList.contains('locked')) return;
+  document.querySelectorAll('.card').forEach(c=>c.classList.add('hidden'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(`phase-${p}`).classList.remove('hidden');
+  document.getElementById(`tab-${p}`).classList.add('active'); cp=p;
+  if(p===3 && document.getElementById('qBox').innerHTML==='') renderQ();
+}
+
+let qz = [{q:"健身30天，初值(天)是？",o:["30","10","1"],a:2},{q:"循环条件是？",o:["做完10个","天数<=30","累了"],a:1}];
+let qi=0;
+function renderQ(){
+  if(qi>=qz.length) return document.getElementById('qBox').innerHTML="<h2>🎉 通关！三要素缺一不可！</h2>";
+  let html = `<h4>${qz[qi].q}</h4>`;
+  qz[qi].o.forEach((x,i)=> html+=`<div class="quiz-opt" onclick="ansQ(${i},${qz[qi].a},this)">${x}</div>`);
+  document.getElementById('qBox').innerHTML=html;
+}
+function ansQ(s,a,el){
+  if(s===a){ el.classList.add('correct'); setTimeout(()=>{qi++;renderQ();},500); }
+  else{ el.classList.add('wrong'); showT("再想想",true); }
+}
+
+window.onload = changeRound;
+function collectPageData(){ return { timeSpentSeconds: Math.floor((Date.now()-ast)/1000) }; }
+function rsd(d){}
+window.addEventListener('message', e => { if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA', data:collectPageData(), html:document.documentElement.outerHTML}, '*'); });
+</script>
+</body>
+</html>

@@ -1,0 +1,346 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>第13课 让计算机会数数 - 全流程互动大课件</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;color:#162033;background:#f5f7fb}body{overflow:hidden}button{font-family:inherit}
+.app{height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#fff3e0 0%,#e3f2fd 15%,#e8f5e9 36%,#f3e5f5 55%,#fff3e0 75%,#fff3e0 100%);position:relative}
+.topbar{position:relative;height:92px;display:grid;grid-template-columns:310px 1fr auto;gap:18px;align-items:center;padding:12px 18px;background:rgba(255,255,255,.94);box-shadow:0 12px 30px rgba(15,23,42,.07);z-index:20}
+.topbar::after{content:'';position:absolute;bottom:-3px;left:0;right:0;height:3px;background:linear-gradient(90deg,#FF9800,#1976D2,#388E3C,#7B1FA2,#FF9800);background-size:200% 100%;animation:gradientMove 4s linear infinite;z-index:21}
+@keyframes gradientMove{0%{background-position:0% 0%}100%{background-position:200% 0%}}
+.brand h1{margin:0;font-size:20px;line-height:1.2;color:#102033}.brand p{margin:6px 0 0;font-size:12px;color:#64748b}
+.progress{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;align-items:center}
+.node{min-height:58px;border:0;border-radius:14px;background:#eef4f8;color:#475569;padding:7px 5px;cursor:pointer;box-shadow:inset 0 0 0 1px #d7e2ec;transition:all .3s cubic-bezier(.25,.8,.25,1)}
+.node:hover{transform:translateY(-2px);background:#e2eff8;box-shadow:0 8px 16px rgba(15,23,42,.05)}
+.node b{display:block;font-size:17px;line-height:1}.node span{display:block;margin-top:5px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.active{background:#FF9800;color:white;box-shadow:0 12px 22px rgba(255,152,0,.35)}.node.done{background:#1fae74;color:white;box-shadow:0 12px 22px rgba(31,174,116,.2)}
+.tools{display:flex;gap:10px;justify-content:flex-end;align-items:center;white-space:nowrap}
+.tool-btn{height:42px;border:1px solid #dbe5ef;background:white;color:#334155;border-radius:13px;padding:0 18px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .25s}
+.tool-btn:hover{border-color:#FF9800;color:#FF9800;transform:translateY(-2px);box-shadow:0 6px 12px rgba(255,152,0,.15)}.mode-btn{min-width:120px}
+.stage-viewport{position:relative;flex:1;min-height:0;padding:18px 72px 62px;overflow:hidden;z-index:10}
+.stage{display:none;height:100%}.stage.active{display:block}
+.rich-layout{position:relative;height:100%;overflow:hidden;background:rgba(255,255,255,.92);border:1px solid rgba(148,163,184,.28);border-radius:26px;box-shadow:0 28px 76px rgba(15,23,42,.13)}
+.rich-layout::before{content:'🔄';position:absolute;top:20px;left:24px;font-size:24px;opacity:0.6;animation:floatObj 3s ease-in-out infinite alternate}
+.rich-layout::after{content:'⚡';position:absolute;bottom:30px;right:30px;font-size:32px;opacity:0.4;animation:floatObj 4s ease-in-out infinite alternate-reverse}
+@keyframes floatObj{from{transform:translateY(0)}to{transform:translateY(-15px)}}
+.stage-page{display:none;height:100%;padding:30px 34px;overflow-y:auto;overflow-x:hidden}
+.stage-page.active{display:block}.stage-page.active>*{animation:springUp .65s cubic-bezier(.175,.885,.32,1.275) both}
+.stage-page.active>*:nth-child(1){animation-delay:.05s}.stage-page.active>:nth-child(2){animation-delay:.15s}
+.stage-page.active>:nth-child(3){animation-delay:.25s}.stage-page.active>:nth-child(4){animation-delay:.35s}
+@keyframes springUp{0%{opacity:0;transform:translateY(30px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.scroll-mode .stage-viewport{overflow:auto;padding-bottom:28px}.scroll-mode .rich-layout{height:auto;overflow:visible}
+.scroll-mode .stage-page{display:block;min-height:70vh;height:auto;border-bottom:1px solid #e5edf5}.scroll-mode .pager{display:none}
+.page-center{display:flex;flex-direction:column;justify-content:center;min-height:100%}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:#fff3e0;color:#e65100;padding:7px 12px;font-size:13px;font-weight:900;width:max-content}
+h2{font-size:38px;line-height:1.2;margin:16px 0 30px;color:#101827;font-weight:900}h3{font-size:23px;margin:0 0 10px;color:#142033}
+p,ul,li{font-size:max(16px,1.05vw);line-height:1.74;color:#334155}
+.hl-orange{color:#FF9800;font-weight:900}.hl-blue{color:#1976D2;font-weight:900}.hl-green{color:#388E3C;font-weight:900}.hl-purple{color:#7B1FA2;font-weight:900}
+.hero-grid,.two-col{display:grid;grid-template-columns:1.05fr .95fr;gap:24px;align-items:stretch}
+.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.quad-grid{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:24px}
+.card{background:white;border:1px solid #e2e8f0;border-radius:20px;padding:22px;box-shadow:0 16px 34px rgba(15,23,42,.08);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+.card:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 20px 40px rgba(15,23,42,.1)}
+.accent-orange{border-left:5px solid #FF9800}.accent-blue{border-left:5px solid #1976D2}.accent-green{border-left:5px solid #388E3C}.accent-purple{border-left:5px solid #7B1FA2}
+.def-v{display:flex;flex-direction:column;gap:24px;padding:24px;background:white;border:2px solid #dbe5ef;border-radius:22px;box-shadow:0 16px 40px rgba(15,23,42,.08)}
+.def-v-head{display:flex;align-items:center;gap:18px;background:linear-gradient(135deg,#FF9800,#e65100);color:white;padding:18px 28px;border-radius:16px;font-size:28px;font-weight:900;box-shadow:0 10px 25px rgba(255,152,0,.25)}
+.def-v-head .icon{font-size:44px}.def-v-head .term{font-size:28px;letter-spacing:2px}
+.def-v-meaning{padding:4px 8px;font-size:22px;line-height:1.7;color:#1e293b;font-weight:bold;border-left:6px solid #FF9800;padding-left:24px}
+.stage[data-theme="blue"] .def-v-head{background:linear-gradient(135deg,#1976D2,#0d47a1);box-shadow:0 10px 25px rgba(25,118,210,.25)}.stage[data-theme="blue"] .def-v-meaning{border-color:#1976D2}.stage[data-theme="blue"] .eyebrow{background:#e3f2fd;color:#0d47a1}
+.stage[data-theme="green"] .def-v-head{background:linear-gradient(135deg,#388E3C,#1b5e20);box-shadow:0 10px 25px rgba(56,142,60,.25)}.stage[data-theme="green"] .def-v-meaning{border-color:#388E3C}.stage[data-theme="green"] .eyebrow{background:#e8f5e9;color:#1b5e20}
+.stage[data-theme="purple"] .def-v-head{background:linear-gradient(135deg,#7B1FA2,#4a148c);box-shadow:0 10px 25px rgba(123,31,162,.25)}.stage[data-theme="purple"] .def-v-meaning{border-color:#7B1FA2}.stage[data-theme="purple"] .eyebrow{background:#f3e5f5;color:#4a148c}
+.def-v-examples{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.def-v-example{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;transition:all .3s}.def-v-example:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(15,23,42,.08)}
+.def-v-example .ex-num{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:#FF9800;color:white;font-weight:900;font-size:14px;margin-bottom:10px}
+.stage[data-theme="blue"] .def-v-example .ex-num{background:#1976D2}.stage[data-theme="green"] .def-v-example .ex-num{background:#388E3C}.stage[data-theme="purple"] .def-v-example .ex-num{background:#7B1FA2}
+.def-v-example h4{font-size:18px;margin:0 0 6px;color:#0f172a}.def-v-example p{font-size:15px;line-height:1.5;color:#475569}
+.def-v-diagram{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:20px;background:#f8fafc;border-radius:16px;margin-top:4px}
+.step-node{border-radius:14px;padding:14px 22px;color:white;font-weight:900;text-align:center;font-size:16px;display:flex;flex-direction:column;gap:4px;align-items:center;box-shadow:0 8px 16px rgba(0,0,0,.08)}
+.step-node .s-icon{font-size:28px}.step-node .s-label{font-size:12px;opacity:0.85}
+.sn-orange{background:linear-gradient(135deg,#FF9800,#e65100)}.sn-blue{background:linear-gradient(135deg,#1976D2,#0d47a1)}
+.sn-green{background:linear-gradient(135deg,#388E3C,#1b5e20)}.sn-purple{background:linear-gradient(135deg,#7B1FA2,#4a148c)}.sn-red{background:linear-gradient(135deg,#ef4444,#dc2626)}
+.step-arrow{font-size:28px;color:#94a3b8;font-weight:900;display:flex;align-items:center;white-space:pre}
+.explain-layout{display:flex;flex-direction:column;min-height:100%;gap:30px}.explain-top{text-align:center}.explain-top h2{margin-bottom:16px}
+.explain-top .conclusion{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,#fff3e0,#ffe0b2);border-radius:999px;font-weight:900;color:#e65100;font-size:20px;margin:0 0 30px;border:2px solid #ffcc80;box-shadow:0 10px 25px rgba(255,152,0,.15)}
+.stage[data-theme="blue"] .explain-top .conclusion{background:linear-gradient(135deg,#e3f2fd,#bbdefb);color:#0d47a1;border-color:#90caf9}
+.stage[data-theme="green"] .explain-top .conclusion{background:linear-gradient(135deg,#e8f5e9,#c8e6c9);color:#1b5e20;border-color:#a5d6a7}
+.stage[data-theme="purple"] .explain-top .conclusion{background:linear-gradient(135deg,#f3e5f5,#e1bee7);color:#4a148c;border-color:#ce93d8}
+.explain-body{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start;flex:1}.explain-media{display:flex;align-items:center;justify-content:center;height:100%}
+.discovery-box{background:#fff3e0;border:2px dashed #FF9800;border-radius:18px;padding:20px 24px;margin-bottom:20px}.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bad{border-left:5px solid #ef4444;background:#fef2f2}.good{border-left:5px solid #22c55e;background:#f0fdf4}
+.quiz{display:grid;gap:12px;margin-top:14px}.choice{border:2px solid #dbe5ef;background:white;border-radius:15px;padding:14px 18px;text-align:left;font-size:16px;line-height:1.45;cursor:pointer;color:#334155;transition:all .3s cubic-bezier(.25,.8,.25,1);font-weight:bold}
+.choice:hover{border-color:#FF9800;transform:translateX(8px);box-shadow:0 8px 20px rgba(255,152,0,.15)}.choice.correct{background:#ecfdf5;border-color:#22c55e;color:#14532d;transform:scale(1.02)}
+.choice.wrong{background:#fef2f2;border-color:#ef4444;color:#991b1b;animation:shake 0.4s}@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.intro-slide{height:100%;display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:stretch;background:#fff3e0;border-radius:24px;padding:18px;overflow:hidden}
+.intro-letter{background:#fff;border:1px solid #ffcc80;border-radius:16px;padding:22px;box-shadow:0 8px 18px rgba(15,23,42,.06);display:flex;flex-direction:column;justify-content:center}.intro-letter h2{font-size:28px;margin:0 0 30px;color:#e65100}
+.letter-badge{background:#fff3e0;border-radius:12px;padding:14px 16px;color:#e65100;font-weight:900;margin-bottom:18px}
+.intro-cases{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:16px;min-height:0}
+.intro-card{background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 18px rgba(15,23,42,.06);border:1px solid #ffcc80;height:100%;position:relative;overflow:hidden;transition:all .3s}.intro-card:hover{transform:translateY(-4px);box-shadow:0 15px 25px rgba(15,23,42,.1)}
+.intro-img-placeholder{width:100%;flex:1;height:auto;border-radius:12px;background:linear-gradient(135deg,#fff3e0,#ffe0b2);border:2px dashed #FF9800;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;color:#e65100;font-weight:bold;font-size:14px}
+.speech-bubble{position:relative;border:0;background:#fff3e0;color:#e65100;border-radius:12px;padding:12px 14px;min-height:44px;font-size:14px;font-weight:900;line-height:1.3;cursor:pointer;transition:.22s;text-align:left}
+.speech-bubble::before{content:'';position:absolute;top:-8px;left:20px;border-width:0 8px 8px 8px;border-style:solid;border-color:transparent transparent #fff3e0 transparent}
+.speech-bubble:hover{transform:translateY(-2px);background:#ffcc80;box-shadow:0 8px 16px rgba(255,152,0,.14)}
+.keyword-pill{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(0.5);border-radius:999px;padding:12px 28px;color:#fff;font-size:22px;font-weight:900;box-shadow:0 15px 35px rgba(15,23,42,.3);opacity:0;pointer-events:none;transition:all .4s cubic-bezier(0.34,1.56,0.64,1)}
+.intro-card.revealed .keyword-pill{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.intro-card.revealed .intro-img-placeholder,.intro-card.revealed .speech-bubble{filter:blur(3px) opacity(0.6)}
+.kw-test{background:linear-gradient(135deg,#FF9800,#e65100)}.kw-debug{background:linear-gradient(135deg,#1976D2,#0d47a1)}
+.kw-optimize{background:linear-gradient(135deg,#388E3C,#1b5e20)}.kw-verify{background:linear-gradient(135deg,#7B1FA2,#4a148c)}
+.envelope{position:relative;background:linear-gradient(135deg,#fff3e0,#ffcc80);border:2px solid #FF9800;border-radius:20px;padding:24px;cursor:pointer;transition:.3s;text-align:center}.envelope:hover{transform:scale(1.03);box-shadow:0 15px 30px rgba(255,152,0,.25)}
+.envelope .seal{display:inline-block;background:#FF9800;color:white;border-radius:50%;width:56px;height:56px;line-height:56px;font-size:28px;margin-bottom:12px;box-shadow:0 6px 16px rgba(255,152,0,.3)}
+.envelope-letter{display:none;background:#fff;border:1px solid #FF9800;border-radius:16px;padding:20px;margin-top:16px;text-align:left;animation:springUp .5s cubic-bezier(.175,.885,.32,1.275)}.envelope.open .envelope-letter{display:block}.envelope.open .seal{display:none}
+.graph-row{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap;justify-content:center}
+.graph-card{flex:1;min-width:110px;max-width:180px;border-radius:16px;padding:20px 14px;text-align:center;color:white;font-weight:bold;transition:.3s;box-shadow:0 10px 20px rgba(0,0,0,.1)}.graph-card:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(0,0,0,.15)}
+.graph-card .gicon{font-size:40px;margin-bottom:8px;display:block}.graph-card .gtitle{font-size:17px;display:block;margin-bottom:6px}.graph-card .gitems{font-size:12px;opacity:0.9;line-height:1.6}
+.gc-orange{background:linear-gradient(135deg,#FF9800,#e65100)}.gc-blue{background:linear-gradient(135deg,#1976D2,#0d47a1)}.gc-green{background:linear-gradient(135deg,#388E3C,#1b5e20)}.gc-purple{background:linear-gradient(135deg,#7B1FA2,#4a148c)}
+.hw-list{display:flex;flex-direction:column;gap:18px}.hw-item{display:flex;gap:20px;align-items:stretch;background:white;border:1px solid #e2e8f0;border-radius:20px;padding:20px;box-shadow:0 10px 25px rgba(15,23,42,.04);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}.hw-item:hover{transform:translateY(-6px) scale(1.01);border-color:#cbd5e1;box-shadow:0 20px 40px rgba(15,23,42,.08)}
+.hw-level{display:flex;flex-direction:column;align-items:center;justify-content:center;width:80px;border-radius:14px;font-weight:900;color:white;font-size:15px;line-height:1.4;flex-shrink:0}.hw-level.l1{background:linear-gradient(135deg,#34d399,#16a34a)}.hw-level.l2{background:linear-gradient(135deg,#fbbf24,#d97706)}.hw-level.l3{background:linear-gradient(135deg,#f87171,#dc2626)}
+.hw-content{flex:1;display:flex;align-items:center}.hw-content p{font-size:15px;line-height:1.6;color:#334155;margin:0}
+.k-map{display:flex;flex-direction:column;align-items:center;gap:18px;padding:30px;background:linear-gradient(to bottom,#f8fafc,#fff3e0);border-radius:24px;border:1px solid #ffcc80}
+.k-root{background:#1e293b;color:white;padding:16px 36px;border-radius:14px;font-size:22px;font-weight:900;box-shadow:0 10px 25px rgba(15,23,42,.15);z-index:2;position:relative}
+.k-branches{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;width:100%;position:relative}.k-branches::before{content:"";position:absolute;top:-28px;left:12.5%;right:12.5%;height:2px;background:#cbd5e1;z-index:1}
+.k-branch{background:white;border-top:6px solid;border-radius:16px;padding:20px 16px;box-shadow:0 10px 20px rgba(15,23,42,.06);text-align:center;position:relative;transition:.3s}.k-branch:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(15,23,42,.1)}
+.k-branch::before{content:"";position:absolute;top:-28px;left:50%;width:2px;height:22px;background:#cbd5e1;transform:translateX(-50%)}.k-branch b{display:block;font-size:20px;margin-bottom:8px}
+.activity-shell{height:100%;background:white;border:1px solid #dbe5ef;border-radius:26px;overflow:hidden;box-shadow:0 28px 76px rgba(15,23,42,.13);display:flex;flex-direction:column}
+.activity-brief{min-height:116px;padding:14px 18px;background:#102033;color:white;display:grid;grid-template-columns:1.1fr 1fr 168px;gap:16px;align-items:center}.activity-brief h2{font-size:22px;margin:0 0 8px;color:white}.activity-brief p{font-size:14px;line-height:1.5;color:#dbeafe;margin:0}
+.brief-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px;color:white}.brief-card b{display:block;margin-bottom:4px;color:white}
+.activity-actions{display:flex;flex-direction:column;gap:8px}.activity-actions button{border:0;border-radius:12px;background:white;color:#102033;padding:10px 12px;font-weight:900;cursor:pointer;white-space:nowrap;transition:.2s}.activity-actions button:hover{background:#FF9800;color:white}iframe{border:0;width:100%;flex:1;background:white}
+.side-nav{position:absolute;top:52%;transform:translateY(-50%);z-index:30;width:48px;height:82px;border:0;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 14px 36px rgba(15,23,42,.18);font-size:44px;color:#475569;cursor:pointer}.side-nav:hover{color:#FF9800;transform:translateY(-50%) scale(1.04)}.side-nav.left{left:14px}.side-nav.right{right:14px}
+.pager{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);height:42px;background:rgba(255,255,255,.95);border:1px solid #dbe5ef;border-radius:999px;display:flex;align-items:center;gap:11px;padding:0 15px;z-index:60;box-shadow:0 10px 30px rgba(15,23,42,.12)}.page-btn{width:32px;height:32px;border:0;border-radius:999px;background:#f1f5f9;cursor:pointer;white-space:nowrap;font-weight:900}
+.dots{display:flex;gap:7px}.dot{width:12px;height:12px;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:.3s;border:0;padding:0}.dot.seen{background:#22c55e}.dot.current{width:30px;background:#FF9800}
+.music-spectrum{position:fixed;bottom:0;left:0;right:0;height:35px;display:flex;gap:4px;padding:0 5%;align-items:flex-end;z-index:5;pointer-events:none;opacity:0.25}
+.s-bar{flex:1;background:linear-gradient(to top,#FF9800,#1976D2);border-radius:4px 4px 0 0;min-height:4px;animation:spectrum 1.2s ease-in-out infinite alternate}.s-bar:nth-child(2n){animation-delay:0.2s;animation-duration:0.9s}.s-bar:nth-child(3n){animation-delay:0.5s;animation-duration:1.1s;background:linear-gradient(to top,#388E3C,#7B1FA2)}.s-bar:nth-child(5n){animation-delay:0.8s;animation-duration:0.7s}@keyframes spectrum{0%{height:4px}100%{height:100%}}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:100;background:#162033;color:white;border-radius:999px;padding:12px 20px;font-weight:900;display:none;box-shadow:0 18px 40px rgba(15,23,42,.24)}.confetti{position:fixed;inset:0;pointer-events:none;z-index:90}
+@media(max-width:1100px){.topbar{grid-template-columns:260px 1fr}.tools{display:none}.stage-viewport{padding-left:54px;padding-right:54px}.quad-grid,.three-col,.intro-cases{grid-template-columns:1fr 1fr}.intro-slide,.hero-grid,.two-col{grid-template-columns:1fr}.activity-brief{grid-template-columns:1fr}.progress{gap:4px}.node span{font-size:10px}h2{font-size:30px}.explain-body{grid-template-columns:1fr}.graph-row{flex-direction:column}.graph-card{max-width:none}.def-v-examples{grid-template-columns:1fr}.def-v-diagram{flex-direction:column}.def-v-diagram .step-arrow{transform:rotate(90deg)}}
+</style></head><body>
+<div class="app" id="app">
+<header class="topbar"><div class="brand"><h1>第13课 让计算机会数数</h1><p>五年级 · 第四单元 发挥算法的优势 · 循环结构</p></div><nav class="progress" id="progress"></nav><div class="tools"><button class="tool-btn" onclick="moveStage(-1)">← 环节</button><button class="tool-btn mode-btn" id="modeBtn" onclick="toggleMode()">📖 幻灯片</button><button class="tool-btn" onclick="moveStage(1)">环节 →</button></div></header>
+<button class="side-nav left" onclick="sideMove(-1)">‹</button><main class="stage-viewport" id="viewport">
+
+<!-- ===== 环节1：情景导入(4页) ===== -->
+<section class="stage active" data-title="情景导入" data-kind="native"><div class="rich-layout">
+<article class="stage-page active"><div class="intro-slide">
+<aside class="intro-letter"><h2>让计算机会数数</h2><div class="letter-badge">🔄 循环结构 · 计算机最强大的能力之一</div>
+<p>你数1到100要多久？计算机<strong style="color:#FF9800;font-size:22px">一眨眼</strong>就能数完！它不是"聪明"，而是会<strong>循环</strong>——把简单的操作<strong>重复执行</strong>成千上万次。</p>
+<p style="font-size:20px;font-weight:900;color:#e65100;margin-top:12px">循环就是让计算机<strong>反复做同一件事</strong>——这就是算法最强大的武器！</p>
+<p style="margin-top:12px">今天你就是<strong style="color:#FF9800">算法指挥官</strong>，学会用<strong style="color:#FF9800">循环结构</strong>让计算机帮你高效"数数"！</p></aside>
+<div class="img-placeholder" data-src="assets/img_stage1_loop.png" style="height:100%"><div class="icon">🔄</div><b>img_stage1_loop.png</b><code>计算机循环数数场景：从1数到100的动画示意，橙色调</code></div>
+</div></article>
+<article class="stage-page page-center"><span class="eyebrow">四大核心概念</span><h2>点击下方四个卡片，点亮本课核心概念</h2>
+<div class="intro-cases" style="height:auto;min-height:380px">
+<div class="intro-card"><div class="intro-img-placeholder"><span style="font-size:40px">🔄</span><span>循环结构</span></div><button class="speech-bubble" onclick="revealIntroKeyword(this)">"重复执行同一操作——计算机最强大的能力！"</button><div class="keyword-pill kw-test">循环结构</div></div>
+<div class="intro-card"><div class="intro-img-placeholder"><span style="font-size:40px">📐</span><span>循环三要素</span></div><button class="speech-bubble" onclick="revealIntroKeyword(this)">"初值、条件、更新——三个要素缺一不可！"</button><div class="keyword-pill kw-debug">循环三要素</div></div>
+<div class="intro-card"><div class="intro-img-placeholder"><span style="font-size:40px">⚡</span><span>算力优势</span></div><button class="speech-bubble" onclick="revealIntroKeyword(this)">"计算机一秒百万次——人脑无法比拟的算力！"</button><div class="keyword-pill kw-optimize">算力优势</div></div>
+<div class="intro-card"><div class="intro-img-placeholder"><span style="font-size:40px">🎯</span><span>变步长筛选</span></div><button class="speech-bubble" onclick="revealIntroKeyword(this)">"不仅可以一个个数，还能跳着数、挑着数！"</button><div class="keyword-pill kw-verify">变步长筛选</div></div>
+</div></article>
+<article class="stage-page page-center"><span class="eyebrow">四大知识点全景</span><h2>循环结构——让计算机"勤劳工作"的秘密</h2>
+<div class="quad-grid">
+<div class="card accent-orange" style="text-align:center"><span style="font-size:48px">🔄</span><h3>循环结构思想</h3><p style="font-size:14px">重复执行相同操作，用几行代码处理海量数据</p></div>
+<div class="card accent-blue" style="text-align:center"><span style="font-size:48px">📐</span><h3>循环三要素</h3><p style="font-size:14px">初值、条件、更新——构成一个完整的循环结构</p></div>
+<div class="card accent-green" style="text-align:center"><span style="font-size:48px">⚡</span><h3>算力优势</h3><p style="font-size:14px">计算机高速重复执行，远超人类的计算效率</p></div>
+<div class="card accent-purple" style="text-align:center"><span style="font-size:48px">🎯</span><h3>变步长与筛选</h3><p style="font-size:14px">灵活控制循环步长，按条件筛选数据</p></div>
+</div></article>
+<article class="stage-page page-center"><span class="eyebrow">任务发布</span><h2>接收你的神秘任务书</h2>
+<div class="two-col">
+<div class="envelope" id="envelope" onclick="openEnvelope()"><div class="seal">🔄</div><div style="font-size:48px">✉️</div><p style="font-weight:bold;margin-top:8px">点击信封打开任务书</p>
+<div class="envelope-letter"><p style="font-weight:900;font-size:20px;color:#e65100">🎯 任务书</p><p>今天你是一名<strong>「算法指挥官」</strong>！</p><p>🔄 勤劳小助手——体验人工vs计算机数数</p><p>📐 数数大师——揭秘循环三要素</p><p>⚡ 步长筛选——掌握变步长与条件筛选</p><p>🎯 决战逢七过——综合运用循环筛选</p><p style="font-weight:900;color:#e65100">完成4个活动，掌握让计算机会数数的秘诀！</p></div></div>
+<div class="card" style="display:flex;flex-direction:column;justify-content:center"><h3>📋 今日学习路线</h3>
+<div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+<div style="display:flex;align-items:center;gap:8px"><span style="background:#FF9800;color:white;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center">1</span>勤劳小助手 → 认识循环结构</div>
+<div style="display:flex;align-items:center;gap:8px"><span style="background:#1976D2;color:white;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center">2</span>数数大师 → 掌握循环三要素</div>
+<div style="display:flex;align-items:center;gap:8px"><span style="background:#388E3C;color:white;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center">3</span>步长筛选 → 理解算力优势</div>
+<div style="display:flex;align-items:center;gap:8px"><span style="background:#7B1FA2;color:white;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center">4</span>决战逢七过 → 综合循环应用</div>
+</div></div></div></article></div></section>
+
+<!-- ===== 环节2：活动一(iframe) ===== -->
+<section class="stage" data-title="活动一" data-kind="activity"><div class="activity-shell">
+<div class="activity-brief"><div><h2>🔄 活动一：勤劳小助手 vs 闪电计算者</h2><p>任务：分别扮演"人工数数"和"计算机数数"，对比体验循环结构的高效性。</p></div>
+<div class="brief-card"><b>进入时想</b><br>你从1数到100要多久？计算机用循环指令一瞬间就能完成——感受循环结构的威力！</div>
+<div class="activity-actions"><button onclick="markActivityDone(1)">标记完成</button><button onclick="askIframe()">收集进度</button></div></div>
+<iframe data-src="活动一：活动1-勤劳小助手 vs 闪电计算者.html" title="活动一"></iframe></div></section>
+
+<!-- ===== 环节3：讲解一(4页) 循环结构思想 ===== -->
+<section class="stage" data-title="讲解一" data-kind="native"><div class="rich-layout">
+<article class="stage-page page-center"><span class="eyebrow">回收活动体验</span><h2>重复的力量——认识循环结构</h2>
+<div class="discovery-box"><span class="icon">💬</span><p>在勤劳小助手中，你发现人工数数又慢又容易出错，而计算机用<strong>循环</strong>的方式瞬间完成。循环的核心思想就是：<strong>把简单操作重复执行多次</strong>——这就是计算机最强大的能力。</p></div>
+<div class="three-col"><div class="card accent-orange"><h3>🧑 人工数数</h3><p>逐个数、容易累<br>容易出错<br>速度慢、效率低</p></div><div class="card accent-blue"><h3>🖥️ 计算机循环</h3><p>自动重复执行<br>精准无误<br>速度快、效率高</p></div><div class="card accent-green"><h3>🔄 循环本质</h3><p>重复执行相同操作<br>自动递增计数<br>直到满足条件</p></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">核心定义</span><h2>什么是循环结构</h2>
+<div class="def-v"><div class="def-v-head"><span class="icon">🔄</span><span class="term">循环结构</span></div>
+<div class="def-v-meaning">循环结构是算法的<strong>三种基本结构</strong>之一（顺序、选择、循环）。它让计算机能够<strong>重复执行</strong>一段代码，每次执行称为一次<strong>"迭代"</strong>。循环结构赋予了计算机处理<strong>海量重复任务</strong>的能力，是算法效率的核心来源。</div>
+<div class="def-v-examples"><div class="def-v-example"><div class="ex-num">1</div><h4>🔢 数数循环</h4><p>从1数到100：<br>i=1→判断≤100→输出→i+1<br>重复100次，自动完成</p></div><div class="def-v-example"><div class="ex-num">2</div><h4>📋 点名循环</h4><p>遍历全班名单：<br>逐个取出姓名→念出<br>直到名单结束</p></div><div class="def-v-example"><div class="ex-num">3</div><h4>📊 成绩统计</h4><p>计算全班平均分：<br>逐个累加成绩→计数<br>最后除以总人数</p></div></div>
+<div class="def-v-diagram"><div class="step-node sn-orange"><span class="s-icon">▶️</span>开始<span class="s-label">进入循环</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-blue"><span class="s-icon">🔍</span>判断条件<span class="s-label">是否继续</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-green"><span class="s-icon">⚙️</span>执行操作<span class="s-label">循环体</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-purple"><span class="s-icon">⏹️</span>结束<span class="s-label">循环完成</span></div></div></div></article>
+<article class="stage-page"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">讲解深化</span><div class="conclusion">⭐ 核心结论：循环结构 = 重复执行。判断条件→执行操作→更新状态→判断条件...直到条件不满足。循环让少量代码产生巨大效果。</div></div>
+<div class="explain-body"><div><div class="card" style="margin-bottom:12px"><h3>🔄 循环的威力</h3><p>数到100只需写一次"数一个数"的操作，然后让循环重复100次。数到10000也是同样的代码——只需改判断条件。这就是循环的威力！</p></div>
+<div class="card" style="margin-bottom:12px"><h3>🧩 循环 ≠ 简单重复</h3><p>每次循环可以有不同的结果——可以用当前数字做计算（如判断奇偶、累加求和），循环让重复变得"有变化"。</p></div>
+<div class="card"><h3>⚡ 生活中的循环</h3><p>抄写生字10遍、做操每节4个八拍、公交车每站停靠——生活中处处有循环。理解了循环，就理解了重复执行的规律。</p></div></div>
+<div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage3_loop_concept.png" style="min-height:280px"><div class="icon">🔄</div><b>img_stage3_loop_concept.png</b><code>循环结构示意图：判断→执行→更新→判断，橙色调</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">小测 + 过渡</span><h2>辨一辨，测一测</h2>
+<div class="compare-grid" style="margin-bottom:20px"><div class="card bad"><h3>❌ "循环就是代码复制粘贴多遍"</h3><p>错误！复制粘贴是写死的重复，循环是动态的——可以灵活控制次数和每次的行为，代码量少得多。</p></div><div class="card good"><h3>✅ "循环让计算机自动重复执行"</h3><p>循环结构是算法的核心：判断条件成立→执行循环体→更新→再次判断...直到条件不成立退出循环。</p></div></div>
+<div class="card"><div class="quiz" data-answer="b"><p style="font-weight:900">1. 循环结构最核心的作用是什么？</p><button class="choice" data-v="a">A. 让代码看起来更整齐</button><button class="choice" data-v="b">B. 让计算机重复执行一段操作</button><button class="choice" data-v="c">C. 减少文件大小</button></div>
+<div class="quiz" data-answer="c" style="margin-top:12px"><p style="font-weight:900">2. 从1数到10000，最好的方法是什么？</p><button class="choice" data-v="a">A. 写出10000行代码</button><button class="choice" data-v="b">B. 人工逐个数</button><button class="choice" data-v="c">C. 用循环结构重复执行</button></div></div>
+<p style="text-align:center;margin-top:20px;font-weight:900;color:#e65100;font-size:18px">➡️ 循环需要哪些"零件"才能运转？进入活动二！</p></article></div></section>
+
+<!-- ===== 环节4：活动二(iframe) ===== -->
+<section class="stage" data-title="活动二" data-kind="activity"><div class="activity-shell">
+<div class="activity-brief"><div><h2>📐 活动二：揭秘"数数大师"</h2><p>任务：探索循环的三个关键要素——初值、条件、更新，理解循环的完整结构。</p></div>
+<div class="brief-card"><b>进入时想</b><br>循环从哪开始？什么时候停？每次怎么变化？这三个问题对应循环的三个要素！</div>
+<div class="activity-actions"><button onclick="markActivityDone(3)">标记完成</button><button onclick="askIframe()">收集进度</button></div></div>
+<iframe data-src="活动二：活动2-揭秘%E2%80%9C数数大师%E2%80%9D.html" title="活动二"></iframe></div></section>
+
+<!-- ===== 环节5：讲解二(4页) 循环三要素 ===== -->
+<section class="stage" data-title="讲解二" data-kind="native" data-theme="blue"><div class="rich-layout">
+<article class="stage-page page-center"><span class="eyebrow">回收活动体验</span><h2>循环的"三大零件"——缺一不可</h2>
+<div class="discovery-box"><span class="icon">💬</span><p>在数数大师中，你发现每个完整的循环都需要三个要素：<strong>从哪里开始（初值）</strong>、<strong>什么时候停（条件）</strong>、<strong>每次怎么变（更新）</strong>。三个要素缺一不可——少了任何一个，循环都无法正常运转。</p></div>
+<div class="three-col"><div class="card"><h3>🔢 初值</h3><p>循环变量的起始值<br>如 i=1<br>确定"从哪里开始"</p></div><div class="card"><h3>🎯 条件</h3><p>循环继续的判断<br>如 i≤100<br>确定"什么时候停"</p></div><div class="card"><h3>📈 更新</h3><p>每次循环后的变化<br>如 i=i+1<br>确定"每次怎么变"</p></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">核心定义</span><h2>什么是循环三要素</h2>
+<div class="def-v"><div class="def-v-head"><span class="icon">📐</span><span class="term">循环三要素</span></div>
+<div class="def-v-meaning">循环三要素是构成完整循环结构的<strong>三个必要部分</strong>：<strong>①初值</strong>（循环变量的起始值，如从1开始）、<strong>②条件</strong>（循环继续执行的判断条件，如"i≤100"）、<strong>③更新</strong>（每次循环后变量的变化方式，如"i=i+1"）。三要素共同决定了循环的<strong>起点、终点和步长</strong>。</div>
+<div class="def-v-examples"><div class="def-v-example"><div class="ex-num">1</div><h4>🔢 初值示例</h4><p>数1到100：初值=1<br>数10到50：初值=10<br>初值决定从哪开始</p></div><div class="def-v-example"><div class="ex-num">2</div><h4>🎯 条件示例</h4><p>i≤100：数到100停止<br>i&lt;50：数到49停止<br>条件决定何时结束</p></div><div class="def-v-example"><div class="ex-num">3</div><h4>📈 更新示例</h4><p>i=i+1：每次加1<br>i=i+2：每次加2(跳着数)<br>更新决定步长</p></div></div>
+<div class="def-v-diagram"><div class="step-node sn-blue"><span class="s-icon">🔢</span>初值 i=1<span class="s-label">起点</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-orange"><span class="s-icon">🎯</span>条件 i≤100？<span class="s-label">判断</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-green"><span class="s-icon">⚙️</span>执行操作<span class="s-label">循环体</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-purple"><span class="s-icon">📈</span>更新 i=i+1<span class="s-label">步进</span></div></div></div></article>
+<article class="stage-page"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">讲解深化</span><div class="conclusion">⭐ 核心结论：初值→条件判断→执行→更新→再判断...三个要素像齿轮一样互相配合，缺一不可。改变任一要素都能改变循环的行为。</div></div>
+<div class="explain-body"><div><div class="card" style="margin-bottom:12px"><h3>⚠️ 少了初值会怎样？</h3><p>如果不知道从哪开始，循环就无法启动。就像赛跑没有起跑线——无法开始。初值必须在循环开始前设定好。</p></div><div class="card" style="margin-bottom:12px"><h3>⚠️ 少了条件会怎样？</h3><p>循环将变成无限循环——永远停不下来！条件就像"刹车"，告诉计算机什么时候该停止。没有条件的循环会让程序卡死。</p></div><div class="card"><h3>⚠️ 少了更新会怎样？</h3><p>同样会无限循环——因为变量不变，条件永远满足。更新就像"走路"，每次迈一步才能最终到达终点。</p></div></div>
+<div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage5_elements.png" style="min-height:280px"><div class="icon">📐</div><b>img_stage5_elements.png</b><code>循环三要素关系图：初值→条件→更新，蓝色调</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">小测 + 过渡</span><h2>辨一辨，测一测</h2>
+<div class="compare-grid" style="margin-bottom:20px"><div class="card bad"><h3>❌ "循环只需要知道要数几个数"</h3><p>错误！只知道数量不够——还需要知道从哪开始（初值）和每次怎么变化（更新）。三要素缺一不可。</p></div><div class="card good"><h3>✅ "三要素像火车的轨道、车站和车轮"</h3><p>初值=起始站，条件=终点站，更新=车轮转动。三个要素配合，循环这列火车才能从起点开到终点。</p></div></div>
+<div class="card"><div class="quiz" data-answer="c"><p style="font-weight:900">1. 以下哪项不是循环的三要素之一？</p><button class="choice" data-v="a">A. 初值（起始值）</button><button class="choice" data-v="b">B. 条件（判断条件）</button><button class="choice" data-v="c">C. 输出结果</button></div>
+<div class="quiz" data-answer="b" style="margin-top:12px"><p style="font-weight:900">2. 如果循环的更新是"i=i+2"，会怎样？</p><button class="choice" data-v="a">A. 每次都从1开始</button><button class="choice" data-v="b">B. 每次跳过1个数（跳着数）</button><button class="choice" data-v="c">C. 循环无法执行</button></div></div>
+<p style="text-align:center;margin-top:20px;font-weight:900;color:#0d47a1;font-size:18px">➡️ 循环还能怎么"玩"？探索变步长和筛选——进入活动三！</p></article></div></section>
+
+<!-- ===== 环节6：活动三(iframe) ===== -->
+<section class="stage" data-title="活动三" data-kind="activity"><div class="activity-shell">
+<div class="activity-brief"><div><h2>⚡ 活动三：奇妙的步长与筛选</h2><p>任务：调整循环步长（跳着数），添加筛选条件（只输出特定数字），体验循环的灵活性。</p></div>
+<div class="brief-card"><b>进入时想</b><br>如果要数"1到100中所有的偶数"，循环怎么做？改变步长就能跳着数，加条件就能筛选！</div>
+<div class="activity-actions"><button onclick="markActivityDone(5)">标记完成</button><button onclick="askIframe()">收集进度</button></div></div>
+<iframe data-src="活动三：活动3-奇妙的步长与筛选.html" title="活动三"></iframe></div></section>
+
+<!-- ===== 环节7：讲解三(4页) 算力优势 ===== -->
+<section class="stage" data-title="讲解三" data-kind="native" data-theme="green"><div class="rich-layout">
+<article class="stage-page page-center"><span class="eyebrow">回收活动体验</span><h2>又快又灵活——计算机的算力优势</h2>
+<div class="discovery-box"><span class="icon">💬</span><p>在步长与筛选活动中，你发现循环不仅可以<strong>逐个</strong>数，还能<strong>跳着数</strong>（步长2、5、10...）和<strong>挑着数</strong>（只输出满足条件的数）。计算机做这些只在一瞬间——这就是<strong>算力优势</strong>：速度快 + 灵活组合。</p></div>
+<div class="three-col"><div class="card"><h3>🔢 逐个计数</h3><p>i=i+1<br>1,2,3,4,5...<br>标准步长，基础模式</p></div><div class="card"><h3>⏩ 跳着计数</h3><p>i=i+2：1,3,5,7...<br>i=i+5：5,10,15...<br>改变步长，灵活调整</p></div><div class="card"><h3>🎯 条件筛选</h3><p>加判断：如果偶数则输出<br>加判断：如果>50则输出<br>循环+选择=强大组合</p></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">核心定义</span><h2>什么是计算机算力优势</h2>
+<div class="def-v"><div class="def-v-head"><span class="icon">⚡</span><span class="term">计算机算力优势</span></div>
+<div class="def-v-meaning">计算机的算力优势体现在<strong>速度</strong>和<strong>灵活性</strong>两个方面：①<strong>高速执行</strong>——每秒可执行数百万次循环迭代，远超人类能力；②<strong>灵活组合</strong>——循环结构可与选择结构（条件判断）组合，实现复杂的筛选、统计、变换功能。同样的算法思想，在计算机上能发挥<strong>千百倍</strong>的效率。</div>
+<div class="def-v-examples"><div class="def-v-example"><div class="ex-num">1</div><h4>⚡ 速度对比</h4><p>人数到100：约2分钟<br>计算机数到100：<0.001秒<br>数到100万：人不可能，计算机<1秒</p></div><div class="def-v-example"><div class="ex-num">2</div><h4>⏩ 变步长效率</h4><p>数1-100中所有偶数：<br>人需逐个判断+挑出<br>计算机：i=i+2直接跳过奇数</p></div><div class="def-v-example"><div class="ex-num">3</div><h4>🎯 筛选能力</h4><p>找1-100中能被7整除的数：<br>循环+条件判断<br>计算机瞬间筛选完毕</p></div></div>
+<div class="def-v-diagram"><div class="step-node sn-green"><span class="s-icon">🔄</span>循环结构<span class="s-label">重复执行</span></div><div class="step-arrow">+</div>
+<div class="step-node sn-blue"><span class="s-icon">🔀</span>选择结构<span class="s-label">条件判断</span></div><div class="step-arrow">=</div>
+<div class="step-node sn-orange"><span class="s-icon">⚡</span>强大算力<span class="s-label">灵活高效</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-purple"><span class="s-icon">✅</span>完成计算<span class="s-label">得出结果</span></div></div></div></article>
+<article class="stage-page"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">讲解深化</span><div class="conclusion">⭐ 核心结论：算力优势 = 高速 × 灵活。循环负责"快"，选择负责"准"，两者结合让计算机能够高效处理各种复杂计算任务。</div></div>
+<div class="explain-body"><div><div class="card" style="margin-bottom:12px"><h3>🏃 速度的量级差异</h3><p>人数到100需要约2分钟（120秒），计算机只需0.000001秒（约1微秒）。差距是1.2亿倍！这就是为什么"循环"交给计算机做才有意义。</p></div><div class="card" style="margin-bottom:12px"><h3>🔄 循环+选择=超级组合</h3><p>循环负责遍历所有数据，选择负责筛选目标。例如"找出1-100中所有能被3整除且不能被5整除的数"——循环遍历+条件筛选，秒出结果。</p></div><div class="card"><h3>📊 生活中的应用</h3><p>成绩排名（循环统计+排序）、天气预报（循环计算气象数据）、搜索引擎（循环匹配关键词）——背后都是循环+选择的组合。</p></div></div>
+<div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage7_power.png" style="min-height:280px"><div class="icon">⚡</div><b>img_stage7_power.png</b><code>算力优势对比图：人工vs计算机速度对比，绿色调</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">小测 + 过渡</span><h2>辨一辨，测一测</h2>
+<div class="compare-grid" style="margin-bottom:20px"><div class="card bad"><h3>❌ "计算机算力快只是因为机器好"</h3><p>不全面！硬件快只是基础，更重要的是算法——用循环结构组织计算。算法不好，再快的机器也事倍功半。</p></div><div class="card good"><h3>✅ "循环+选择=算法核心能力"</h3><p>循环让计算机遍历数据，选择让计算机按条件筛选——两者组合能解决绝大多数计算问题。这就是算法的基础框架。</p></div></div>
+<div class="card"><div class="quiz" data-answer="c"><p style="font-weight:900">1. 循环+选择组合能实现什么功能？</p><button class="choice" data-v="a">A. 只能按顺序输出数字</button><button class="choice" data-v="b">B. 只能做加法运算</button><button class="choice" data-v="c">C. 能筛选、统计、分类等多种功能</button></div>
+<div class="quiz" data-answer="b" style="margin-top:12px"><p style="font-weight:900">2. 要数"1到100中所有偶数"，最优方法是什么？</p><button class="choice" data-v="a">A. 从1数到100，人工挑出偶数</button><button class="choice" data-v="b">B. 步长设为2，循环50次（2,4,6...100）</button><button class="choice" data-v="c">C. 写出100行判断代码</button></div></div>
+<p style="text-align:center;margin-top:20px;font-weight:900;color:#1b5e20;font-size:18px">➡️ 综合运用循环和筛选，挑战"逢七过"游戏——进入活动四！</p></article></div></section>
+
+<!-- ===== 环节8：活动四(iframe) ===== -->
+<section class="stage" data-title="活动四" data-kind="activity"><div class="activity-shell">
+<div class="activity-brief"><div><h2>🎯 活动四：决战"逢七过"</h2><p>任务：综合运用循环、条件筛选和步长控制，完成"逢七过"游戏的算法设计——含7或能被7整除的数要跳过。</p></div>
+<div class="brief-card"><b>进入时想</b><br>"逢七过"规则：遇到含7或能被7整除的数就跳过。你的循环需要同时判断多种条件——循环+多重选择的组合！</div>
+<div class="activity-actions"><button onclick="markActivityDone(7)">标记完成</button><button onclick="askIframe()">收集进度</button></div></div>
+<iframe data-src="活动四：活动4-决战%E2%80%9C逢七过%E2%80%9D.html" title="活动四"></iframe></div></section>
+
+<!-- ===== 环节9：讲解四(4页) 综合应用 ===== -->
+<section class="stage" data-title="讲解四" data-kind="native" data-theme="purple"><div class="rich-layout">
+<article class="stage-page page-center"><span class="eyebrow">回收活动体验</span><h2>循环的智慧——从数数到解决复杂问题</h2>
+<div class="discovery-box"><span class="icon">💬</span><p>在决战"逢七过"中，你综合运用了<strong>循环遍历</strong>+<strong>条件筛选</strong>+<strong>多种判断</strong>——这是算法设计的基本套路。从简单的"数1到100"，到复杂的"逢七过"，核心不变：<strong>循环结构是处理批量数据的通用框架</strong>。</p></div>
+<div class="graph-row"><div class="graph-card gc-orange"><span class="gicon">🔄</span><span class="gtitle">循环结构</span><span class="gitems">重复执行<br>批量处理的基础</span></div><div class="graph-card gc-blue"><span class="gicon">📐</span><span class="gtitle">三要素控制</span><span class="gitems">初值·条件·更新<br>灵活控制行为</span></div><div class="graph-card gc-green"><span class="gicon">⚡</span><span class="gtitle">算力优势</span><span class="gitems">高速执行<br>远超人类能力</span></div><div class="graph-card gc-purple"><span class="gicon">🎯</span><span class="gtitle">综合应用</span><span class="gitems">循环+选择<br>解决复杂问题</span></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">核心定义</span><h2>循环综合应用</h2>
+<div class="def-v"><div class="def-v-head"><span class="icon">🎯</span><span class="term">循环综合应用</span></div>
+<div class="def-v-meaning">循环综合应用是将<strong>循环结构</strong>与<strong>选择结构</strong>、<strong>变量操作</strong>相结合，解决实际计算问题的方法。核心模式是：<strong>循环遍历→条件筛选→数据处理→输出结果</strong>。改变初值、条件、更新方式以及筛选条件，就能用同一个框架解决各种不同的问题。</div>
+<div class="def-v-examples"><div class="def-v-example"><div class="ex-num">1</div><h4>🎯 逢七过</h4><p>循环1-100→判断：含7或被7整除？→是：跳过/输出"过"→否：输出数字</p></div><div class="def-v-example"><div class="ex-num">2</div><h4>📊 成绩统计</h4><p>循环遍历全班成绩→判断：≥90？→累计优秀人数→最后输出统计结果</p></div><div class="def-v-example"><div class="ex-num">3</div><h4>🧮 质数判断</h4><p>循环2到n-1→判断能整除？→找到因子则非质数→循环结束未找到则为质数</p></div></div>
+<div class="def-v-diagram"><div class="step-node sn-purple"><span class="s-icon">📥</span>输入数据<span class="s-label">问题定义</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-blue"><span class="s-icon">🔄</span>循环遍历<span class="s-label">逐个处理</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-orange"><span class="s-icon">🔀</span>条件筛选<span class="s-label">判断处理</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-green"><span class="s-icon">📤</span>输出结果<span class="s-label">解决问题</span></div></div></div></article>
+<article class="stage-page"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">讲解深化</span><div class="conclusion">⭐ 核心结论：循环结构是算法最基本的"发动机"——配上不同的"方向盘"（条件判断）和"档位"（步长控制），就能应对各种各样的计算任务。掌握了循环，就掌握了算法的核心。</div></div>
+<div class="explain-body"><div><div class="card" style="margin-bottom:12px"><h3>🧩 循环+选择=万能框架</h3><p>几乎所有的数据处理问题都可以用"循环+选择"模式解决：遍历数据→逐一判断→分类处理。这构成了程序设计最基本的思维模式。</p></div><div class="card" style="margin-bottom:12px"><h3>🔧 改变要素=改变行为</h3><p>同一个循环框架，改初值→从不同位置开始；改条件→控制不同范围；改更新→改变遍历方式；改判断条件→实现不同筛选。一个框架，无限可能。</p></div><div class="card"><h3>🚀 从数数到编程思维</h3><p>数数看似简单，但它培养了"用循环思维看问题"的习惯。以后遇到重复性任务，第一反应就是：能不能用循环解决？这就是编程思维的起点。</p></div></div>
+<div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage9_comprehensive.png" style="min-height:280px"><div class="icon">🎯</div><b>img_stage9_comprehensive.png</b><code>循环综合应用框架图：循环+选择→解决问题，紫色调</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">综合小测 + 过渡</span><h2>测一测你的循环综合理解</h2>
+<div class="card" style="margin-bottom:20px"><div class="quiz" data-answer="c"><p style="font-weight:900">1. "逢七过"游戏中，循环需要判断几个条件？</p><button class="choice" data-v="a">A. 1个（只需判断能不能被7整除）</button><button class="choice" data-v="b">B. 1个（只需判断是否含数字7）</button><button class="choice" data-v="c">C. 2个（含7 + 能被7整除，满足任一即"过"）</button></div>
+<div class="quiz" data-answer="b" style="margin-top:12px"><p style="font-weight:900">2. 用循环统计1-100中能被3整除的数的个数，核心步骤是？</p><button class="choice" data-v="a">A. 人工逐个判断并记录</button><button class="choice" data-v="b">B. 循环遍历1-100→用条件判断→计数累加</button><button class="choice" data-v="c">C. 直接写出所有满足条件的数</button></div>
+<div class="quiz" data-answer="a" style="margin-top:12px"><p style="font-weight:900">3. 循环结构最适合解决哪类问题？</p><button class="choice" data-v="a">A. 需要重复处理大量同类数据的问题</button><button class="choice" data-v="b">B. 只需要做一次判断的问题</button><button class="choice" data-v="c">C. 不需要计算的问题</button></div></div>
+<p style="text-align:center;font-weight:900;color:#4a148c;font-size:18px">➡️ 完成全部4个活动！回顾总结循环结构的完整知识体系。</p></article></div></section>
+
+<!-- ===== 环节10：总结拓展(3页) ===== -->
+<section class="stage" data-title="总结" data-kind="native"><div class="rich-layout">
+<article class="stage-page page-center"><span class="eyebrow">总结 1/3</span><h2>🌟 第13课核心总结：让计算机会数数</h2>
+<div class="two-col"><div style="display:flex;flex-direction:column;gap:12px">
+<div class="card accent-orange"><span class="hl-orange">🔄 循环结构思想</span>：将简单操作重复执行——计算机最强大的能力，算法的核心基础</div>
+<div class="card accent-blue"><span class="hl-blue">📐 循环三要素</span>：初值（起点）· 条件（终点）· 更新（步长）——三要素缺一不可</div>
+<div class="card accent-green"><span class="hl-green">⚡ 算力优势</span>：高速执行+灵活组合，循环+选择=解决复杂计算问题的万能框架</div>
+<div class="card accent-purple"><span class="hl-purple">🎯 综合应用</span>：逢七过、成绩统计、质数判断——用循环思维解决实际问题</div>
+<div class="card" style="border-left:5px solid #FF9800"><span style="color:#FF9800;font-weight:900">✅ 核心能力</span>：理解循环结构的意义、掌握循环三要素、认识计算机算力优势、能运用循环+选择解决简单问题</div></div>
+<div class="img-placeholder" data-src="assets/img_stage10_summary.png" style="min-height:350px"><div class="icon">🔄</div><b>img_stage10_summary.png</b><code>循环结构综合概念图：循环→三要素→算力→应用，橙色渐变</code></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">总结 2/3</span><h2>📊 第13课知识脉络图</h2>
+<div class="k-map"><div class="k-root">第13课 让计算机会数数 —— 循环结构的力量</div>
+<div class="k-branches"><div class="k-branch" style="border-color:#FF9800"><span style="font-size:36px">🔄</span><b style="color:#FF9800">循环结构思想</b><p style="font-size:13px">重复执行操作<br>算法的核心基础</p><span style="font-size:12px;color:#64748b">活动一</span></div>
+<div class="k-branch" style="border-color:#1976D2"><span style="font-size:36px">📐</span><b style="color:#1976D2">循环三要素</b><p style="font-size:13px">初值·条件·更新<br>缺一不可</p><span style="font-size:12px;color:#64748b">活动二</span></div>
+<div class="k-branch" style="border-color:#388E3C"><span style="font-size:36px">⚡</span><b style="color:#388E3C">算力优势</b><p style="font-size:13px">高速·灵活<br>循环+选择组合</p><span style="font-size:12px;color:#64748b">活动三</span></div>
+<div class="k-branch" style="border-color:#7B1FA2"><span style="font-size:36px">🎯</span><b style="color:#7B1FA2">综合应用</b><p style="font-size:13px">逢七过·统计<br>实际解决问题</p><span style="font-size:12px;color:#64748b">活动四</span></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">总结 3/3</span><h2>📝 课后作业</h2>
+<div class="hw-list">
+<div class="hw-item"><div class="hw-level l1">基础题<br>⭐</div><div class="hw-content"><p>写出数1到100的<strong>循环三要素</strong>：初值=？条件=？更新=？再写出数100到1（倒着数）的三要素，比较两者的不同。</p></div></div>
+<div class="hw-item"><div class="hw-level l2">提升题<br>⭐⭐</div><div class="hw-content"><p>设计一个循环算法：<strong>统计1-50中所有奇数的和</strong>。画出流程图（循环→判断奇偶→累加），写出循环的三要素和判断条件。提示：奇数=不能被2整除的数。</p></div></div>
+<div class="hw-item"><div class="hw-level l3">挑战题<br>⭐⭐⭐</div><div class="hw-content"><p>设计一个<strong>"升级版逢七过"</strong>算法：从1到200，遇到含7或能被7整除或能被3整除的数就输出"过"，其余输出数字本身。写出完整的算法思路、循环三要素和判断条件（至少写150字）。</p></div></div>
+</div>
+<div style="text-align:center;margin-top:20px"><button class="tool-btn" style="background:#FF9800;color:white;padding:14px 36px;font-size:18px" onclick="completeAll()">🎉 完成本课通关</button></div></article></div></section>
+
+</main>
+<button class="side-nav right" onclick="sideMove(1)">›</button>
+<div class="pager" id="pager"></div>
+<div class="music-spectrum"><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div></div>
+<div class="toast" id="toast"></div>
+<canvas class="confetti" id="confetti"></canvas>
+</div>
+<script>
+const stageMeta=[['🎬','导入'],['🔄','活动一'],['📖','讲解一'],['📐','活动二'],['📖','讲解二'],['⚡','活动三'],['📖','讲解三'],['🎯','活动四'],['📖','讲解四'],['📚','总结']];
+let stageIndex=0,pageIndex=0,mode='slide';const done=new Set();
+function buildProgress(){const pg=document.getElementById('progress');pg.innerHTML=stageMeta.map((m,i)=>`<button class="node ${i===stageIndex?'active':''} ${done.has(i)?'done':''}" onclick="goStage(${i})"><b>${m[0]}</b><span>${m[1]}</span></button>`).join('')}
+function stages(){return Array.from(document.querySelectorAll('.stage'))}
+function currentStage(){return stages()[stageIndex]}
+function pages(){return Array.from(currentStage().querySelectorAll('.stage-page'))}
+function render(){stages().forEach((s,i)=>{const show=i===stageIndex;s.classList.toggle('active',show);s.hidden=!show;s.style.display=show?'block':'none'});if(currentStage().dataset.kind==='activity')loadIframe();updatePages();updatePager();buildProgress();bindQuiz();checkImages()}
+function goStage(i){done.add(stageIndex);stageIndex=Math.max(0,Math.min(stages().length-1,i));pageIndex=0;render();toast('进入：'+currentStage().dataset.title)}
+function moveStage(d){goStage(stageIndex+d)}
+function sideMove(d){if(mode==='scroll'){document.getElementById('viewport').scrollBy({top:d*440,behavior:'smooth'});return}const p=pages();if(p.length){const n=pageIndex+d;if(n>=0&&n<p.length){setPage(n);return}}moveStage(d)}
+function setPage(i){const p=pages();pageIndex=Math.max(0,Math.min(p.length-1,i));updatePages();updatePager()}
+function updatePages(){const p=pages();p.forEach((pg,i)=>{pg.classList.toggle('active',mode==='scroll'||i===pageIndex);pg.hidden=!(mode==='scroll'||i===pageIndex);pg.style.display=(mode==='scroll'||i===pageIndex)?'block':'none'})}
+function updatePager(){const pg=document.getElementById('pager'),p=pages();if(mode==='scroll'||p.length<=1){pg.style.display='none';return}pg.style.display='flex';pg.innerHTML=`<button class="page-btn" onclick="sideMove(-1)">‹</button><span>${pageIndex+1}/${p.length}</span><div class="dots">${p.map((_,i)=>`<button class="dot ${i<pageIndex?'seen':''} ${i===pageIndex?'current':''}" onclick="setPage(${i})"></button>`).join('')}</div><button class="page-btn" onclick="sideMove(1)">›</button>`}
+function toggleMode(){mode=mode==='slide'?'scroll':'slide';document.getElementById('app').classList.toggle('scroll-mode',mode==='scroll');document.getElementById('modeBtn').textContent=mode==='slide'?'📖 幻灯片':'📜 长滚动';updatePages();updatePager();toast(mode==='slide'?'已切换到幻灯片模式':'已切换到长滚动模式')}
+function loadIframe(){const iframe=currentStage().querySelector('iframe');if(iframe&&!iframe.src)iframe.src=iframe.dataset.src}
+function markActivityDone(i){done.add(i);buildProgress();toast('活动已完成')}
+function askIframe(){const iframe=currentStage().querySelector('iframe');if(iframe&&iframe.contentWindow){try{iframe.contentWindow.postMessage({action:'GET_PROGRESS'},'*');toast('已发送进度收集请求')}catch(e){toast('进度收集失败')}}}
+function bindQuiz(){document.querySelectorAll('.quiz').forEach(q=>{q.querySelectorAll('.choice').forEach(b=>{if(b.dataset.bound)return;b.dataset.bound='1';b.addEventListener('click',()=>{const ok=b.dataset.v===q.dataset.answer;b.classList.add(ok?'correct':'wrong');toast(ok?'判断正确！':'再想想')})})})}
+function revealIntroKeyword(btn){const card=btn.closest('.intro-card');card.classList.toggle('revealed');setTimeout(()=>card.classList.remove('revealed'),2200)}
+function openEnvelope(){const env=document.getElementById('envelope');if(env)env.classList.toggle('open')}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(window.__tt);window.__tt=setTimeout(()=>t.style.display='none',1900)}
+function completeAll(){done.add(stageIndex);buildProgress();toast('🎉 恭喜通关！');const c=document.getElementById('confetti'),ctx=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;const cols=['#FF9800','#1976D2','#388E3C','#7B1FA2'];const ps=Array.from({length:170},()=>({x:Math.random()*c.width,y:-40-Math.random()*220,vx:-3+Math.random()*6,vy:2+Math.random()*6,s:6+Math.random()*8,r:Math.random()*6.28,color:cols[Math.floor(Math.random()*cols.length)]}));let frame=0;function dr(){ctx.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.04;p.r+=.08;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.color;ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s);ctx.restore()});if(frame++<220)requestAnimationFrame(dr);else ctx.clearRect(0,0,c.width,c.height)}dr()}
+function checkImages(){
+  document.querySelectorAll('.img-placeholder').forEach(box=>{
+    if(box.dataset.checked)return;
+    box.dataset.checked='1';
+    const src=box.dataset.src;
+    if(!src)return;
+    const img=new Image();
+    img.onload=()=>{
+      box.style.aspectRatio=img.naturalWidth/img.naturalHeight;
+      box.style.minHeight='0';
+      box.style.padding='0';
+      box.innerHTML='<img src="'+src+'" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:18px;display:block">';
+    };
+    img.onerror=()=>{console.log('图片未找到',src)};
+    img.src=src;
+  });
+}
+window.addEventListener('message',e=>{if(typeof e.data==='object'&&e.data.action==='ACTIVITY_COMPLETE'){done.add(stageIndex);buildProgress();toast('活动进度已更新')}})
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')sideMove(1);if(e.key==='ArrowLeft')sideMove(-1)})
+render();
+</script>
+</body></html>

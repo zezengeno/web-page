@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第11课 活动3 - 流程图设计师</title>
+<style>
+:root { --primary: #2E8B57; --primary-light: #D1FAE5; }
+body { background: linear-gradient(135deg, #F0FDF4, #DCFCE7); min-height: 100vh; font-family: sans-serif; margin: 0; padding: 20px; }
+.card { background: white; border-radius: 20px; padding: 30px; box-shadow: 0 8px 30px rgba(0,0,0,0.08); max-width: 1000px; margin: 0 auto; }
+.tabs { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; }
+.tab { padding: 10px 24px; border-radius: 30px; background: #e2e8f0; font-weight: bold; }
+.tab.active { background: var(--primary); color: white; }
+.tab.completed { background: #10B981; color: white; }
+.hint-box { background: var(--primary-light); border-left: 4px solid var(--primary); padding: 15px; border-radius: 8px; margin-bottom: 20px; font-weight: bold; color: var(--primary); }
+.btn-primary { padding: 12px 28px; border-radius: 12px; font-weight: 600; border: none; cursor: pointer; background: var(--primary); color: white; transition: 0.3s; }
+.btn-primary:hover { transform: translateY(-2px); }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; background: rgba(0,0,0,0.8); color: white; z-index: 999; display: none; }
+.flow-box { border: 2px dashed #94A3B8; padding: 20px; border-radius: 12px; text-align: center; position: relative; margin-bottom: 20px; }
+.drop-zone { display: inline-block; min-width: 150px; height: 40px; border: 2px dashed var(--primary); border-radius: 8px; vertical-align: middle; background: #f8fafc; }
+.drag-item { display: inline-block; padding: 8px 16px; background: white; border: 2px solid #CBD5E1; border-radius: 8px; cursor: grab; font-weight: bold; margin: 5px; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; display: block; margin-bottom: 10px; font-weight: bold; }
+.quiz-opt.correct { background: #10B981 !important; color: white; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white; }
+</style>
+</head>
+<body>
+<div class="toast" id="toast">提示信息</div>
+<div class="card">
+    <h1 style="text-align:center;color:var(--primary);">📐 流程图设计师</h1>
+    <div class="tabs" id="tabs"><div class="tab active">1. 探索</div><div class="tab">2. 规律</div><div class="tab">3. 验证</div><div class="tab">4. 应用</div></div>
+    <div class="hint-box" id="global-hint">🔍 请将正确的条件拖拽到对应的判断框中。</div>
+    
+    <div id="stage1">
+        <h3>任务：填补流程图</h3>
+        <div class="flow-box">
+            <p>1. 年份 <span class="drop-zone" data-ans="C1" id="dz1"></span> 吗？</p>
+            <p>如果“是”，再判断：2. 年份 <span class="drop-zone" data-ans="C2" id="dz2"></span> 吗？</p>
+            <p>如果“是”，再判断：3. 年份 <span class="drop-zone" data-ans="C3" id="dz3"></span> 吗？</p>
+        </div>
+        <div id="drag-container" style="background:#f1f5f9; padding:15px; border-radius:8px;">
+            <div class="drag-item" draggable="true" data-id="C2">能被100整除</div>
+            <div class="drag-item" draggable="true" data-id="C1">能被4整除</div>
+            <div class="drag-item" draggable="true" data-id="C3">能被400整除</div>
+        </div>
+        <button class="btn-primary hidden" id="s1-next" onclick="goStage(2)" style="margin-top:20px;">下一步</button>
+    </div>
+
+    <div id="stage2" class="hidden">
+        <h3>观察并选择</h3>
+        <p>1. 在流程图中，如果年份不能被4整除，直接输出：</p>
+        <button class="quiz-opt" onclick="ans(this, 1, 2, 1)">平年</button>
+        <button class="quiz-opt" onclick="ans(this, 0, 2, 1)">闰年</button>
+        <p>2. 完整的流程图一共用了几个判断框？</p>
+        <button class="quiz-opt" onclick="ans(this, 0, 2, 2)">2个</button>
+        <button class="quiz-opt" onclick="ans(this, 1, 2, 2)">3个</button>
+        <button class="btn-primary hidden" id="s2-next" onclick="goStage(3)" style="margin-top:20px;">下一步</button>
+    </div>
+
+    <div id="stage3" class="hidden">
+        <h3>逻辑排序</h3>
+        <p>请按顺序列出判断步骤（首字母）：A(被4整除) B(输出平年) C(被100整除) D(被400整除)</p>
+        <p>提示：正确的判断顺序是 A -> C -> D</p>
+        <button class="quiz-opt" onclick="ans(this, 1, 3)">A -> C -> D</button>
+        <button class="quiz-opt" onclick="ans(this, 0, 3)">C -> A -> D</button>
+        <button class="btn-primary hidden" id="s3-next" onclick="goStage(4)" style="margin-top:20px;">下一步</button>
+    </div>
+
+    <div id="stage4" class="hidden">
+        <h3>综合测试</h3>
+        <p>1. 哪个年份在流程图中经过的判断框最多？(需要全判断一遍)</p>
+        <button class="quiz-opt" onclick="ans(this, 0, 4)">2024年</button>
+        <button class="quiz-opt" onclick="ans(this, 1, 4)">1900年</button>
+        <div id="finalAward" class="hidden" style="margin-top:20px; background:#D1FAE5; padding:20px; border-radius:12px; text-align:center; color:#065F46;">🎉 算法设计师认证完成！</div>
+    </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id), $$ = sel => document.querySelectorAll(sel);
+const toast = msg => { let t = $('toast'); t.innerText=msg; t.style.display='block'; setTimeout(()=>t.style.display='none', 2000); }
+const setHint = msg => $('global-hint').innerText = `🔍 ${msg}`;
+
+let dragged = null;
+$$('.drag-item').forEach(el => { el.ondragstart = e => dragged = el; });
+let filled = 0;
+$$('.drop-zone').forEach(zone => {
+    zone.ondragover = e => e.preventDefault();
+    zone.ondrop = e => {
+        e.preventDefault();
+        if(dragged.dataset.id === zone.dataset.ans) {
+            zone.appendChild(dragged); dragged.style.margin = '0'; dragged.draggable = false;
+            toast('✅ 放置正确！'); filled++;
+            if(filled === 3) { $('s1-next').classList.remove('hidden'); setHint('点击下一步'); }
+        } else { toast('❌ 这个条件不该放这里'); }
+    }
+});
+
+let s2c = 0;
+function ans(el, correct, s, q) {
+    el.parentElement.querySelectorAll('.quiz-opt').forEach(b => b.classList.remove('wrong','correct'));
+    if(correct) { 
+        el.classList.add('correct'); toast('✅'); 
+        if(s===2) { s2c++; if(s2c>=2) $('s2-next').classList.remove('hidden'); }
+        if(s===3) $('s3-next').classList.remove('hidden');
+        if(s===4) $('finalAward').classList.remove('hidden');
+    } else { el.classList.add('wrong'); toast('❌'); }
+}
+
+function goStage(n) {
+    $$('.tab').forEach((t,i) => { t.className='tab'; if(i<n-1)t.classList.add('completed'); if(i===n-1)t.classList.add('active'); });
+    $$('[id^=stage]').forEach(d => d.classList.add('hidden')); $('stage'+n).classList.remove('hidden');
+    if(n===2) setHint('观察流程图的输出结果'); if(n===3) setHint('理清判断的先后顺序'); if(n===4) setHint('完成终极应用');
+}
+window.addEventListener('message', e => { if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: { status: !$('finalAward').classList.contains('hidden')?'completed':'in_progress' }, html: document.documentElement.outerHTML }, '*'); });
+</script>
+</body>
+</html>

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>活动2：破解“类型错误”之谜 | 类型转换大师</title>
+<style>
+* {
+    box-sizing: border-box;
+    user-select: none; /* 仅提升界面专业感，不影响交互元素点击 */
+}
+
+body { 
+    background: linear-gradient(135deg, #f3e8ff, #fce7f3); 
+    min-height: 100vh; 
+    font-family: 'PingFang SC', 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif; 
+    margin: 0; 
+    padding: 20px; 
+    line-height: 1.6; 
+    color: #1e293b; 
+}
+.container { max-width: 1280px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { color: #9B59B6; margin: 0 0 10px 0; font-size: 28px; letter-spacing: -0.3px; }
+.header p { color: #4b5563; margin: 0; font-size: 16px; font-weight: 500; }
+.hint-box { background: #E74C3C; color: white; padding: 12px 24px; border-radius: 14px; font-weight: 600; margin-bottom: 24px; display: flex; align-items: center; gap: 12px; box-shadow: 0 6px 14px rgba(231, 76, 60, 0.25); backdrop-filter: blur(2px); }
+.tabs { display: flex; gap: 12px; margin-bottom: 24px; background: rgba(255,255,255,0.6); padding: 8px; border-radius: 28px; overflow-x: auto; scrollbar-width: thin; }
+.tab { padding: 12px 24px; border-radius: 40px; font-weight: 700; cursor: pointer; transition: all 0.25s; white-space: nowrap; background: white; color: #94a3b8; border: 1px solid rgba(155,89,182,0.2); box-shadow: 0 1px 2px rgba(0,0,0,0.02); }
+.tab.active { background: #9B59B6; color: white; box-shadow: 0 8px 18px rgba(155,89,182,0.35); border-color: transparent; }
+.tab.completed { background: #10B981; color: white; border-color: transparent; text-decoration: none; }
+.tab.locked { cursor: not-allowed; opacity: 0.6; filter: grayscale(0.05); background: #e9ecef; color: #6c757d; }
+.tab-right { margin-left: auto; background: #6366F1; color: white; border: none; }
+.card { background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px); border-radius: 32px; padding: 28px 32px; margin-bottom: 24px; box-shadow: 0 20px 35px -12px rgba(0,0,0,0.08); border: 1px solid rgba(255,255,255,0.6); }
+.phase-content { display: none; animation: fadeIn 0.35s cubic-bezier(0.2, 0.9, 0.4, 1.1); }
+.phase-content.active { display: block; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 40px; font-weight: 700; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(105deg, #9B59B6, #8E44AD); color: white; transition: all 0.25s; box-shadow: 0 4px 12px rgba(0,0,0,0.1); letter-spacing: 0.3px; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 26px -8px rgba(155,89,182,0.5); }
+.btn-next { background: linear-gradient(105deg, #10B981, #059669); margin-top: 24px; width: 100%; font-size: 18px; padding: 16px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 60px; color: white; font-weight: 600; font-size: 15px; z-index: 999; display: none; box-shadow: 0 12px 28px rgba(0,0,0,0.2); animation: fadeIn 0.2s ease; backdrop-filter: blur(8px); }
+.toast.success { background: #10B981; } .toast.error { background: #EF4444; animation: shake 0.4s; } .toast.info { background: #3B82F6; } .toast.warning { background: #F59E0B; }
+.success-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.94); z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: fadeIn 0.25s; backdrop-filter: blur(12px); }
+.success-icon { font-size: 96px; margin-bottom: 20px; animation: scalePop 0.55s cubic-bezier(0.34, 1.3, 0.64, 1); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(-50%); } 25% { transform: translateX(calc(-50% - 6px)); } 75% { transform: translateX(calc(-50% + 6px)); } }
+@keyframes scalePop { from { transform: scale(0.2) rotate(-10deg); opacity: 0; } to { transform: scale(1) rotate(0deg); opacity: 1; } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.5); } 50% { box-shadow: 0 0 0 14px rgba(16,185,129,0); } }
+.pulse { animation: pulse 1.8s infinite; }
+.round-nav { display: flex; gap: 12px; margin-bottom: 28px; flex-wrap: wrap; }
+.round-btn { padding: 10px 20px; border-radius: 60px; border: none; cursor: pointer; background: #e2e8f0; font-weight: 700; transition: 0.2s; font-size: 15px; }
+.round-btn.active { background: #9B59B6; color: white; box-shadow: 0 2px 8px rgba(155,89,182,0.3); }
+.round-btn:disabled { opacity: 0.5; cursor: not-allowed; background: #cbd5e1; }
+.code-box { background: #1E293B; color: #e2e8f0; padding: 22px; border-radius: 20px; font-family: 'Fira Code', 'Cascadia Code', monospace; font-size: 16px; line-height: 1.7; box-shadow: inset 0 1px 4px #00000020, 0 8px 20px rgba(0,0,0,0.1); }
+.keyword { color: #C678DD; } .function { color: #61AFEF; } .string { color: #98C379; } .operator { color: #56B6C2; }
+.console-output { background: #0f172a; color: #86efac; padding: 18px; border-radius: 20px; font-family: monospace; min-height: 100px; margin-top: 16px; border-left: 5px solid #4ade80; font-weight: 500; }
+.console-error { color: #f87171; font-weight: bold; }
+.clickable-error { border-bottom: 2.5px dashed #EF4444; cursor: pointer; position: relative; display: inline-block; background: rgba(239,68,68,0.08); padding: 2px 4px; border-radius: 8px; transition: 0.1s; }
+.clickable-error:hover { background: rgba(239,68,68,0.2); }
+.fixed-code { color: #86efac; border-bottom: 2px solid #10B981; background: rgba(16,185,129,0.15); padding: 2px 6px; border-radius: 12px; }
+.diff-target { cursor: pointer; transition: 0.2s; border-radius: 8px; padding: 2px 6px; background: #334155; display: inline-block; }
+.diff-target:hover { background: #E74C3C; color: white; }
+.diff-found { background: #10B981; color: white; box-shadow: 0 0 0 2px white; }
+.type-detector .diff-target { background: #475569; color: #facc15; margin: 4px; }
+.type-tooltip { position: absolute; background: #1e293b; color: #facc15; padding: 6px 14px; border-radius: 30px; font-size: 14px; font-weight: bold; pointer-events: none; z-index: 200; box-shadow: 0 5px 12px black; white-space: nowrap; font-family: monospace; }
+.quiz-option-group { display: flex; flex-direction: column; gap: 12px; margin: 18px 0 12px; }
+.quiz-opt { padding: 14px 20px; border: 2px solid #E2E8F0; border-radius: 20px; background: white; cursor: pointer; transition: 0.2s; font-weight: 600; text-align: left; }
+.quiz-opt:hover { border-color: #9B59B6; background: #faf5ff; transform: scale(0.99); }
+.quiz-opt.selected { border-color: #9B59B6; background: #9B59B6; color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.select-inline { padding: 8px 16px; border-radius: 40px; border: 2px solid #cbd5e1; font-weight: bold; font-family: inherit; font-size: 15px; outline: none; cursor: pointer; background: white; margin: 0 4px; }
+.fix-menu { position: absolute; background: white; border-radius: 24px; padding: 8px; box-shadow: 0 20px 35px rgba(0,0,0,0.2); display: none; z-index: 300; flex-direction: column; gap: 6px; border: 1px solid #e9d5ff; min-width: 140px; }
+.fix-item { padding: 10px 18px; border-radius: 40px; cursor: pointer; font-weight: 700; transition: 0.15s; text-align: center; color: #1e293b; background: #f8fafc; }
+.fix-item:hover { background: #9B59B6; color: white; }
+.hidden { display: none; }
+@media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } .card { padding: 20px; } .tab { padding: 8px 16px; } }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🔍 活动2：破解“类型错误”之谜 ⚠️</h1>
+        <p>动手破案 · 理解类型转换 · 杜绝TypeError</p>
+    </div>
+
+    <div class="hint-box" id="globalHint">
+        <span>💡 侦探小贴士</span> <span id="hintText">点击【运行看看】观察红色报错，开启探案之旅。</span>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" id="tab1" onclick="goPhase(1)">1️⃣ 动手探索</div>
+        <div class="tab locked" id="tab2" onclick="goPhase(2)">2️⃣ 发现规律</div>
+        <div class="tab locked" id="tab3" onclick="goPhase(3)">3️⃣ 归纳验证</div>
+        <div class="tab locked" id="tab4" onclick="goPhase(4)">4️⃣ 迁移应用</div>
+        <div class="tab tab-right" id="tab5" onclick="goPhase(5)">📘 知识讲堂</div>
+    </div>
+
+    <!-- 阶段1：动手探索 -->
+    <div id="phase1" class="phase-content active">
+        <div class="card">
+            <div class="round-nav">
+                <button class="round-btn active" id="btn-r1" onclick="goRound(1)">🔴 错误现场</button>
+                <button class="round-btn" id="btn-r2" onclick="goRound(2)" disabled>🟡 对比找茬</button>
+                <button class="round-btn" id="btn-r3" onclick="goRound(3)" disabled>🟣 侦探工具</button>
+                <button class="round-btn" id="btn-r4" onclick="goRound(4)" disabled>🟢 结案报告</button>
+            </div>
+            
+            <div id="r1-view">
+                <div class="grid-2">
+                    <div>
+                        <h3>📄 案发现场代码</h3>
+                        <div class="code-box">
+                            <div>a = <span class="function">input</span>(<span class="string">'输入质量:'</span>)</div>
+                            <div style="background:rgba(231,76,60,0.25); border-left: 4px solid #ef4444; padding-left: 8px;">total = a * <span class="operator">8.5</span></div>
+                            <div><span class="function">print</span>(<span class="string">'总价:'</span>, total)</div>
+                        </div>
+                        <button class="btn-primary" style="margin-top:20px;" onclick="runError()">▶️ 运行看看 (触发错误)</button>
+                    </div>
+                    <div>
+                        <h3>⚙️ 控制台输出</h3>
+                        <div class="console-output" id="out1">💻 等待执行...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="r2-view" class="hidden">
+                <div class="grid-2">
+                    <div>
+                        <h3>❌ 错误代码 <small>(🔍 点击不同之处)</small></h3>
+                        <div class="code-box">
+                            <div>a = <span class="function">input</span>(<span class="string">'输入质量:'</span>)</div>
+                            <div>total = <span class="diff-target" id="diff1" onclick="findDiff(this)">a</span> * <span class="operator">8.5</span></div>
+                        </div>
+                    </div>
+                    <div>
+                        <h3>✅ 正确代码 (已修复)</h3>
+                        <div class="code-box">
+                            <div>a = <span class="function">input</span>(<span class="string">'输入质量:'</span>)</div>
+                            <div>total = <span style="color:#86efac; font-weight:bold;">float(a)</span> * <span class="operator">8.5</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="r3-view" class="hidden">
+                <div style="grid-column: span 2;">
+                    <h3>🔬 type() 侦探镜 <small>(点击下方类型标签查看真相)</small></h3>
+                    <div class="code-box type-detector" style="text-align: center;">
+                        <div>a = <span class="function">input</span>(<span class="string">'输入质量:'</span>) &nbsp; <span style="color:#94a3b8"># 模拟输入 5</span></div>
+                        <div style="margin-top: 24px; display: flex; gap: 32px; justify-content: center; flex-wrap: wrap;">
+                            <span class="diff-target" style="cursor:pointer; background:#334155;" onmousemove="showType(event, '🔖 str (字符串类型)')" onmouseout="hideType()" onclick="checkType('a')">🔎 type(a) → ?</span>
+                            <span class="diff-target" style="cursor:pointer; background:#2c3e4e;" onmousemove="showType(event, '🔢 float (浮点数类型)')" onmouseout="hideType()" onclick="checkType('float_a')">🔎 type(float(a)) → ?</span>
+                        </div>
+                        <div id="typeResult" style="margin-top: 20px; font-size: 14px; color: #facc15; text-align: center;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="r4-view" class="hidden">
+                <div class="grid-2">
+                    <div>
+                        <h3>🔧 亲手修复 (点击红色区域修复)</h3>
+                        <div class="code-box">
+                            <div>a = <span class="function">input</span>(<span class="string">'输入质量:'</span>)</div>
+                            <div>total = <span class="clickable-error" id="fixTarget" onclick="showFixMenu(event)">a</span> * <span class="operator">8.5</span></div>
+                        </div>
+                        <button class="btn-primary" style="margin-top:20px;" onclick="runFix()">▶️ 运行修复代码</button>
+                    </div>
+                    <div>
+                        <h3>⚙️ 运行结果</h3>
+                        <div class="console-output" id="out4">✨ 修复后点击运行...</div>
+                    </div>
+                </div>
+            </div>
+            <div class="fix-menu" id="fixMenu"></div>
+            <button class="btn-primary btn-next hidden" id="nextPhase1" onclick="completePhase1()">✅ 本关完成，进入发现规律 ➡️</button>
+        </div>
+    </div>
+
+    <!-- 阶段2：规律 -->
+    <div id="phase2" class="phase-content">
+        <div class="card">
+            <h3>📌 发现规律 · 填空题</h3>
+            <div style="font-size: 18px; line-height: 2.3; background: #f1f5f9; padding: 28px; border-radius: 24px;">
+                1️⃣ 程序报错“TypeError”通常是因为：<br>
+                <select class="select-inline" id="s2-1">
+                    <option value="">-- 请选择 --</option>
+                    <option value="1">代码语法拼写错误</option>
+                    <option value="2">数据类型不匹配</option>
+                    <option value="3">计算机内存不足</option>
+                </select><br><br>
+                2️⃣ 要将字符串 '5' 变成数字 5，需要用 
+                <select class="select-inline" id="s2-2">
+                    <option value="">-- 请选择 --</option>
+                    <option value="1">input()</option>
+                    <option value="2">float() 或 int()</option>
+                    <option value="3">print()</option>
+                </select> 函数转换。<br><br>
+                3️⃣ 查看变量类型的专属工具是 
+                <select class="select-inline" id="s2-3">
+                    <option value="">-- 请选择 --</option>
+                    <option value="1">type()</option>
+                    <option value="2">str()</option>
+                    <option value="3">len()</option>
+                </select> 函数。
+            </div>
+            <button class="btn-primary" id="btn-verify-p2" style="margin-top:24px; width:100%;" onclick="verifyP2()">🔍 验证答案</button>
+            <div id="teacherNote" class="hidden" style="margin-top:20px; background:#EFF6FF; padding:16px 20px; border-radius:20px; border-left:5px solid #3B82F6;">
+                💡 <strong>老师点拨：</strong> input() 永远返回字符串！字符串与数字运算会引发TypeError。使用 float() 或 int() 转换，记住「输入即转换」就能轻松避坑！
+            </div>
+            <button class="btn-primary btn-next hidden" id="nextPhase2" onclick="completePhase2()">📖 掌握规律，进入归纳验证 ➡️</button>
+        </div>
+    </div>
+
+    <!-- 阶段3：华氏转摄氏纠错 -->
+    <div id="phase3" class="phase-content">
+        <div class="card">
+            <h3>🧩 归纳验证 · 选择题</h3>
+            <p style="margin-bottom: 12px;">✍️ 公式: C = 5 × (F - 32) / 9</p>
+            <div class="code-box" style="font-size: 17px; padding: 28px; margin-bottom: 20px;">
+                <div>f = <span class="function">input</span>(<span class="string">'请输入华氏温度：'</span>)</div>
+                <div>c = 5 * (f - 32) / 9</div>
+                <div><span class="function">print</span>(<span class="string">'摄氏温度：'</span>, c)</div>
+            </div>
+            
+            <div class="quiz-item" id="p3-q1">
+                <h4>📌 1. 上面的代码运行会有什么错误？</h4>
+                <div class="quiz-option-group">
+                    <div class="quiz-opt" onclick="selectP3Quiz(this, 1, false)">A. 语法错误 SyntaxError</div>
+                    <div class="quiz-opt" onclick="selectP3Quiz(this, 1, true)">B. 类型错误 TypeError</div>
+                    <div class="quiz-opt" onclick="selectP3Quiz(this, 1, false)">C. 名称错误 NameError</div>
+                </div>
+            </div>
+            
+            <div class="quiz-item hidden" id="p3-q2">
+                <h4>📌 2. 正确的修复方法是？</h4>
+                <div class="quiz-option-group">
+                    <div class="quiz-opt" onclick="selectP3Quiz(this, 2, false)">A. f = float(input('请输入华氏温度：'))</div>
+                    <div class="quiz-opt" onclick="selectP3Quiz(this, 2, true)">B. c = 5 * (float(f) - 32) / 9</div>
+                    <div class="quiz-opt" onclick="selectP3Quiz(this, 2, false)">C. 以上两者都可以</div>
+                </div>
+            </div>
+            
+            <div class="quiz-item hidden" id="p3-q3">
+                <h4>📌 3. 输入华氏温度 68，正确的摄氏温度是？</h4>
+                <div class="quiz-option-group">
+                    <div class="quiz-opt" onclick="selectP3Quiz(this, 3, false)">A. 15.4</div>
+                    <div class="quiz-opt" onclick="selectP3Quiz(this, 3, true)">B. 20</div>
+                    <div class="quiz-opt" onclick="selectP3Quiz(this, 3, false)">C. 36</div>
+                </div>
+            </div>
+            
+            <button class="btn-primary btn-next hidden" id="nextPhase3" onclick="completePhase3()">🏆 全部答对，进入迁移应用 ➡️</button>
+        </div>
+    </div>
+
+    <!-- 阶段4：迁移应用 身高转换器-->
+    <div id="phase4" class="phase-content">
+        <div class="card">
+            <h3>📏 迁移应用：身高单位转换器 (英尺→厘米)</h3>
+            <div class="code-box" style="margin-bottom: 24px;">
+                <div style="color:#9ca3af"># 1英尺 = 30.48厘米（含有类型错误）</div>
+                <div>height_ft = input('请输入身高（英尺）：')</div>
+                <div>height_cm = height_ft * 30.48</div>
+                <div>print('身高是', height_cm, '厘米')</div>
+            </div>
+            <div class="quiz-item" id="q1">
+                <h4>📌 1. 运行上面程序会出现什么错误？</h4>
+                <div class="quiz-option-group">
+                    <div class="quiz-opt" onclick="selectQuiz(this, 1, false)">A. 语法错误 SyntaxError</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 1, true)">B. 类型错误 TypeError</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 1, false)">C. 名称错误 NameError</div>
+                </div>
+            </div>
+            <div class="quiz-item hidden" id="q2">
+                <h4>📌 2. 正确的修复方法是修改哪一行？</h4>
+                <div class="quiz-option-group">
+                    <div class="quiz-opt" onclick="selectQuiz(this, 2, true)">A. 第2行：使用 float(height_ft) 转换</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 2, false)">B. 第2行：把 * 改成 +</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 2, false)">C. 第3行：增加 int()</div>
+                </div>
+            </div>
+            <div class="quiz-item hidden" id="q3">
+                <h4>📌 3. 修复后输入 5.5 英尺，正确输出是？</h4>
+                <div class="quiz-option-group">
+                    <div class="quiz-opt" onclick="selectQuiz(this, 3, true)">A. 167.64 厘米</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 3, false)">B. 5.5 厘米</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 3, false)">C. 30.48 厘米</div>
+                </div>
+            </div>
+            <button class="btn-primary btn-next hidden" id="nextPhase4" onclick="completePhase4()">🎉 通关！获得类型转换勋章 🎉</button>
+        </div>
+    </div>
+
+    <!-- 知识讲堂 phase5 -->
+    <div id="phase5" class="phase-content">
+        <div class="card">
+            <h2 style="text-align:center; color:#9B59B6;">🧠 知识讲堂 · 类型安全小百科</h2>
+            <div class="grid-2" style="margin-top: 20px;">
+                <div style="background:#f8fafc; padding:24px; border-radius:28px; text-align:center;">
+                    <div style="font-size:52px;">📦</div>
+                    <h3>数据类型</h3>
+                    <p>字符串(str)像「文字盒」，数字(int/float)像「数字盒」，直接混合运算会冲突 → TypeError</p>
+                </div>
+                <div style="background:#f8fafc; padding:24px; border-radius:28px; text-align:center;">
+                    <div style="font-size:52px;">🛠️ float()</div>
+                    <h3>类型转换函数</h3>
+                    <p>float() 把文本数字转换成小数，int() 转成整数，从此告别类型错误。</p>
+                </div>
+                <div style="background:#f8fafc; padding:24px; border-radius:28px; text-align:center; grid-column: span 2;">
+                    <div style="font-size:52px;">🔍 type()</div>
+                    <h3>调试利器</h3>
+                    <p>用 type(变量) 实时查看数据类型，排查错误超有用！</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 交互数据定义
+let ast = Date.now(), interactionLog = [];
+let currentPhase = 1, currentRound = 1, unlockedRounds = new Set([1]);
+let p2Completed = false, p3Completed = false, p1Completed = false;
+let typeCheckedCount = 0, fixApplied = false;
+let p3Err1Fixed = false, p3Err2Fixed = false;
+let quizState = { q1: false, q2: false, q3: false };
+
+function logAction(action, target, val) { interactionLog.push({ time: Math.floor((Date.now()-ast)/1000), action, target, value: val }); }
+function showToast(msg, type) { let t = document.createElement('div'); t.className = `toast ${type}`; t.innerText = msg; document.body.appendChild(t); setTimeout(()=>{ t.style.opacity='0'; setTimeout(()=>t.remove(), 2500); }, 2500); }
+function showSuccessOverlay(msg) { let d = document.createElement('div'); d.className = 'success-overlay'; d.innerHTML = `<div class="success-icon">🏆</div><h2>${msg}</h2>`; document.body.appendChild(d); setTimeout(()=>{ d.style.opacity='0'; setTimeout(()=>d.remove(), 1300); }, 1300); }
+
+function goPhase(p) {
+    let tab = document.getElementById('tab'+p);
+    if(tab.classList.contains('locked') && p !== 5) { showToast('请先完成上一个环节的所有任务！', 'warning'); return; }
+    document.querySelectorAll('.phase-content, .tab').forEach(el => el.classList.remove('active'));
+    document.getElementById('phase'+p).classList.add('active');
+    tab.classList.add('active');
+    currentPhase = p;
+    updateHintText();
+    logAction('phase_change', p, null);
+}
+function updateHintText() {
+    const hintSpan = document.getElementById('hintText');
+    if(currentPhase===1) { if(currentRound===1) hintSpan.innerText = '点击【运行看看】，观察红色错误信息'; else if(currentRound===2) hintSpan.innerText = '左右对比，点击左侧错误代码中不同的地方'; else if(currentRound===3) hintSpan.innerText = '点击两个type探测器查看类型差异'; else hintSpan.innerText = '点击红色变量a，选择正确的修复方式'; }
+    else if(currentPhase===2) hintSpan.innerText = '根据刚才的发现，完成三个填空并验证'; 
+    else if(currentPhase===3) hintSpan.innerText = '完成3道选择题，验证你对类型转换的理解'; 
+    else if(currentPhase===4) hintSpan.innerText = '完成3道选择题，成为类型侦探';
+    else hintSpan.innerText = '📚 回顾类型知识，巩固记忆';
+}
+function goRound(r) { if(document.getElementById('btn-r'+r).disabled) return; currentRound = r; document.querySelectorAll('.round-btn').forEach(b=>b.classList.remove('active')); document.getElementById('btn-r'+r).classList.add('active'); ['r1-view','r2-view','r3-view','r4-view'].forEach(v=>document.getElementById(v).classList.add('hidden')); document.getElementById(`r${r}-view`).classList.remove('hidden'); updateHintText(); logAction('round_change', r, null); }
+function runError() { document.getElementById('out1').innerHTML = "📥 输入质量: 5<br><span class='console-error'>❌ TypeError: can't multiply sequence by non-int of type 'float'</span><br>💡 因为字符串与数字无法直接相乘！"; showToast('触发了TypeError！类型不匹配', 'error'); logAction('run_error', null, null); unlockRound(2); }
+function findDiff(el) { el.classList.add('diff-found'); showToast('✅ 正确！发现需要转换的地方', 'success'); logAction('find_diff', el.id, null); unlockRound(3); }
+function showType(e, text) { let tt = document.getElementById('typeTooltip') || (()=>{let d=document.createElement('div');d.id='typeTooltip';d.className='type-tooltip';document.body.appendChild(d);return d;})(); tt.innerText = text; tt.style.display='block'; tt.style.left = (e.pageX+15)+'px'; tt.style.top = (e.pageY+15)+'px'; }
+function hideType() { let tt=document.getElementById('typeTooltip'); if(tt) tt.style.display='none'; }
+function checkType(t) { typeCheckedCount++; let resDiv = document.getElementById('typeResult'); if(t==='a') resDiv.innerHTML = '🔎 type(a) → &lt;class \'str\'&gt;   (字符串类型)'; else resDiv.innerHTML = '🔎 type(float(a)) → &lt;class \'float\'&gt;   (浮点数类型)'; showToast(`类型检测完成: ${t==='a'?'字符串str':'数字float'}`, 'info'); logAction('type_check', t, null); if(typeCheckedCount>=2) { unlockRound(4); showToast('✨ 侦探工具分析完毕！进入结案报告', 'success'); } }
+function showFixMenu(e) { if(fixApplied) return; let menu = document.getElementById('fixMenu'); menu.innerHTML = `<div class="fix-item" onclick="applyFix('float(a)')">✅ 改为 float(a)</div><div class="fix-item" onclick="applyFix('int(a)')">✅ 改为 int(a)</div>`; menu.style.display='flex'; menu.style.left = (e.pageX-60)+'px'; menu.style.top = (e.pageY+30)+'px'; e.stopPropagation(); }
+function applyFix(val) { document.getElementById('fixMenu').style.display='none'; let targetSpan = document.getElementById('fixTarget'); targetSpan.innerText = val; targetSpan.classList.remove('clickable-error'); targetSpan.classList.add('fixed-code'); fixApplied = true; showToast('修复代码已应用，点击运行验证', 'success'); logAction('apply_fix', null, val); }
+function runFix() { if(!fixApplied) { showToast('请先点击红色虚线变量，选择修复方式', 'warning'); return; } document.getElementById('out4').innerHTML = "📥 输入质量: 5<br>💰 总价: 42.5<br>🎉 修复成功，类型转换正确！"; showToast('破案成功！类型错误已修复', 'success'); document.getElementById('nextPhase1').classList.remove('hidden'); document.getElementById('nextPhase1').classList.add('pulse'); logAction('run_fix_ok', null, null); }
+function unlockRound(r) { if(!unlockedRounds.has(r)) { unlockedRounds.add(r); document.getElementById(`btn-r${r}`).disabled = false; showSuccessOverlay(`🔓 解锁第${r}轮探索！`); goRound(r); } }
+function completePhase1() { p1Completed = true; document.getElementById('tab1').classList.add('completed'); document.getElementById('tab2').classList.remove('locked'); goPhase(2); }
+function verifyP2() { let v1=document.getElementById('s2-1').value, v2=document.getElementById('s2-2').value, v3=document.getElementById('s2-3').value; if(!v1||!v2||!v3) { showToast('请完整选择所有选项', 'warning'); return; } if(v1==='2' && v2==='2' && v3==='1') { document.getElementById('btn-verify-p2').disabled=true; document.getElementById('btn-verify-p2').innerText='✅ 验证通过'; document.getElementById('btn-verify-p2').style.background='#10B981'; document.getElementById('teacherNote').classList.remove('hidden'); document.getElementById('nextPhase2').classList.remove('hidden'); showSuccessOverlay('规律完全正确！'); logAction('verify_p2', 'correct', null); } else { showToast('答案有误，提示：类型不匹配→TypeError，转换用float，查看类型用type', 'error'); } }
+function completePhase2() { document.getElementById('tab2').classList.add('completed'); document.getElementById('tab3').classList.remove('locked'); goPhase(3); }
+let currentFixCtx = null;
+function showFix(e, el, options, answer) { if(el.classList.contains('fixed-code')) return; currentFixCtx = { el, answer }; let menu = document.getElementById('fixMenu'); menu.innerHTML = options.map(opt => `<div class="fix-item" onclick="selectFixForPhase3('${opt.replace(/'/g, "\\'")}')">🔧 ${opt}</div>`).join(''); menu.style.display='flex'; menu.style.left = (e.pageX-40)+'px'; menu.style.top = (e.pageY+25)+'px'; e.stopPropagation(); }
+function selectFixForPhase3(val) { document.getElementById('fixMenu').style.display='none'; if(currentFixCtx) { currentFixCtx.el.innerText = val; currentFixCtx.el.classList.remove('clickable-error'); currentFixCtx.el.classList.add('fixed-code'); if(currentFixCtx.el.id === 'err1') p3Err1Fixed = (val === '加 float()'); if(currentFixCtx.el.id === 'err2') p3Err2Fixed = (val === 'float(f)'); showToast(`已修复: ${val}`, 'success'); logAction('p3_fix', currentFixCtx.el.id, val); } }
+function verifyP3() { if(!p3Err1Fixed || !p3Err2Fixed) { showToast('请先点击两处红色虚线区域并完成修复', 'warning'); return; } document.getElementById('btn-verify-p3').disabled=true; document.getElementById('btn-verify-p3').innerText='✅ 验证通过'; document.getElementById('btn-verify-p3').style.background='#10B981'; document.getElementById('nextPhase3').classList.remove('hidden'); showSuccessOverlay('华氏转换器修复成功！'); }
+function selectP3Quiz(el, qId, isCorrect) { 
+    let group = el.parentElement; 
+    Array.from(group.children).forEach(c=>c.classList.remove('selected','correct','wrong')); 
+    el.classList.add('selected'); 
+    if(isCorrect) { 
+        el.classList.add('correct'); 
+        showToast('✅ 正确！', 'success'); 
+        if(qId===1) document.getElementById('p3-q2').classList.remove('hidden'); 
+        if(qId===2) document.getElementById('p3-q3').classList.remove('hidden'); 
+        if(qId===3) { 
+            document.getElementById('nextPhase3').classList.remove('hidden'); 
+            showToast('完美！全部答对，进入迁移应用', 'success'); 
+        } 
+    } else { 
+        el.classList.add('wrong'); 
+        showToast('❌ 再想想，检查数据类型错误', 'error'); 
+    } 
+    logAction('p3_quiz', qId, isCorrect?'correct':'wrong'); 
+}
+function completePhase3() { document.getElementById('tab3').classList.add('completed'); document.getElementById('tab4').classList.remove('locked'); goPhase(4); }
+function selectQuiz(el, qId, isCorrect) { let group = el.parentElement; Array.from(group.children).forEach(c=>c.classList.remove('selected','correct','wrong')); el.classList.add('selected'); if(isCorrect) { el.classList.add('correct'); showToast('✅ 正确！', 'success'); if(qId===1) document.getElementById('q2').classList.remove('hidden'); if(qId===2) document.getElementById('q3').classList.remove('hidden'); if(qId===3) { document.getElementById('nextPhase4').classList.remove('hidden'); showToast('完美！全部答对，完成迁移应用', 'success'); } } else { el.classList.add('wrong'); showToast('❌ 再想想，检查数据类型错误', 'error'); } logAction('quiz', qId, isCorrect?'correct':'wrong'); }
+function completePhase4() { document.getElementById('tab4').classList.add('completed'); showSuccessOverlay('🎉 恭喜你成为类型转换专家！ 🎉'); setTimeout(()=>goPhase(5), 1500); }
+document.addEventListener('click', (e) => { if(!e.target.classList.contains('clickable-error') && !e.target.classList.contains('fix-item') && !e.target.classList.contains('diff-target')) { let menus = document.querySelectorAll('.fix-menu'); menus.forEach(m=>m.style.display='none'); } });
+updateHintText();
+</script>
+
+<script>
+// 【系统自动注入的通用收集代码】
+window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'REQUEST_SUBMISSION') {
+        const autoCollectedData = {};
+        document.querySelectorAll('input, textarea, select').forEach((el, index) => {
+            const key = el.name || el.id || ('input_' + index);
+            if (el.type === 'checkbox' || el.type === 'radio') {
+                if (el.checked) {
+                    autoCollectedData[key] = el.value || true;
+                    el.setAttribute('checked', 'checked'); 
+                } else {
+                    el.removeAttribute('checked');
+                }
+            } else {
+                autoCollectedData[key] = el.value;
+                el.setAttribute('value', el.value);
+                if(el.tagName === 'TEXTAREA') el.innerHTML = el.value;
+            }
+        });
+        const finalHtmlSnapshot = document.documentElement.outerHTML;
+        window.parent.postMessage({
+            type: 'SUBMIT_ACTIVITY_DATA',
+            data: autoCollectedData,
+            html: finalHtmlSnapshot
+        }, '*');
+    }
+});
+</script>
+</body>
+</html>

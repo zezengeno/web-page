@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动1：小小程序员的第一课</title>
+<style>
+body {
+    background: linear-gradient(135deg, #fff0f0, #fff9e6);
+    min-height: 100vh;
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    margin: 0; padding: 20px; line-height: 1.6;
+    color: #333;
+}
+.container { max-width: 1200px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { color: #FF6B6B; margin: 0 0 10px 0; font-size: 28px; }
+.header p { color: #666; margin: 0; font-size: 16px; }
+.hint-box {
+    background: #FFD93D; color: #333; padding: 12px 24px;
+    border-radius: 12px; font-weight: 600; margin-bottom: 24px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 4px 12px rgba(255, 217, 61, 0.3);
+}
+.tabs {
+    display: flex; gap: 12px; margin-bottom: 24px;
+    background: rgba(255,255,255,0.5); padding: 8px;
+    border-radius: 16px; overflow-x: auto;
+}
+.tab {
+    padding: 12px 24px; border-radius: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.3s; white-space: nowrap;
+    background: white; color: #999; border: 2px solid transparent;
+}
+.tab.active { background: #FF6B6B; color: white; box-shadow: 0 4px 12px rgba(255,107,107,0.3); }
+.tab.completed { background: #10B981; color: white; }
+.tab.locked { cursor: not-allowed; opacity: 0.7; }
+.tab-right { margin-left: auto; background: #6366F1; color: white; }
+.card {
+    background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);
+    border-radius: 24px; padding: 32px; margin-bottom: 24px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04);
+}
+.phase-content { display: none; animation: fadeIn 0.4s ease; }
+.phase-content.active { display: block; }
+.btn-primary {
+    display: inline-block; padding: 14px 32px; border-radius: 14px;
+    font-weight: 600; font-size: 16px; border: none; cursor: pointer;
+    background: linear-gradient(135deg, #FF6B6B, #FF5252); color: white;
+    transition: all 0.3s;
+}
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(255,107,107,0.35); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-next { background: linear-gradient(135deg, #10B981, #059669); margin-top: 20px; width: 100%; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.toast {
+    position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+    padding: 14px 28px; border-radius: 14px; color: white;
+    font-weight: 600; font-size: 16px; z-index: 999; display: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2); animation: fadeIn 0.3s;
+}
+.toast.success { background: #10B981; }
+.toast.error { background: #EF4444; animation: shake 0.5s; }
+.toast.info { background: #3B82F6; }
+.toast.warning { background: #F59E0B; }
+.success-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(255, 255, 255, 0.9); z-index: 1000;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    animation: fadeIn 0.3s; backdrop-filter: blur(5px);
+}
+.success-icon { font-size: 100px; margin-bottom: 20px; animation: scalePop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(-50%); } 25% { transform: translateX(calc(-50% - 8px)); } 75% { transform: translateX(calc(-50% + 8px)); } }
+@keyframes scalePop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.4); } 50% { box-shadow: 0 0 0 15px rgba(16,185,129,0); } }
+.pulse { animation: pulse 2s infinite; }
+.code-box { background: #282C34; color: #ABB2BF; padding: 20px; border-radius: 12px; font-family: monospace; font-size: 16px; line-height: 1.8; position: relative; }
+.keyword { color: #C678DD; }
+.function { color: #61AFEF; }
+.string { color: #98C379; }
+.operator { color: #56B6C2; }
+.code-line { margin: 4px 0; cursor: help; padding: 4px; border-radius: 4px; transition: 0.2s; }
+.code-line:hover { background: rgba(255,255,255,0.1); }
+.tooltip { position: absolute; background: white; color: #333; padding: 8px 12px; border-radius: 8px; font-size: 14px; font-family: sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: none; z-index: 10; pointer-events: none; border: 1px solid #eee; }
+.interactive-area { background: #f8fafc; padding: 20px; border-radius: 12px; border: 2px dashed #cbd5e1; }
+.data-chip { display: inline-block; padding: 8px 16px; background: white; border: 2px solid #e2e8f0; border-radius: 20px; cursor: pointer; font-weight: bold; transition: 0.2s; margin: 4px; }
+.data-chip.selected { background: #FFD93D; border-color: #F59E0B; }
+.console-output { background: #1e1e1e; color: #4ade80; padding: 16px; border-radius: 8px; font-family: monospace; min-height: 60px; margin-top: 16px; }
+.console-error { color: #ef4444; }
+.round-nav { display: flex; gap: 8px; margin-bottom: 20px; }
+.round-btn { padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; background: #e2e8f0; font-weight: bold; transition: 0.2s; }
+.round-btn.active { background: #FF6B6B; color: white; }
+.quiz-option-group { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+.quiz-opt { padding: 12px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; text-align: left; }
+.quiz-opt:hover { border-color: #FF6B6B; background: #fff0f0; }
+.quiz-opt.selected { border-color: #FF6B6B; background: #FF6B6B; color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.blank { display: inline-block; min-width: 60px; border-bottom: 2px solid #FF6B6B; color: #FF6B6B; font-weight: bold; text-align: center; cursor: pointer; padding: 0 8px; }
+.bubble-menu { position: absolute; background: white; border-radius: 12px; padding: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); display: none; z-index: 100; flex-direction: column; gap: 4px; border: 1px solid #e2e8f0; }
+.bubble-item { padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; text-align: center; }
+.bubble-item:hover { background: #fff0f0; color: #FF6B6B; }
+.select-inline { padding: 4px 8px; border-radius: 6px; border: 2px solid #cbd5e1; font-weight: bold; font-family: inherit; font-size: 16px; outline: none; cursor: pointer; }
+.hidden { display: none !important; }
+@media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } .tabs { padding-bottom: 4px; } }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🍎 活动1：小小程序员的第一课 🍌</h1>
+        <p>理解“程序 = 输入 → 处理 → 输出”的基本结构，初步体验 input 和 print</p>
+    </div>
+
+    <div class="hint-box" id="globalHint">
+        <span>💡</span> <span id="hintText">请按照步骤完成探索任务。</span>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" id="tab1" onclick="goPhase(1)">1. 动手探索</div>
+        <div class="tab locked" id="tab2" onclick="goPhase(2)">2. 发现规律</div>
+        <div class="tab locked" id="tab3" onclick="goPhase(3)">3. 归纳验证</div>
+        <div class="tab locked" id="tab4" onclick="goPhase(4)">4. 迁移应用</div>
+        <div class="tab tab-right" id="tab5" onclick="goPhase(5)">📚 知识讲堂</div>
+    </div>
+
+    <div id="phase1" class="phase-content active">
+        <div class="card">
+            <div class="round-nav">
+                <button class="round-btn active" id="btn-r1" onclick="goRound(1)">🟢 完整程序</button>
+                <button class="round-btn" id="btn-r2" onclick="goRound(2)" disabled>🟡 换一换数字</button>
+                <button class="round-btn" id="btn-r3" onclick="goRound(3)" disabled>🔴 故障现场</button>
+                <button class="round-btn" id="btn-r4" onclick="goRound(4)" disabled>🟢 成功修复</button>
+            </div>
+            
+            <div class="grid-2">
+                <div>
+                    <h3>📝 观察代码 <small>(鼠标悬停查看解释)</small></h3>
+                    <div class="code-box" id="codeArea">
+                        <div class="code-line" onmousemove="showTooltip(event, '提示用户输入苹果重量，保存到变量 a')" onmouseout="hideTooltip()">
+                            a = <span class="function">input</span>(<span class="string">'输入苹果质量:'</span>)
+                        </div>
+                        <div class="code-line" onmousemove="showTooltip(event, '提示用户输入香蕉重量，保存到变量 b')" onmouseout="hideTooltip()">
+                            b = <span class="function">input</span>(<span class="string">'输入香蕉质量:'</span>)
+                        </div>
+                        <div class="code-line" id="codeLine3" onmousemove="showTooltip(event, '把文本转换成小数，然后做乘法和加法')" onmouseout="hideTooltip()">
+                            total = <span class="function">float</span>(a) * <span class="operator">8.5</span> + <span class="function">float</span>(b) * <span class="operator">12.6</span>
+                        </div>
+                        <div class="code-line" onmousemove="showTooltip(event, '把计算好的总金额显示在屏幕上')" onmouseout="hideTooltip()">
+                            <span class="function">print</span>(<span class="string">'总金额:'</span>, total)
+                        </div>
+                        <div class="tooltip" id="codeTooltip"></div>
+                    </div>
+                </div>
+                <div>
+                    <h3>⚙️ 操作控制台</h3>
+                    <div class="interactive-area">
+                        <div style="margin-bottom: 12px;">
+                            <strong>苹果重量 (kg):</strong>
+                            <span class="data-chip apple-chip selected" onclick="selectChip('apple', 2, this)">2</span>
+                            <span class="data-chip apple-chip" onclick="selectChip('apple', 3.5, this)" id="chip-a2" style="display:none">3.5</span>
+                            <span class="data-chip apple-chip" onclick="selectChip('apple', 5, this)" id="chip-a3" style="display:none">5</span>
+                        </div>
+                        <div style="margin-bottom: 20px;">
+                            <strong>香蕉重量 (kg):</strong>
+                            <span class="data-chip banana-chip selected" onclick="selectChip('banana', 1, this)">1</span>
+                            <span class="data-chip banana-chip" onclick="selectChip('banana', 2.5, this)" id="chip-b2" style="display:none">2.5</span>
+                            <span class="data-chip banana-chip" onclick="selectChip('banana', 4, this)" id="chip-b3" style="display:none">4</span>
+                        </div>
+                        <button class="btn-primary" onclick="runCode()">▶️ 运行程序</button>
+                        <button class="btn-primary hidden" id="fixBtn" onclick="fixCode()" style="background:linear-gradient(135deg, #10B981, #059669)">🔧 修复程序</button>
+                    </div>
+                    <div class="console-output" id="consoleOut">等待运行...</div>
+                </div>
+            </div>
+            <button class="btn-primary btn-next hidden" id="nextPhase1" onclick="completePhase1()">✓ 本关完成，进入发现规律</button>
+        </div>
+    </div>
+
+    <div id="phase2" class="phase-content">
+        <div class="card">
+            <h3>🔍 发现规律</h3>
+            <p>请点击正确的选项，补全下面的句子：</p>
+            <div style="font-size: 18px; line-height: 2.2; background: #f8fafc; padding: 24px; border-radius: 12px; border: 1px solid #e2e8f0;">
+                1. 使用 <code>input()</code> 获取的数据，默认是 
+                <select class="select-inline" id="s2-1" onchange="checkP2()">
+                    <option value="">--请选择--</option>
+                    <option value="1">① 字符串（文本）</option>
+                    <option value="2">② 数字</option>
+                    <option value="3">③ 小数</option>
+                </select>。<br>
+                2. 如果要让输入的数字参与乘法运算，需要用 
+                <select class="select-inline" id="s2-2" onchange="checkP2()">
+                    <option value="">--请选择--</option>
+                    <option value="1">① print()</option>
+                    <option value="2">② float()</option>
+                    <option value="3">③ input()</option>
+                </select> 进行类型转换。<br>
+                3. 一个完整的程序通常包含三个步骤：输入 → 
+                <select class="select-inline" id="s2-3" onchange="checkP2()">
+                    <option value="">--请选择--</option>
+                    <option value="1">① 输出</option>
+                    <option value="2">② 处理</option>
+                    <option value="3">③ 循环</option>
+                </select> → 输出。
+            </div>
+            <div id="teacherNote" class="hidden" style="margin-top:20px; background:#EFF6FF; padding:16px; border-radius:12px; border-left:4px solid #3B82F6;">
+                💡 <strong>老师的话：</strong> 计算机很“笨”，它把键盘输入的所有内容都当作文字。要想让文字变成数字进行计算，必须用 <code>float()</code> 或 <code>int()</code> 进行类型转换。
+            </div>
+            <button class="btn-primary btn-next hidden" id="nextPhase2" onclick="completePhase2()">✓ 本关完成，进入归纳验证</button>
+        </div>
+    </div>
+
+    <div id="phase3" class="phase-content">
+        <div class="card">
+            <h3>🧩 归纳验证</h3>
+            <p>点击代码中的空白处，选择正确的代码补全程序：</p>
+            <div class="code-box" style="font-size: 18px; padding: 30px;">
+                <div style="color:#666"># 计算水果总价的程序</div>
+                <div><span class="blank" id="b1" onclick="showBubble(event, this, ['input', 'print', 'float'], 'input')">___①___</span>(<span class="string">'请输入苹果的质量：'</span>)</div>
+                <div>apple_price = <span class="blank" id="b2" onclick="showBubble(event, this, ['a', 'float(a)', 'int(a)'], 'float(a)')">___②___</span> * <span class="operator">8.5</span></div>
+                <div><span class="function">print</span>(<span class="string">'苹果总价：'</span>, apple_price)</div>
+            </div>
+            <div class="bubble-menu" id="bubbleMenu"></div>
+            <button class="btn-primary btn-next hidden" id="nextPhase3" onclick="completePhase3()">✓ 本关完成，进入迁移应用</button>
+        </div>
+    </div>
+
+    <div id="phase4" class="phase-content">
+        <div class="card">
+            <h3>🍕 迁移应用：披萨派对计算器</h3>
+            <p>小智要开生日派对，需要买披萨和可乐。每张披萨 45 元，每瓶可乐 3.5 元。请回答以下问题：</p>
+            
+            <div class="quiz-item" id="q1">
+                <h4>1. 如果要输入披萨数量，应该使用哪条指令？</h4>
+                <div class="quiz-option-group">
+                    <div class="quiz-opt" onclick="selectQuiz(this, 1, false)">A. print('披萨数量：')</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 1, true)">B. input('披萨数量：')</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 1, false)">C. float('披萨数量：')</div>
+                </div>
+            </div>
+            
+            <div class="quiz-item hidden" id="q2">
+                <h4>2. 为什么计算披萨总价时需要把输入的值转换？</h4>
+                <div class="quiz-option-group">
+                    <div class="quiz-opt" onclick="selectQuiz(this, 2, true)">A. 因为输入的数字默认是字符串，不能直接乘整数</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 2, false)">B. 因为披萨数量必须是整数</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 2, false)">C. 因为需要显示小数点</div>
+                </div>
+            </div>
+
+            <div class="quiz-item hidden" id="q3">
+                <h4>3. 假设可乐数量保存在变量 colas 中，哪条能正确计算可乐总价？</h4>
+                <div class="quiz-option-group">
+                    <div class="quiz-opt" onclick="selectQuiz(this, 3, false)">A. cola_price = colas * 3.5</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 3, true)">B. cola_price = float(colas) * 3.5</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 3, false)">C. cola_price = input(colas) * 3.5</div>
+                </div>
+            </div>
+            <button class="btn-primary btn-next hidden" id="nextPhase4" onclick="completePhase4()">✓ 完成挑战</button>
+        </div>
+    </div>
+
+    <div id="phase5" class="phase-content">
+        <div class="card">
+            <h2 style="text-align:center; color:#6366F1;">📚 知识讲堂</h2>
+            <div class="grid-2">
+                <div style="background:#f8fafc; padding:20px; border-radius:12px; text-align:center;">
+                    <div style="font-size:48px;">⌨️</div>
+                    <h3>input()</h3>
+                    <p>像“计算机的耳朵”，用来听用户说的话（输入），把听到的内容存到变量里。</p>
+                </div>
+                <div style="background:#f8fafc; padding:20px; border-radius:12px; text-align:center;">
+                    <div style="font-size:48px;">🔄</div>
+                    <h3>float()</h3>
+                    <p>像“翻译官”，把文字变成数字，这样计算机才能做数学题。</p>
+                </div>
+                <div style="background:#f8fafc; padding:20px; border-radius:12px; text-align:center; grid-column: span 2;">
+                    <div style="font-size:48px;">🖨️</div>
+                    <h3>print()</h3>
+                    <p>像“计算机的嘴巴”，把计算的结果说（输出）给用户看。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+let cp = 1, cr = 1, foundRounds = new Set([1]);
+let curApple = 2, curBanana = 1;
+let r2RunCount = 0;
+let errors = {q1:0, q2:0, q3:0, b1:0, b2:0};
+
+function li(a, t, v){
+    il.push({timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v});
+}
+
+function showToast(msg, type) {
+    let t = document.createElement('div');
+    t.className = 'toast ' + type;
+    t.innerText = msg;
+    document.body.appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; setTimeout(()=>t.remove(),300); }, 3000);
+}
+
+function showSuccess(msg) {
+    let div = document.createElement('div');
+    div.className = 'success-overlay';
+    div.innerHTML = `<div class="success-icon">🎉</div><h2>${msg || '太棒了！任务完成！'}</h2>`;
+    document.body.appendChild(div);
+    setTimeout(() => { div.style.opacity = '0'; setTimeout(()=>div.remove(),300); }, 1500);
+}
+
+function goPhase(p) {
+    let targetTab = document.getElementById('tab'+p);
+    if(targetTab.classList.contains('locked') && p !== 5) {
+        showToast('请先完成当前任务哦！', 'warning');
+        return;
+    }
+    document.querySelectorAll('.phase-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+    document.getElementById('phase'+p).classList.add('active');
+    targetTab.classList.add('active');
+    cp = p;
+    updateHint();
+    li('change_phase', p, null);
+}
+
+function updateHint() {
+    let h = document.getElementById('hintText');
+    if(cp===1) {
+        if(cr===1) h.innerText = '点击【运行程序】按钮，看看输出结果。';
+        else if(cr===2) h.innerText = '选择不同的水果重量，多运行几次看看。';
+        else if(cr===3) h.innerText = '哎呀，我把转换指令删掉了，点击运行看看会发生什么？';
+        else if(cr===4) h.innerText = '点击【修复程序】按钮加上 float()，再运行一次！';
+    } else if(cp===2) {
+        h.innerText = '根据刚才的实验，补全句子。';
+    } else if(cp===3) {
+        h.innerText = '点击下划线空白处，选择正确的代码。';
+    } else if(cp===4) {
+        h.innerText = '运用今天学到的知识，回答选择题。';
+    } else if(cp===5) {
+        h.innerText = '复习一下今天的核心知识吧！';
+    }
+}
+
+function goRound(r) {
+    if(document.getElementById('btn-r'+r).disabled) return;
+    cr = r;
+    document.querySelectorAll('.round-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('btn-r'+r).classList.add('active');
+    
+    let c3 = document.getElementById('codeLine3');
+    let out = document.getElementById('consoleOut');
+    out.innerHTML = '等待运行...';
+    out.classList.remove('console-error');
+    
+    if(r===1 || r===2) {
+        c3.innerHTML = `total = <span class="function">float</span>(a) * <span class="operator">8.5</span> + <span class="function">float</span>(b) * <span class="operator">12.6</span>`;
+        document.getElementById('fixBtn').classList.add('hidden');
+    } else if(r===3) {
+        c3.innerHTML = `total = a * <span class="operator">8.5</span> + b * <span class="operator">12.6</span>`;
+        document.getElementById('fixBtn').classList.add('hidden');
+    } else if(r===4) {
+        c3.innerHTML = `total = a * <span class="operator">8.5</span> + b * <span class="operator">12.6</span>`;
+        document.getElementById('fixBtn').classList.remove('hidden');
+    }
+    
+    if(r>=2) {
+        document.getElementById('chip-a2').style.display = 'inline-block';
+        document.getElementById('chip-a3').style.display = 'inline-block';
+        document.getElementById('chip-b2').style.display = 'inline-block';
+        document.getElementById('chip-b3').style.display = 'inline-block';
+    }
+    updateHint();
+    li('change_round', r, null);
+}
+
+function selectChip(type, val, el) {
+    document.querySelectorAll(`.${type}-chip`).forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    if(type==='apple') curApple = val;
+    else curBanana = val;
+    li('select_input', type, val);
+}
+
+function runCode() {
+    let out = document.getElementById('consoleOut');
+    li('run_code', cr, curApple+','+curBanana);
+    if(cr===1 || cr===2 || (cr===4 && document.getElementById('fixBtn').classList.contains('hidden'))) {
+        let total = (curApple * 8.5) + (curBanana * 12.6);
+        out.innerHTML = `输入苹果质量: ${curApple}<br>输入香蕉质量: ${curBanana}<br>总金额: ${total.toFixed(2)}`;
+        out.classList.remove('console-error');
+        showToast('运行成功！', 'success');
+        
+        if(cr===1) unlockRound(2);
+        if(cr===2) {
+            r2RunCount++;
+            if(r2RunCount >= 2) unlockRound(3);
+        }
+        if(cr===4) {
+            document.getElementById('nextPhase1').classList.remove('hidden');
+            document.getElementById('nextPhase1').classList.add('pulse');
+        }
+    } else if(cr===3 || cr===4) {
+        out.innerHTML = `输入苹果质量: ${curApple}<br>输入香蕉质量: ${curBanana}<br>TypeError: can't multiply sequence by non-int of type 'float'`;
+        out.classList.add('console-error');
+        showToast('程序出错了！缺少类型转换', 'error');
+        if(cr===3) unlockRound(4);
+    }
+}
+
+function fixCode() {
+    document.getElementById('codeLine3').innerHTML = `total = <span class="function">float</span>(a) * <span class="operator">8.5</span> + <span class="function">float</span>(b) * <span class="operator">12.6</span>`;
+    document.getElementById('fixBtn').classList.add('hidden');
+    showToast('代码已修复，再运行试试！', 'success');
+    li('fix_code', null, null);
+}
+
+function unlockRound(r) {
+    if(!foundRounds.has(r)) {
+        foundRounds.add(r);
+        document.getElementById('btn-r'+r).disabled = false;
+        showSuccess(`解锁第 ${r} 轮探索！`);
+        goRound(r);
+    }
+}
+
+function completePhase1() {
+    document.getElementById('tab1').classList.add('completed');
+    document.getElementById('tab2').classList.remove('locked');
+    goPhase(2);
+}
+
+function checkP2() {
+    let v1 = document.getElementById('s2-1').value;
+    let v2 = document.getElementById('s2-2').value;
+    let v3 = document.getElementById('s2-3').value;
+    li('fill_blank', 'p2', v1+','+v2+','+v3);
+    if(v1==='1' && v2==='2' && v3==='2') {
+        document.getElementById('teacherNote').classList.remove('hidden');
+        document.getElementById('nextPhase2').classList.remove('hidden');
+        document.getElementById('nextPhase2').classList.add('pulse');
+        showSuccess('规律总结完全正确！');
+    }
+}
+
+function completePhase2() {
+    document.getElementById('tab2').classList.add('completed');
+    document.getElementById('tab3').classList.remove('locked');
+    goPhase(3);
+}
+
+let curBlank = null;
+function showBubble(e, el, options, answer) {
+    curBlank = { el: el, ans: answer, id: el.id };
+    let menu = document.getElementById('bubbleMenu');
+    menu.innerHTML = '';
+    options.forEach(opt => {
+        let div = document.createElement('div');
+        div.className = 'bubble-item';
+        div.innerText = opt;
+        div.onclick = () => selectBubble(opt);
+        menu.appendChild(div);
+    });
+    menu.style.display = 'flex';
+    menu.style.left = e.pageX + 'px';
+    menu.style.top = (e.pageY + 20) + 'px';
+}
+
+function selectBubble(val) {
+    document.getElementById('bubbleMenu').style.display = 'none';
+    li('bubble_select', curBlank.id, val);
+    if(val === curBlank.ans) {
+        curBlank.el.innerText = val;
+        curBlank.el.style.color = '#10B981';
+        curBlank.el.style.borderColor = '#10B981';
+        showToast('选择正确！', 'success');
+        checkP3();
+    } else {
+        showToast('不对哦，再想想。', 'error');
+        errors[curBlank.id]++;
+        if(errors[curBlank.id] >= 5) showToast('💡 提示：正确答案是 ' + curBlank.ans, 'info');
+    }
+}
+
+document.addEventListener('click', (e) => {
+    if(!e.target.classList.contains('blank') && !e.target.classList.contains('bubble-item')) {
+        document.getElementById('bubbleMenu').style.display = 'none';
+    }
+});
+
+function checkP3() {
+    let b1 = document.getElementById('b1').innerText;
+    let b2 = document.getElementById('b2').innerText;
+    if(b1 === 'input' && b2 === 'float(a)') {
+        document.getElementById('nextPhase3').classList.remove('hidden');
+        document.getElementById('nextPhase3').classList.add('pulse');
+        showSuccess('代码补全成功！');
+    }
+}
+
+function completePhase3() {
+    document.getElementById('tab3').classList.add('completed');
+    document.getElementById('tab4').classList.remove('locked');
+    goPhase(4);
+}
+
+function selectQuiz(el, qId, isCorrect) {
+    let group = el.parentElement;
+    Array.from(group.children).forEach(c => { c.classList.remove('selected', 'correct', 'wrong'); });
+    el.classList.add('selected');
+    li('quiz_select', qId, el.innerText);
+    
+    if(isCorrect) {
+        el.classList.add('correct');
+        showToast('回答正确！', 'success');
+        if(qId===1) document.getElementById('q2').classList.remove('hidden');
+        if(qId===2) document.getElementById('q3').classList.remove('hidden');
+        if(qId===3) {
+            document.getElementById('nextPhase4').classList.remove('hidden');
+            document.getElementById('nextPhase4').classList.add('pulse');
+        }
+    } else {
+        el.classList.add('wrong');
+        showToast('再仔细想想哦！', 'error');
+        errors['q'+qId]++;
+        if(errors['q'+qId] >= 3) showToast('💡 提示：这题选带绿色勾勾的那一项相关的内容。', 'info');
+    }
+}
+
+function completePhase4() {
+    document.getElementById('tab4').classList.add('completed');
+    showSuccess('恭喜通关！你已经掌握了输入输出！');
+    setTimeout(() => { goPhase(5); }, 3000);
+}
+
+function showTooltip(e, text) {
+    let tt = document.getElementById('codeTooltip');
+    tt.innerText = text;
+    tt.style.display = 'block';
+    tt.style.left = (e.pageX + 15) + 'px';
+    tt.style.top = (e.pageY + 15) + 'px';
+}
+function hideTooltip() { document.getElementById('codeTooltip').style.display = 'none'; }
+
+function collectPageData(){
+    let t = Math.floor((Date.now() - ast) / 1000);
+    let isDone = document.getElementById('tab4').classList.contains('completed');
+    return {
+        timeSpentSeconds: t,
+        simulationData: {
+            activityType: 'interactive_lesson',
+            status: isDone ? 'completed' : 'in_progress',
+            interactions: il,
+            finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) },
+            tasks: [
+                { taskName: '完成探索', isPassed: foundRounds.size >= 4 },
+                { taskName: '发现规律', isPassed: document.getElementById('tab2').classList.contains('completed') },
+                { taskName: '迁移应用', isPassed: isDone }
+            ]
+        }
+    };
+}
+
+function rsd(d){
+    if(!d) return;
+    let s = d.simulationData ? d.simulationData.finalState : d;
+    if(s.foundRounds) {
+        foundRounds = new Set(s.foundRounds);
+        foundRounds.forEach(r => document.getElementById('btn-r'+r).disabled = false);
+    }
+    if(s.currentPhase) goPhase(s.currentPhase);
+    if(s.currentRound) goRound(s.currentRound);
+}
+
+window.addEventListener('message', function(e){
+    if(e.data && e.data.type === 'REQUEST_SUBMISSION'){
+        window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+    }
+    if(e.data && e.data.type === 'RESTORE_DATA'){ rsd(e.data.data); }
+});
+
+updateHint();
+</script>
+</body>
+</html>

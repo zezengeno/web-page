@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动2：循环小侦探</title>
+<style>
+body { background: linear-gradient(135deg, #ECEFF1, #CFD8DC); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #2C3E50; }
+.container { max-width: 1000px; margin: 0 auto; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(44, 62, 80, 0.1); border: 1px solid rgba(44, 62, 80, 0.2); margin-bottom: 20px; }
+.title-area { text-align: center; margin-bottom: 20px; }
+h1 { color: #2C3E50; margin: 0 0 10px 0; font-size: 28px; }
+.subtitle { color: #546E7A; font-size: 16px; margin: 0; }
+.tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.tab-btn { padding: 12px 24px; border-radius: 30px; font-weight: bold; border: 2px solid #2C3E50; background: white; color: #2C3E50; cursor: pointer; transition: all 0.3s; }
+.tab-btn.active { background: #2C3E50; color: white; }
+.tab-btn.locked { border-color: #ccc; color: #999; background: #f5f5f5; cursor: not-allowed; }
+.phase-content { display: none; }
+.phase-content.active { display: block; animation: fadeIn 0.5s; }
+.round-nav { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #B0BEC5; padding-bottom: 10px; }
+.round-btn { padding: 8px 16px; border-radius: 10px; border: none; background: #CFD8DC; color: #2C3E50; cursor: pointer; font-weight: bold; }
+.round-btn.active { background: #2C3E50; color: white; }
+.round-btn.locked { background: #eee; color: #aaa; cursor: not-allowed; }
+.btn-primary { display: inline-block; padding: 12px 28px; border-radius: 12px; font-weight: bold; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #2C3E50, #1A252F); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(44, 62, 80, 0.4); }
+.btn-primary:disabled { background: #ccc; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.data-list { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 15px 0; font-family: monospace; font-size: 18px; }
+.data-item { padding: 10px 15px; border: 2px solid #90A4AE; border-radius: 8px; background: white; transition: 0.3s; position: relative; }
+.data-item.active { background: #2C3E50; color: white; border-color: #2C3E50; transform: scale(1.1); }
+.data-item.active::after { content: 'i'; position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-weight: bold; color: #E74C3C; font-size: 14px; }
+
+.monitor-panel { background: #1A252F; color: #00FF00; font-family: monospace; padding: 20px; border-radius: 12px; margin: 20px 0; }
+.monitor-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 18px; }
+.val-box { background: #34495E; padding: 2px 8px; border-radius: 4px; color: white; }
+
+.slider-container { display: flex; align-items: center; gap: 15px; margin: 20px 0; background: #F8F9FA; padding: 15px; border-radius: 10px; }
+input[type=range] { flex: 1; accent-color: #2C3E50; }
+
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 15px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #B0BEC5; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: bold; color: #555; }
+.quiz-opt:hover { border-color: #2C3E50; background: #ECEFF1; }
+.quiz-opt.selected { border-color: #2C3E50; background: #2C3E50; color: white; }
+.quiz-opt.correct { background: #4CAF50 !important; color: white !important; border-color: #4CAF50 !important; }
+.quiz-opt.wrong { background: #F44336 !important; color: white !important; border-color: #F44336 !important; }
+
+.maze-node { padding: 10px 20px; background: white; border: 2px solid #2C3E50; border-radius: 8px; font-weight: bold; cursor: pointer; text-align: center; margin-bottom: 10px; }
+.maze-node.selected { background: #2C3E50; color: white; }
+.maze-area { display: flex; gap: 20px; align-items: flex-start; }
+.maze-pool, .maze-path { flex: 1; min-height: 200px; background: #f5f5f5; padding: 15px; border-radius: 8px; border: 2px dashed #ccc; }
+
+.toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; color: white; font-weight: bold; z-index: 9999; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+.hidden { display: none !important; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(44,62,80,0.7); } 70% { box-shadow: 0 0 0 15px rgba(44,62,80,0); } 100% { box-shadow: 0 0 0 0 rgba(44,62,80,0); } }
+.next-pulse { animation: pulse 2s infinite; }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div class="container">
+    <div class="card title-area">
+        <h1>🔄 活动2：循环小侦探——重复的秘密</h1>
+        <p class="subtitle">如果有1000个数，难道写1000次比较？当然不，循环结构来帮忙！</p>
+    </div>
+
+    <div id="hintBox" class="card" style="padding: 15px; text-align: center; color: #2C3E50; font-weight: bold; font-size: 18px; border: 2px dashed #2C3E50;">
+        💡 点击“下一步”观察循环如何执行。
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" id="tab1">1. 动手探索</button>
+        <button class="tab-btn locked" id="tab2">2. 发现规律</button>
+        <button class="tab-btn locked" id="tab3">3. 归纳验证</button>
+        <button class="tab-btn locked" id="tab4">4. 迁移应用</button>
+    </div>
+
+    <div id="phase1" class="phase-content active">
+        <div class="card">
+            <div class="round-nav">
+                <button class="round-btn active" id="rbtn1">第1轮</button>
+                <button class="round-btn locked" id="rbtn2">第2轮</button>
+                <button class="round-btn locked" id="rbtn3">第3轮</button>
+                <button class="round-btn locked" id="rbtn4">第4轮</button>
+            </div>
+
+            <div id="round1" class="round-content">
+                <h3 style="color:#2C3E50;">🎬 轮次1：步进演示</h3>
+                <div class="data-list" id="r1Arr"></div>
+                <div class="monitor-panel">
+                    <div class="monitor-row"><span>变量 i : <span class="val-box" id="m_i">-</span></span> <span>判断条件 (i < cc) : <span class="val-box" id="m_cond">-</span></span></div>
+                    <div class="monitor-row"><span>变量 a : <span class="val-box" id="m_a">-</span></span> <span>当前比较 : <span class="val-box" id="m_cmp">-</span></span></div>
+                </div>
+                <div style="text-align:center;">
+                    <button class="btn-primary" id="r1NextBtn">执行下一步 ⏩</button>
+                </div>
+            </div>
+
+            <div id="round2" class="round-content hidden">
+                <h3 style="color:#2C3E50;">🎛️ 轮次2：参数调节</h3>
+                <p>拖动滑块改变数据个数，观察并回答问题。</p>
+                <div class="slider-container">
+                    <strong>数据量 N：</strong>
+                    <input type="range" id="dataSlider" min="5" max="20" value="8">
+                    <strong style="color:#E74C3C; font-size:24px;" id="sliderVal">8</strong>
+                </div>
+                <div id="q2Area" style="margin-top:20px;">
+                    <p>当用A卡=0初始化时，N个数需要循环几次？</p>
+                    <div class="quiz-option-group" id="q2Opts"></div>
+                </div>
+            </div>
+
+            <div id="round3" class="round-content hidden">
+                <h3 style="color:#2C3E50;">⚖️ 轮次3：对比分析</h3>
+                <div style="display:flex; gap:20px;">
+                    <div style="flex:1; background:#F8F9FA; padding:15px; border-radius:8px;">
+                        <h4>方式A：A卡=0</h4>
+                        <p>a = 0<br>i = 0<br>循环 N 次</p>
+                    </div>
+                    <div style="flex:1; background:#E8F5E9; padding:15px; border-radius:8px;">
+                        <h4>方式B：A卡=第一个数</h4>
+                        <p>a = box[0]<br>i = 1<br>循环 N-1 次</p>
+                    </div>
+                </div>
+                <div style="margin-top:20px;">
+                    <p>为什么方式B可以少循环一次？</p>
+                    <div class="quiz-option-group" id="q3Opts"></div>
+                </div>
+            </div>
+
+            <div id="round4" class="round-content hidden">
+                <h3 style="color:#2C3E50;">✍️ 轮次4：自主设计</h3>
+                <p>有12个数，A卡已记录第一个数，循环变量i从1开始，循环条件是什么？</p>
+                <div class="quiz-option-group" id="q4Opts"></div>
+            </div>
+            
+            <div style="text-align: right; margin-top: 20px;">
+                <button class="btn-primary hidden" id="toPhase2Btn">下一步：发现规律 ⏩</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase2" class="phase-content">
+        <div class="card">
+            <h3 style="color:#2C3E50;">🔬 发现规律</h3>
+            <p>请选择正确的选项，补全下面的规律：</p>
+            <div id="p2Quiz"></div>
+            <div id="p2Summary" class="hidden" style="margin-top:20px; padding:15px; background:#ECEFF1; border-radius:12px; border-left:4px solid #2C3E50;">
+                <h4>💡 老师点睛</h4>
+                <p><strong>🔁 循环三要素：</strong>初始值、循环条件、循环变量更新<br>
+                <strong>🎯 优化技巧：</strong>用第一个数初始化A卡，可减少一次循环</p>
+                <div style="text-align: right;"><button class="btn-primary next-pulse" id="toPhase3Btn">下一步：归纳验证 ⏩</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase3" class="phase-content">
+        <div class="card">
+            <h3 style="color:#2C3E50;">✅ 归纳验证</h3>
+            <div style="margin-bottom: 30px;">
+                <h4>任务1：循环逻辑迷宫</h4>
+                <p>依次点击左侧代码块，按照正确的执行顺序排列到右侧。</p>
+                <div class="maze-area">
+                    <div class="maze-pool" id="mazePool">
+                        <div class="maze-node" data-id="1">① 设置 i = 1</div>
+                        <div class="maze-node" data-id="3">③ 比较并更新</div>
+                        <div class="maze-node" data-id="5">⑤ 结束循环</div>
+                        <div class="maze-node" data-id="2">② 判断 i < cc ?</div>
+                        <div class="maze-node" data-id="4">④ i = i+1</div>
+                    </div>
+                    <div class="maze-path" id="mazePath"></div>
+                </div>
+                <div style="text-align:center; margin-top:10px;"><button class="btn-primary" id="checkMazeBtn">验证顺序</button> <button class="btn-primary" style="background:#90A4AE" id="resetMazeBtn">重置</button></div>
+            </div>
+            <div id="p3Task2" class="hidden">
+                <h4>任务2：真假侦探</h4>
+                <div id="p3Quiz"></div>
+            </div>
+            <div style="text-align: right; margin-top: 20px;">
+                <button class="btn-primary hidden" id="toPhase4Btn">下一步：迁移应用 ⏩</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase4" class="phase-content">
+        <div class="card">
+            <h3 style="color:#2C3E50;">🚀 迁移应用</h3>
+            <div style="background:#f0f8ff; padding:15px; border-radius:8px; margin-bottom:20px;">
+                <strong>🏫 【新场景】老师批改试卷</strong><br>
+                全班有45个同学，成绩录入列表scores中。王老师用Python写找最高分的程序。
+            </div>
+            <div id="p4Quiz"></div>
+            
+            <div id="finalAward" class="hidden" style="margin-top:30px; text-align:center; padding:30px; background:linear-gradient(135deg, #1ABC9C, #16A085); border-radius:20px; color:white;">
+                <h2 style="margin:0 0 15px 0;">🎉 恭喜完成《循环小侦探》！</h2>
+                <p style="font-size:18px;">你已经掌握了循环结构的奥秘，能让程序不知疲倦地工作！</p>
+                <button class="btn-primary" style="background:white; color:#2C3E50; margin-top:15px;" onclick="window.parent.postMessage({type:'PHASE_COMPLETE'},'*')">返回主目录</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [], cp = 1, cr = 1, foundRounds = new Set([1]);
+const arr = [24, 91, 42, 108, 35];
+let r1i = 0, r1a = 0;
+
+function li(a, t, v){ il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function sToast(msg, isErr=false){
+    let t = document.getElementById('toast'); t.innerText = msg;
+    t.style.background = isErr ? '#F44336' : '#4CAF50';
+    t.style.display = 'block'; t.style.animation = isErr ? 'shake 0.5s' : 'fadeIn 0.3s';
+    setTimeout(()=>t.style.display='none', 2000);
+}
+function uHint(msg){ document.getElementById('hintBox').innerHTML = '💡 ' + msg; }
+
+function updateR1UI(){
+    document.getElementById('r1Arr').innerHTML = arr.map((v,idx)=>`<div class="data-item ${idx===r1i?'active':''}">${v}</div>`).join('');
+    document.getElementById('m_i').innerText = r1i;
+    document.getElementById('m_cond').innerText = `${r1i} < 5 (${r1i<5?'成立':'不成立'})`;
+    document.getElementById('m_a').innerText = r1a;
+    if(r1i < 5) document.getElementById('m_cmp').innerText = `${arr[r1i]} > ${r1a} ?`;
+    else document.getElementById('m_cmp').innerText = '循环结束';
+}
+
+function unlockRound(r){
+    if(r>4){ document.getElementById('toPhase2Btn').classList.remove('hidden'); document.getElementById('toPhase2Btn').classList.add('next-pulse'); return; }
+    foundRounds.add(r); document.getElementById('rbtn'+r).classList.remove('locked');
+}
+
+function switchRound(r){
+    if(!foundRounds.has(r)) return; cr = r;
+    document.querySelectorAll('.round-btn').forEach((b,i)=>b.classList.toggle('active', i+1===r));
+    document.querySelectorAll('.round-content').forEach((c,i)=>c.classList.toggle('hidden', i+1!==r));
+    li('switch_round', r, null);
+    if(r===2) uHint('拖动滑块，选择对应的循环次数答案。');
+    if(r===3) uHint('仔细对比两种方式的区别。');
+    if(r===4) uHint('结合前面学到的规律，独立选出正确的循环条件。');
+}
+
+function renderQuiz(cId, qs, cb){
+    let html = '';
+    qs.forEach((q,i)=>{
+        html += `<div style="margin-bottom:15px;"><strong>${i+1}. ${q.q}</strong><div class="quiz-option-group" id="${cId}_q${i}">`;
+        q.o.forEach((opt,j)=>{ html += `<div class="quiz-opt" onclick="ansQuiz('${cId}',${i},${j})">${opt}</div>`; });
+        html += `</div></div>`;
+    });
+    document.getElementById(cId).innerHTML = html;
+    window[cId+'_data'] = qs; window[cId+'_state'] = qs.map(()=>-1); window[cId+'_cb'] = cb;
+}
+window.ansQuiz = function(cId, qi, oi){
+    let qs = window[cId+'_data'], st = window[cId+'_state'], box = document.getElementById(`${cId}_q${qi}`);
+    Array.from(box.children).forEach(c=>c.className='quiz-opt');
+    let sel = box.children[oi]; sel.classList.add('selected'); st[qi] = oi;
+    li('quiz_ans', cId+'_'+qi, oi);
+    if(oi === qs[qi].a){ sel.classList.add('correct'); sToast('正确！'); }
+    else { sel.classList.add('wrong'); sToast('不对哦，再想想', true); return; }
+    if(st.every((v,i)=>v===qs[i].a)) window[cId+'_cb']();
+};
+
+function initPhase1(){
+    updateR1UI();
+    document.getElementById('r1NextBtn').onclick = ()=>{
+        if(r1i < 5){
+            if(arr[r1i] > r1a) r1a = arr[r1i];
+            r1i++; updateR1UI(); li('step', r1i, r1a);
+            if(r1i === 5){
+                sToast('循环结束！'); document.getElementById('r1NextBtn').disabled = true;
+                unlockRound(2); uHint('太棒了，进入下一轮探索滑块。');
+            }
+        }
+    };
+    
+    document.getElementById('dataSlider').oninput = e=>{
+        document.getElementById('sliderVal').innerText = e.target.value; li('slider', null, e.target.value);
+    };
+    
+    renderQuiz('q2Opts', [{q:'', o:['N-1次','N次','1次'], a:1}], ()=>{ unlockRound(3); uHint('回答正确，看看方式B怎么优化吧。'); });
+    renderQuiz('q3Opts', [{q:'', o:['因为数据变少了','第一个数已存A卡，无需和自己比','计算机会自动优化'], a:1}], ()=>{ unlockRound(4); uHint('原理掌握了，来自己写条件。'); });
+    renderQuiz('q4Opts', [{q:'', o:['i < 12','i <= 12','i < 11'], a:0}], ()=>{ unlockRound(5); uHint('全部探索完成，进入发现规律！'); });
+    
+    document.querySelectorAll('.round-btn').forEach((b,i)=>b.onclick=()=>switchRound(i+1));
+    document.getElementById('toPhase2Btn').onclick = ()=>goPhase(2);
+}
+
+function goPhase(p){
+    cp = p;
+    document.querySelectorAll('.tab-btn').forEach((b,i)=>{ b.classList.toggle('active', i+1===p); if(i+1<=p) b.classList.remove('locked'); });
+    document.querySelectorAll('.phase-content').forEach((c,i)=>c.classList.toggle('active', i+1===p));
+    li('switch_phase', p, null);
+    if(p===2) uHint('总结关于循环结构的知识点。');
+    if(p===3) uHint('把迷宫节点排好序，并完成真假判断。');
+    if(p===4) uHint('用学到的本领解决老师批改试卷的问题！');
+}
+
+function initPhase2(){
+    let qs = [
+        {q:'while循环的结构是：while ______ :', o:['判断条件','循环次数','数据列表'], a:0},
+        {q:'A卡=第一个数，数据量cc，循环条件i<cc，需循环____次。', o:['cc次','cc-1次','cc+1次'], a:1},
+        {q:'循环变量i每执行一次循环体，应该______。', o:['i = i + 1','i = i - 1','不变'], a:0},
+        {q:'当循环条件不再满足时，程序会______。', o:['继续循环','跳出循环','报错'], a:1}
+    ];
+    renderQuiz('p2Quiz', qs, ()=>{
+        document.getElementById('p2Summary').classList.remove('hidden'); uHint('完美！阅读总结后进入归纳验证。');
+    });
+    document.getElementById('toPhase3Btn').onclick = ()=>goPhase(3);
+}
+
+function initPhase3(){
+    let pNode = document.getElementById('mazePool');
+    let path = document.getElementById('mazePath');
+    let ans = ['1','2','3','4','5'];
+    let curAns = [];
+    
+    document.querySelectorAll('.maze-node').forEach(n=>{
+        n.onclick = ()=>{
+            if(n.parentElement === pNode){
+                path.appendChild(n); curAns.push(n.dataset.id);
+            }
+        };
+    });
+    
+    document.getElementById('resetMazeBtn').onclick = ()=>{
+        document.querySelectorAll('.maze-node').forEach(n=>pNode.appendChild(n)); curAns = [];
+    };
+    
+    document.getElementById('checkMazeBtn').onclick = ()=>{
+        if(curAns.join('') === ans.join('')){
+            sToast('顺序完全正确！'); document.getElementById('p3Task2').classList.remove('hidden');
+            uHint('迷宫走通了，接下来做真假判断。');
+        } else { sToast('顺序不对哦，点击重置再试一次', true); }
+        li('maze_check', curAns.join(''), curAns.join('')===ans.join(''));
+    };
+    
+    let qs = [
+        {q:'“while循环条件一直成立，会无限循环。”', o:['True','False'], a:0},
+        {q:'“A卡=第一个数，需循环cc次（cc是数据个数）。”', o:['True','False'], a:1},
+        {q:'“循环变量i的初始值可以随意设置，不影响次数。”', o:['True','False'], a:1}
+    ];
+    renderQuiz('p3Quiz', qs, ()=>{
+        document.getElementById('toPhase4Btn').classList.remove('hidden'); document.getElementById('toPhase4Btn').classList.add('next-pulse'); uHint('全部验证通过！去迁移应用吧。');
+    });
+    document.getElementById('toPhase4Btn').onclick = ()=>goPhase(4);
+}
+
+function initPhase4(){
+    let qs = [
+        {q:'如果用“A卡=0”的方式，程序需要循环多少次？', o:['44次','45次','46次'], a:1},
+        {q:'如果用“A卡=第一个成绩”，循环条件怎么写？', o:['i < 45','i <= 45','i < 44'], a:0},
+        {q:'代码: a=scores[0]; i=1; while i<5... 循环几次？', o:['5次','4次','3次'], a:1}
+    ];
+    renderQuiz('p4Quiz', qs, ()=>{
+        document.getElementById('finalAward').classList.remove('hidden'); uHint('恭喜，所有挑战完成！'); li('complete', null, true);
+    });
+}
+
+function collectPageData(){
+    return { timeSpentSeconds: Math.floor((Date.now()-ast)/1000), simulationData: { activityType: 'A2_Loop', status: !document.getElementById('finalAward').classList.contains('hidden') ? 'completed' : 'in_progress', interactions: il, finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) } } };
+}
+function rsd(d){
+    if(!d) return; let s = d.simulationData?.finalState || d;
+    if(s.foundRounds) foundRounds = new Set(s.foundRounds);
+    if(s.currentPhase) goPhase(s.currentPhase);
+    if(s.currentRound) switchRound(s.currentRound);
+}
+window.addEventListener('message', e=>{
+    if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData() }, '*');
+    if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+
+window.onload = ()=>{ initPhase1(); initPhase2(); initPhase3(); initPhase4(); };
+</script>
+</body>
+</html>

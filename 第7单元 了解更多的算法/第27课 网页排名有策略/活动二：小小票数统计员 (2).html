@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小小票数统计员</title>
+<style>
+body { background: linear-gradient(135deg, #E3F2FD, #BBDEFB); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.container { max-width: 1200px; margin: 0 auto; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 20px; }
+.header { text-align: center; margin-bottom: 30px; }
+.header h1 { color: #1976D2; margin: 0 0 10px 0; font-size: 28px; }
+.tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.tab-btn { padding: 12px 24px; border-radius: 12px; font-weight: 600; font-size: 16px; border: 2px solid #90CAF9; background: white; color: #1976D2; cursor: pointer; transition: all 0.3s; }
+.tab-btn.active { background: #2196F3; color: white; border-color: #2196F3; }
+.tab-btn.locked { background: #F5F5F5; color: #BDBDBD; border-color: #E0E0E0; cursor: not-allowed; }
+.tab-content { display: none; }
+.tab-content.active { display: block; animation: fadeIn 0.5s ease; }
+.hint-box { background: #E3F2FD; border-left: 4px solid #2196F3; padding: 16px; border-radius: 8px; margin-bottom: 20px; font-weight: 600; color: #1976D2; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #2196F3, #1976D2); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(33, 150, 243, 0.4); }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; }
+.toast.success { background: #4CAF50; } .toast.error { background: #F44336; } .toast.info { background: #2196F3; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(33, 150, 243, 0.4); } 50% { box-shadow: 0 0 0 15px rgba(33, 150, 243, 0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+.next-btn { display: block; margin: 30px auto 0; }
+.pulse-anim { animation: pulse 2s infinite; }
+
+.graph-area { position: relative; width: 400px; height: 300px; margin: 0 auto; background: #F5F9FF; border-radius: 16px; border: 2px solid #BBDEFB; }
+.node { position: absolute; width: 60px; height: 60px; background: white; border: 3px solid #2196F3; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; z-index: 2; cursor: pointer; }
+.n1 { top: 20px; left: 60px; } .n2 { top: 20px; right: 60px; }
+.n3 { bottom: 20px; left: 60px; } .n4 { bottom: 20px; right: 60px; }
+.arrow-line { 
+    position: absolute; 
+    height: 6px;
+    background-color: #90CAF9; 
+    transform-origin: 0 50%; 
+    cursor: pointer; 
+    transition: 0.3s; 
+    z-index: 1; 
+    border-top: 10px solid transparent;
+    border-bottom: 10px solid transparent;
+    background-clip: padding-box;
+    margin-top: -10px;
+}
+.arrow-line::after { 
+    content: ''; 
+    position: absolute; 
+    right: -12px; 
+    top: 50%; 
+    transform: translateY(-50%);
+    border-width: 8px 0 8px 12px; 
+    border-style: solid; 
+    border-color: transparent transparent transparent #90CAF9; 
+    transition: 0.3s;
+}
+.arrow-line:hover { background-color: #FF9800; } 
+.arrow-line:hover::after { border-left-color: #FF9800; }
+.arrow-line.viewed { background-color: #4CAF50; } 
+.arrow-line.viewed::after { border-left-color: #4CAF50; }
+
+.stats-table { width: 100%; border-collapse: collapse; margin-top: 20px; text-align: center; }
+.stats-table th, .stats-table td { border: 2px solid #E3F2FD; padding: 12px; }
+.stats-table th { background: #2196F3; color: white; }
+.fill-cell { background: #FFF9C4; cursor: pointer; font-weight: bold; position: relative; transition: 0.3s; }
+.fill-cell:hover { background: #FFF176; }
+.fill-cell.done { background: #C8E6C9; cursor: default; }
+.num-picker { position: absolute; top: 100%; left: 0; background: white; border: 1px solid #CCC; display: none; z-index: 10; flex-direction: row; box-shadow: 0 4px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden; }
+.num-picker.show { display: flex; }
+.num-btn { width: 40px; height: 40px; border: none; background: white; cursor: pointer; font-size: 16px; font-weight: bold; border-right: 1px solid #EEE; }
+.num-btn:hover { background: #E3F2FD; }
+
+.rank-area { display: flex; justify-content: space-around; margin-top: 20px; min-height: 120px; }
+.rank-box { width: 100px; height: 120px; border: 2px dashed #90CAF9; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #FAFAFA; }
+.rank-label { font-weight: bold; color: #1976D2; margin-bottom: 10px; }
+.draggable { width: 80px; padding: 10px 0; background: white; border: 2px solid #2196F3; border-radius: 8px; text-align: center; font-weight: bold; cursor: grab; user-select: none; }
+.drag-pool { display: flex; justify-content: center; gap: 15px; margin-top: 20px; padding: 20px; background: #E3F2FD; border-radius: 12px; }
+
+.quiz-group { margin-bottom: 20px; } .quiz-opts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E0E0E0; border-radius: 8px; cursor: pointer; background: white; font-weight: 600; transition: 0.3s; }
+.quiz-opt.selected { background: #2196F3; color: white; border-color: #2196F3; }
+.quiz-opt.correct { background: #4CAF50; color: white; border-color: #4CAF50; }
+.quiz-opt.wrong { background: #F44336; color: white; border-color: #F44336; }
+
+.match-area { display: flex; justify-content: space-between; margin-top: 20px; position: relative; }
+.match-col { display: flex; flex-direction: column; gap: 15px; width: 40%; }
+.match-item { padding: 15px; border: 2px solid #B0BEC5; border-radius: 12px; cursor: pointer; text-align: center; font-weight: bold; background: white; transition: 0.3s; }
+.match-item.active { border-color: #FF9800; background: #FFF3E0; transform: scale(1.05); }
+.match-item.matched { border-color: #4CAF50; background: #E8F5E9; cursor: default; }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<div class="container">
+    <div class="card header">
+        <h1>📊 小小票数统计员</h1>
+        <p>学会统计网页被链接的次数，计算网页的价值排名</p>
+    </div>
+
+    <div class="tabs" id="phaseTabs">
+        <button class="tab-btn active" onclick="switchPhase(1)">阶段一：动手探索</button>
+        <button class="tab-btn locked" id="tab2" onclick="switchPhase(2)">阶段二：发现规律</button>
+        <button class="tab-btn locked" id="tab3" onclick="switchPhase(3)">阶段三：归纳验证</button>
+        <button class="tab-btn locked" id="tab4" onclick="switchPhase(4)">阶段四：迁移应用</button>
+    </div>
+
+    <div id="phase1" class="tab-content active card">
+        <div class="hint-box" id="p1Hint">任务 1/4：点击图中所有的箭头，查看网页之间的链接关系。</div>
+        
+        <div class="graph-area">
+            <div class="node n1">网1</div><div class="node n2">网2</div>
+            <div class="node n3">网3</div><div class="node n4">网4</div>
+            <div class="arrow-line" id="a1_2" style="width: 150px; top: 47px; left: 125px;" onclick="viewArrow('a1_2')"></div>
+            <div class="arrow-line" id="a1_3" style="width: 130px; top: 82px; left: 87px; transform: rotate(90deg);" onclick="viewArrow('a1_3')"></div>
+            <div class="arrow-line" id="a2_3" style="width: 227px; top: 70.5px; left: 284px; transform: rotate(137.7deg);" onclick="viewArrow('a2_3')"></div>
+            <div class="arrow-line" id="a3_4" style="width: 150px; top: 247px; left: 125px;" onclick="viewArrow('a3_4')"></div>
+            <div class="arrow-line" id="a4_1" style="width: 227px; top: 223.5px; left: 284px; transform: rotate(-137.7deg);" onclick="viewArrow('a4_1')"></div>
+            <div class="arrow-line" id="a4_2" style="width: 130px; top: 212px; left: 307px; transform: rotate(-90deg);" onclick="viewArrow('a4_2')"></div>
+        </div>
+
+        <div id="statsSection" style="display: none; margin-top: 30px;">
+            <table class="stats-table">
+                <tr><th>网页</th><th>入链数量（被几个指）</th></tr>
+                <tr><td>网页1</td><td class="fill-cell" id="fc1" onclick="showPicker('fc1', 1)">点击填数字<div class="num-picker" id="np_fc1"></div></td></tr>
+                <tr><td>网页2</td><td class="fill-cell" id="fc2" onclick="showPicker('fc2', 2)">点击填数字<div class="num-picker" id="np_fc2"></div></td></tr>
+                <tr><td>网页3</td><td class="fill-cell" id="fc3" onclick="showPicker('fc3', 2)">点击填数字<div class="num-picker" id="np_fc3"></div></td></tr>
+                <tr><td>网页4</td><td class="fill-cell" id="fc4" onclick="showPicker('fc4', 1)">点击填数字<div class="num-picker" id="np_fc4"></div></td></tr>
+            </table>
+        </div>
+
+        <div id="rankSection" style="display: none; margin-top: 30px;">
+            <div class="hint-box">任务 3/4：根据刚才填写的入链数，将网页拖入对应的排名（入链多的在前）。</div>
+            <div class="rank-area">
+                <div class="rank-box" data-rank="1"><div class="rank-label">并列第1名<br>(2票)</div></div>
+                <div class="rank-box" data-rank="1"><div class="rank-label">并列第1名<br>(2票)</div></div>
+                <div class="rank-box" data-rank="2"><div class="rank-label">并列第3名<br>(1票)</div></div>
+                <div class="rank-box" data-rank="2"><div class="rank-label">并列第3名<br>(1票)</div></div>
+            </div>
+            <div class="drag-pool">
+                <div class="draggable" draggable="true" id="d1" data-val="2">网页1</div>
+                <div class="draggable" draggable="true" id="d2" data-val="1">网页2</div>
+                <div class="draggable" draggable="true" id="d3" data-val="1">网页3</div>
+                <div class="draggable" draggable="true" id="d4" data-val="2">网页4</div>
+            </div>
+        </div>
+
+        <div id="specialSection" style="display: none; margin-top: 30px;">
+            <div class="hint-box">任务 4/4：挑战特殊情况判断题！</div>
+            <div class="quiz-group" id="sq1">
+                <p>1. 如果一个网页自己链接了自己（自链接），在算排名时算不算入链？</p>
+                <div class="quiz-opts">
+                    <div class="quiz-opt" onclick="selOpt(this, 'sq1', false)">算，也是一票</div>
+                    <div class="quiz-opt" onclick="selOpt(this, 'sq1', true)">不算，自己投自己无效</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="sq2">
+                <p>2. 如果两个网页入链一样多，怎么办？</p>
+                <div class="quiz-opts">
+                    <div class="quiz-opt" onclick="selOpt(this, 'sq2', true)">并列排名，或者引入其他算法判断</div>
+                    <div class="quiz-opt" onclick="selOpt(this, 'sq2', false)">随机淘汰一个</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase2" class="tab-content card">
+        <div class="hint-box">请根据刚才的发现，完成规律归纳。</div>
+        <div class="quiz-group" id="q2_1">
+            <p>1. 网页的___决定了它在搜索引擎中的排名——越多排名越靠前。</p>
+            <div class="quiz-opts"><div class="quiz-opt" onclick="selOpt(this, 'q2_1', false)">出链数量</div><div class="quiz-opt" onclick="selOpt(this, 'q2_1', true)">入链数量</div></div>
+        </div>
+        <div class="quiz-group" id="q2_2">
+            <p>2. 在统计排名时，我们需要统计的是：</p>
+            <div class="quiz-opts"><div class="quiz-opt" onclick="selOpt(this, 'q2_2', false)">网页链接了几个其他网页</div><div class="quiz-opt" onclick="selOpt(this, 'q2_2', true)">几个其他网页链接了这个网页</div></div>
+        </div>
+        <div class="quiz-group" id="q2_3">
+            <p>3. 按入链数量排名时，入链数量___的网页会排在第一名。</p>
+            <div class="quiz-opts"><div class="quiz-opt" onclick="selOpt(this, 'q2_3', true)">最多</div><div class="quiz-opt" onclick="selOpt(this, 'q2_3', false)">最少</div></div>
+        </div>
+        <button class="btn-primary next-btn pulse-anim" id="btnP2Next" style="display: none;" onclick="unlockPhase(3)">进入阶段三</button>
+    </div>
+
+    <div id="phase3" class="tab-content card">
+        <div class="hint-box">请点击左侧卡片，再点击右侧对应的卡片进行配对连线。</div>
+        <div class="match-area">
+            <div class="match-col" id="colLeft">
+                <div class="match-item" id="m_L1" data-pair="R2">【出链】</div>
+                <div class="match-item" id="m_L2" data-pair="R1">【入链】</div>
+                <div class="match-item" id="m_L3" data-pair="R3">【入链最多的网页】</div>
+                <div class="match-item" id="m_L4" data-pair="R4">【入链最少的网页】</div>
+            </div>
+            <div class="match-col" id="colRight">
+                <div class="match-item" id="m_R1">A. 其他网页链接到这个网页</div>
+                <div class="match-item" id="m_R2">B. 这个网页链接到其他网页</div>
+                <div class="match-item" id="m_R3">C. 搜索结果排在最前面</div>
+                <div class="match-item" id="m_R4">D. 搜索结果排在最后面</div>
+            </div>
+        </div>
+        <button class="btn-primary next-btn pulse-anim" id="btnP3Next" style="display: none;" onclick="unlockPhase(4)">进入阶段四</button>
+    </div>
+
+    <div id="phase4" class="tab-content card">
+        <div class="hint-box">阅读案例并回答问题。</div>
+        <div style="background: #F5F5F5; padding: 20px; border-radius: 12px; margin-bottom: 20px;">
+            <h3>📚 图书馆荐书大赛</h3>
+            <p>《西游记》被2本书推荐；《三国演义》被2本书推荐；《水浒传》被3本书推荐；《红楼梦》被1本书推荐。</p>
+        </div>
+        <div class="quiz-group" id="q4_1">
+            <p>1. 如果把“被推荐”比作“网页入链”，哪本书应该排在推荐榜第一位？</p>
+            <div class="quiz-opts">
+                <div class="quiz-opt" onclick="selOpt(this, 'q4_1', false)">《西游记》</div><div class="quiz-opt" onclick="selOpt(this, 'q4_1', true)">《水浒传》</div><div class="quiz-opt" onclick="selOpt(this, 'q4_1', false)">《红楼梦》</div>
+            </div>
+        </div>
+        <div class="quiz-group" id="q4_2">
+            <p>2. 如果《水浒传》又写了一篇书评推荐了《西游记》，这会影响什么？</p>
+            <div class="quiz-opts">
+                <div class="quiz-opt" onclick="selOpt(this, 'q4_2', true)">《西游记》的入链增加</div><div class="quiz-opt" onclick="selOpt(this, 'q4_2', false)">《水浒传》的入链增加</div>
+            </div>
+        </div>
+        <div id="finalAward" class="hidden" style="text-align: center; margin-top: 30px; padding: 20px; background: #E8F5E9; border-radius: 16px; border: 2px solid #4CAF50;">
+            <h2 style="color: #4CAF50;">🎉 恭喜通关！</h2>
+            <p style="font-size: 18px; font-weight: bold;">入链越多的网页，搜索排名越靠前！</p>
+        </div>
+    </div>
+</div>
+
+<script>
+let cp = 1, cr = 1, ast = Date.now(), il = [];
+let viewedArrows = new Set(), fillDone = 0, qState = {};
+let activeMatch = null, matchCount = 0;
+
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function showToast(msg, type='info') {
+    let t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast ' + type; t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 2000);
+}
+function switchPhase(p) {
+    if(document.getElementById('tab'+p).classList.contains('locked')) return;
+    document.querySelectorAll('.tab-content, .tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('phase'+p).classList.add('active'); document.querySelectorAll('.tab-btn')[p-1].classList.add('active');
+    cp = p; li('switch_phase', p, null);
+}
+function unlockPhase(p) { document.getElementById('tab'+p).classList.remove('locked'); document.getElementById('btnP'+(p-1)+'Next').classList.remove('pulse-anim'); switchPhase(p); }
+
+function viewArrow(id) {
+    if(cr !== 1) return;
+    document.getElementById(id).classList.add('viewed'); viewedArrows.add(id); li('view_arrow', id, null);
+    if(viewedArrows.size === 6) {
+        cr = 2; document.getElementById('p1Hint').textContent = "任务 2/4：请观察箭头指向，点击表格填写入链数量！";
+        document.getElementById('statsSection').style.display = 'block'; showToast("第一步完成！开始填表", "success");
+    }
+}
+
+function showPicker(id, ans) {
+    if(cr !== 2 || document.getElementById(id).classList.contains('done')) return;
+    let p = document.getElementById('np_'+id); p.innerHTML = '';
+    for(let i=0; i<=4; i++) {
+        let b = document.createElement('button'); b.className='num-btn'; b.textContent=i;
+        b.onclick = (e) => { e.stopPropagation(); checkFill(id, i, ans); p.classList.remove('show'); };
+        p.appendChild(b);
+    }
+    document.querySelectorAll('.num-picker').forEach(el=>el.classList.remove('show')); p.classList.add('show');
+}
+function checkFill(id, val, ans) {
+    li('fill_num', id, val);
+    if(val === ans) {
+        document.getElementById(id).innerHTML = val; document.getElementById(id).classList.add('done');
+        showToast("填写正确！", "success"); fillDone++;
+        if(fillDone === 4) {
+            cr = 3; document.getElementById('rankSection').style.display = 'block';
+            document.getElementById('p1Hint').textContent = "任务 3/4：入链数越多越前！请拖拽网页卡片到排名框。";
+        }
+    } else showToast("数错了哦，再数数看有几个箭头指向它？", "error");
+}
+
+let dragged = null;
+document.querySelectorAll('.draggable').forEach(el => {
+    el.addEventListener('dragstart', e => { if(cr===3){ dragged = el; e.dataTransfer.setData('text/plain', ''); }});
+});
+document.querySelectorAll('.rank-box').forEach(box => {
+    box.addEventListener('dragover', e => e.preventDefault());
+    box.addEventListener('drop', e => {
+        if(!dragged || box.children.length > 1) return;
+        let expected = box.getAttribute('data-rank'); let val = dragged.getAttribute('data-val');
+        if(expected === val) { box.appendChild(dragged); dragged.setAttribute('draggable', 'false'); dragged.style.cursor='default'; showToast("放置正确！", "success"); checkRankDone(); }
+        else showToast("排序不对，再看看它的入链数", "error");
+    });
+});
+function checkRankDone() {
+    if(document.querySelectorAll('.drag-pool .draggable').length === 0) {
+        cr = 4; document.getElementById('specialSection').style.display = 'block';
+        document.getElementById('p1Hint').textContent = "任务 4/4：完成最后两道判断题即可过关！";
+    }
+}
+
+function selOpt(el, qid, isCorrect) {
+    if(qState[qid]) return;
+    let par = document.getElementById(qid); par.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('selected', 'wrong'));
+    el.classList.add('selected'); li('answer', qid, isCorrect);
+    if(isCorrect) {
+        el.classList.add('correct'); qState[qid] = true; showToast("正确！", "success");
+        if(qid==='sq1'||qid==='sq2') { if(qState.sq1 && qState.sq2) { showToast("阶段一通关！", "success"); unlockPhase(2); } }
+        else checkP2P4();
+    } else {
+        el.classList.add('wrong'); showToast("再想想看~", "error");
+    }
+}
+function checkP2P4() {
+    if(qState.q2_1 && qState.q2_2 && qState.q2_3) document.getElementById('btnP2Next').style.display = 'block';
+    if(qState.q4_1 && qState.q4_2) { document.getElementById('finalAward').classList.remove('hidden'); li('complete', 'activity', null); }
+}
+
+document.querySelectorAll('.match-item').forEach(el => {
+    el.onclick = () => {
+        if(el.classList.contains('matched')) return;
+        let isLeft = el.id.startsWith('m_L');
+        if(!activeMatch) { el.classList.add('active'); activeMatch = el; }
+        else {
+            if(activeMatch.id.startsWith('m_L') === isLeft) { activeMatch.classList.remove('active'); el.classList.add('active'); activeMatch = el; }
+            else {
+                let L = isLeft ? el : activeMatch; let R = isLeft ? activeMatch : el;
+                if(L.getAttribute('data-pair') === R.id.split('_')[1]) {
+                    L.classList.replace('active', 'matched'); R.classList.replace('active', 'matched');
+                    showToast("配对成功！", "success"); activeMatch = null; matchCount++;
+                    if(matchCount === 4) document.getElementById('btnP3Next').style.display = 'block';
+                } else { showToast("配对错误，再想想！", "error"); activeMatch.classList.remove('active'); activeMatch = null; }
+            }
+        }
+    };
+});
+
+function collectPageData(){ return { timeSpentSeconds: Math.floor((Date.now() - ast) / 1000), simulationData: { status: matchCount===4?'completed':'in_progress', interactions: il } }; }
+function rsd(d){ if(d?.finalState?.cp) { unlockPhase(d.finalState.cp); switchPhase(d.finalState.cp); } }
+window.addEventListener('message', e => { if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA', data:collectPageData(), html:document.documentElement.outerHTML}, '*'); if(e.data?.type==='RESTORE_DATA') rsd(e.data.data); });
+</script>
+</body>
+</html>

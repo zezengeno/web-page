@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>网络安全特训营</title>
+<style>
+body { background: linear-gradient(135deg, #fefce8, #fef9c3); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #854d0e; }
+.container { max-width: 1200px; margin: 0 auto; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 40px; box-shadow: 0 10px 40px rgba(133,77,14,0.1); border: 2px solid #fde047; margin-bottom: 20px; }
+.header { text-align: center; margin-bottom: 30px; }
+.header h1 { color: #854d0e; font-size: 32px; margin: 0 0 10px 0; }
+.header p { color: #ca8a04; font-size: 18px; margin: 0; }
+.tabs { display: flex; justify-content: center; gap: 12px; margin-bottom: 30px; flex-wrap: wrap; }
+.tab { padding: 12px 24px; border-radius: 99px; font-weight: bold; font-size: 16px; cursor: pointer; border: 2px solid #fde047; background: white; color: #eab308; transition: 0.3s; }
+.tab.active { background: #ca8a04; color: white; border-color: #ca8a04; box-shadow: 0 4px 12px rgba(202,138,4,0.3); }
+.tab.locked { background: #f1f5f9; color: #94a3b8; border-color: #e2e8f0; cursor: not-allowed; }
+.tab.completed { border-color: #10b981; color: #10b981; }
+.phase-content { display: none; animation: fadeIn 0.5s ease; }
+.phase-content.active { display: block; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 18px; border: none; cursor: pointer; background: linear-gradient(135deg, #eab308, #ca8a04); color: white; transition: 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(202,138,4,0.4); }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 16px 32px; border-radius: 16px; color: white; font-weight: bold; font-size: 18px; z-index: 999; display: none; }
+.toast.success { background: #10b981; } .toast.error { background: #ef4444; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.panel { background: #fefce8; border: 1px solid #fde047; border-radius: 16px; padding: 24px; }
+.slider-container { margin: 20px 0; }
+input[type="range"] { width: 100%; accent-color: #ca8a04; }
+.checkbox-group { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+.checkbox-lbl { display: flex; align-items: center; gap: 10px; font-weight: bold; cursor: pointer; }
+input[type="checkbox"] { width: 20px; height: 20px; accent-color: #ca8a04; }
+.dashboard { background: #1e3a8a; color: white; padding: 20px; border-radius: 16px; margin-top: 20px; text-align: center; }
+.dashboard h2 { margin: 0 0 10px 0; color: #fde047; }
+.meter { height: 20px; background: #3b82f6; border-radius: 10px; overflow: hidden; margin: 15px 0; }
+.meter-fill { height: 100%; background: #10b981; width: 0%; transition: 0.5s; }
+.quiz-group { margin-bottom: 30px; background: #f8fafc; padding: 24px; border-radius: 16px; border: 1px solid #e2e8f0; }
+.quiz-title { font-weight: bold; font-size: 18px; color: #854d0e; margin-bottom: 16px; }
+.quiz-opt { padding: 12px 20px; border: 2px solid #cbd5e1; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: bold; color: #475569; margin-bottom: 10px; }
+.quiz-opt.correct { background: #10b981; border-color: #10b981; color: white; }
+.quiz-opt.wrong { background: #ef4444; border-color: #ef4444; color: white; animation: shake 0.5s; }
+.drag-area { display: flex; gap: 20px; margin-top: 20px; }
+.drop-zone { flex: 1; border: 2px dashed #ca8a04; border-radius: 12px; padding: 20px; min-height: 150px; background: #fefce8; }
+.drop-zone h4 { margin: 0 0 15px 0; text-align: center; color: #854d0e; }
+.drag-item { padding: 10px 15px; background: white; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 10px; cursor: grab; font-weight: bold; color: #1e3a8a; text-align: center; }
+.drag-item.dragging { opacity: 0.5; }
+.build-area { margin-top: 30px; padding: 20px; background: #f1f5f9; border-radius: 12px; }
+.blocks-pool { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+.block { padding: 10px 15px; background: #3b82f6; color: white; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+.block:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(59,130,246,0.3); }
+.sentence-box { min-height: 50px; border: 2px dashed #94a3b8; border-radius: 8px; padding: 10px; display: flex; flex-wrap: wrap; gap: 10px; background: white; }
+.teacher-msg { background: #fefce8; border: 2px solid #fde047; padding: 30px; border-radius: 16px; margin-top: 30px; font-size: 18px; color: #854d0e; display: none; text-align: center; }
+.cert-icon { font-size: 60px; margin-bottom: 10px; }
+.hidden { display: none !important; }
+.pulse-btn { animation: pulse 2s infinite; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(234,179,8,0.6); } 70% { box-shadow: 0 0 0 15px rgba(234,179,8,0); } 100% { box-shadow: 0 0 0 0 rgba(234,179,8,0); } }
+@media(max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } .drag-area { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+<div class="header">
+<h1>🎖️ 网络安全特训营</h1>
+<p>第15课 简单密码易破解 · 综合实践活动</p>
+</div>
+<div class="tabs" id="phaseTabs">
+<div class="tab active" data-phase="1">阶段一：动手探索</div>
+<div class="tab locked" data-phase="2">阶段二：发现规律</div>
+<div class="tab locked" data-phase="3">阶段三：归纳验证</div>
+<div class="tab locked" data-phase="4">阶段四：迁移应用</div>
+</div>
+<div class="card phase-content active" id="phase1">
+<div class="grid-2">
+<div class="panel">
+<h3>🔧 密码方案设计器</h3>
+<div class="slider-container">
+<label><strong>密码长度：<span id="lenVal">8</span> 位</strong></label>
+<input type="range" id="pLen" min="4" max="12" value="8" oninput="ud()">
+</div>
+<div class="checkbox-group">
+<label class="checkbox-lbl"><input type="checkbox" id="cNum" checked disabled> 包含数字 (0-9, 10种)</label>
+<label class="checkbox-lbl"><input type="checkbox" id="cLow" onchange="ud()"> 包含小写字母 (a-z, 26种)</label>
+<label class="checkbox-lbl"><input type="checkbox" id="cUp" onchange="ud()"> 包含大写字母 (A-Z, 26种)</label>
+<label class="checkbox-lbl"><input type="checkbox" id="cSym" onchange="ud()"> 包含符号 (!@#, 32种)</label>
+</div>
+<p style="margin-top:20px; font-size:14px; color:#64748b;">(注：黑客计算机速度假设为每秒1亿次)</p>
+</div>
+<div class="dashboard">
+<h2>📊 密码强度仪表盘</h2>
+<div style="font-size:24px; font-weight:bold;" id="dTotal">总组合数: 计算中...</div>
+<div class="meter"><div class="meter-fill" id="dMeter"></div></div>
+<div style="font-size:20px; color:#fde047;" id="dTime">破解时间: 计算中...</div>
+<div style="font-size:24px; font-weight:bold; margin-top:15px;" id="dEval">安全评级: 极弱 ❌</div>
+</div>
+</div>
+<div class="text-center" style="margin-top: 30px;">
+<button class="btn-primary hidden" id="nextPhase1Btn" onclick="gp(2)">设计完成，进入发现规律 ➔</button>
+</div>
+</div>
+<div class="card phase-content" id="phase2">
+<div id="qGroup1"></div>
+<div class="text-center" style="margin-top: 30px;">
+<button class="btn-primary hidden" id="nextPhase2Btn" onclick="gp(3)">掌握规律，进入归纳验证 ➔</button>
+</div>
+</div>
+<div class="card phase-content" id="phase3">
+<div class="quiz-group">
+<div class="quiz-title">题目1：拖拽归类</div>
+<div class="drag-area">
+<div class="drop-zone" id="dz1" data-type="strong"><h4>提高密码强度的方法</h4></div>
+<div class="drop-zone" id="dz2" data-type="sys"><h4>系统防护措施</h4></div>
+</div>
+<div id="dragItems" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:20px; padding:20px; background:#f1f5f9; border-radius:12px;">
+<div class="drag-item" draggable="true" data-type="strong">增加密码长度</div>
+<div class="drag-item" draggable="true" data-type="sys">限制输错次数</div>
+<div class="drag-item" draggable="true" data-type="strong">使用大小写字母</div>
+<div class="drag-item" draggable="true" data-type="sys">使用验证码</div>
+<div class="drag-item" draggable="true" data-type="strong">添加符号</div>
+</div>
+</div>
+<div class="quiz-group">
+<div class="quiz-title">题目2：积木拼搭（按正确顺序点击积木，组成安全策略）</div>
+<p>任务：安全密码应该满足哪些条件？（共4块）</p>
+<div class="blocks-pool" id="blocks">
+<div class="block" onclick="ab(this)">长度至少8位</div>
+<div class="block" onclick="ab(this)">包含大小写数字和符号</div>
+<div class="block" onclick="ab(this)">不包含个人信息</div>
+<div class="block" onclick="ab(this)">不使用弱密码</div>
+</div>
+<div class="sentence-box" id="sBox"></div>
+<button onclick="cb()" style="margin-top:10px; padding:8px 16px; border-radius:8px; border:none; background:#10b981; color:white; cursor:pointer; font-weight:bold;">验证句子</button>
+</div>
+<div class="text-center" style="margin-top: 30px;">
+<button class="btn-primary hidden" id="nextPhase3Btn" onclick="gp(4)">验证通过，进入最终挑战 ➔</button>
+</div>
+</div>
+<div class="card phase-content" id="phase4">
+<div class="quiz-group" style="background: #e0f2fe; border-color: #bae6fd;">
+<h3>🏦 场景：银行APP密码设置</h3>
+<p>黑客每秒10亿次。方案推荐：</p>
+<ul>
+<li><strong>方案1</strong>：6位数字 (100万种)</li>
+<li><strong>方案2</strong>：8位字母+数字 (每位36种，约2.8万亿种)</li>
+<li><strong>方案3</strong>：6位数字+字母+符号 (每位94种，约6899亿种)</li>
+</ul>
+</div>
+<div id="qGroup4"></div>
+<div class="teacher-msg" id="teacherMsg2">
+<div class="cert-icon">🎖️</div>
+<h2>恭喜你，获得“网络安全卫士”证书！</h2>
+<p style="text-align:left; max-width:600px; margin:20px auto;">
+<strong>核心知识回顾：</strong><br>
+1. 密码总组合数 = 每位可能性个数 ^ 密码位数<br>
+2. 暴力破解时间 = 总组合数 ÷ 计算机速度<br>
+3. 安全密码：长度足、字符丰富、避个人信息、避弱密码<br>
+4. 系统防护：输错限制 + 验证码
+</p>
+<strong style="color:#ca8a04; font-size:22px;">我会设置安全的密码，保护个人信息！</strong>
+</div>
+</div>
+</div>
+<script>
+let ast = Date.now(), il = [];
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast)/1000), action: a, target: t, value: v }); }
+let cp = 1, expDone = false;
+function st(msg, type='info') {
+const el = document.getElementById('toast');
+el.textContent = msg; el.className = 'toast ' + type; el.style.display = 'block';
+setTimeout(() => el.style.display = 'none', 3000);
+}
+function ud() {
+const len = parseInt(document.getElementById('pLen').value);
+document.getElementById('lenVal').textContent = len;
+let chars = 10;
+if(document.getElementById('cLow').checked) chars += 26;
+if(document.getElementById('cUp').checked) chars += 26;
+if(document.getElementById('cSym').checked) chars += 32;
+const total = Math.pow(chars, len);
+const timeSec = total / 100000000;
+document.getElementById('dTotal').textContent = `总组合数: ${total > 100000000 ? (total/100000000).toFixed(0)+'亿' : total}`;
+if(timeSec < 1) { document.getElementById('dTime').textContent = "破解时间: < 1秒"; document.getElementById('dMeter').style.width = '10%'; document.getElementById('dMeter').style.background = '#ef4444'; document.getElementById('dEval').innerHTML = "安全评级: 极弱 ❌"; }
+else if(timeSec < 60) { document.getElementById('dTime').textContent = `破解时间: 约${timeSec.toFixed(0)}秒`; document.getElementById('dMeter').style.width = '30%'; document.getElementById('dMeter').style.background = '#f59e0b'; document.getElementById('dEval').innerHTML = "安全评级: 弱 ⚠️"; }
+else if(timeSec < 3600) { document.getElementById('dTime').textContent = `破解时间: 约${(timeSec/60).toFixed(0)}分钟`; document.getElementById('dMeter').style.width = '60%'; document.getElementById('dMeter').style.background = '#3b82f6'; document.getElementById('dEval').innerHTML = "安全评级: 中等 🛡️"; }
+else { document.getElementById('dTime').textContent = `破解时间: > 1小时`; document.getElementById('dMeter').style.width = '100%'; document.getElementById('dMeter').style.background = '#10b981'; document.getElementById('dEval').innerHTML = "安全评级: 强 ✅✅"; expDone = true; document.getElementById('nextPhase1Btn').classList.remove('hidden'); document.getElementById('nextPhase1Btn').classList.add('pulse-btn'); }
+li('design_pwd', 'len:'+len+',chars:'+chars, timeSec);
+}
+function gp(p) {
+cp = p; document.querySelectorAll('.phase-content').forEach(el => el.classList.remove('active'));
+document.getElementById('phase'+p).classList.add('active');
+document.querySelectorAll('.tab').forEach(el => {
+const d = parseInt(el.getAttribute('data-phase'));
+if(d < p) { el.classList.remove('active', 'locked'); el.classList.add('completed'); el.textContent = el.textContent.replace('阶段', '✅ 阶段'); }
+else if(d === p) { el.classList.remove('locked', 'completed'); el.classList.add('active'); }
+});
+li('enter_phase', 'global', p);
+}
+const qd = [
+{p:2, id:1, q:'在相同位数下，哪种字符类型组合最难破解？', o:['数字+大小写字母+符号', '数字+大小写字母', '仅数字', '仅字母'], a:0},
+{p:2, id:2, q:'以下哪个因素对密码强度影响最大？', o:['字符类型的丰富程度', '是否有重复字符', '是否容易记住'], a:0},
+{p:2, id:3, q:'设置既安全又好记的密码最好策略是？', o:['用一句有意义句子首字母+数字+符号', '用生日+名字', '12345678'], a:0},
+{p:4, id:4, q:'方案1(6位数字)破解时间是？(100万种，10亿次/秒)', o:['0.001秒', '0.01秒', '0.1秒'], a:0},
+{p:4, id:5, q:'方案2(8位，每位36种)总数约多少？', o:['约2.8万亿种', '约280亿种', '约2800万种'], a:0},
+{p:4, id:6, q:'方案3(6位，每位94种)总数和时间约是？', o:['约6899亿种，约690秒', '约6899亿种，约6.9秒', '约6.9万亿种'], a:1},
+{p:4, id:7, q:'综合安全和体验，银行APP推荐哪个？', o:['方案1', '方案2', '方案3(6位好记，7秒配合锁定已安全)'], a:2}
+];
+let qs = {};
+function bq() {
+[2,4].forEach(p => {
+const ct = document.getElementById(p===2 ? 'qGroup1' : 'qGroup4');
+qd.filter(q => q.p === p).forEach(q => {
+qs[q.id] = -1;
+const d = document.createElement('div'); d.className = 'quiz-group';
+d.innerHTML = `<div class="quiz-title">${q.q}</div>
+${q.o.map((o,i) => `<div class="quiz-opt" id="qo_${q.id}_${i}" onclick="sq(${q.id},${i},${q.a},${p})">${o}</div>`).join('')}`;
+ct.appendChild(d);
+});
+});
+}
+function sq(qid, idx, ans, p) {
+qd.find(q=>q.id===qid).o.forEach((_,i) => document.getElementById(`qo_${qid}_${i}`).className = 'quiz-opt');
+const el = document.getElementById(`qo_${qid}_${idx}`);
+if(idx === ans) { el.classList.add('correct'); qs[qid] = 1; st('正确！', 'success'); }
+else { el.classList.add('wrong'); qs[qid] = 0; st('再想想', 'error'); }
+li('answer_quiz', qid, idx === ans);
+if(qd.filter(q => q.p === p).every(q => qs[q.id] === 1)) {
+if(p === 2) { document.getElementById('nextPhase2Btn').classList.remove('hidden'); document.getElementById('nextPhase2Btn').classList.add('pulse-btn'); }
+if(p === 4) { document.getElementById('teacherMsg2').style.display = 'block'; }
+}
+}
+function idg() {
+const items = document.querySelectorAll('.drag-item'), zones = document.querySelectorAll('.drop-zone');
+let dg = null;
+items.forEach(i => {
+i.addEventListener('dragstart', () => { dg = i; setTimeout(()=>i.classList.add('dragging'), 0); });
+i.addEventListener('dragend', () => { dg = null; i.classList.remove('dragging'); ck3(); });
+});
+zones.forEach(z => {
+z.addEventListener('dragover', e => e.preventDefault());
+z.addEventListener('drop', () => { if(dg && z.getAttribute('data-type') === dg.getAttribute('data-type')) { z.appendChild(dg); st('归类正确！', 'success'); dg.style.borderColor='#10b981'; } else { st('放错地方啦，再想想', 'error'); } });
+});
+}
+function ab(el) {
+document.getElementById('sBox').appendChild(el);
+}
+function cb() {
+const sb = document.getElementById('sBox');
+if(sb.children.length === 4) {
+st('拼装完成！这就是一个强密码策略。', 'success');
+Array.from(sb.children).forEach(c => c.style.background = '#10b981');
+ck3();
+} else { st('积木没选全，或者顺序不对', 'error'); }
+}
+function ck3() {
+const dz1 = document.getElementById('dz1').querySelectorAll('.drag-item').length;
+const dz2 = document.getElementById('dz2').querySelectorAll('.drag-item').length;
+const sb = document.getElementById('sBox').children.length === 4;
+if(dz1 === 3 && dz2 === 2 && sb) {
+document.getElementById('nextPhase3Btn').classList.remove('hidden');
+document.getElementById('nextPhase3Btn').classList.add('pulse-btn');
+}
+}
+function collectPageData() { return { timeSpentSeconds: Math.floor((Date.now() - ast) / 1000), simulationData: { activityType: 'quiz_challenge', status: document.getElementById('teacherMsg2').style.display === 'block' ? 'completed' : 'in_progress', interactions: il, finalState: { currentPhase: cp } } }; }
+function rsd(d) { if(!d) return; let s = d.simulationData?.finalState || d; if(s.currentPhase) gp(s.currentPhase); }
+window.addEventListener('message', e => { if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*'); if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data); });
+window.onload = () => { ud(); bq(); idg(); };
+</script>
+</body>
+</html>

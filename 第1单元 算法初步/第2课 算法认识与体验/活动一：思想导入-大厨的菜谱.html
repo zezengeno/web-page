@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>思想导入：大厨的菜谱</title>
+<style>
+    :root {
+        --primary: #FF5722;
+        --primary-light: #FFCCBC;
+        --bg-color: #FBE9E7;
+        --text-color: #333;
+        --gray: #B0BEC5;
+    }
+    body {
+        background: linear-gradient(135deg, var(--bg-color), #FFF3E0);
+        min-height: 100vh;
+        font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        margin: 0; padding: 20px; line-height: 1.6; color: var(--text-color);
+        user-select: none;
+    }
+    .container { max-width: 1000px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 24px; }
+    h1 { color: var(--primary); font-size: 28px; margin: 0; text-shadow: 1px 1px 2px rgba(0,0,0,0.1); }
+    .subtitle { color: #666; font-size: 16px; margin-top: 8px; }
+    
+    /* Tabs */
+    .tabs { display: flex; justify-content: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab {
+        padding: 10px 20px; border-radius: 20px; font-weight: bold; background: #fff;
+        color: var(--gray); border: 2px solid var(--gray); cursor: not-allowed; transition: all 0.3s;
+    }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .tab.completed { background: #4CAF50; color: #fff; border-color: #4CAF50; cursor: pointer; }
+
+    /* Hint Box & Toast */
+    .hint-box {
+        background: #fff; border-left: 6px solid var(--primary); padding: 16px 20px;
+        border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 20px;
+        font-size: 18px; font-weight: bold; display: flex; align-items: center; gap: 12px;
+    }
+    .toast {
+        position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+        padding: 14px 28px; border-radius: 14px; color: white; background: rgba(0,0,0,0.8);
+        font-weight: 600; font-size: 16px; z-index: 999; display: none; text-align: center;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    /* Common Card */
+    .card {
+        background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.08); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 20px;
+    }
+    .hidden { display: none !important; }
+
+    /* Phase 1: Explore */
+    .workspace { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+    .source-cards { background: #f5f5f5; padding: 16px; border-radius: 16px; min-height: 200px; }
+    .timeline-area { background: #FFF3E0; padding: 16px; border-radius: 16px; position: relative; }
+    .step-card {
+        background: white; border: 2px solid var(--primary); border-radius: 12px; padding: 12px;
+        margin-bottom: 10px; cursor: grab; font-weight: bold; display: flex; align-items: center; gap: 8px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .step-card:active { cursor: grabbing; }
+    .drop-zone {
+        display: flex; gap: 10px; flex-wrap: wrap; background: rgba(255,255,255,0.5);
+        border: 2px dashed #FFB74D; border-radius: 12px; min-height: 80px; padding: 10px; margin-bottom: 20px;
+    }
+    .btn {
+        display: block; width: 100%; padding: 14px; border-radius: 14px; font-size: 18px; font-weight: bold;
+        border: none; cursor: pointer; color: white; transition: 0.3s;
+    }
+    .btn-primary { background: var(--primary); }
+    .btn-primary:hover { background: #E64A19; transform: translateY(-2px); }
+    .btn-primary:disabled { background: var(--gray); cursor: not-allowed; transform: none; }
+    .btn-success { background: #4CAF50; margin-top: 20px;}
+    .btn-success:hover { background: #388E3C; }
+    
+    .animation-screen {
+        height: 120px; background: #333; border-radius: 12px; display: flex;
+        align-items: center; justify-content: center; color: white; font-size: 24px; margin-top: 20px;
+    }
+
+    /* Phase 2: Discover */
+    .compare-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+    .compare-table th, .compare-table td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+    .compare-table th { background: var(--primary-light); color: #D84315; }
+    .quiz-area { font-size: 18px; line-height: 2.2; }
+    .quiz-slot {
+        display: inline-block; padding: 4px 16px; border-bottom: 2px solid var(--primary);
+        min-width: 80px; text-align: center; color: var(--primary); font-weight: bold; cursor: pointer;
+        background: #fff3e0; border-radius: 8px 8px 0 0;
+    }
+    .options-bubble {
+        position: absolute; background: white; border-radius: 12px; padding: 10px;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.2); display: flex; gap: 10px; z-index: 100;
+    }
+    .opt-btn { padding: 6px 12px; border: 1px solid #ddd; border-radius: 8px; background: #fafafa; cursor: pointer;}
+    .opt-btn:hover { background: var(--primary-light); border-color: var(--primary); }
+
+    /* Phase 3: Conclude */
+    .stamp-area { display: flex; flex-direction: column; gap: 16px; }
+    .stamp-item {
+        padding: 16px; border: 2px solid #eee; border-radius: 12px; font-size: 16px;
+        display: flex; justify-content: space-between; align-items: center; background: #fafafa;
+    }
+    .stamp-btns { display: flex; gap: 10px; }
+    .stamp-btn { padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: bold; border: 2px solid transparent;}
+    .stamp-btn.yes { background: #E8F5E9; color: #2E7D32; border-color:#A5D6A7;}
+    .stamp-btn.no { background: #FFEBEE; color: #C62828; border-color:#EF9A9A;}
+
+    /* Phase 4: Apply */
+    .quiz-box { margin-bottom: 20px; padding: 16px; background: #f9f9f9; border-radius: 12px; border-left: 4px solid var(--primary); }
+    .mcq-opt {
+        display: block; padding: 12px 16px; border: 2px solid #ddd; border-radius: 8px;
+        margin-top: 10px; cursor: pointer; font-weight: bold; background: white; transition: 0.2s;
+    }
+    .mcq-opt:hover { border-color: var(--primary); }
+    .mcq-opt.selected { background: var(--primary-light); border-color: var(--primary); }
+    .mcq-opt.correct { background: #C8E6C9; border-color: #4CAF50; }
+    .mcq-opt.wrong { background: #FFCDD2; border-color: #F44336; }
+
+    /* Animations */
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 87, 34, 0.4); } 70% { box-shadow: 0 0 0 15px rgba(255, 87, 34, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 87, 34, 0); } }
+    .pulse-btn { animation: pulse 2s infinite; }
+    .fade-in { animation: fadeIn 0.5s ease; }
+    .shake { animation: shake 0.4s; }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<div class="container">
+    <header>
+        <h1>🍳 大厨的菜谱</h1>
+        <div class="subtitle">第一关：什么是算法？</div>
+    </header>
+
+    <div class="tabs" id="tabs">
+        <div class="tab active" id="tab1">🔍 动手探索</div>
+        <div class="tab" id="tab2">🔬 发现规律</div>
+        <div class="tab" id="tab3">✅ 归纳验证</div>
+        <div class="tab" id="tab4">🚀 迁移应用</div>
+    </div>
+
+    <main>
+        <div class="hint-box" id="hintBox">💡 请将左侧的步骤拖入时间轴，点击【执行】。</div>
+
+        <!-- 阶段一：动手探索 -->
+        <section id="phase1" class="card fade-in">
+            <h3 style="margin-top:0;">第 <span id="roundNum">1</span>/3 轮：<span id="roundName">完美菜谱</span></h3>
+            <div class="workspace">
+                <div class="source-cards" id="sourceCards" ondragover="allowDrop(event)" ondrop="drop(event, 'source')">
+                    <!-- Cards injected by JS -->
+                </div>
+                <div class="timeline-area">
+                    <div style="font-weight:bold; margin-bottom:8px;">执行时间轴 (按顺序排列)：</div>
+                    <div class="drop-zone" id="dropZone" ondragover="allowDrop(event)" ondrop="drop(event, 'target')">
+                        <!-- Drop area -->
+                    </div>
+                    <button class="btn btn-primary" id="execBtn" onclick="executeRecipe()">▶ 执行菜谱</button>
+                    <div class="animation-screen" id="animScreen">等待执行...</div>
+                </div>
+            </div>
+            <button class="btn btn-success hidden pulse-btn" id="nextPhase1Btn" onclick="goPhase(2)">🎉 探索完成！进入【发现规律】</button>
+        </section>
+
+        <!-- 阶段二：发现规律 -->
+        <section id="phase2" class="card hidden">
+            <h3>🔬 实验记录本</h3>
+            <table class="compare-table">
+                <tr><th>执行情况</th><th>步骤特点</th><th>结果</th></tr>
+                <tr><td>第1轮</td><td>顺序正确，动作明确</td><td>✅ 成功做出一盘菜</td></tr>
+                <tr><td>第2轮</td><td>顺序错误</td><td>❌ 搞砸了</td></tr>
+                <tr><td>第3轮</td><td>使用模糊词“适量”</td><td>💥 机器人崩溃无法执行</td></tr>
+            </table>
+            <div class="quiz-area" style="background:#f9f9f9; padding:20px; border-radius:12px;">
+                通过下厨体验发现，解决问题（做菜）的方法就是一系列 <span class="quiz-slot" data-key="q1" onclick="showOptions(this, ['操作步骤', '随意动作'], '操作步骤')">❓点击填空</span>。
+                这些步骤必须是 <span class="quiz-slot" data-key="q2" onclick="showOptions(this, ['明确的', '模糊的'], '明确的')">❓点击填空</span>，
+                并且一定要有正确的 <span class="quiz-slot" data-key="q3" onclick="showOptions(this, ['先后次序', '颜色'], '先后次序')">❓点击填空</span>。
+            </div>
+            <div id="teacherCard" class="hidden" style="margin-top:20px; background:#E3F2FD; border-left:4px solid #2196F3; padding:15px; border-radius:8px;">
+                <strong>👨‍🏫 老师点睛：</strong>“像这样，通过明确的、可执行的操作步骤描述的问题求解方案，我们就称之为——算法。”
+            </div>
+            <button class="btn btn-success hidden pulse-btn" id="nextPhase2Btn" onclick="goPhase(3)" style="margin-top: 20px;">进入【归纳验证】</button>
+        </section>
+
+        <!-- 阶段三：归纳验证 -->
+        <section id="phase3" class="card hidden">
+            <h3>✅ 工程师盖章鉴定</h3>
+            <p style="color:#666;">请鉴定以下描述是否符合“计算机算法”的要求（明确、可执行）。</p>
+            <div class="stamp-area" id="stampArea">
+                <div class="stamp-item">
+                    <span>1. “把大象装进冰箱：打开门，装大象，关上门。”</span>
+                    <div class="stamp-btns">
+                        <button class="stamp-btn yes" onclick="checkStamp(this, true, true)">✅ 明确算法</button>
+                        <button class="stamp-btn no" onclick="checkStamp(this, false, true)">❌ 模糊描述</button>
+                    </div>
+                </div>
+                <div class="stamp-item">
+                    <span>2. “放一点点葱花，炒差不多熟了就行。”</span>
+                    <div class="stamp-btns">
+                        <button class="stamp-btn yes" onclick="checkStamp(this, true, false)">✅ 明确算法</button>
+                        <button class="stamp-btn no" onclick="checkStamp(this, false, false)">❌ 模糊描述</button>
+                    </div>
+                </div>
+                <div class="stamp-item">
+                    <span>3. “第1步输入密码，第2步比对，正确就开锁。”</span>
+                    <div class="stamp-btns">
+                        <button class="stamp-btn yes" onclick="checkStamp(this, true, true)">✅ 明确算法</button>
+                        <button class="stamp-btn no" onclick="checkStamp(this, false, true)">❌ 模糊描述</button>
+                    </div>
+                </div>
+            </div>
+            <button class="btn btn-success hidden pulse-btn" id="nextPhase3Btn" onclick="goPhase(4)" style="margin-top: 20px;">进入【迁移应用】</button>
+        </section>
+
+        <!-- 阶段四：迁移应用 -->
+        <section id="phase4" class="card hidden">
+            <h3>🚀 场景应用：自动洗手液机</h3>
+            <p>日常生活中到处都是算法，看看自动洗手液机。</p>
+            <div class="quiz-box">
+                <p>1. 自动洗手液机的工作包含算法吗？</p>
+                <div class="mcq-opt" onclick="checkMCQ(this, 1, 'A')">A. 包含，它有明确的感应和出液步骤</div>
+                <div class="mcq-opt" onclick="checkMCQ(this, 1, 'B')">B. 不包含，只有数学计算才叫算法</div>
+            </div>
+            <div class="quiz-box">
+                <p>2. 以下哪个步骤顺序是正确的？</p>
+                <div class="mcq-opt" onclick="checkMCQ(this, 2, 'A')">A. 挤出洗手液 → 感应到手靠近</div>
+                <div class="mcq-opt" onclick="checkMCQ(this, 2, 'B')">B. 感应到手靠近 → 挤出洗手液</div>
+            </div>
+            <div id="finalAward" class="hidden" style="margin-top:20px; background:#E8F5E9; border:2px dashed #4CAF50; padding:20px; border-radius:12px; text-align:center;">
+                <h2 style="color:#2E7D32; margin:0 0 10px 0;">🎉 恭喜通关！</h2>
+                <p style="margin:0;"><strong>知识卡片：</strong>日常做事中包含着算法。算法就是解决问题的<strong>明确、可执行</strong>的步骤，且必须按<strong>正确次序</strong>执行！</p>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- Option Bubble Container -->
+<div id="bubbleBox" class="options-bubble hidden"></div>
+
+<script>
+    // --- Global State ---
+    let ast = Date.now(), il = [];
+    let cp = 1, cr = 1;
+    let foundRounds = new Set();
+    
+    // --- Data Collection API ---
+    function li(a, t, v){
+        il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v });
+    }
+    function collectPageData(){
+        let isDone = !document.getElementById('finalAward').classList.contains('hidden');
+        return {
+            timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+            simulationData: {
+                activityType: 'quiz_challenge', status: isDone ? 'completed' : 'in_progress', interactions: il,
+                finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) },
+                tasks: [
+                    { taskName: '完成三轮探索', isPassed: foundRounds.size >= 3 },
+                    { taskName: '完成发现规律', isPassed: !document.getElementById('nextPhase3Btn').classList.contains('hidden') },
+                    { taskName: '通过迁移应用', isPassed: isDone }
+                ]
+            }
+        };
+    }
+    function rsd(d){
+        if(!d) return; let s = d.simulationData?.finalState || d;
+        if(s.currentPhase) { for(let i=1;i<s.currentPhase;i++){ goPhase(i+1, true); } }
+        if(s.foundRounds) foundRounds = new Set(s.foundRounds);
+        if(s.currentRound) { cr = s.currentRound; initRound(); }
+    }
+    window.addEventListener('message', function(e){
+        if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+        if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+    });
+
+    // --- Utility ---
+    function showToast(msg) {
+        let t = document.getElementById('toast');
+        t.innerText = msg; t.style.display = 'block';
+        setTimeout(() => { t.style.display = 'none'; }, 2000);
+    }
+    function updateHint(msg) { document.getElementById('hintBox').innerHTML = '💡 ' + msg; }
+
+    // --- Phase Management ---
+    function goPhase(n, auto=false) {
+        document.getElementById('phase'+cp).classList.add('hidden');
+        document.getElementById('tab'+cp).classList.remove('active');
+        document.getElementById('tab'+cp).classList.add('completed');
+        cp = n;
+        document.getElementById('phase'+cp).classList.remove('hidden');
+        document.getElementById('tab'+cp).classList.add('active');
+        
+        if(cp===2) updateHint("根据第一阶段的实验，完成下方的实验记录表。");
+        if(cp===3) updateHint("鉴定官，请判断这些步骤是不是合格的算法！");
+        if(cp===4) updateHint("运用所学知识，解决最后的实际问题吧！");
+        if(!auto) li('change_phase', 'phase'+n, '');
+    }
+
+    // --- Phase 1: Explore ---
+    const roundsData = [
+        { name: "完美菜谱", cards: ["🍅 洗切西红柿", "🥚 打散鸡蛋", "🍳 炒鸡蛋", "🥘 混炒出锅"], expected: ["🍅 洗切西红柿", "🥚 打散鸡蛋", "🍳 炒鸡蛋", "🥘 混炒出锅"], anim: "😋 成功做出一盘西红柿炒蛋！" },
+        { name: "颠倒的次序", cards: ["🥘 混炒出锅", "🍅 洗切西红柿", "🥚 打散鸡蛋"], expected: ["🥘 混炒出锅", "🍅 洗切西红柿", "🥚 打散鸡蛋"], anim: "🤮 锅里什么都没有！你端上了一盘生鸡蛋和完整的西红柿！" },
+        { name: "模糊的指令", cards: ["🧂 加入适量盐"], expected: ["🧂 加入适量盐"], anim: "💥 机器人冒烟：适量是多少克？我无法执行模糊指令！" }
+    ];
+
+    function initRound() {
+        document.getElementById('roundNum').innerText = cr;
+        document.getElementById('roundName').innerText = roundsData[cr-1].name;
+        let sc = document.getElementById('sourceCards');
+        let dz = document.getElementById('dropZone');
+        sc.innerHTML = ''; dz.innerHTML = '';
+        document.getElementById('animScreen').innerText = "等待执行...";
+        document.getElementById('animScreen').style.background = "#333";
+        
+        roundsData[cr-1].cards.forEach((txt, idx) => {
+            let div = document.createElement('div');
+            div.className = 'step-card'; div.draggable = true; div.id = 'card_'+cr+'_'+idx;
+            div.innerText = txt;
+            div.ondragstart = drag;
+            sc.appendChild(div);
+        });
+        
+        if(cr===1) updateHint("将左侧全部步骤依次拖入时间轴，然后点击执行。");
+        if(cr===2) updateHint("大厨的卡片掉在地上乱了，强制按照这个错误顺序执行看看。");
+        if(cr===3) updateHint("试试给机器人一个包含‘适量’的指令。");
+    }
+
+    function allowDrop(ev) { ev.preventDefault(); }
+    function drag(ev) { ev.dataTransfer.setData("text", ev.target.id); }
+    function drop(ev, targetType) {
+        ev.preventDefault();
+        let data = ev.dataTransfer.getData("text");
+        let el = document.getElementById(data);
+        if(!el) return;
+        if(targetType === 'target') document.getElementById('dropZone').appendChild(el);
+        if(targetType === 'source') document.getElementById('sourceCards').appendChild(el);
+        li('drag_card', el.innerText, targetType);
+    }
+
+    function executeRecipe() {
+        let dz = document.getElementById('dropZone');
+        let children = Array.from(dz.children);
+        let currentCards = children.map(c => c.innerText);
+        let expected = roundsData[cr-1].expected;
+        
+        if(currentCards.length < expected.length) {
+            showToast("请把所有卡片拖到时间轴上哦！"); return;
+        }
+
+        // Logic check
+        let isCorrectOrder = JSON.stringify(currentCards) === JSON.stringify(expected);
+        if(!isCorrectOrder && cr===1) {
+            showToast("顺序不太对，请按洗、打、炒、混的顺序排列！"); return;
+        }
+
+        let anim = document.getElementById('animScreen');
+        anim.style.background = "#FF9800";
+        anim.innerText = "⏳ 执行中...";
+        li('execute_recipe', 'round_'+cr, currentCards.join(','));
+        
+        setTimeout(() => {
+            anim.innerText = roundsData[cr-1].anim;
+            if(cr === 1) anim.style.background = "#4CAF50";
+            else anim.style.background = "#F44336";
+            
+            foundRounds.add(cr);
+            if(cr < 3) {
+                cr++;
+                setTimeout(() => { initRound(); }, 3500);
+            } else {
+                document.getElementById('nextPhase1Btn').classList.remove('hidden');
+                updateHint("探索完成！请点击下方按钮进入下一阶段。");
+            }
+        }, 1500);
+    }
+
+    // --- Phase 2: Discover ---
+    let phase2Answers = { q1: false, q2: false, q3: false };
+    let currentSlot = null;
+
+    function showOptions(el, options, correct) {
+        currentSlot = el;
+        let box = document.getElementById('bubbleBox');
+        box.innerHTML = '';
+        options.forEach(opt => {
+            let btn = document.createElement('button');
+            btn.className = 'opt-btn'; btn.innerText = opt;
+            btn.onclick = () => selectOption(opt, correct);
+            box.appendChild(btn);
+        });
+        let rect = el.getBoundingClientRect();
+        box.style.left = rect.left + 'px';
+        box.style.top = (rect.bottom + window.scrollY + 5) + 'px';
+        box.classList.remove('hidden');
+    }
+
+    function selectOption(opt, correct) {
+        if(!currentSlot) return;
+        currentSlot.innerText = opt;
+        document.getElementById('bubbleBox').classList.add('hidden');
+        let key = currentSlot.getAttribute('data-key');
+        
+        if(opt === correct) {
+            currentSlot.style.color = 'white'; currentSlot.style.background = '#4CAF50';
+            phase2Answers[key] = true;
+            showToast("✅ 选择正确！");
+            li('fill_blank', key, 'correct');
+        } else {
+            currentSlot.style.color = 'white'; currentSlot.style.background = '#F44336';
+            currentSlot.classList.add('shake');
+            setTimeout(()=>currentSlot.classList.remove('shake'), 400);
+            phase2Answers[key] = false;
+            showToast("❌ 再想想看？");
+            li('fill_blank', key, 'wrong');
+        }
+        
+        if(phase2Answers.q1 && phase2Answers.q2 && phase2Answers.q3) {
+            document.getElementById('teacherCard').classList.remove('hidden');
+            document.getElementById('nextPhase2Btn').classList.remove('hidden');
+        }
+    }
+
+    document.addEventListener('click', (e) => {
+        if(!e.target.classList.contains('quiz-slot') && !e.target.classList.contains('opt-btn')) {
+            document.getElementById('bubbleBox').classList.add('hidden');
+        }
+    });
+
+    // --- Phase 3: Conclude ---
+    let stampResults = [0, 0, 0];
+    function checkStamp(btn, isYes, isCorrectAnswer) {
+        let container = btn.parentElement;
+        let isCorrect = (isYes === isCorrectAnswer);
+        
+        if(isCorrect) {
+            showToast("✅ 鉴定正确！");
+            container.innerHTML = `<span style="color:#4CAF50; font-weight:bold; font-size:18px;">鉴定完毕：${isYes ? '✅ 明确算法' : '❌ 模糊描述'}</span>`;
+            let index = Array.from(container.parentElement.parentElement.children).indexOf(container.parentElement);
+            stampResults[index] = 1;
+            li('stamp', index, 'correct');
+            
+            if(stampResults.every(r => r === 1)) {
+                document.getElementById('nextPhase3Btn').classList.remove('hidden');
+            }
+        } else {
+            showToast("❌ 鉴定错误，请重新判断！");
+            btn.classList.add('shake');
+            setTimeout(()=>btn.classList.remove('shake'), 400);
+            li('stamp', 'error', 'wrong');
+        }
+    }
+
+    // --- Phase 4: Apply ---
+    let mcqAns = {1: false, 2: false};
+    function checkMCQ(el, qNum, selected) {
+        let container = el.parentElement;
+        let correctMap = {1: 'A', 2: 'B'};
+        Array.from(container.children).forEach(c => {
+            if(c.classList.contains('mcq-opt')) { c.classList.remove('selected', 'correct', 'wrong'); }
+        });
+        
+        el.classList.add('selected');
+        if(selected === correctMap[qNum]) {
+            el.classList.add('correct');
+            mcqAns[qNum] = true;
+            showToast("✅ 回答正确！");
+            li('mcq', qNum, 'correct');
+        } else {
+            el.classList.add('wrong');
+            el.classList.add('shake');
+            setTimeout(()=>el.classList.remove('shake'), 400);
+            mcqAns[qNum] = false;
+            showToast("❌ 再仔细想想哦");
+            li('mcq', qNum, 'wrong');
+        }
+        
+        if(mcqAns[1] && mcqAns[2]) {
+            document.getElementById('finalAward').classList.remove('hidden');
+        }
+    }
+
+    // Init
+    initRound();
+</script>
+</body>
+</html>

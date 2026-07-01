@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>搜索引擎排序设计师</title>
+<style>
+body { background: linear-gradient(135deg, #F3E5F5, #E1BEE7); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.container { max-width: 1200px; margin: 0 auto; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 20px; }
+.header { text-align: center; margin-bottom: 30px; }
+.header h1 { color: #6A1B9A; margin: 0 0 10px 0; font-size: 28px; }
+.tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.tab-btn { padding: 12px 24px; border-radius: 12px; font-weight: 600; font-size: 16px; border: 2px solid #CE93D8; background: white; color: #6A1B9A; cursor: pointer; transition: all 0.3s; }
+.tab-btn.active { background: #9C27B0; color: white; border-color: #9C27B0; }
+.tab-btn.locked { background: #F5F5F5; color: #BDBDBD; border-color: #E0E0E0; cursor: not-allowed; }
+.tab-content { display: none; }
+.tab-content.active { display: block; animation: fadeIn 0.5s ease; }
+.hint-box { background: #F3E5F5; border-left: 4px solid #9C27B0; padding: 16px; border-radius: 8px; margin-bottom: 20px; font-weight: 600; color: #6A1B9A; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #9C27B0, #7B1FA2); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(156, 39, 176, 0.4); }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; }
+.toast.success { background: #4CAF50; } .toast.error { background: #F44336; } .toast.info { background: #2196F3; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(156, 39, 176, 0.4); } 50% { box-shadow: 0 0 0 15px rgba(156, 39, 176, 0); } }
+.next-btn { display: block; margin: 30px auto 0; }
+.pulse-anim { animation: pulse 2s infinite; }
+
+.strategy-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+.strat-card { padding: 20px; border: 2px solid #E1BEE7; border-radius: 12px; cursor: pointer; transition: 0.3s; background: white; text-align: center; font-weight: bold; }
+.strat-card:hover { border-color: #9C27B0; transform: translateY(-3px); }
+.strat-card.selected { background: #F3E5F5; border-color: #9C27B0; }
+
+.rank-board { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+.rank-slot { padding: 15px; background: #FAFAFA; border: 2px dashed #CE93D8; border-radius: 8px; display: flex; align-items: center; min-height: 40px; }
+.rank-slot span { width: 60px; font-weight: bold; color: #7B1FA2; }
+.site-item { padding: 5px 15px; background: white; border: 2px solid #9C27B0; border-radius: 20px; font-weight: bold; cursor: grab; display: inline-block; margin-left: 10px; }
+
+.classify-area { display: flex; gap: 20px; margin-top: 20px; }
+.class-box { flex: 1; min-height: 200px; padding: 20px; border-radius: 12px; border: 2px dashed #9E9E9E; background: #FAFAFA; display: flex; flex-direction: column; gap: 10px; }
+.class-title { text-align: center; font-weight: bold; margin-bottom: 10px; }
+.class-box.positive { border-color: #4CAF50; background: #E8F5E9; } .class-box.negative { border-color: #F44336; background: #FFEBEE; }
+.tag-item { padding: 10px; background: white; border: 1px solid #CCC; border-radius: 8px; cursor: grab; font-size: 14px; text-align: center; }
+
+.quiz-group { margin-bottom: 20px; } .quiz-opts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E0E0E0; border-radius: 8px; cursor: pointer; background: white; font-weight: 600; transition: 0.3s; }
+.quiz-opt.selected { background: #9C27B0; color: white; border-color: #9C27B0; }
+.quiz-opt.correct { background: #4CAF50; color: white; border-color: #4CAF50; }
+.quiz-opt.wrong { background: #F44336; color: white; border-color: #F44336; }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<div class="container">
+    <div class="card header">
+        <h1>🎮 搜索引擎排序设计师</h1>
+        <p>综合运用所学知识，为新网站设计排名策略并分析算法影响</p>
+    </div>
+
+    <div class="tabs" id="phaseTabs">
+        <button class="tab-btn active" onclick="switchPhase(1)">阶段一：动手探索</button>
+        <button class="tab-btn locked" id="tab2" onclick="switchPhase(2)">阶段二：发现规律</button>
+        <button class="tab-btn locked" id="tab3" onclick="switchPhase(3)">阶段三：归纳验证</button>
+        <button class="tab-btn locked" id="tab4" onclick="switchPhase(4)">阶段四：迁移应用</button>
+    </div>
+
+    <div id="phase1" class="tab-content active card">
+        <div id="p1_r1">
+            <div class="hint-box">任务 1/4：知识闯关。入链越__，排名越__？</div>
+            <div class="quiz-group" id="q1_1">
+                <div class="quiz-opts"><div class="quiz-opt" onclick="selP1Q(this, false)">少 / 前</div><div class="quiz-opt" onclick="selP1Q(this, true)">多 / 前</div></div>
+            </div>
+        </div>
+
+        <div id="p1_r2" style="display: none;">
+            <div class="hint-box">任务 2/4：你的新网站目前入链为0。请选择一个策略提升排名！</div>
+            <div class="strategy-cards">
+                <div class="strat-card" onclick="selStrat(1, this)">购买虚假友情链接 (❌ 违规)</div>
+                <div class="strat-card" onclick="selStrat(2, this)">创建高质量内容 (✅ 稳健)</div>
+            </div>
+        </div>
+
+        <div id="p1_r3" style="display: none;">
+            <div class="hint-box">任务 3/4：拖拽“我的网站”到你预测的排名位置。</div>
+            <p>竞争对手情况：A有8个入链(第1)；B有5个入链(第2)；C有3个入链(第3)。</p>
+            <div class="rank-board">
+                <div class="rank-slot" data-rank="1"><span>第1名</span><div class="site-item">网站A</div></div>
+                <div class="rank-slot" data-rank="2"><span>第2名</span><div class="site-item">网站B</div></div>
+                <div class="rank-slot" data-rank="3"><span>第3名</span><div class="site-item">网站C</div></div>
+                <div class="rank-slot" data-rank="4" id="targetSlot"><span>第4名</span></div>
+            </div>
+            <div style="margin-top: 20px; text-align: center;">
+                <div class="site-item" draggable="true" id="mySite" style="background: #9C27B0; color: white;">我的网站</div>
+            </div>
+        </div>
+
+        <div id="p1_r4" style="display: none;">
+            <div class="hint-box">任务 4/4：算法影响大家谈。算法是绝对公平的吗？</div>
+            <div class="quiz-group" id="q1_4">
+                <div class="quiz-opts">
+                    <div class="quiz-opt" onclick="finP1(this, false)">绝对公平，只看数据</div>
+                    <div class="quiz-opt" onclick="finP1(this, true)">不完全公平，可能导致强者愈强</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase2" class="tab-content card">
+        <div class="hint-box">请根据刚才的发现，完成规律归纳。</div>
+        <div class="quiz-group" id="q2_1">
+            <p>1. PageRank算法主要依据___判断网页价值。</p>
+            <div class="quiz-opts"><div class="quiz-opt" onclick="selOpt(this, 'q2_1', true)">网页链接的数量和结构</div><div class="quiz-opt" onclick="selOpt(this, 'q2_1', false)">网页的美观程度</div></div>
+        </div>
+        <div class="quiz-group" id="q2_2">
+            <p>2. 提升网页排名最健康的方式是：</p>
+            <div class="quiz-opts"><div class="quiz-opt" onclick="selOpt(this, 'q2_2', true)">创建高质量、有价值的内容</div><div class="quiz-opt" onclick="selOpt(this, 'q2_2', false)">购买大量虚假链接</div></div>
+        </div>
+        <button class="btn-primary next-btn pulse-anim" id="btnP2Next" style="display: none;" onclick="unlockPhase(3)">进入阶段三</button>
+    </div>
+
+    <div id="phase3" class="tab-content card">
+        <div class="hint-box">请将下面的现象拖拽到正确的分类中。</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;" id="tagPool">
+            <div class="tag-item" draggable="true" data-type="pos">用户能快速找到热门优质内容</div>
+            <div class="tag-item" draggable="true" data-type="neg">新网站很难获得曝光</div>
+            <div class="tag-item" draggable="true" data-type="pos">激励网站提升内容质量</div>
+            <div class="tag-item" draggable="true" data-type="neg">热门内容越来越热，冷门无人问津</div>
+        </div>
+        <div class="classify-area">
+            <div class="class-box positive" id="boxPos"><div class="class-title">正面影响</div></div>
+            <div class="class-box negative" id="boxNeg"><div class="class-title">负面影响</div></div>
+        </div>
+        <button class="btn-primary next-btn pulse-anim" id="btnP3Next" style="display: none;" onclick="unlockPhase(4)">进入阶段四</button>
+    </div>
+
+    <div id="phase4" class="tab-content card">
+        <div class="hint-box">分析音乐App的“热门推荐”。</div>
+        <div style="background: #F5F5F5; padding: 20px; border-radius: 12px; margin-bottom: 20px;">
+            <p>音乐App推荐规则：播放量越高越容易上榜。一个新歌手发了首好歌，但因为是新人，很难上榜。</p>
+        </div>
+        <div class="quiz-group" id="q4_1">
+            <p>1. 这个推荐算法和网页排名算法的共同点是？</p>
+            <div class="quiz-opts">
+                <div class="quiz-opt" onclick="selOpt(this, 'q4_1', true)">都遵循“受欢迎的更受欢迎”</div><div class="quiz-opt" onclick="selOpt(this, 'q4_1', false)">都只看时间</div>
+            </div>
+        </div>
+        <div class="quiz-group" id="q4_2">
+            <p>2. 以下哪个改进方案可以帮新人歌手获得曝光？</p>
+            <div class="quiz-opts">
+                <div class="quiz-opt" onclick="selOpt(this, 'q4_2', true)">增加“新人榜”专区</div><div class="quiz-opt" onclick="selOpt(this, 'q4_2', false)">只推荐老歌</div>
+            </div>
+        </div>
+        <div id="finalAward" class="hidden" style="text-align: center; margin-top: 30px; padding: 20px; background: #E8F5E9; border-radius: 16px; border: 2px solid #4CAF50;">
+            <h2 style="color: #4CAF50;">🎉 恭喜完成全部4个活动！</h2>
+            <p style="font-size: 18px;">网页排名算法有价值但也需要辩证看待，了解算法才能更好地使用网络！</p>
+        </div>
+    </div>
+</div>
+
+<script>
+let cp = 1, cr = 1, ast = Date.now(), il = [];
+let qState = {}, tagsDone = 0;
+
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function showToast(msg, type='info') {
+    let t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast ' + type; t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 2000);
+}
+function switchPhase(p) {
+    if(document.getElementById('tab'+p).classList.contains('locked')) return;
+    document.querySelectorAll('.tab-content, .tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('phase'+p).classList.add('active'); document.querySelectorAll('.tab-btn')[p-1].classList.add('active');
+    cp = p; li('switch_phase', p, null);
+}
+function unlockPhase(p) { 
+    document.getElementById('tab'+p).classList.remove('locked'); 
+    let btnNext = document.getElementById('btnP'+(p-1)+'Next');
+    if(btnNext) btnNext.classList.remove('pulse-anim'); 
+    switchPhase(p); 
+}
+
+function selP1Q(el, isCorrect) {
+    if(cr !== 1) return;
+    li('answer_p1q1', '', isCorrect);
+    if(isCorrect) {
+        el.classList.add('correct'); showToast("闯关成功！", "success");
+        setTimeout(() => { document.getElementById('p1_r1').style.display='none'; document.getElementById('p1_r2').style.display='block'; cr=2; }, 1000);
+    } else { el.classList.add('wrong'); showToast("再想想，入链多说明受欢迎！", "error"); }
+}
+function selStrat(type, el) {
+    if(cr !== 2) return;
+    document.querySelectorAll('.strat-card').forEach(c=>c.classList.remove('selected')); el.classList.add('selected');
+    li('select_strategy', type, null);
+    if(type === 1) { showToast("违规操作可能会被搜索引擎拉黑哦！重新选择", "error"); }
+    else {
+        showToast("优质内容会慢慢吸引自然入链！", "success");
+        setTimeout(() => { document.getElementById('p1_r2').style.display='none'; document.getElementById('p1_r3').style.display='block'; cr=3; }, 1500);
+    }
+}
+
+let mySite = document.getElementById('mySite');
+mySite.addEventListener('dragstart', e => { if(cr===3) { e.dataTransfer.setData('text/plain', ''); setTimeout(()=>mySite.style.opacity='0.5', 0); }});
+mySite.addEventListener('dragend', () => mySite.style.opacity='1');
+document.querySelectorAll('.rank-slot').forEach(slot => {
+    slot.addEventListener('dragover', e => e.preventDefault());
+    slot.addEventListener('drop', () => {
+        if(cr!==3 || slot.children.length>1) return;
+        slot.appendChild(mySite); li('drop_site', slot.getAttribute('data-rank'), null);
+        showToast("你的新网站目前入链少，排在第4是合理的！", "success");
+        setTimeout(() => { document.getElementById('p1_r3').style.display='none'; document.getElementById('p1_r4').style.display='block'; cr=4; }, 2000);
+    });
+});
+
+function finP1(el, isCorrect) {
+    if(cr !== 4) return;
+    li('answer_p1q4', '', isCorrect);
+    if(isCorrect) {
+        el.classList.add('correct'); showToast("非常棒的思辨！阶段一完成。", "success");
+        setTimeout(() => unlockPhase(2), 1500);
+    } else { el.classList.add('wrong'); showToast("再想想，如果一直只推荐热门，冷门的还有机会吗？", "error"); }
+}
+
+function selOpt(el, qid, isCorrect) {
+    if(qState[qid]) return;
+    let par = document.getElementById(qid); par.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('selected', 'wrong'));
+    el.classList.add('selected'); li('answer', qid, isCorrect);
+    if(isCorrect) { el.classList.add('correct'); qState[qid] = true; showToast("正确！", "success"); checkP2P4(); }
+    else { el.classList.add('wrong'); showToast("再想想看~", "error"); }
+}
+function checkP2P4() {
+    if(qState.q2_1 && qState.q2_2) document.getElementById('btnP2Next').style.display = 'block';
+    if(qState.q4_1 && qState.q4_2) { document.getElementById('finalAward').classList.remove('hidden'); li('complete', 'activity', null); }
+}
+
+let activeTag = null;
+document.querySelectorAll('.tag-item').forEach(tag => {
+    tag.addEventListener('dragstart', () => { activeTag = tag; setTimeout(()=>tag.style.opacity='0.5',0); });
+    tag.addEventListener('dragend', () => { tag.style.opacity='1'; activeTag=null; });
+});
+['boxPos', 'boxNeg'].forEach(boxId => {
+    let box = document.getElementById(boxId);
+    box.addEventListener('dragover', e => e.preventDefault());
+    box.addEventListener('drop', () => {
+        if(!activeTag) return;
+        let expected = boxId === 'boxPos' ? 'pos' : 'neg';
+        if(activeTag.getAttribute('data-type') === expected) {
+            box.appendChild(activeTag); activeTag.setAttribute('draggable', 'false'); activeTag.style.cursor='default';
+            showToast("归类正确！", "success"); tagsDone++; li('tag_drop', expected, true);
+            if(tagsDone === 4) document.getElementById('btnP3Next').style.display = 'block';
+        } else { showToast("这个影响似乎不太对哦，再想想", "error"); li('tag_drop', expected, false); }
+    });
+});
+
+function collectPageData(){ return { timeSpentSeconds: Math.floor((Date.now() - ast) / 1000), simulationData: { status: qState['q4_2']?'completed':'in_progress', interactions: il } }; }
+function rsd(d){ if(d?.finalState?.cp) { unlockPhase(d.finalState.cp); switchPhase(d.finalState.cp); } }
+window.addEventListener('message', e => { if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA', data:collectPageData(), html:document.documentElement.outerHTML}, '*'); if(e.data?.type==='RESTORE_DATA') rsd(e.data.data); });
+</script>
+</body>
+</html>

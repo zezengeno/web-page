@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小小整理师——认识桶排序</title>
+<style>
+body { background: linear-gradient(135deg, #fff3e0, #ffe0b2); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; --primary: #FF8C42; --primary-light: #FFDAB9; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.08); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 20px; }
+.container { max-width: 1000px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 30px; }
+.header h1 { color: var(--primary); font-size: 28px; margin: 0 0 10px 0; }
+.nav-tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; justify-content: center; }
+.tab { padding: 12px 24px; border-radius: 12px; background: #f0f0f0; cursor: pointer; font-weight: bold; transition: all 0.3s; border: none; }
+.tab.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(255,140,66,0.3); }
+.tab.disabled { opacity: 0.5; cursor: not-allowed; }
+.phase-content { display: none; animation: fadeIn 0.5s ease; }
+.phase-content.active { display: block; }
+.hint-box { background: #fff8e1; border-left: 6px solid var(--primary); padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; font-weight: bold; font-size: 16px; color: #5d4037; }
+.btn-primary { display: inline-block; padding: 12px 24px; border-radius: 12px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), #e67e22); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(255,140,66,0.4); }
+.btn-primary.pulse { animation: pulse 2s infinite; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; background: rgba(0,0,0,0.8); }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.hidden { display: none !important; }
+.quiz-option-group { display: flex; flex-direction: column; gap: 10px; margin: 15px 0 25px 0; }
+.quiz-opt { padding: 12px 16px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; text-align: left; font-size: 15px; }
+.quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+.quiz-opt.selected.correct { background: #10B981; color: white; border-color: #10B981; }
+.quiz-opt.selected.wrong { background: #EF4444; color: white; border-color: #EF4444; animation: shake 0.4s; }
+.draggable-item { width: 50px; height: 50px; background: white; border: 2px solid var(--primary); border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; color: var(--primary); cursor: grab; margin: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); user-select: none; }
+.bucket { min-height: 100px; background: #fff3e0; border: 2px dashed var(--primary); border-radius: 12px; padding: 10px; margin-bottom: 10px; position: relative; display: flex; flex-wrap: wrap; gap: 5px; align-content: flex-start; transition: 0.3s; cursor: pointer; }
+.bucket-title { position: absolute; top: -12px; left: 10px; background: var(--primary); color: white; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; }
+.bucket.highlight { background: var(--primary-light); }
+.round-nav { display: flex; gap: 10px; margin-bottom: 15px; }
+.round-btn { padding: 8px 16px; border-radius: 20px; border: 2px solid var(--primary); background: transparent; color: var(--primary); cursor: pointer; font-weight: bold; }
+.round-btn.active { background: var(--primary); color: white; }
+.inline-select { display: inline-block; padding: 5px 10px; border: 2px solid var(--primary); border-radius: 8px; font-weight: bold; color: var(--primary); cursor: pointer; background: white; margin: 0 5px; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,140,66,0.4); } 50% { box-shadow: 0 0 0 10px rgba(255,140,66,0); } }
+@media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="toast" class="toast">提示信息</div>
+<div class="container">
+    <div class="header">
+        <h1>🧸 小小整理师——认识桶排序</h1>
+        <p>班级整理小助手，挑战将零散的数据化大为小！</p>
+    </div>
+    
+    <div class="nav-tabs" id="tabs">
+        <button class="tab active" data-target="phase1">探索 🔍</button>
+        <button class="tab disabled" data-target="phase2">发现 🔬</button>
+        <button class="tab disabled" data-target="phase3">验证 ✅</button>
+        <button class="tab disabled" data-target="phase4">应用 🚀</button>
+    </div>
+
+    <div id="phase1" class="phase-content active">
+        <div class="card">
+            <div class="hint-box" id="hintBox">请尝试拖动下方的年龄卡片进行排序。</div>
+            <div class="round-nav" id="roundNav">
+                <button class="round-btn active" data-round="1">1. 直接排序</button>
+                <button class="round-btn disabled" data-round="2">2. 分桶法</button>
+                <button class="round-btn disabled" data-round="3">3. 探索桶</button>
+                <button class="round-btn disabled" data-round="4">4. 设计桶</button>
+            </div>
+            
+            <div id="r1_content">
+                <p>将左侧数据区卡片互相拖拽试试看（体验困难）：</p>
+                <div id="r1_area" style="min-height:100px; padding:20px; background:#f8f9fa; border-radius:12px; display:flex; flex-wrap:wrap;"></div>
+            </div>
+            
+            <div id="r2_content" class="hidden grid-2">
+                <div>
+                    <p>数据区：</p>
+                    <div id="r2_src" style="min-height:150px; padding:15px; background:#f8f9fa; border-radius:12px;"></div>
+                </div>
+                <div id="r2_buckets">
+                    <p>处理层（请拖入正确的桶）：</p>
+                </div>
+            </div>
+
+            <div id="r3_content" class="hidden">
+                <p>点击每个桶，查看它们的“区间范围”：</p>
+                <div id="r3_buckets" class="grid-2"></div>
+            </div>
+
+            <div id="r4_content" class="hidden">
+                <p>滑动滑块设计桶的数量，观察数据如何重新分配：</p>
+                <div style="margin:20px 0;">
+                    <input type="range" id="bucketSlider" min="3" max="8" value="3" style="width:100%;">
+                    <p style="text-align:center; font-weight:bold; color:var(--primary);">当前桶数量：<span id="sliderVal">3</span></p>
+                </div>
+                <div id="r4_buckets" style="display:flex; gap:10px; flex-wrap:wrap;"></div>
+                <div class="flex-center" style="margin-top:20px;">
+                    <button class="btn-primary" id="btnNextPhase1">确认设计并进入下一阶段</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase2" class="phase-content">
+        <div class="card">
+            <div class="hint-box">通过刚才的体验，回答以下问题：</div>
+            <div id="q_phase2"></div>
+            <div class="flex-center" style="margin-top:20px;">
+                <button class="btn-primary hidden" id="btnNextPhase2">进入下一阶段</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase3" class="phase-content">
+        <div class="card">
+            <div class="hint-box">请点击空白处，选择正确的词语补全句子。</div>
+            <p style="font-size:18px; line-height:2.5;">
+                桶排序中，每个“桶”代表一个 <span class="inline-select" data-id="g1" data-ans="1">请选择①</span> 范围，里面可以存放 <span class="inline-select" data-id="g2" data-ans="1">请选择②</span> 个数据。桶排序的第一步是 <span class="inline-select" data-id="g3" data-ans="0">请选择③</span>。
+            </p>
+            <div id="popOpts" class="hidden" style="margin-top:20px; padding:15px; background:#f8f9fa; border-radius:12px;"></div>
+            <div class="flex-center" style="margin-top:30px;">
+                <button class="btn-primary hidden" id="btnNextPhase3">进入下一阶段</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase4" class="phase-content">
+        <div class="card">
+            <div class="hint-box">迁移应用：学校图书馆新进200本图书，请结合新场景答题。</div>
+            <div id="q_phase4"></div>
+            
+            <!-- 修复：在 HTML 中静态定义该按钮，防止 js 执行时报找不到元素的错 -->
+            <div class="flex-center" style="margin-top:20px;">
+                <button class="btn-primary hidden" id="btnNextPhase4">完成活动</button>
+            </div>
+            
+            <div id="finalAward" class="hidden" style="text-align:center; margin-top:30px;">
+                <h2 style="color:#10B981;">🎉 恭喜通关！知识点回顾</h2>
+                <div style="background:#ecfdf5; padding:20px; border-radius:12px; display:inline-block; text-align:left;">
+                    <p>✅ <b>桶</b> = 数据区间范围（像分类盒子）</p>
+                    <p>✅ <b>桶排序四步</b>：创建桶 → 数据入桶 → 桶内排序 → 按序取出</p>
+                    <p>✅ <b>核心思想</b>：化大为小、分而治之</p>
+                    <p>✅ <b>适用场景</b>：大量数据、数据分布均匀时效率高</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+let cp = 1, cr = 1, foundRounds = new Set();
+
+function showToast(msg, isError = false) {
+    let t = document.getElementById('toast');
+    t.textContent = msg; t.style.display = 'block'; t.style.background = isError ? '#EF4444' : '#10B981';
+    setTimeout(() => { t.style.display = 'none'; }, 2000);
+}
+
+function switchTab(tId) {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.tab[data-target="${tId}"]`).classList.add('active');
+    document.querySelectorAll('.phase-content').forEach(c => c.classList.remove('active'));
+    document.getElementById(tId).classList.add('active');
+    cp = parseInt(tId.replace('phase', ''));
+    li('switch_phase', tId, '');
+}
+
+document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        if (e.target.classList.contains('disabled')) return;
+        switchTab(e.target.getAttribute('data-target'));
+    });
+});
+
+let dragCnt = 0;
+function initR1() {
+    let area = document.getElementById('r1_area');
+    let arr = [8,12,6,10,7,9,11,8,6,12,9,7,10,11,6,8,7,12,10,9];
+    arr.forEach((n, i) => {
+        let el = document.createElement('div');
+        el.className = 'draggable-item'; el.draggable = true; el.textContent = n+'岁';
+        el.dataset.val = n; el.id = 'r1_'+i;
+        el.addEventListener('dragstart', (e)=>{ e.dataTransfer.setData('text/plain', el.id); });
+        area.appendChild(el);
+    });
+    area.addEventListener('dragover', (e)=>{ e.preventDefault(); });
+    area.addEventListener('drop', (e)=>{
+        e.preventDefault();
+        dragCnt++;
+        if(dragCnt>=3 && !foundRounds.has(1)) {
+            foundRounds.add(1);
+            showToast('直接排序太麻烦啦！点击上面试试分桶法');
+            document.querySelector('.round-btn[data-round="2"]').classList.remove('disabled');
+            document.querySelector('.round-btn[data-round="2"]').classList.add('pulse');
+        }
+    });
+}
+
+function initR2() {
+    let src = document.getElementById('r2_src');
+    let bkts = document.getElementById('r2_buckets');
+    src.innerHTML=''; bkts.innerHTML='';
+    let arr = [6,7,8,9,10,11];
+    arr.forEach((n, i) => {
+        let el = document.createElement('div');
+        el.className = 'draggable-item'; el.draggable = true; el.textContent = n+'岁';
+        el.id = 'r2_d_'+i; el.dataset.val = n;
+        el.addEventListener('dragstart', (e)=>{ e.dataTransfer.setData('text/plain', el.id); });
+        src.appendChild(el);
+    });
+    [[6,7],[8,9],[10,11]].forEach(r => {
+        let b = document.createElement('div'); b.className = 'bucket';
+        b.dataset.min = r[0]; b.dataset.max = r[1];
+        let t = document.createElement('div'); t.className = 'bucket-title'; t.textContent = `${r[0]}-${r[1]}岁桶`;
+        b.appendChild(t);
+        b.addEventListener('dragover', (e)=>{ e.preventDefault(); b.classList.add('highlight'); });
+        b.addEventListener('dragleave', (e)=>{ b.classList.remove('highlight'); });
+        b.addEventListener('drop', (e)=>{
+            e.preventDefault(); b.classList.remove('highlight');
+            let id = e.dataTransfer.getData('text/plain');
+            let item = document.getElementById(id);
+            if(!item) return;
+            let v = parseInt(item.dataset.val);
+            if(v >= parseInt(b.dataset.min) && v <= parseInt(b.dataset.max)) {
+                b.appendChild(item); showToast('放入成功！');
+                if(src.children.length === 0 && !foundRounds.has(2)) {
+                    foundRounds.add(2); showToast('太棒了！分桶成功！');
+                    document.querySelector('.round-btn[data-round="3"]').classList.remove('disabled');
+                    document.querySelector('.round-btn[data-round="3"]').classList.add('pulse');
+                }
+            } else {
+                showToast('这个年龄不属于这个桶哦', true);
+            }
+        });
+        bkts.appendChild(b);
+    });
+}
+
+let r3ck = new Set();
+function initR3() {
+    let bkts = document.getElementById('r3_buckets');
+    bkts.innerHTML='';
+    [[6,7],[8,9],[10,11]].forEach((r, i) => {
+        let b = document.createElement('div'); b.className = 'bucket'; b.style.minHeight='80px';
+        let t = document.createElement('div'); t.className = 'bucket-title'; t.textContent = `${r[0]}-${r[1]}岁桶`;
+        b.appendChild(t);
+        b.addEventListener('click', ()=>{
+            showToast(`这个桶存放年龄≥${r[0]}且≤${r[1]}的报名表`);
+            r3ck.add(i);
+            if(r3ck.size === 3 && !foundRounds.has(3)) {
+                foundRounds.add(3);
+                document.querySelector('.round-btn[data-round="4"]').classList.remove('disabled');
+                document.querySelector('.round-btn[data-round="4"]').classList.add('pulse');
+            }
+        });
+        bkts.appendChild(b);
+    });
+}
+
+function initR4() {
+    let s = document.getElementById('bucketSlider');
+    let bkts = document.getElementById('r4_buckets');
+    s.addEventListener('input', (e)=>{
+        document.getElementById('sliderVal').textContent = e.target.value;
+        bkts.innerHTML='';
+        for(let i=0; i<e.target.value; i++) {
+            let b = document.createElement('div'); b.className = 'bucket'; b.style.flex='1'; b.style.minWidth='80px';
+            let t = document.createElement('div'); t.className = 'bucket-title'; t.textContent = `桶${i+1}`;
+            b.appendChild(t); bkts.appendChild(b);
+        }
+    });
+    s.dispatchEvent(new Event('input'));
+    document.getElementById('btnNextPhase1').addEventListener('click', ()=>{
+        foundRounds.add(4);
+        li('complete_phase1', '', s.value);
+        document.querySelector('.tab[data-target="phase2"]').classList.remove('disabled');
+        switchTab('phase2');
+    });
+}
+
+document.querySelectorAll('.round-btn').forEach(btn => {
+    btn.addEventListener('click', (e)=>{
+        if(e.target.classList.contains('disabled')) return;
+        document.querySelectorAll('.round-btn').forEach(b => {b.classList.remove('active'); b.classList.remove('pulse');});
+        e.target.classList.add('active');
+        cr = parseInt(e.target.dataset.round);
+        for(let i=1;i<=4;i++) document.getElementById(`r${i}_content`).classList.add('hidden');
+        document.getElementById(`r${cr}_content`).classList.remove('hidden');
+        let hints = [
+            "请尝试拖动下方的年龄卡片进行排序。",
+            "将报名表拖入对应的年龄段桶中。",
+            "点击每个桶，弹出信息框显示区间范围。",
+            "用滑块选择桶的数量，系统自动分配区间。"
+        ];
+        document.getElementById('hintBox').textContent = hints[cr-1];
+    });
+});
+
+const qData2 = [
+    { q: '桶排序中，“桶”代表的是？', o: ['一个固定的数字','一个数据区间范围','一个物理容器','一个排序结果'], a: 1 },
+    { q: '当我们需要处理什么时，桶排序特别有帮助？', o: ['很少的数据','大量数据','已经排好序的数据','只有一种类型的数据'], a: 1 },
+    { q: '桶排序的核心思想是？', o: ['一次比较所有数据','化大为小、分而治之','随机排列数据','只排序部分数据'], a: 1 }
+];
+const qData4 = [
+    { q: '在这个场景中，“推车”相当于桶排序中的什么？', o: ['数据本身','桶','排序结果','排序算法'], a: 1 },
+    { q: '如果所有新书编号都在B150-B200之间（分布不均匀），会出现什么问题？', o: ['所有书挤在少数推车中','书变多了','编号变了','书架变大了'], a: 0 },
+    { q: '以下哪项是桶排序需要预先知道的？', o: ['数据的精确值','数据的颜色','数据的范围','数据的顺序'], a: 2 }
+];
+
+function renderQuiz(cid, data, nextBtnId, targetPhase) {
+    let c = document.getElementById(cid);
+    let st = new Array(data.length).fill(false);
+    data.forEach((item, i) => {
+        let wr = document.createElement('div');
+        wr.innerHTML = `<p style="font-weight:bold;margin-top:15px;">${i+1}. ${item.q}</p>`;
+        let gr = document.createElement('div'); gr.className = 'quiz-option-group';
+        item.o.forEach((opt, j) => {
+            let b = document.createElement('div'); b.className = 'quiz-opt'; b.textContent = opt;
+            b.addEventListener('click', ()=>{
+                Array.from(gr.children).forEach(cb => { cb.classList.remove('selected', 'correct', 'wrong'); });
+                b.classList.add('selected');
+                if(j === item.a) {
+                    b.classList.add('correct'); st[i] = true; showToast('选择正确！');
+                } else {
+                    b.classList.add('wrong'); st[i] = false; showToast('再想想哦！', true);
+                }
+                li(`quiz_${cid}_q${i}`, j, j===item.a);
+                if(st.every(x=>x)) {
+                    document.getElementById(nextBtnId).classList.remove('hidden');
+                    document.getElementById(nextBtnId).classList.add('pulse');
+                }
+            });
+            gr.appendChild(b);
+        });
+        wr.appendChild(gr); c.appendChild(wr);
+    });
+    
+    document.getElementById(nextBtnId).addEventListener('click', ()=>{
+        if(targetPhase) {
+            document.querySelector(`.tab[data-target="${targetPhase}"]`).classList.remove('disabled');
+            switchTab(targetPhase);
+        } else {
+            document.getElementById('finalAward').classList.remove('hidden');
+            document.getElementById(nextBtnId).classList.add('hidden');
+            showToast('恭喜完成所有任务！');
+        }
+    });
+}
+
+function initP3() {
+    let opts = [
+        ['数字', '数据区间', '颜色', '名字'],
+        ['零', '一或多', '固定数量', '一百'],
+        ['创建桶', '数据入桶', '桶内排序', '取出数据']
+    ];
+    let st = [false, false, false];
+    let pop = document.getElementById('popOpts');
+    let curr = null;
+    document.querySelectorAll('.inline-select').forEach((el, i) => {
+        el.addEventListener('click', ()=>{
+            curr = {el, i};
+            pop.innerHTML = ''; pop.classList.remove('hidden');
+            let p = document.createElement('p'); p.textContent = '请选择：'; p.style.fontWeight='bold'; pop.appendChild(p);
+            let gr = document.createElement('div'); gr.style.display='flex'; gr.style.gap='10px';
+            opts[i].forEach((opt, j) => {
+                let btn = document.createElement('button'); btn.className='btn-primary'; btn.style.padding='8px 16px'; btn.textContent=opt;
+                btn.addEventListener('click', ()=>{
+                    el.textContent = opt; pop.classList.add('hidden');
+                    if(j == parseInt(el.dataset.ans)) {
+                        el.style.background = '#10B981'; el.style.color='white'; el.style.borderColor='#10B981';
+                        st[i] = true; showToast('选择正确！');
+                    } else {
+                        el.style.background = '#EF4444'; el.style.color='white'; el.style.borderColor='#EF4444';
+                        st[i] = false; showToast('再想想！回顾一下刚才点击桶时看到的信息。', true);
+                    }
+                    if(st.every(x=>x)) {
+                        document.getElementById('btnNextPhase3').classList.remove('hidden');
+                        document.getElementById('btnNextPhase3').classList.add('pulse');
+                    }
+                });
+                gr.appendChild(btn);
+            });
+            pop.appendChild(gr);
+        });
+    });
+    document.getElementById('btnNextPhase3').addEventListener('click', ()=>{
+        document.querySelector(`.tab[data-target="phase4"]`).classList.remove('disabled');
+        switchTab('phase4');
+    });
+}
+
+initR1(); initR2(); initR3(); initR4();
+renderQuiz('q_phase2', qData2, 'btnNextPhase2', 'phase3');
+initP3();
+renderQuiz('q_phase4', qData4, 'btnNextPhase4', null);
+
+function collectPageData(){
+    return {
+        timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+        simulationData: {
+            activityType: 'interactive_exploration',
+            status: !document.getElementById('finalAward').classList.contains('hidden') ? 'completed' : 'in_progress',
+            interactions: il,
+            finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) },
+            tasks: [{ taskName: '探索全部轮次', isPassed: foundRounds.size >= 4 }]
+        }
+    };
+}
+function rsd(d){
+    if(!d) return; let s = d.simulationData?.finalState || d;
+    if(s.foundRounds) foundRounds = new Set(s.foundRounds);
+    if(s.currentPhase) switchTab('phase'+s.currentPhase);
+}
+window.addEventListener('message', function(e){
+    if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+    if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动2：递推公式实验室</title>
+<style>
+body{background:linear-gradient(135deg,#e3f2fd,#bbdefb);min-height:100vh;font-family:'PingFang SC','Microsoft YaHei',sans-serif;margin:0;padding:20px;line-height:1.6;color:#333}
+.container{max-width:1200px;margin:0 auto}
+.card{background:rgba(255,255,255,0.92);backdrop-filter:blur(10px);border-radius:24px;padding:30px;box-shadow:0 10px 40px rgba(0,0,0,0.06);margin-bottom:20px}
+.header{text-align:center;color:#1565c0;margin-bottom:20px}
+.tabs{display:flex;justify-content:space-around;background:#fff;border-radius:16px;padding:10px;margin-bottom:20px}
+.tab{padding:12px 24px;border-radius:12px;font-weight:600;cursor:pointer;color:#666;transition:all .3s}
+.tab.active{background:#2196F3;color:#fff}
+.tab.disabled{opacity:0.5;cursor:not-allowed}
+.hint-box{background:#fff3cd;color:#856404;padding:16px;border-radius:12px;margin-bottom:20px;font-weight:bold}
+.hidden{display:none!important}
+.btn-primary{display:inline-block;padding:12px 24px;border-radius:12px;font-weight:600;border:none;cursor:pointer;background:linear-gradient(135deg,#2196F3,#1976D2);color:#fff;transition:all .3s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(33,150,243,0.3)}
+.btn-secondary{padding:10px 20px;border-radius:12px;font-weight:600;cursor:pointer;background:#fff;color:#2196F3;border:2px solid #2196F3}
+.toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);padding:14px 28px;border-radius:14px;color:#fff;font-weight:600;z-index:999;display:none;background:rgba(0,0,0,0.8)}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(33,150,243,0.4)}50%{box-shadow:0 0 0 15px rgba(33,150,243,0)}}
+.shake{animation:shake .5s}.pulse{animation:pulse 2s infinite}
+.formula-board{background:#282c34;color:#61dafb;padding:20px;border-radius:16px;font-size:28px;text-align:center;font-family:monospace;margin-bottom:20px}
+.val-card{display:inline-block;width:60px;height:60px;line-height:60px;text-align:center;background:#fff;border:2px solid #2196F3;border-radius:12px;font-size:24px;font-weight:bold;margin:0 10px;cursor:pointer;transition:.3s}
+.val-card:hover{background:#e3f2fd}
+.val-card.filled{background:#2196F3;color:#fff}
+.math-row{display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:bold;margin:20px 0}
+.quiz-group{margin:20px 0;padding:15px;background:#f8f9fa;border-radius:12px}
+.quiz-opt{display:inline-block;padding:8px 16px;border:2px solid #ddd;border-radius:12px;cursor:pointer;margin:5px;background:#fff;font-weight:bold}
+.quiz-opt.selected{border-color:#2196F3;background:#2196F3;color:#fff}
+.quiz-opt.correct{background:#4CAF50;border-color:#4CAF50}
+.quiz-opt.wrong{background:#f44336;border-color:#f44336}
+.match-container{display:flex;justify-content:space-between;max-width:400px;margin:0 auto}
+.match-col{display:flex;flex-direction:column;gap:15px}
+.match-item{padding:15px 30px;background:#fff;border:2px solid #bbdefb;border-radius:12px;cursor:pointer;font-weight:bold;text-align:center;transition:.3s}
+.match-item.active{border-color:#2196F3;background:#e3f2fd}
+.match-item.matched{border-color:#4CAF50;background:#4CAF50;color:#fff;cursor:default}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="container">
+<div class="card header">
+<h2>📊 活动2：递推公式实验室</h2>
+<p>用字母公式 F[n] = F[n-1] + F[n-2] 表示兔子增长规律</p>
+</div>
+<div class="tabs" id="tabs">
+<div class="tab active" data-phase="1">1. 动手探索</div>
+<div class="tab disabled" data-phase="2">2. 发现规律</div>
+<div class="tab disabled" data-phase="3">3. 归纳验证</div>
+<div class="tab disabled" data-phase="4">4. 迁移应用</div>
+</div>
+<div class="hint-box" id="hint">💡 提示：完成4轮公式探索。第1轮：选择 F[1] 和 F[2] 的值。</div>
+
+<div id="phase1" class="card">
+<div class="formula-board">F[n] = F[n-1] + F[n-2]</div>
+<div id="p1-r1">
+<h3>🔤 第1轮：字母的魔法</h3>
+<div class="math-row">
+F[1] = <div class="val-card" id="v-f1">?</div>
+F[2] = <div class="val-card" id="v-f2">?</div>
+</div>
+<div class="text-center" id="r1-opts">
+<button class="btn-secondary" onclick="checkR1(0)">0</button>
+<button class="btn-secondary" onclick="checkR1(1)">1</button>
+<button class="btn-secondary" onclick="checkR1(2)">2</button>
+</div>
+</div>
+<div id="p1-r2" class="hidden">
+<h3>➕ 第2轮：加法公式</h3>
+<div class="math-row">当 n=3 时，F[3] = F[ <div class="val-card" id="v-n1" onclick="fillN(2)">?</div> ] + F[ <div class="val-card" id="v-n2" onclick="fillN(1)">?</div> ]</div>
+</div>
+<div id="p1-r3" class="hidden">
+<h3>🧮 第3轮：小小计算器</h3>
+<p style="text-align:center">已知 F[2]=1, F[3]=2，请计算 F[4] = ?</p>
+<div class="text-center">
+<button class="btn-secondary" onclick="checkR3(3)">3</button>
+<button class="btn-secondary" onclick="checkR3(4)">4</button>
+<button class="btn-secondary" onclick="checkR3(5)">5</button>
+</div>
+</div>
+<div id="p1-r4" class="hidden">
+<h3>🔄 第4轮：逆向思维</h3>
+<p style="text-align:center">已知 F[9]=34, F[8]=21，求 F[10] = ?</p>
+<div class="text-center">
+<button class="btn-secondary" onclick="checkR4(45)">45</button>
+<button class="btn-secondary" onclick="checkR4(55)">55</button>
+<button class="btn-secondary" onclick="checkR4(65)">65</button>
+</div>
+</div>
+<div class="text-center" style="margin-top:20px">
+<button class="btn-primary hidden pulse" id="btn-to-p2">进入发现规律</button>
+</div>
+</div>
+
+<div id="phase2" class="card hidden">
+<h3>递推公式要点</h3>
+<div class="quiz-group">
+<p>递推公式 F[n] = F[n-1] + F[n-2] 中，n必须 <span class="quiz-opts"><span class="quiz-opt" data-ans="0">大于等于1</span><span class="quiz-opt" data-ans="0">大于等于2</span><span class="quiz-opt" data-ans="1">大于等于3</span></span> 才能使用。</p>
+<p>这个公式的意思是：第n个月的兔子数 = 第 <span class="quiz-opts"><span class="quiz-opt" data-ans="1">n-1</span><span class="quiz-opt" data-ans="0">n-2</span><span class="quiz-opt" data-ans="0">n+1</span></span> 个月 + 第 <span class="quiz-opts"><span class="quiz-opt" data-ans="0">n-1</span><span class="quiz-opt" data-ans="1">n-2</span><span class="quiz-opt" data-ans="0">n+1</span></span> 个月。</p>
+</div>
+<div class="text-center"><button class="btn-primary hidden pulse" id="btn-to-p3">进入归纳验证</button></div>
+</div>
+
+<div id="phase3" class="card hidden">
+<h3>连线匹配公式结果</h3>
+<p class="text-center">点击左侧表达式，再点击右侧对应结果</p>
+<div class="match-container" id="match-area">
+<div class="match-col" id="col-left">
+<div class="match-item" data-id="1">F[3]</div><div class="match-item" data-id="2">F[4]</div><div class="match-item" data-id="3">F[5]</div><div class="match-item" data-id="4">F[6]</div>
+</div>
+<div class="match-col" id="col-right">
+<div class="match-item" data-ans="3">5</div><div class="match-item" data-ans="1">2</div><div class="match-item" data-ans="4">8</div><div class="match-item" data-ans="2">3</div>
+</div>
+</div>
+<div class="text-center" style="margin-top:20px"><button class="btn-primary hidden pulse" id="btn-to-p4">进入迁移应用</button></div>
+</div>
+
+<div id="phase4" class="card hidden">
+<h3>数字画板</h3>
+<div style="background:#f5f5f5;padding:15px;border-radius:12px;margin-bottom:20px;text-align:center">
+第一行：1<br>第二行：1<br>第三行：2<br>第四行：3<br>第五行：5<br>第六行：？
+</div>
+<div class="quiz-group"><p>1. 如果用F[4]表示第四行的数，F[4]等于？</p><div class="quiz-opts"><span class="quiz-opt" data-ans="0">A. 2</span><span class="quiz-opt" data-ans="1">B. 3</span><span class="quiz-opt" data-ans="0">C. 5</span></div></div>
+<div class="quiz-group"><p>2. 公式中n=6时，F[6]等于？</p><div class="quiz-opts"><span class="quiz-opt" data-ans="1">A. F[5]+F[4]</span><span class="quiz-opt" data-ans="0">B. F[6]+F[5]</span><span class="quiz-opt" data-ans="0">C. F[5]×F[4]</span></div></div>
+<div class="quiz-group"><p>3. 此规律与兔子问题有何相同？</p><div class="quiz-opts"><span class="quiz-opt" data-ans="0">A. 都是左边数的2倍</span><span class="quiz-opt" data-ans="1">B. 都是前两数之和</span><span class="quiz-opt" data-ans="0">C. 都是行号乘2</span></div></div>
+<div class="hint-box hidden" id="finalAward">🎉 恭喜！你已完全掌握递推公式！</div>
+</div>
+</div>
+
+<script>
+let ast=Date.now(),il=[];let cp=1,cr=1;let f1Filled=false,f2Filled=false,nFilled=0;
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v})}
+function showToast(m,type='info'){let t=document.getElementById('toast');t.textContent=m;t.style.background=type==='err'?'#f44336':'rgba(0,0,0,0.8)';t.style.display='block';setTimeout(()=>t.style.display='none',2000)}
+function goPhase(p){cp=p;document.querySelectorAll('.card[id^="phase"]').forEach(e=>e.classList.add('hidden'));document.getElementById('phase'+p).classList.remove('hidden');document.querySelectorAll('.tab').forEach((e,i)=>{if(i+1<=p)e.classList.remove('disabled');if(i+1===p)e.classList.add('active');else e.classList.remove('active')});li('enter_phase','phase'+p,'')}
+document.querySelectorAll('.tab').forEach((t,i)=>{t.onclick=()=>{if(!t.classList.contains('disabled')) goPhase(i+1)}});
+
+function checkR1(v){
+if(v===1){
+if(!f1Filled){document.getElementById('v-f1').textContent='1';document.getElementById('v-f1').classList.add('filled');f1Filled=true;showToast('✅ F[1]正确')}
+else if(!f2Filled){document.getElementById('v-f2').textContent='1';document.getElementById('v-f2').classList.add('filled');f2Filled=true;showToast('✅ F[2]正确');setTimeout(()=>{document.getElementById('p1-r1').classList.add('hidden');document.getElementById('p1-r2').classList.remove('hidden');cr=2;document.getElementById('hint').innerHTML='💡 提示：点击问号填入正确的 n-1 和 n-2'},1000)}
+li('action','r1',v);
+}else{showToast('❌ 初始值不对哦','err')}
+}
+function fillN(v){
+let t=v===2?'v-n1':'v-n2';
+if(document.getElementById(t).textContent==='?'){document.getElementById(t).textContent=v;document.getElementById(t).classList.add('filled');nFilled++;li('action','r2',v);
+if(nFilled===2){showToast('✅ 公式拼接成功！');setTimeout(()=>{document.getElementById('p1-r2').classList.add('hidden');document.getElementById('p1-r3').classList.remove('hidden');cr=3;document.getElementById('hint').innerHTML='💡 提示：计算 F[4]'},1000)}}
+}
+function checkR3(v){li('action','r3',v);if(v===3){showToast('✅ 1+2=3！');setTimeout(()=>{document.getElementById('p1-r3').classList.add('hidden');document.getElementById('p1-r4').classList.remove('hidden');cr=4;document.getElementById('hint').innerHTML='💡 提示：已知8月和9月，求10月'},1000)}else{showToast('❌ 算错了，再试一次','err')}}
+function checkR4(v){li('action','r4',v);if(v===55){showToast('✅ 34+21=55！太棒了');document.getElementById('btn-to-p2').classList.remove('hidden');document.getElementById('hint').innerHTML='💡 提示：探索完成，进入下一阶段'}else{showToast('❌ 加法算错了哦','err')}}
+
+document.getElementById('btn-to-p2').onclick=()=>goPhase(2);document.getElementById('btn-to-p3').onclick=()=>goPhase(3);document.getElementById('btn-to-p4').onclick=()=>goPhase(4);
+
+document.querySelectorAll('#phase2 .quiz-opt, #phase4 .quiz-opt').forEach(o=>{
+o.onclick=function(){
+let p=this.parentElement;p.querySelectorAll('.quiz-opt').forEach(x=>x.classList.remove('selected','correct','wrong'));this.classList.add('selected');li('select','quiz',this.textContent);
+if(this.dataset.ans==='1'){this.classList.add('correct');
+let all=true;this.closest('.card').querySelectorAll('.quiz-opts').forEach(g=>{if(!g.querySelector('.correct'))all=false});
+if(all){if(cp===2)document.getElementById('btn-to-p3').classList.remove('hidden');if(cp===4)document.getElementById('finalAward').classList.remove('hidden');}
+}else{this.classList.add('wrong');p.classList.add('shake');setTimeout(()=>p.classList.remove('shake'),500)}
+}
+});
+
+let actLeft=null;let mCount=0;
+document.querySelectorAll('#col-left .match-item').forEach(i=>{
+i.onclick=function(){if(this.classList.contains('matched'))return;document.querySelectorAll('#col-left .match-item').forEach(x=>x.classList.remove('active'));this.classList.add('active');actLeft=this;li('match_sel',this.textContent,'')}
+});
+document.querySelectorAll('#col-right .match-item').forEach(i=>{
+i.onclick=function(){
+if(this.classList.contains('matched'))return;
+if(!actLeft){showToast('请先选择左侧的表达式','err');return}
+if(this.dataset.ans===actLeft.dataset.id){
+this.classList.add('matched');actLeft.classList.add('matched');actLeft.classList.remove('active');showToast('✅ 匹配成功！');mCount++;li('match_ok',actLeft.textContent,this.textContent);
+if(mCount===4){document.getElementById('btn-to-p4').classList.remove('hidden');document.getElementById('hint').innerHTML='💡 提示：全部连线正确'}
+}else{this.classList.add('shake');setTimeout(()=>this.classList.remove('shake'),500);showToast('❌ 不匹配','err')}
+actLeft.classList.remove('active');actLeft=null;
+}
+});
+
+function collectPageData(){let isDone=!document.getElementById('finalAward').classList.contains('hidden');return{timeSpentSeconds:Math.floor((Date.now()-ast)/1000),simulationData:{activityType:'formula',status:isDone?'completed':'in_progress',interactions:il,finalState:{currentPhase:cp,currentRound:cr}},competencies:[{name:'数学抽象',tags:['公式表达']}]}}
+function rsd(d){if(d&&d.simulationData)goPhase(d.simulationData.finalState.currentPhase)}
+window.addEventListener('message',e=>{if(e.data?.type==='REQUEST_SUBMISSION')window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');if(e.data?.type==='RESTORE_DATA')rsd(e.data.data)});
+</script>
+</body>
+</html>

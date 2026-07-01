@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>厨房小侦探：做菜也有“公式”</title>
+<style>
+/* ====================================================================
+   1. 基础样式与原始组件样式
+   ==================================================================== */
+:root { --primary: #F4A261; --primary-light: #FDF3E9; }
+body { background: linear-gradient(135deg, #f0f9ff, #e0f2fe); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; user-select: none; }
+.card { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px); border-radius: 24px; padding: 40px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), #E76F51); color: white; transition: all 0.3s cubic-bezier(0.4,0,0.2,1); }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(231,111,81,0.35); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-secondary { display: inline-block; padding: 12px 28px; border-radius: 14px; font-weight: 600; font-size: 16px; cursor: pointer; background: white; color: var(--primary); border: 2px solid var(--primary); transition: all 0.3s ease; }
+.btn-secondary:hover { background: var(--primary-light); }
+.container { max-width: 1200px; margin: 0 auto; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.flex-wrap { display: flex; flex-wrap: wrap; gap: 16px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 16px; }
+.text-center-native { text-align: center; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; background: rgba(0,0,0,0.8); color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake-native { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes scaleIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pulse-native { 0%,100% { box-shadow: 0 0 0 0 rgba(244,162,97,0.4); } 50% { box-shadow: 0 0 0 15px rgba(244,162,97,0); } }
+.pulse-anim { animation: pulse-native 2s infinite; }
+@media (max-width: 768px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } .card { padding: 24px; } body { padding: 12px; } }
+.tabs { display: flex; gap: 12px; margin-bottom: 24px; border-bottom: 2px solid #E2E8F0; padding-bottom: 12px; overflow-x: auto; }
+.tab { padding: 12px 24px; border-radius: 12px 12px 0 0; cursor: pointer; font-weight: 600; transition: 0.3s; background: #F1F5F9; color: #64748B; white-space: nowrap; }
+.tab.active { background: var(--primary); color: white; transform: translateY(-2px); }
+.hint-box { background: var(--primary-light); border-left: 4px solid var(--primary); padding: 16px; border-radius: 8px; margin-bottom: 24px; font-weight: 600; color: #333; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; margin: 12px 0; }
+.quiz-opt { padding: 8px 16px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.draggable-card { padding: 12px 16px; background: white; border: 2px solid #E2E8F0; border-radius: 8px; cursor: grab; font-weight: bold; text-align: center; margin-bottom: 8px; }
+.drop-slot { min-height: 50px; border: 2px dashed #CBD5E1; border-radius: 8px; background: #F8FAFC; display: flex; align-items: center; justify-content: center; padding: 4px; margin-bottom: 8px; }
+.teacher-card { background: linear-gradient(135deg, #FFEFD5, #FFE4B5); border-radius: 16px; padding: 20px; border-left: 6px solid #FFA500; font-size: 18px; margin-top: 20px; font-weight: bold; }
+
+/* ====================================================================
+   2. Tailwind CSS 核心类本地化映射 (用于动态做菜演示)
+   ==================================================================== */
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.items-start { align-items: flex-start; }
+.justify-center { justify-content: center; }
+.flex-1 { flex: 1 1 0%; }
+.shrink-0 { flex-shrink: 0; }
+.relative { position: relative; }
+.absolute { position: absolute; }
+.fixed { position: fixed; }
+.inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+.top-6 { top: 1.5rem; }
+.-top-6 { top: -1.5rem; }
+.-right-6 { right: -1.5rem; }
+.-left-6 { left: -1.5rem; }
+.bottom-6 { bottom: 1.5rem; }
+.bottom-0 { bottom: 0; }
+.-top-3 { top: -0.75rem; }
+.left-3 { left: 0.75rem; }
+.top-2 { top: 0.5rem; }
+.left-2 { left: 0.5rem; }
+.right-2 { right: 0.5rem; }
+.z-0 { z-index: 0; }
+.z-10 { z-index: 10; }
+.z-50 { z-index: 50; }
+.overflow-hidden { overflow: hidden; }
+.overflow-visible { overflow: visible; }
+.overflow-y-auto { overflow-y: auto; }
+.pointer-events-none { pointer-events: none; }
+
+.min-h-\[500px\] { min-height: 500px; }
+.h-\[600px\] { height: 600px; }
+.w-full { width: 100%; }
+.h-full { height: 100%; }
+.w-16 { width: 4rem; }
+.h-16 { height: 4rem; }
+.w-8 { width: 2rem; }
+.h-8 { height: 2rem; }
+.w-24 { width: 6rem; }
+.h-24 { height: 6rem; }
+.w-12 { width: 3rem; }
+.h-20 { height: 5rem; }
+.w-80 { width: 20rem; }
+.h-80 { height: 20rem; }
+.w-2 { width: 0.5rem; }
+.h-2 { height: 0.5rem; }
+.w-1 { width: 0.25rem; }
+.h-4 { height: 1rem; }
+.w-2\/3 { width: 66.666667%; }
+.h-2\/3 { height: 66.666667%; }
+.min-h-\[60px\] { min-height: 60px; }
+
+.p-2 { padding: 0.5rem; }
+.p-3 { padding: 0.75rem; }
+.p-4 { padding: 1rem; }
+.p-6 { padding: 1.5rem; }
+.p-8 { padding: 2rem; }
+.px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+.px-8 { padding-left: 2rem; padding-right: 2rem; }
+.py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+.mb-2 { margin-bottom: 0.5rem; }
+.mb-4 { margin-bottom: 1rem; }
+.mb-6 { margin-bottom: 1.5rem; }
+.mt-1 { margin-top: 0.25rem; }
+.mt-2 { margin-top: 0.5rem; }
+.mt-4 { margin-top: 1rem; }
+.mt-6 { margin-top: 1.5rem; }
+.mt-10 { margin-top: 2.5rem; }
+.mt-auto { margin-top: auto; }
+.my-1 { margin-top: 0.25rem; margin-bottom: 0.25rem; }
+.gap-2 { gap: 0.5rem; }
+.gap-3 { gap: 0.75rem; }
+.gap-4 { gap: 1rem; }
+.gap-6 { gap: 1.5rem; }
+
+.font-sans { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.font-bold { font-weight: 700; }
+.font-black { font-weight: 900; }
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+.text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+.text-2xl { font-size: 1.5rem; line-height: 2rem; }
+.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+.text-6xl { font-size: 3.75rem; line-height: 1; }
+.text-center { text-align: center; }
+.tracking-wide { letter-spacing: 0.025em; }
+.tracking-widest { letter-spacing: 0.1em; }
+
+.text-white { color: #ffffff; }
+.text-gray-500 { color: #6b7280; }
+.text-gray-700 { color: #374151; }
+.text-gray-800 { color: #1f2937; }
+.text-orange-500 { color: #f97316; }
+.text-orange-600 { color: #ea580c; }
+.text-pink-400 { color: #f472b6; }
+.text-pink-600 { color: #db2777; }
+.text-pink-700 { color: #be185d; }
+.text-green-500 { color: #22c55e; }
+.text-green-600 { color: #16a34a; }
+.text-green-700 { color: #15803d; }
+.text-green-800 { color: #166534; }
+.text-blue-400 { color: #60a5fa; }
+.text-blue-600 { color: #2563eb; }
+.text-blue-700 { color: #1d4ed8; }
+.text-yellow-600 { color: #ca8a04; }
+.text-yellow-800 { color: #854d0e; }
+.text-yellow-900 { color: #713f12; }
+
+.bg-\[\#FDFBF7\] { background-color: #FDFBF7; }
+.bg-white { background-color: #ffffff; }
+.bg-white\/60 { background-color: rgba(255, 255, 255, 0.6); }
+.bg-white\/90 { background-color: rgba(255, 255, 255, 0.9); }
+.bg-black\/50 { background-color: rgba(0, 0, 0, 0.5); }
+.bg-pink-50 { background-color: #fdf2f8; }
+.bg-orange-50\/80 { background-color: rgba(255, 247, 237, 0.8); }
+.bg-blue-50 { background-color: #eff6ff; }
+.bg-blue-100\/50 { background-color: rgba(219, 234, 254, 0.5); }
+.bg-green-100 { background-color: #dcfce7; }
+.bg-red-50 { background-color: #fef2f2; }
+.bg-gray-200 { background-color: #e5e7eb; }
+.bg-yellow-100 { background-color: #fef9c3; }
+.bg-yellow-200 { background-color: #fef08a; }
+.bg-yellow-300 { background-color: #fde047; }
+.bg-yellow-500 { background-color: #eab308; }
+
+.bg-gradient-to-t { background-image: linear-gradient(to top, var(--tw-gradient-stops)); }
+.from-yellow-200\/50 { --tw-gradient-from: rgba(254, 240, 138, 0.5); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(254, 240, 138, 0)); }
+.to-transparent { --tw-gradient-to: transparent; }
+.bg-gradient-to-r { background-image: linear-gradient(to right, var(--tw-gradient-stops)); }
+.from-orange-400 { --tw-gradient-from: #fb923c; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(251, 146, 60, 0)); }
+.to-red-500 { --tw-gradient-to: #ef4444; }
+.hover\:from-orange-500:hover { --tw-gradient-from: #f97316; }
+.hover\:to-red-600:hover { --tw-gradient-to: #dc2626; }
+
+.rounded-sm { border-radius: 0.125rem; }
+.rounded-b-sm { border-bottom-left-radius: 0.125rem; border-bottom-right-radius: 0.125rem; }
+.rounded-t-sm { border-top-left-radius: 0.125rem; border-top-right-radius: 0.125rem; }
+.rounded-lg { border-radius: 0.5rem; }
+.rounded-xl { border-radius: 0.75rem; }
+.rounded-2xl { border-radius: 1rem; }
+.rounded-3xl { border-radius: 1.5rem; }
+.rounded-full { border-radius: 9999px; }
+.rounded-t-full { border-top-left-radius: 9999px; border-top-right-radius: 9999px; }
+.border { border-width: 1px; }
+.border-2 { border-width: 2px; }
+.border-4 { border-width: 4px; }
+.border-dashed { border-style: dashed; }
+
+.border-orange-100 { border-color: #ffedd5; }
+.border-orange-200 { border-color: #fed7aa; }
+.border-pink-200 { border-color: #fbcfe8; }
+.border-pink-300 { border-color: #f9a8d4; }
+.border-blue-100 { border-color: #dbeafe; }
+.border-blue-200 { border-color: #bfdbfe; }
+.border-blue-400 { border-color: #60a5fa; }
+.border-green-300 { border-color: #86efac; }
+.border-green-400 { border-color: #4ade80; }
+.border-red-400 { border-color: #f87171; }
+.border-gray-300 { border-color: #d1d5db; }
+.border-yellow-300 { border-color: #fde047; }
+.border-yellow-400 { border-color: #facc15; }
+
+.shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+.shadow-md { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); }
+.shadow-lg { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); }
+.shadow-inner { box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06); }
+
+.opacity-0 { opacity: 0; }
+.opacity-50 { opacity: 0.5; }
+.opacity-100 { opacity: 1; }
+.transform { transform: translate(var(--tw-translate-x, 0), var(--tw-translate-y, 0)) rotate(var(--tw-rotate, 0)) skewX(var(--tw-skew-x, 0)) skewY(var(--tw-skew-y, 0)) scaleX(var(--tw-scale-x, 1)) scaleY(var(--tw-scale-y, 1)); }
+.scale-95 { --tw-scale-x: .95; --tw-scale-y: .95; transform: scale(0.95); }
+.rotate-12 { --tw-rotate: 12deg; transform: rotate(12deg); }
+.-rotate-12 { --tw-rotate: -12deg; transform: rotate(-12deg); }
+
+.hide-tomato { opacity: 0; transform: scale(0.5); }
+.hide-egg { opacity: 0; transform: scale(0.5) translateX(5rem); }
+
+.transition-all { transition-property: all; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 300ms; }
+.transition-colors { transition-property: color, background-color, border-color, text-decoration-color, fill, stroke; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 300ms; }
+.transition-opacity { transition-property: opacity; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 300ms; }
+.duration-200 { transition-duration: 200ms; }
+.duration-300 { transition-duration: 300ms; }
+.duration-500 { transition-duration: 500ms; }
+.duration-700 { transition-duration: 700ms; }
+.cursor-grab { cursor: grab; }
+.active\:cursor-grabbing:active { cursor: grabbing; }
+
+.hover\:bg-yellow-200:hover { background-color: #fef08a; }
+.hover\:-translate-y-1:hover { transform: translateY(-0.25rem); }
+
+@media (min-width: 1024px) {
+    .lg\:flex-row { flex-direction: row; }
+    .lg\:w-1\/4 { width: 25%; }
+    .lg\:w-1\/2 { width: 50%; }
+    .lg\:h-\[600px\] { height: 600px; }
+}
+
+@keyframes toss {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-40px) rotate(15deg); }
+}
+@keyframes pour {
+    0% { transform: rotate(0deg) translate(0, 0); opacity: 0; }
+    20% { transform: rotate(-45deg) translate(-20px, -20px); opacity: 1; }
+    80% { transform: rotate(-45deg) translate(-20px, -20px); opacity: 1; }
+    100% { transform: rotate(0deg) translate(0, 0); opacity: 0; }
+}
+@keyframes fire {
+    0%, 100% { transform: scaleY(1); opacity: 0.9; }
+    50% { transform: scaleY(1.2); opacity: 1; }
+}
+.animate-toss { animation: toss 0.6s infinite ease-in-out; }
+.animate-toss-delayed { animation: toss 0.7s infinite ease-in-out 0.2s; }
+.animate-pour { animation: pour 2s ease-in-out; }
+.animate-fire { animation: fire 0.4s infinite alternate transform-origin-bottom; transform-origin: bottom; }
+
+.error-shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+@keyframes shake {
+    10%, 90% { transform: translate3d(-1px, 0, 0); }
+    20%, 80% { transform: translate3d(2px, 0, 0); }
+    30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+    40%, 60% { transform: translate3d(4px, 0, 0); }
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .5; }
+}
+.animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+
+@keyframes bounce_custom {
+    0%, 100% { transform: translateY(-15%); animation-timing-function: cubic-bezier(0.8, 0, 1, 1); }
+    50% { transform: translateY(0); animation-timing-function: cubic-bezier(0, 0, 0.2, 1); }
+}
+.animate-\[bounce_1s_ease-in-out\] { animation: bounce_custom 1.5s infinite; }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+    <div class="card" style="margin-bottom: 20px; padding: 20px;">
+        <h1 style="margin:0; color: var(--primary);">🍳 活动1：厨房小侦探 —— 做菜也有“公式”</h1>
+        <p style="margin: 8px 0 0 0; color: #64748B;">今天我们要做一道国民名菜“西红柿炒鸡蛋”，请你化身算法大厨，理清做菜的正确步骤！</p>
+    </div>
+    <div class="card">
+        <div class="tabs">
+            <div class="tab active" onclick="goPhase(1)" id="tab1">阶段一：动手探索</div>
+            <div class="tab" onclick="goPhase(2)" id="tab2" style="pointer-events:none;opacity:0.5;">阶段二：发现规律</div>
+            <div class="tab" onclick="goPhase(3)" id="tab3" style="pointer-events:none;opacity:0.5;">阶段三：归纳验证</div>
+            <div class="tab" onclick="goPhase(4)" id="tab4" style="pointer-events:none;opacity:0.5;">阶段四：迁移应用</div>
+        </div>
+        
+        <!-- 阶段一：动态做菜演示 (替换原有的多轮静态操作) -->
+        <div id="phase1" class="phase-content">
+            <div id="hintBox" class="hint-box">💡 任务：按正确的顺序，把右侧的做菜步骤拖拽到中间的流程中。</div>
+            <div id="dynamic-app-root" class="bg-[#FDFBF7] rounded-xl overflow-hidden border-2 border-orange-100">
+                <!-- 动态做菜UI将在这里由 renderApp() 渲染 -->
+            </div>
+        </div>
+
+        <!-- 阶段二：发现规律 -->
+        <div id="phase2" class="phase-content hidden">
+            <div class="hint-box">💡 根据刚才的探索，总结规律并完成填空。</div>
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px; text-align: left;">
+                <tr style="background: #F1F5F9;"><th style="padding: 12px; border: 1px solid #CBD5E1;">体验阶段</th><th style="padding: 12px; border: 1px solid #CBD5E1;">步骤状态</th><th style="padding: 12px; border: 1px solid #CBD5E1;">能否继续做菜？</th><th style="padding: 12px; border: 1px solid #CBD5E1;">你的发现</th></tr>
+                <tr><td style="padding: 12px; border: 1px solid #CBD5E1;">拖拽错位</td><td style="padding: 12px; border: 1px solid #CBD5E1;">步骤顺序不符合逻辑</td><td style="padding: 12px; border: 1px solid #CBD5E1;">❌ 提示错误</td><td style="padding: 12px; border: 1px solid #CBD5E1;">步骤的先后顺序很重要</td></tr>
+                <tr><td style="padding: 12px; border: 1px solid #CBD5E1;">遗漏步骤</td><td style="padding: 12px; border: 1px solid #CBD5E1;">没有把所有步骤放完</td><td style="padding: 12px; border: 1px solid #CBD5E1;">❌ 无法出锅</td><td style="padding: 12px; border: 1px solid #CBD5E1;">每个步骤都不可缺少</td></tr>
+                <tr style="background: var(--primary-light);"><td style="padding: 12px; border: 1px solid #CBD5E1;">正确顺序</td><td style="padding: 12px; border: 1px solid #CBD5E1;">准备→切洗→烹饪→出锅</td><td style="padding: 12px; border: 1px solid #CBD5E1;">✅ 成功出锅</td><td style="padding: 12px; border: 1px solid #CBD5E1;">做事情必须按正确的顺序</td></tr>
+            </table>
+            <div style="font-size: 18px; line-height: 2;">
+                做西红柿炒鸡蛋时，我们需要按照
+                <div class="quiz-option-group">
+                    <div class="quiz-opt" onclick="sel2(1, 'A', this)">A. 准备食材→烹饪翻炒→装入餐盘</div>
+                    <div class="quiz-opt" onclick="sel2(1, 'B', this)">B. 烹饪翻炒→准备食材→装入餐盘</div>
+                    <div class="quiz-opt" onclick="sel2(1, 'C', this)">C. 装入餐盘→烹饪翻炒→准备食材</div>
+                </div>
+                的顺序操作。<br>这说明：做任何事情，步骤之间都有
+                <div class="quiz-option-group">
+                    <div class="quiz-opt" onclick="sel2(2, 'A', this)">A. 先后顺序</div>
+                    <div class="quiz-opt" onclick="sel2(2, 'B', this)">B. 可以颠倒</div>
+                    <div class="quiz-opt" onclick="sel2(2, 'C', this)">C. 没有关系</div>
+                </div>
+                不能随意调换。<br>这种有顺序的、可操作的步骤集合，在信息科技中被称为
+                <div class="quiz-option-group">
+                    <div class="quiz-opt" onclick="sel2(3, 'A', this)">A. 程序</div>
+                    <div class="quiz-opt" onclick="sel2(3, 'B', this)">B. 算法</div>
+                    <div class="quiz-opt" onclick="sel2(3, 'C', this)">C. 代码</div>
+                </div>
+            </div>
+            <div id="teacherCard" class="teacher-card hidden">
+                📖 教材原话：“算法是通过明确的、可执行的操作步骤描述的问题求解方案。”<br>菜谱就是一种算法！它把做菜的步骤按顺序写清楚，照着做就能做出相同的菜。
+            </div>
+        </div>
+
+        <!-- 阶段三：归纳验证 -->
+        <div id="phase3" class="phase-content hidden">
+            <div class="hint-box">💡 下面是小明整理书包的步骤，但顺序是乱的。请按正确的顺序拖拽排列。</div>
+            <div class="grid-2">
+                <div>
+                    <h4 style="margin-top:0;">乱序步骤</h4>
+                    <div id="poolP3" class="cards-pool" style="min-height: 200px; border: 2px dashed #CBD5E1; padding: 16px; border-radius: 12px; background: #F8FAFC;">
+                        <div class="draggable-card" draggable="true" data-id="1">拉上书包拉链</div>
+                        <div class="draggable-card" draggable="true" data-id="2">把课本按课程表放进书包</div>
+                        <div class="draggable-card" draggable="true" data-id="3">检查明天要交的作业是否放好</div>
+                        <div class="draggable-card" draggable="true" data-id="4">把作业本放进文件袋</div>
+                    </div>
+                </div>
+                <div>
+                    <h4 style="margin-top:0;">正确顺序</h4>
+                    <div id="slotsP3">
+                        <div class="flex-center" style="gap:8px;"><span>1</span><div class="drop-slot" data-slot="3" style="flex-grow:1;"></div></div>
+                        <div class="flex-center" style="gap:8px;"><span>2</span><div class="drop-slot" data-slot="4" style="flex-grow:1;"></div></div>
+                        <div class="flex-center" style="gap:8px;"><span>3</span><div class="drop-slot" data-slot="2" style="flex-grow:1;"></div></div>
+                        <div class="flex-center" style="gap:8px;"><span>4</span><div class="drop-slot" data-slot="1" style="flex-grow:1;"></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 阶段四：迁移应用 -->
+        <div id="phase4" class="phase-content hidden">
+            <div class="hint-box">💡 小丽每天早上要做这几件事，她想让早晨更高效，需要设计一个合理的顺序算法。</div>
+            <div style="margin-bottom: 24px;">
+                <h4>1. 以下哪个顺序最合理？</h4>
+                <div class="quiz-option-group" style="flex-direction: column;">
+                    <div class="quiz-opt" onclick="sel4(1, 'A', this)">A. 整理床铺 → 刷牙洗脸 → 穿衣服 → 吃早餐 → 背书包出门</div>
+                    <div class="quiz-opt" onclick="sel4(1, 'B', this)">B. 吃早餐 → 刷牙洗脸 → 穿衣服 → 整理床铺 → 背书包出门</div>
+                    <div class="quiz-opt" onclick="sel4(1, 'C', this)">C. 背书包出门 → 穿衣服 → 吃早餐 → 刷牙洗脸 → 整理床铺</div>
+                </div>
+            </div>
+            <div style="margin-bottom: 24px;">
+                <h4>2. 如果小丽想先把早餐准备好再刷牙，可能会发生什么？</h4>
+                <div class="quiz-option-group" style="flex-direction: column;">
+                    <div class="quiz-opt" onclick="sel4(2, 'A', this)">A. 早餐会凉掉</div>
+                    <div class="quiz-opt" onclick="sel4(2, 'B', this)">B. 手不干净，影响卫生</div>
+                    <div class="quiz-opt" onclick="sel4(2, 'C', this)">C. 没有任何影响</div>
+                </div>
+            </div>
+            <div style="margin-bottom: 24px;">
+                <h4>3. 以下哪个选项最能说明“算法”在早晨起床中的作用？</h4>
+                <div class="quiz-option-group" style="flex-direction: column;">
+                    <div class="quiz-opt" onclick="sel4(3, 'A', this)">A. 可以睡懒觉</div>
+                    <div class="quiz-opt" onclick="sel4(3, 'B', this)">B. 让做事的步骤更有顺序，效率更高</div>
+                    <div class="quiz-opt" onclick="sel4(3, 'C', this)">C. 可以不用刷牙</div>
+                </div>
+            </div>
+            <div id="finalAward" class="teacher-card hidden" style="background: linear-gradient(135deg, #D4EDDA, #C3E6CB); border-left-color: #28A745;">
+                🎉 恭喜通关！今天你学到了：<br>1️⃣ 做事情有顺序，步骤不能乱。<br>2️⃣ 菜谱就是一种生活中的算法。<br>3️⃣ 算法帮助我们有条理地完成事情。
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ====================================================================
+// 全局状态与多阶段共用逻辑
+// ====================================================================
+let cp = 1; let cr = 1; let foundRounds = new Set(); let ast = Date.now(); let il = [];
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function showToast(msg) {
+    let t = document.getElementById('toast');
+    t.innerText = msg; t.style.display = 'block'; t.style.animation = 'fadeIn 0.3s, fadeIn 0.3s 2s reverse forwards';
+    setTimeout(() => { t.style.display = 'none'; t.style.animation = ''; }, 2300);
+}
+function goPhase(p) {
+    cp = p;
+    document.querySelectorAll('.phase-content').forEach(el => el.classList.add('hidden'));
+    document.getElementById('phase' + p).classList.remove('hidden');
+    document.querySelectorAll('.tab').forEach((el, i) => {
+        if(i + 1 === p) el.classList.add('active'); else el.classList.remove('active');
+    });
+    // 强制触发一次渲染更新阶段一动态图（如果退回）
+    if (p === 1 && currentStep >= 7) renderApp();
+    li('change_phase', 'phase_' + p, '');
+}
+function unlockPhase(p) {
+    let t = document.getElementById('tab' + p);
+    t.style.pointerEvents = 'auto'; t.style.opacity = '1'; t.classList.add('pulse-anim');
+}
+
+// ====================================================================
+// 阶段一：动态做菜演示逻辑
+// ====================================================================
+const correctOrder = [
+    '准备食材',
+    '西红柿切块、打散鸡蛋',
+    '锅中放油烧热',
+    '倒入鸡蛋翻炒',
+    '放入西红柿并翻炒',
+    '加入调味料并翻炒',
+    '装入餐盘'
+];
+
+let availableSteps = [
+    { id: '3', text: '锅中放油烧热' },
+    { id: '7', text: '装入餐盘' },
+    { id: '1', text: '准备食材' },
+    { id: '6', text: '加入调味料并翻炒' },
+    { id: '5', text: '放入西红柿并翻炒' },
+    { id: '2', text: '西红柿切块、打散鸡蛋' },
+    { id: '4', text: '倒入鸡蛋翻炒' }
+];
+
+let placedSteps = [];
+let currentStep = 0; // 0-7
+let isError = false;
+let draggingItemData = null;
+
+const icons = {
+    ChefHat: `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-orange-500"><path d="M17 21v-4c0-1.1-.9-2-2-2h-6c-1.1 0-2 .9-2 2v4"/><path d="M14 6h-4"/><path d="M17 11V7c0-2.8-2.2-5-5-5S7 4.2 7 7v4"/><path d="M7 11c-2.2 0-4 1.8-4 4s1.8 4 4 4"/><path d="M17 11c2.2 0 4 1.8 4 4s-1.8 4-4 4"/></svg>`,
+    CheckCircle2: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>`,
+    ArrowDown: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-400 my-1"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>`,
+    Sparkles: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>`
+};
+
+function renderApp() {
+    const root = document.getElementById('dynamic-app-root');
+    
+    // --- 动态生成左侧（食材状态）HTML ---
+    let tomatoHTML = '';
+    if(currentStep === 0) {
+        tomatoHTML = `<div class="w-24 h-24 border-4 border-dashed border-pink-300 rounded-full flex items-center justify-center text-pink-400 font-bold">空</div>`;
+    } else if(currentStep === 1) {
+        tomatoHTML = `<svg width="100" height="100" viewBox="0 0 100 100"><circle cx="50" cy="55" r="40" fill="#EF4444" /><path d="M40 25 Q50 10 60 25 L50 35 Z" fill="#22C55E" /></svg>`;
+    } else {
+        tomatoHTML = `<svg width="100" height="100" viewBox="0 0 100 100"><path d="M20 50 Q40 20 60 50 Z" fill="#EF4444" stroke="#FCA5A5" stroke-width="2"/><path d="M40 70 Q60 40 80 70 Z" fill="#EF4444" stroke="#FCA5A5" stroke-width="2"/><path d="M30 80 Q50 50 70 80 Z" fill="#EF4444" stroke="#FCA5A5" stroke-width="2"/></svg>`;
+    }
+
+    let eggHTML = '';
+    if(currentStep === 0) {
+        eggHTML = `<div class="w-24 h-24 border-4 border-dashed border-pink-300 rounded-full flex items-center justify-center text-pink-400 font-bold">空</div>`;
+    } else if(currentStep === 1) {
+        eggHTML = `<svg width="100" height="100" viewBox="0 0 100 100"><ellipse cx="35" cy="60" rx="20" ry="28" fill="#FEF08A" transform="rotate(-15 35 60)" /><ellipse cx="70" cy="65" rx="20" ry="28" fill="#FEF08A" transform="rotate(15 70 65)" /></svg>`;
+    } else {
+        eggHTML = `<svg width="100" height="100" viewBox="0 0 100 100"><path d="M10 50 C10 90 90 90 90 50 Z" fill="#E5E7EB" /><ellipse cx="50" cy="50" rx="40" ry="15" fill="#D1D5DB" /><ellipse cx="50" cy="52" rx="36" ry="12" fill="#FDE047" /><path d="M40 30 L60 50 M60 30 L40 50" stroke="#9CA3AF" stroke-width="3" stroke-linecap="round" /></svg>`;
+    }
+
+    // --- 动态生成中间（锅/盘状态）HTML ---
+    let middleContentHTML = '';
+    if (currentStep < 7) {
+        middleContentHTML = `
+            <svg viewBox="0 0 400 400" class="w-full h-full overflow-visible">
+                <!-- 炉火 -->
+                <g class="transition-opacity duration-300 ${currentStep >= 3 ? 'opacity-100' : 'opacity-0'}">
+                    <path d="M140 310 Q175 240 200 310 Q225 240 260 310 Z" fill="#EF4444" class="animate-fire" style="animation-delay: 0s"/>
+                    <path d="M160 310 Q185 260 200 310 Q215 260 240 310 Z" fill="#F59E0B" class="animate-fire" style="animation-delay: 0.2s"/>
+                    <path d="M100 310 Q145 220 180 310" fill="#EF4444" class="animate-fire" style="animation-delay: 0.1s"/>
+                    <path d="M220 310 Q255 220 300 310" fill="#EF4444" class="animate-fire" style="animation-delay: 0.3s"/>
+                </g>
+                <!-- 炒锅 -->
+                <g>
+                    <path d="M60 180 L340 180 C340 300 280 320 200 320 C120 320 60 300 60 180 Z" fill="#374151" />
+                    <rect x="330" y="170" width="90" height="20" rx="10" fill="#1F2937" />
+                    <ellipse cx="200" cy="180" rx="140" ry="25" fill="#4B5563" />
+                    <!-- 热油反光 -->
+                    <ellipse cx="200" cy="195" rx="90" ry="15" fill="#FDE047" opacity="${currentStep >= 3 ? '0.6' : '0'}" class="transition-opacity duration-500" />
+                </g>
+                <!-- 锅内食材翻炒 -->
+                <g>
+                    ${currentStep >= 4 ? `
+                        <g class="animate-toss">
+                            <path d="M140 170 Q160 140 180 170 Q160 190 140 170 Z" fill="#FCD34D" />
+                            <ellipse cx="230" cy="160" rx="35" ry="20" fill="#FBBF24" />
+                            <path d="M260 185 Q280 160 300 180 Q280 205 260 185 Z" fill="#FCD34D" />
+                            <path d="M100 180 Q120 150 140 180 Z" fill="#FBBF24" />
+                        </g>
+                    ` : ''}
+                    ${currentStep >= 5 ? `
+                        <g class="animate-toss-delayed">
+                            <path d="M170 150 Q190 120 210 150 Z" fill="#EF4444" />
+                            <circle cx="260" cy="165" r="22" fill="#F87171" />
+                            <path d="M130 180 Q150 140 170 180 Z" fill="#EF4444" />
+                            <circle cx="200" cy="185" r="18" fill="#DC2626" />
+                        </g>
+                    ` : ''}
+                    ${currentStep >= 6 ? `
+                        <g class="animate-pulse">
+                            <circle cx="150" cy="140" r="3" fill="#FFFFFF" />
+                            <circle cx="220" cy="130" r="4" fill="#FFFFFF" />
+                            <circle cx="260" cy="150" r="2" fill="#FFFFFF" />
+                            <circle cx="180" cy="160" r="3" fill="#FFFFFF" />
+                        </g>
+                    ` : ''}
+                </g>
+            </svg>
+        `;
+    } else {
+        middleContentHTML = `
+            <svg viewBox="0 0 400 400" class="w-full h-full animate-[bounce_1s_ease-in-out]">
+                <circle cx="200" cy="220" r="150" fill="#FEF08A" opacity="0.4" class="animate-pulse" />
+                <ellipse cx="200" cy="280" rx="160" ry="50" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="8" />
+                <ellipse cx="200" cy="280" rx="110" ry="35" fill="#FFFFFF" />
+                <g transform="translate(0, 10)">
+                    <path d="M120 250 Q160 210 200 250 Q250 200 280 250 Q240 290 200 270 Q150 290 120 250 Z" fill="#FBBF24" />
+                    <circle cx="160" cy="235" r="30" fill="#EF4444" />
+                    <circle cx="240" cy="240" r="28" fill="#F87171" />
+                    <path d="M180 210 L220 200 L210 240 Z" fill="#EF4444" />
+                    <ellipse cx="200" cy="225" rx="45" ry="25" fill="#FCD34D" />
+                    <circle cx="190" cy="210" r="4" fill="#10B981" />
+                    <circle cx="215" cy="215" r="5" fill="#10B981" />
+                    <circle cx="185" cy="230" r="4" fill="#10B981" />
+                    <circle cx="230" cy="225" r="5" fill="#10B981" />
+                </g>
+                <text x="200" y="80" text-anchor="middle" fill="#EA580C" font-size="32" font-weight="bold">完美出锅！</text>
+            </svg>
+        `;
+    }
+
+    // --- 右侧已放置步骤 ---
+    let placedHTML = placedSteps.map((step, index) => `
+        <div class="flex flex-col items-center w-full">
+            <div class="w-full bg-green-100 border-2 border-green-400 text-green-800 font-bold p-3 rounded-xl text-center shadow-sm flex items-center justify-center gap-2">
+                ${icons.CheckCircle2} ${step.text}
+            </div>
+            ${index < 6 ? `<div class="w-1 h-4 bg-green-400 my-1"></div>` : ''}
+        </div>
+    `).join('');
+
+    // --- 右侧待拖拽步骤列表 ---
+    let availableHTML = availableSteps.map(step => `
+        <div draggable="true" data-id="${step.id}"
+             class="draggable-step w-full font-bold p-2 text-sm rounded-lg text-center cursor-grab active:cursor-grabbing shadow-sm transition-all duration-200 bg-yellow-100 border-2 border-yellow-300 text-yellow-800 hover:bg-yellow-200">
+            ${step.text}
+        </div>
+    `).join('');
+
+    // --- 整体拼装 ---
+    root.innerHTML = `
+        <div class="min-h-[500px] lg:h-[600px] bg-[#FDFBF7] p-4 flex flex-col font-sans text-gray-800">
+            <div class="flex-1 flex flex-col lg:flex-row gap-4 h-full">
+                <!-- ================= 左侧：材料区 ================= -->
+                <div class="w-full lg:w-1/4 bg-pink-50 rounded-3xl border-4 border-pink-200 p-6 flex flex-col items-center relative overflow-hidden shadow-inner">
+                    <h2 class="text-xl font-bold text-pink-600 mb-6 bg-white px-6 py-2 rounded-full shadow-sm">备菜区</h2>
+                    <div class="flex flex-col gap-6 w-full items-center justify-center flex-1">
+                        <!-- 西红柿 -->
+                        <div class="transition-all duration-700 ${currentStep >= 5 ? 'hide-tomato' : 'opacity-100'}">
+                            ${tomatoHTML}
+                            <p class="text-center font-bold text-pink-700 mt-2">${currentStep === 0 ? '' : currentStep === 1 ? '新鲜西红柿' : '西红柿块'}</p>
+                        </div>
+                        <!-- 鸡蛋 -->
+                        <div class="transition-all duration-700 ${currentStep >= 4 ? 'hide-egg' : 'opacity-100'}">
+                            ${eggHTML}
+                            <p class="text-center font-bold text-pink-700 mt-2">${currentStep === 0 ? '' : currentStep === 1 ? '生鸡蛋' : '鸡蛋液'}</p>
+                        </div>
+                        <!-- 油和盐 -->
+                        <div class="flex gap-4 transition-all duration-500 ${currentStep === 0 ? 'opacity-0' : 'opacity-100'}">
+                            <div class="flex flex-col items-center">
+                                <div class="w-12 h-20 bg-yellow-100 border-4 border-yellow-400 rounded-lg relative ${currentStep === 3 ? 'animate-pour' : ''}">
+                                    <div class="absolute bottom-0 w-full h-2/3 bg-yellow-300 rounded-b-sm"></div>
+                                    <div class="absolute -top-3 left-3 w-4 h-3 bg-yellow-500 rounded-t-sm"></div>
+                                </div>
+                                <span class="text-sm font-bold text-yellow-600 mt-1">食用油</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div class="w-12 h-16 bg-white border-4 border-gray-300 rounded-t-full relative ${currentStep === 6 ? 'animate-pour' : ''}">
+                                    <div class="absolute top-2 left-2 w-2 h-2 bg-gray-200 rounded-full"></div>
+                                    <div class="absolute top-2 right-2 w-2 h-2 bg-gray-200 rounded-full"></div>
+                                </div>
+                                <span class="text-sm font-bold text-gray-500 mt-1">调味料</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================= 中间：炒菜动态区 ================= -->
+                <div class="w-full lg:w-1/2 bg-orange-50/80 rounded-3xl border-4 border-orange-200 p-6 flex flex-col items-center justify-center relative shadow-inner overflow-hidden">
+                    <h2 class="absolute top-6 text-2xl font-black text-orange-600 tracking-widest">烹饪锅</h2>
+                    ${currentStep === 7 ? `<div class="absolute inset-0 z-0 pointer-events-none flex items-center justify-center"><div class="w-full h-full animate-pulse bg-gradient-to-t from-yellow-200/50 to-transparent"></div></div>` : ''}
+                    
+                    <div class="relative w-80 h-80 flex items-center justify-center z-10 mt-10">
+                        ${middleContentHTML}
+                    </div>
+                    
+                    <div class="absolute bottom-6 bg-white/90 px-6 py-2 rounded-full font-bold text-orange-600 shadow-sm border border-orange-100 flex items-center gap-2">
+                        ${icons.Sparkles} 
+                        ${currentStep === 0 ? '等待准备食材...' : currentStep === 7 ? '香喷喷的西红柿炒鸡蛋完成啦！' : `正在执行：${correctOrder[currentStep - 1]}`}
+                    </div>
+                </div>
+
+                <!-- ================= 右侧：流程拖拽区 ================= -->
+                <div class="w-full lg:w-1/4 bg-blue-50 rounded-3xl border-4 border-blue-200 p-4 flex flex-col relative shadow-inner">
+                    <div class="absolute -top-6 -right-6 w-16 h-16 bg-white rounded-full border-4 border-blue-200 shadow-md flex items-center justify-center transform rotate-12 z-10">
+                        <span class="text-3xl">🍅</span>
+                    </div>
+                    <div class="absolute -top-6 -left-6 w-16 h-16 bg-white rounded-full border-4 border-blue-200 shadow-md flex items-center justify-center transform -rotate-12 z-10">
+                        <span class="text-3xl">🥚</span>
+                    </div>
+                    <h2 class="text-xl font-bold text-blue-700 mb-4 text-center bg-white py-2 rounded-xl shadow-sm">构建算法流程</h2>
+                    
+                    <div class="flex-1 bg-white/60 rounded-2xl p-3 border-2 border-blue-100 overflow-y-auto mb-4 flex flex-col items-center">
+                        ${placedHTML}
+                        ${currentStep < 7 ? `
+                            <div class="flex flex-col items-center w-full mt-1">
+                                ${currentStep > 0 ? icons.ArrowDown : ''}
+                                <div id="drop-target" class="w-full border-2 border-dashed ${isError ? 'border-red-400 bg-red-50 error-shake' : 'border-blue-400 bg-blue-100/50'} text-blue-600 font-bold p-4 rounded-xl text-center transition-colors min-h-[60px] flex items-center justify-center shadow-inner">
+                                    ${isError ? "不对哦，再想想！" : "拖拽下一个步骤到这里"}
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                    
+                    ${currentStep < 7 ? `
+                        <div class="bg-white rounded-2xl p-3 border-2 border-blue-100">
+                            <p class="text-sm text-gray-500 font-bold mb-2 text-center">可用步骤 (按住拖拽)</p>
+                            <div class="flex flex-col gap-2">
+                                ${availableHTML}
+                            </div>
+                        </div>
+                    ` : `
+                        <div class="mt-auto bg-green-100 p-4 rounded-2xl text-center border-2 border-green-300 shadow-sm flex flex-col items-center justify-center">
+                            <p class="text-lg font-black text-green-700">算法执行完毕！</p>
+                            <p class="text-sm text-green-600 font-bold mt-1">你已经掌握了做事讲顺序的秘诀啦！</p>
+                        </div>
+                        <!-- 提交按钮 -->
+                        <button onclick="completePhase1()" class="mt-4 w-full bg-gradient-to-r from-orange-400 to-red-500 hover:from-orange-500 hover:to-red-600 text-white font-black py-3 rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all flex items-center justify-center gap-2">
+                            🎉 菜谱完成，进入下一阶段！
+                        </button>
+                    `}
+                </div>
+            </div>
+        </div>
+    `;
+
+    attachEvents();
+}
+
+function attachEvents() {
+    const draggables = document.querySelectorAll('.draggable-step');
+    const dropTarget = document.getElementById('drop-target');
+
+    draggables.forEach(elem => {
+        elem.addEventListener('dragstart', (e) => {
+            const id = e.currentTarget.getAttribute('data-id');
+            draggingItemData = availableSteps.find(s => s.id === id);
+            li('drag_start_phase1', draggingItemData.text, 'start');
+            
+            e.currentTarget.classList.add('opacity-50', 'scale-95', 'border-yellow-400', 'bg-yellow-200', 'text-yellow-900');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', id);
+        });
+
+        elem.addEventListener('dragend', (e) => {
+            e.currentTarget.classList.remove('opacity-50', 'scale-95', 'border-yellow-400', 'bg-yellow-200', 'text-yellow-900');
+            draggingItemData = null;
+        });
+    });
+
+    if (dropTarget) {
+        dropTarget.addEventListener('dragover', (e) => {
+            e.preventDefault(); 
+            e.dataTransfer.dropEffect = 'move';
+        });
+
+        dropTarget.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (!draggingItemData) return;
+
+            if (draggingItemData.text === correctOrder[currentStep]) {
+                li('drop_correct', draggingItemData.text, currentStep);
+                placedSteps.push(draggingItemData);
+                availableSteps = availableSteps.filter(s => s.id !== draggingItemData.id);
+                currentStep++;
+                isError = false;
+                renderApp(); 
+            } else {
+                li('drop_error', draggingItemData.text, currentStep);
+                isError = true;
+                renderApp(); 
+                setTimeout(() => {
+                    isError = false;
+                    renderApp();
+                }, 500);
+            }
+            draggingItemData = null;
+        });
+    }
+}
+
+function completePhase1() {
+    li('submit_activity_phase1', 'btn', 'click');
+    showToast('🎉 菜谱还原成功！');
+    foundRounds.add(1);
+    unlockPhase(2);
+    goPhase(2);
+}
+
+// 页面加载渲染 Phase 1
+document.addEventListener('DOMContentLoaded', renderApp);
+
+// ====================================================================
+// 阶段二：发现规律
+// ====================================================================
+let p2ans = { q1: 'A', q2: 'A', q3: 'B' }; let p2sel = { q1: '', q2: '', q3: '' };
+function sel2(qid, val, el) {
+    p2sel['q'+qid] = val; let grp = el.parentElement;
+    Array.from(grp.children).forEach(c => c.classList.remove('selected', 'correct', 'wrong'));
+    el.classList.add('selected'); li('select_p2', qid, val);
+    if(val === p2ans['q'+qid]) { el.classList.add('correct'); showToast('✅ 选择正确'); }
+    else { el.classList.add('wrong'); showToast('❌ 再想想看'); }
+    if(p2sel.q1 === p2ans.q1 && p2sel.q2 === p2ans.q2 && p2sel.q3 === p2ans.q3) {
+        document.getElementById('teacherCard').classList.remove('hidden'); unlockPhase(3);
+    }
+}
+
+// ====================================================================
+// 阶段三：归纳验证（全局拖拽逻辑与阶段一互不干扰）
+// ====================================================================
+let dElP3 = null;
+document.addEventListener('dragstart', e => {
+    if(e.target.classList.contains('draggable-card')) {
+        dElP3 = e.target; e.dataTransfer.effectAllowed = 'move'; li('drag_start_p3', e.target.innerText, '');
+    }
+});
+document.addEventListener('dragover', e => {
+    // 仅响应阶段三相关的容器
+    if(e.target.classList.contains('drop-slot') || e.target.classList.contains('cards-pool')) {
+        e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+    }
+});
+document.addEventListener('drop', e => {
+    if(dElP3) {
+        if(e.target.classList.contains('drop-slot') && e.target.children.length === 0) {
+            e.preventDefault(); e.target.appendChild(dElP3); li('drop_p3', e.target.dataset.slot, ''); checkDropP3();
+        } else if (e.target.classList.contains('cards-pool')) {
+            e.preventDefault(); e.target.appendChild(dElP3); li('drop_p3_pool', 'pool', ''); checkDropP3();
+        }
+        dElP3 = null;
+    }
+});
+function checkDropP3() {
+    let s = document.querySelectorAll('#slotsP3 .drop-slot'); let ok = true; let c = 0;
+    s.forEach(x => { if(x.children.length>0){ c++; if(x.dataset.slot !== x.children[0].dataset.id) ok = false; } else { ok = false; } });
+    if(c===4) {
+        if(ok) { showToast('✅ 顺序完全正确！'); unlockPhase(4); }
+        else { showToast('❌ 再想想，是不是应该先检查作业再放进去？'); }
+    }
+}
+
+// ====================================================================
+// 阶段四：迁移应用
+// ====================================================================
+let p4ans = { q1: 'A', q2: 'B', q3: 'B' }; let p4sel = { q1: '', q2: '', q3: '' };
+function sel4(qid, val, el) {
+    p4sel['q'+qid] = val; let grp = el.parentElement;
+    Array.from(grp.children).forEach(c => c.classList.remove('selected', 'correct', 'wrong'));
+    el.classList.add('selected'); li('select_p4', qid, val);
+    if(val === p4ans['q'+qid]) { el.classList.add('correct'); showToast('✅ 正确'); }
+    else { el.classList.add('wrong'); showToast('❌ 不太对哦'); }
+    if(p4sel.q1 === p4ans.q1 && p4sel.q2 === p4ans.q2 && p4sel.q3 === p4ans.q3) {
+        document.getElementById('finalAward').classList.remove('hidden');
+        window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData() }, '*');
+    }
+}
+
+// ====================================================================
+// 数据通信
+// ====================================================================
+function collectPageData() {
+    let t = Math.floor((Date.now() - ast) / 1000); let isDone = !document.getElementById('finalAward').classList.contains('hidden');
+    return { 
+        timeSpentSeconds: t, 
+        simulationData: { 
+            activityType: 'quiz_challenge', 
+            status: isDone ? 'completed' : 'in_progress', 
+            interactions: il, 
+            finalState: { currentPhase: cp, currentStep: currentStep, foundRounds: Array.from(foundRounds) }, 
+            tasks: [ 
+                { taskName: '完成探索', isPassed: currentStep >= 7 }, 
+                { taskName: '通过归纳', isPassed: !document.getElementById('teacherCard').classList.contains('hidden') }, 
+                { taskName: '完成迁移', isPassed: isDone } 
+            ], 
+            highlights: [ 
+                { label: '探索进度', value: `${Math.round((currentStep / 7) * 100)}%`, type: 'info' }, 
+                { label: '掌握程度', value: isDone ? '精通' : '探究中', type: isDone ? 'success' : 'warning' } 
+            ] 
+        }, 
+        competencies: [ { name: '计算思维', tags: ['算法定义', '顺序性'] } ] 
+    };
+}
+function rsd(d) {
+    if(!d) return; let s = d.simulationData?.finalState || d;
+    if(s.currentPhase) goPhase(s.currentPhase);
+    if(s.foundRounds) foundRounds = new Set(s.foundRounds);
+    if(s.currentStep) {
+        // 如果是从持久化数据恢复状态，可以将菜谱置为完成状态
+        if(s.currentStep >= 7) {
+            currentStep = 7;
+            placedSteps = correctOrder.map(text => ({id: 'x', text}));
+            availableSteps = [];
+            renderApp();
+            unlockPhase(2);
+        }
+    }
+}
+window.addEventListener('message', function(e) {
+    if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+    if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

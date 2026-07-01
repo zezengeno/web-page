@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>算法工程师：优化空调的“温控循环”</title>
+<style>
+body {
+background: linear-gradient(135deg, #ecfdf5, #ccfbf1);
+min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+margin: 0; padding: 20px; line-height: 1.6; color: #064e3b;
+}
+.card {
+background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);
+border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+border: 1px solid rgba(255,255,255,0.7); max-width: 1200px; margin: 0 auto;
+}
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { font-size: 28px; background: linear-gradient(135deg, #059669, #0d9488); -webkit-background-clip: text; color: transparent; margin: 0 0 10px 0; }
+.tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
+.phase-item {
+padding: 10px 20px; border-radius: 20px; font-weight: bold; cursor: pointer;
+background: #d1fae5; color: #10b981; transition: all 0.3s ease; display: flex; align-items: center; gap: 6px;
+}
+.phase-item.unlocked { background: #6ee7b7; color: #065f46; }
+.phase-item.active { background: #059669; color: white; box-shadow: 0 4px 12px rgba(5,150,105,0.3); }
+.phase-item.completed { background: #0ea5e9; color: white; }
+.phase-item.locked { cursor: not-allowed; background: #e5e7eb; color: #9ca3af; }
+.phase-item.always-unlocked { background: #f59e0b; color: white; }
+.phase-item.always-unlocked.active { background: #d97706; }
+.content-section { display: none; animation: fadeIn 0.4s ease; }
+.content-section.active { display: block; }
+.hint-box {
+background: #ecfdf5; border-left: 6px solid #10b981; padding: 16px; border-radius: 12px;
+margin-bottom: 24px; font-weight: bold; display: flex; align-items: center; gap: 10px;
+}
+.btn-primary {
+display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 32px;
+border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer;
+background: linear-gradient(135deg, #10b981, #059669); color: white; transition: all 0.3s ease;
+}
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(16,185,129,0.35); }
+.btn-primary:disabled { background: #a7f3d0; cursor: not-allowed; transform: none; box-shadow: none; }
+.quiz-option-group { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+.quiz-opt {
+padding: 14px 20px; border: 2px solid #a7f3d0; border-radius: 14px;
+background: white; cursor: pointer; transition: 0.3s; font-weight: 600; display: flex; align-items: center; gap: 10px;
+}
+.quiz-opt:hover { border-color: #34d399; background: #ecfdf5; }
+.quiz-opt.selected { border-color: #059669; background: #059669; color: white; }
+.quiz-opt.correct { background: #0EA5E9 !important; color: white !important; border-color: #0EA5E9 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.toast {
+position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px;
+z-index: 9999; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.6); } 50% { box-shadow: 0 0 0 15px rgba(16,185,129,0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes scalePop { from { transform: scale(0); } 80% { transform: scale(1.2); } to { transform: scale(1); } }
+@keyframes fanSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.pulse-btn { animation: pulse 2s infinite; }
+.success-overlay {
+position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+background: rgba(255, 255, 255, 0.9); z-index: 9000;
+display: flex; flex-direction: column; align-items: center; justify-content: center;
+animation: fadeIn 0.3s; backdrop-filter: blur(5px);
+}
+.success-icon { font-size: 100px; margin-bottom: 20px; animation: scalePop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.action-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #a7f3d0; }
+.ac-sim { background: #f0fdf4; border: 2px solid #6ee7b7; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+.ac-panel { background: white; border-radius: 12px; padding: 16px; border: 1px solid #a7f3d0; display: flex; justify-content: space-between; align-items: center; }
+.temp-display { font-size: 36px; font-weight: bold; color: #047857; font-family: monospace; display: flex; align-items: center; gap: 8px; }
+.slider-container { flex: 1; margin: 0 20px; }
+input[type=range] { width: 100%; margin: 10px 0; }
+.ac-unit { background: #e2e8f0; border-radius: 12px; height: 120px; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 3px solid #cbd5e1; }
+.fan { font-size: 60px; color: #94a3b8; }
+.ac-unit.active .fan { animation: fanSpin 0.5s linear infinite; color: #38bdf8; }
+.ac-unit.active { border-color: #38bdf8; box-shadow: 0 0 20px rgba(56,189,248,0.3); }
+.status-badge { position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; background: #94a3b8; color: white; }
+.ac-unit.active .status-badge { background: #38bdf8; }
+.logic-panel { background: #1e293b; color: #a7f3d0; padding: 16px; border-radius: 12px; font-family: monospace; }
+.logic-panel span.hl { color: #facc15; font-weight: bold; }
+.fish-tank { background: #e0f2fe; border: 4px solid #0284c7; border-radius: 20px; height: 200px; position: relative; margin: 20px 0; overflow: hidden; }
+.water { background: rgba(56,189,248,0.5); width: 100%; height: 80%; position: absolute; bottom: 0; transition: background 0.3s; }
+.heater { position: absolute; bottom: 10px; left: 20px; width: 20px; height: 100px; background: #64748b; border-radius: 10px; transition: 0.3s; }
+.heater.heating { background: #ef4444; box-shadow: 0 0 20px #ef4444; }
+.fish { position: absolute; font-size: 40px; top: 50%; left: 50%; animation: float 3s ease-in-out infinite; }
+@keyframes float { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-10px);} }
+.knowledge-panel { background: #fffbeb; border: 2px solid #f59e0b; border-radius: 20px; padding: 30px; }
+@media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } .action-bar { flex-direction: column; gap: 16px; } .action-bar button { width: 100%; } }
+</style>
+</head>
+<body>
+
+<div class="card">
+<div class="header">
+<h1>算法工程师：优化空调的“温控循环”</h1>
+<p>改变循环条件参数，体验算法的灵活性</p>
+</div>
+
+<div class="tabs" id="tabsContainer"></div>
+<div id="hintBox" class="hint-box"></div>
+
+<div id="phase1" class="content-section">
+<div class="grid-2">
+<div>
+<div id="p1-task" style="background:#fff; padding:20px; border-radius:16px; border:1px solid #a7f3d0; margin-bottom:20px;">
+<h3 id="p1-title" style="margin-top:0; color:#059669;">工单1：标准测试</h3>
+<p id="p1-desc">将预设温度设为 <strong>24℃</strong>，点击【开始模拟】，观察室温下降和制冷器的工作状态。</p>
+<button id="btnAction1" class="btn-primary" onclick="runSim(24, 1)">▶️ 开始模拟</button>
+</div>
+<div class="logic-panel">
+<div>循环判断核心逻辑：</div>
+<div><br></div>
+<div>获取当前室温 <span id="logCurT">30.0</span>℃</div>
+<div>比较：室温 > 预设温度(<span id="logTarT">--</span>℃) 吗？</div>
+<div id="logResult" style="margin-top:10px;">状态：待命...</div>
+</div>
+</div>
+<div>
+<div class="ac-sim">
+<div class="ac-panel">
+<div>预设目标</div>
+<div class="slider-container">
+<input type="range" id="targetSlider" min="16" max="30" value="24" oninput="updateTarget(this.value)">
+</div>
+<div class="temp-display"><span id="targetDisplay">24</span><span style="font-size:20px">℃</span></div>
+</div>
+<div class="ac-panel" style="background:#f8fafc; border-color:#cbd5e1;">
+<div>当前室温</div>
+<div class="temp-display"><span id="currentDisplay">30.0</span><span style="font-size:20px">℃</span></div>
+</div>
+<div class="ac-unit" id="acUnit">
+<div class="status-badge" id="acStatus">休眠中</div>
+<div class="fan">❄️</div>
+</div>
+</div>
+</div>
+</div>
+<div class="action-bar">
+<span id="p1-status" style="color:#059669;font-weight:bold;">当前进度：0/3 个测试工单</span>
+<button id="btnNext1" class="btn-primary" style="display:none;" onclick="reqNextPhase(1)">✓ 本关完成，进入下一阶段</button>
+</div>
+</div>
+
+<div id="phase2" class="content-section">
+<h3>阶段二：发现规律</h3>
+<p>基于刚才的调试，回答以下问题：</p>
+<div id="qGroup2">
+<p>1. 在空调系统中，循环的“条件”是（ ）</p>
+<div class="quiz-option-group" data-qid="q2_1">
+<div class="quiz-opt" data-val="A">A. 时间大于5分钟</div>
+<div class="quiz-opt" data-val="B">B. 当前室温 > 预设温度</div>
+<div class="quiz-opt" data-val="C">C. 制冷器在工作</div>
+</div>
+<p>2. 预设温度设得越高，空调的制冷器总工作时间就越（ ）</p>
+<div class="quiz-option-group" data-qid="q2_2">
+<div class="quiz-opt" data-val="A">A. 长（费电）</div>
+<div class="quiz-opt" data-val="B">B. 短（省电）</div>
+</div>
+</div>
+<div class="action-bar">
+<span style="color:#059669;font-weight:bold;">请回答所有问题</span>
+<button id="btnNext2" class="btn-primary" onclick="reqNextPhase(2)">✓ 本关完成，进入下一阶段</button>
+</div>
+</div>
+
+<div id="phase3" class="content-section">
+<h3>阶段三：归纳验证（逻辑滑块）</h3>
+<p>设计一个智能鱼缸加热棒。逻辑：当水温<strong>低于24℃时开始加热</strong>，<strong>高于26℃时停止加热</strong>（24~26之间保持当前状态）。</p>
+<div class="fish-tank">
+<div class="water" id="ftWater"></div>
+<div class="heater" id="ftHeater"></div>
+<div class="fish">🐟</div>
+<div style="position:absolute; top:10px; right:10px; background:white; padding:5px 15px; border-radius:10px; font-weight:bold;">
+当前水温: <span id="ftTempVal">20</span>℃
+</div>
+</div>
+<input type="range" id="ftSlider" min="15" max="30" value="20" step="0.5" style="width:100%; margin-bottom:20px;">
+<div style="background:#f8fafc; padding:15px; border-radius:12px; margin-bottom:20px; font-weight:bold;">
+加热棒当前状态：<span id="ftStatusText" style="color:#ef4444;">加热中 🔥</span>
+</div>
+<p>请滑动滑块验证：</p>
+<div class="grid-2">
+<button class="btn-primary" style="background:white; color:#059669; border:2px solid #059669;" onclick="verifyFt(23.5, '加热中')">验证 23.5℃ 状态</button>
+<button class="btn-primary" style="background:white; color:#059669; border:2px solid #059669;" onclick="verifyFt(26.5, '休眠中')">验证 26.5℃ 状态</button>
+</div>
+<div class="action-bar">
+<span id="p3-status" style="color:#059669;font-weight:bold;">已验证：0/2 项</span>
+<button id="btnNext3" class="btn-primary" onclick="reqNextPhase(3)" style="display:none;">✓ 本关完成，进入下一阶段</button>
+</div>
+</div>
+
+<div id="phase4" class="content-section">
+<h3>阶段四：迁移应用</h3>
+<div style="background:#f0fdf4;padding:20px;border-radius:12px;margin-bottom:20px; border: 1px solid #6ee7b7;">
+<strong>场景：智能充电手机</strong><br>
+1. 反复检测当前电池电量。<br>
+2. 如果电量低于100%，就继续充电。<br>
+3. 如果电量达到100%，就停止充电。<br>
+4. 停止后，继续检测，如果电量掉到99%，又重新开始。
+</div>
+<div id="qGroup4">
+<p>1. 在手机充电过程中，充电器反复执行的动作是什么？</p>
+<div class="quiz-option-group" data-qid="q4_1">
+<div class="quiz-opt" data-val="A">A. 弹出“充电已完成”提示</div>
+<div class="quiz-opt" data-val="B">B. 检测当前电量</div>
+<div class="quiz-opt" data-val="C">C. 运行游戏</div>
+</div>
+<p>2. 智能充电的“循环”主要是为了达到什么目的？</p>
+<div class="quiz-option-group" data-qid="q4_2">
+<div class="quiz-opt" data-val="A">A. 让手机充电更快</div>
+<div class="quiz-opt" data-val="B">B. 保护电池，防止过充</div>
+<div class="quiz-opt" data-val="C">C. 让手机不发热</div>
+</div>
+</div>
+<div class="action-bar">
+<span style="color:#059669;font-weight:bold;">完成最终挑战</span>
+<button id="btnNext4" class="btn-primary" onclick="reqNextPhase(4)">✓ 提交答案，完成挑战</button>
+</div>
+</div>
+
+<div id="phase5" class="content-section">
+<div class="knowledge-panel text-center">
+<div style="font-size: 80px; margin-bottom: 20px;">🎛️</div>
+<h2 style="color: #b45309; margin-top:0;">恭喜通关！核心知识回顾</h2>
+<ul style="text-align: left; font-size: 18px; line-height: 2; color: #78350f; max-width: 600px; margin: 0 auto;">
+<li><strong>核心是“条件”：</strong> 循环结构的关键在于判断条件。改变条件，机器的行为就完全不同。</li>
+<li><strong>参数的力量：</strong> 预设温度、电量阈值都是“参数”。调整参数，同一个算法就能适应不同需求。</li>
+<li><strong>算法的优化：</strong> 智能设备通过不断检测环境并对比阈值，实现节能、舒适和安全。</li>
+</ul>
+<button class="btn-primary" style="margin-top: 40px; background: linear-gradient(135deg, #f59e0b, #b45309);" onclick="resetAll()">🔄 重新体验</button>
+</div>
+</div>
+
+</div>
+
+<div id="toast" class="toast"></div>
+<div id="successOverlay" class="success-overlay" style="display:none;">
+<div class="success-icon">🎯</div>
+<div class="success-text" style="color:#059669;">测试通过！</div>
+</div>
+
+<script>
+const phases = [{ id: 1, name: '一. 动手探索' }, { id: 2, name: '二. 发现规律' }, { id: 3, name: '三. 归纳验证' }, { id: 4, name: '四. 迁移应用' }, { id: 5, name: '📚 知识讲堂', special: true }];
+let cp = 1; let cr = 1; let unlockedPhases = new Set([1]); let completedPhases = new Set();
+let ast = Date.now(); let il = []; let errorCounts = {};
+const ansMap = { q2_1: 'B', q2_2: 'B', q4_1: 'B', q4_2: 'B' };
+let userAns = {};
+
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function showToast(msg, type = 'info') {
+const t = document.getElementById('toast'); t.textContent = msg;
+t.style.background = type === 'error' ? '#EF4444' : type === 'success' ? '#10B981' : '#3B82F6';
+t.style.display = 'block'; t.style.animation = 'fadeIn 0.3s';
+setTimeout(() => { t.style.display = 'none'; }, 3000);
+}
+function showSuccess(cb) {
+const o = document.getElementById('successOverlay'); o.style.display = 'flex';
+setTimeout(() => { o.style.display = 'none'; if(cb) cb(); }, 1500);
+}
+function trackError(key, hintMsg) {
+errorCounts[key] = (errorCounts[key] || 0) + 1;
+if(errorCounts[key] >= 5) { setTimeout(() => showToast(hintMsg, 'info'), 500); errorCounts[key] = 0; }
+}
+
+function updateTabs() {
+const c = document.getElementById('tabsContainer'); c.innerHTML = '';
+phases.forEach(p => {
+const d = document.createElement('div');
+d.className = `phase-item ${p.special ? 'always-unlocked' : ''}`;
+if (unlockedPhases.has(p.id) || p.special) d.classList.add('unlocked');
+if (completedPhases.has(p.id)) d.classList.add('completed');
+if (cp === p.id) d.classList.add('active');
+if (!unlockedPhases.has(p.id) && !p.special) d.classList.add('locked');
+d.textContent = (completedPhases.has(p.id) && !p.special ? '✓ ' : '') + p.name;
+d.onclick = () => {
+if (p.special || unlockedPhases.has(p.id)) goPhase(p.id);
+else { showToast('🔒 请先完成当前阶段任务', 'error'); d.style.animation = 'shake 0.4s'; setTimeout(()=>d.style.animation='', 400); }
+};
+c.appendChild(d);
+});
+}
+
+function goPhase(pId) {
+document.querySelectorAll('.content-section').forEach(el => el.classList.remove('active'));
+document.getElementById('phase' + pId).classList.add('active');
+cp = pId; li('change_phase', 'phase_' + pId, ''); updateTabs(); updateHint();
+}
+
+function updateHint() {
+const hb = document.getElementById('hintBox');
+if (cp === 1) {
+if (cr === 1) hb.innerHTML = '💡 提示：按要求调节滑块到指定温度，然后点击【开始模拟】观察。';
+if (cr === 2) hb.innerHTML = '💡 提示：温度调高后，制冷器工作的时间变短了，说明更节能了。';
+if (cr === 3) hb.innerHTML = '💡 提示：极限温度下，即使条件一直成立或不成立，逻辑循环仍在运行。';
+} else if (cp === 2) hb.innerHTML = '💡 提示：回顾刚才左下角的黑色逻辑面板，那个“如果...那么...”里的条件是什么？';
+else if (cp === 3) hb.innerHTML = '💡 提示：滑动滑块，分别到达指定温度（23.5和26.5），点击按钮验证状态。';
+else if (cp === 4) hb.innerHTML = '💡 提示：仔细看充电场景，什么是重复动作？设置条件的目的是什么？';
+else if (cp === 5) hb.innerHTML = '💡 提示：重点复习参数对算法行为的影响！';
+}
+
+// AC Sim Logic
+let simTimer = null; let curT = 30.0; let tarT = 24; let simRunning = false;
+function updateTarget(val) {
+tarT = parseInt(val); document.getElementById('targetDisplay').textContent = tarT;
+document.getElementById('logTarT').textContent = tarT;
+if(simRunning) li('adjust_temp', 'target_slider', val);
+}
+updateTarget(24);
+
+function runSim(reqTemp, round) {
+const s = document.getElementById('targetSlider');
+if(parseInt(s.value) !== reqTemp && (round === 1 || round === 2)) {
+showToast(`请先将温度滑块调至 ${reqTemp}℃`, 'warning'); return;
+}
+if(round === 3 && parseInt(s.value) !== 16 && parseInt(s.value) !== 30) {
+showToast(`请先将温度滑块调至 16℃ 或 30℃ 体验极限工况`, 'warning'); return;
+}
+
+li('run_sim', 'round_'+round, s.value);
+simRunning = true; curT = round === 1 ? 30.0 : (round===2 ? 28.0 : parseInt(s.value)===16 ? 30.0 : 20.0);
+document.getElementById('btnAction1').disabled = true;
+let steps = 0; clearInterval(simTimer);
+
+simTimer = setInterval(() => {
+steps++;
+document.getElementById('currentDisplay').textContent = curT.toFixed(1);
+document.getElementById('logCurT').textContent = curT.toFixed(1);
+const unit = document.getElementById('acUnit');
+const status = document.getElementById('acStatus');
+const logRes = document.getElementById('logResult');
+
+if(curT > tarT) {
+unit.classList.add('active'); status.textContent = '制冷中';
+logRes.innerHTML = `状态：<span class="hl">是 -> 开启制冷</span>`;
+curT -= 0.5;
+} else {
+unit.classList.remove('active'); status.textContent = '休眠中';
+logRes.innerHTML = `状态：<span>否 -> 停止休眠</span>`;
+curT += 0.1;
+}
+
+if(steps > 20) {
+clearInterval(simTimer); simRunning = false;
+document.getElementById('btnAction1').disabled = false;
+li('finish_sim', 'round_'+round, '');
+showSuccess(() => {
+if(round === 1) {
+cr = 2; document.getElementById('p1-title').textContent = '工单2：节能调试';
+document.getElementById('p1-desc').innerHTML = '为了节能，将预设温度调高到 <strong>26℃</strong>。观察制冷时间是否变短。';
+document.getElementById('btnAction1').onclick = () => runSim(26, 2);
+} else if(round === 2) {
+cr = 3; document.getElementById('p1-title').textContent = '工单3：极限挑战';
+document.getElementById('p1-desc').innerHTML = '将预设温度设为 <strong>16℃</strong> 或 <strong>30℃</strong>，观察极端条件下的循环。';
+document.getElementById('btnAction1').onclick = () => runSim(0, 3);
+} else if(round === 3) {
+document.getElementById('p1-status').textContent = '当前进度：3/3 个测试工单';
+document.getElementById('btnNext1').style.display = 'inline-block';
+checkPhaseReady(1);
+}
+updateHint();
+});
+}
+}, 300);
+}
+
+// Fish Tank Sim
+let ftState = '加热中'; // init
+document.getElementById('ftSlider').oninput = function() {
+const v = parseFloat(this.value); document.getElementById('ftTempVal').textContent = v;
+const h = document.getElementById('ftHeater'); const t = document.getElementById('ftStatusText');
+if(v < 24) ftState = '加热中'; else if(v > 26) ftState = '休眠中';
+if(ftState === '加热中') { h.classList.add('heating'); t.innerHTML = '加热中 🔥'; t.style.color = '#ef4444'; }
+else { h.classList.remove('heating'); t.innerHTML = '休眠中 💤'; t.style.color = '#64748b'; }
+li('ft_slide', 'temp', v);
+};
+let vFtCount = 0; let v1 = false; let v2 = false;
+function verifyFt(temp, state) {
+const curV = parseFloat(document.getElementById('ftSlider').value);
+if(curV !== temp) { showToast(`请先将滑块滑动到 ${temp}℃`, 'warning'); return; }
+if(ftState === state) {
+showToast('✅ 验证成功！', 'success');
+if(temp === 23.5 && !v1) { v1 = true; vFtCount++; }
+if(temp === 26.5 && !v2) { v2 = true; vFtCount++; }
+document.getElementById('p3-status').textContent = `已验证：${vFtCount}/2 项`;
+li('ft_verify', temp, 'success');
+if(vFtCount === 2) { document.getElementById('btnNext3').style.display = 'inline-block'; checkPhaseReady(3); }
+}
+}
+
+// Quizzes
+document.querySelectorAll('.quiz-opt').forEach(opt => {
+opt.onclick = function() {
+const group = this.parentElement; const qid = group.dataset.qid; const val = this.dataset.val;
+group.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('selected', 'correct', 'wrong'));
+this.classList.add('selected'); userAns[qid] = val; li('select_option', qid, val);
+checkPhaseReady(cp);
+};
+});
+
+function checkPhaseReady(phase) {
+let ready = false;
+if(phase === 1) ready = cr >= 3 && document.getElementById('btnNext1').style.display === 'inline-block';
+if(phase === 2) ready = userAns.q2_1 && userAns.q2_2;
+if(phase === 3) ready = vFtCount === 2;
+if(phase === 4) ready = userAns.q4_1 && userAns.q4_2;
+const btn = document.getElementById('btnNext' + phase);
+if(btn) ready ? btn.classList.add('pulse-btn') : btn.classList.remove('pulse-btn');
+return ready;
+}
+
+function reqNextPhase(phase) {
+if(phase === 1 && !checkPhaseReady(1)) { showToast('请先完成所有的测试工单！', 'error'); return; }
+if(phase === 2 && (!userAns.q2_1 || !userAns.q2_2)) { showToast('请回答所有问题！', 'error'); return; }
+if(phase === 3 && vFtCount < 2) { showToast('请验证两个温度点的状态！', 'error'); return; }
+if(phase === 4 && (!userAns.q4_1 || !userAns.q4_2)) { showToast('请回答所有问题！', 'error'); return; }
+
+let allCorrect = true;
+if(phase === 2 || phase === 4) {
+const prefix = phase === 2 ? 'q2_' : 'q4_';
+if(userAns[prefix+'1'] !== ansMap[prefix+'1'] || userAns[prefix+'2'] !== ansMap[prefix+'2']) {
+showToast('答案有误，请检查修正后再提交！', 'error');
+document.querySelectorAll(`[data-qid^="${prefix}"] .quiz-opt.selected`).forEach(el => {
+const qid = el.parentElement.dataset.qid;
+if(el.dataset.val !== ansMap[qid]) {
+el.classList.add('wrong'); el.classList.remove('selected'); userAns[qid] = null;
+trackError('p'+phase, '💡 提示：再仔细想一想，条件和结果的对应关系。');
+} else { el.classList.add('correct'); }
+});
+allCorrect = false; checkPhaseReady(phase);
+}
+}
+if(!allCorrect) return;
+
+li('complete_phase', phase, ''); completedPhases.add(phase);
+document.getElementById('btnNext' + phase).classList.remove('pulse-btn');
+showSuccess(() => {
+if(phase < 4) { unlockedPhases.add(phase + 1); goPhase(phase + 1); }
+else { showToast('🌟 全部挑战成功！', 'success'); setTimeout(() => goPhase(5), 3000); }
+});
+}
+
+function collectPageData() {
+const isDone = completedPhases.has(4);
+return {
+timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+simulationData: { activityType: 'param_debug', status: isDone ? 'completed' : 'in_progress', interactions: il, finalState: { currentPhase: cp, currentRound: cr, unlocked: Array.from(unlockedPhases), ans: userAns, ftVerified: vFtCount }, tasks: [ { taskName: '完成参数调试', isPassed: cr >= 3 }, { taskName: '完成逻辑验证', isPassed: completedPhases.has(3) }, { taskName: '应用场景分析', isPassed: isDone } ], highlights: [ { label: '当前阶段', value: `Phase ${cp}`, type: 'info' } ] }, competencies: [{ name: '计算思维', tags: ['算法逻辑', '参数调优'] }]
+};
+}
+
+function rsd(d) {
+if(!d) return; let s = d.simulationData?.finalState || d;
+if(s.unlocked) unlockedPhases = new Set(s.unlocked);
+if(s.currentRound) cr = s.currentRound;
+if(s.ans) {
+userAns = s.ans;
+Object.keys(userAns).forEach(k => {
+const el = document.querySelector(`[data-qid="${k}"] .quiz-opt[data-val="${userAns[k]}"]`);
+if(el) el.classList.add('selected', userAns[k]===ansMap[k]?'correct':'wrong');
+});
+}
+if(s.currentPhase) goPhase(s.currentPhase);
+checkPhaseReady(cp);
+}
+
+function resetAll() {
+cp=1; cr=1; unlockedPhases=new Set([1]); completedPhases=new Set(); userAns={}; il=[]; errorCounts={};
+clearInterval(simTimer); simRunning=false; vFtCount=0; v1=false; v2=false;
+document.querySelectorAll('.quiz-opt').forEach(el => el.classList.remove('selected', 'correct', 'wrong'));
+document.getElementById('targetSlider').value = 24; updateTarget(24);
+document.getElementById('ftSlider').value = 20; document.getElementById('ftSlider').dispatchEvent(new Event('input'));
+document.getElementById('p3-status').textContent = `已验证：0/2 项`; document.getElementById('btnNext3').style.display = 'none';
+document.getElementById('p1-title').textContent = '工单1：标准测试';
+document.getElementById('p1-desc').innerHTML = '将预设温度设为 <strong>24℃</strong>，点击【开始模拟】，观察室温下降和制冷器的工作状态。';
+document.getElementById('btnAction1').onclick = () => runSim(24, 1);
+document.getElementById('btnAction1').disabled = false;
+document.getElementById('p1-status').textContent = '当前进度：0/3 个测试工单'; document.getElementById('btnNext1').style.display = 'none';
+document.getElementById('acUnit').classList.remove('active'); document.getElementById('acStatus').textContent = '休眠中';
+document.getElementById('currentDisplay').textContent = '30.0'; document.getElementById('logCurT').textContent = '30.0';
+document.getElementById('logResult').innerHTML = '状态：待命...';
+goPhase(1); li('reset_all', '', '');
+}
+
+updateTabs(); updateHint();
+window.addEventListener('message', function(e) {
+if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

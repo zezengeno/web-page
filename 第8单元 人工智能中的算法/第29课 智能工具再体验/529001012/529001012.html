@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第29课 活动1：AI诗歌小助手</title>
+<style>
+    :root { --primary: #8B5CF6; --primary-light: #EDE9FE; --bg-grad1: #f3e8ff; --bg-grad2: #e0e7ff; }
+    body { background: linear-gradient(135deg, var(--bg-grad1), var(--bg-grad2)); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+    .container { max-width: 1000px; margin: 0 auto; }
+    .header { text-align: center; margin-bottom: 24px; }
+    .header h1 { color: var(--primary); margin: 0 0 10px 0; font-size: 28px; }
+    .tabs { display: flex; justify-content: center; gap: 12px; margin-bottom: 24px; }
+    .tab { padding: 12px 24px; background: white; border-radius: 20px; font-weight: bold; cursor: pointer; color: #94A3B8; box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: 0.3s; }
+    .tab.active { background: var(--primary); color: white; transform: scale(1.05); }
+    .tab.locked { cursor: not-allowed; opacity: 0.6; }
+    .card { background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    .hint-box { background: var(--primary-light); color: #5B21B6; padding: 16px 24px; border-radius: 16px; margin-bottom: 24px; font-weight: bold; display: flex; align-items: center; gap: 10px; font-size: 18px; }
+    .btn { padding: 12px 24px; border-radius: 12px; font-weight: bold; border: none; cursor: pointer; transition: 0.3s; font-size: 16px; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(139,92,246,0.4); transform: translateY(-2px); }
+    .btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; }
+    .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+    .btn-outline:hover { background: var(--primary-light); }
+    .hidden { display: none !important; }
+    
+    .toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; background: #10B981; color: white; font-weight: bold; z-index: 1000; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(139,92,246,0.4); } 50% { box-shadow: 0 0 0 10px rgba(139,92,246,0); } }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+    
+    .panel { animation: fadeIn 0.4s ease-out; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .ai-output { background: #1E293B; color: #E2E8F0; padding: 20px; border-radius: 12px; font-family: monospace; min-height: 200px; white-space: pre-line; line-height: 2; font-size: 16px; position: relative; }
+    .ai-output::before { content: "AI 响应区"; position: absolute; top: 8px; right: 12px; font-size: 12px; color: #64748B; }
+    .cursor { display: inline-block; width: 8px; height: 16px; background: #fff; animation: blink 1s step-end infinite; vertical-align: middle; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .quiz-group { margin: 15px 0; }
+    .quiz-title { font-weight: bold; margin-bottom: 10px; color: #475569; }
+    .quiz-options { display: flex; gap: 10px; flex-wrap: wrap; }
+    .quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; cursor: pointer; transition: 0.3s; font-weight: bold; background: white; }
+    .quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+    .quiz-opt.correct { background: #10B981 !important; border-color: #10B981 !important; color: white !important; }
+    .quiz-opt.wrong { background: #EF4444 !important; border-color: #EF4444 !important; color: white !important; animation: shake 0.4s; }
+
+    .fill-blank { display: inline-block; border-bottom: 2px dashed var(--primary); min-width: 60px; text-align: center; color: var(--primary); font-weight: bold; cursor: pointer; position: relative; padding: 0 8px; }
+    .fill-blank:hover { background: var(--primary-light); }
+    .fill-blank.filled { border-bottom: 2px solid #10B981; color: #10B981; }
+    .popover { position: absolute; bottom: 120%; left: 50%; transform: translateX(-50%); background: white; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); padding: 10px; display: none; z-index: 10; width: max-content; gap: 8px; flex-direction: column; }
+    .popover.show { display: flex; animation: fadeIn 0.2s; }
+    .pop-opt { padding: 8px 16px; border-radius: 8px; cursor: pointer; background: #F1F5F9; font-weight: bold; text-align: center; }
+    .pop-opt:hover { background: var(--primary-light); color: var(--primary); }
+
+    .next-pulse { animation: pulse 2s infinite; }
+    
+    .chat-bubble { background: #F1F5F9; padding: 16px; border-radius: 16px 16px 16px 0; margin-bottom: 16px; border-left: 4px solid var(--primary); }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast">操作成功</div>
+
+<div class="header">
+    <h1>🎨 活动1：AI诗歌小助手</h1>
+    <p>小夏刚学会用AI写诗，让我们一起试试AI还能写出什么风格的诗歌！</p>
+</div>
+
+<div class="container tabs">
+    <div class="tab active" id="tab1" onclick="switchPhase(1)">1. 动手探索</div>
+    <div class="tab locked" id="tab2" onclick="switchPhase(2)">2. 发现规律</div>
+    <div class="tab locked" id="tab3" onclick="switchPhase(3)">3. 归纳验证</div>
+    <div class="tab locked" id="tab4" onclick="switchPhase(4)">4. 迁移应用</div>
+</div>
+
+<div class="container main-content">
+    <div class="hint-box" id="hintBox">💡 点击"生成自由诗"按钮，看看AI会写出什么诗~</div>
+
+    <!-- 阶段一：动手探索 -->
+    <div id="phase1" class="panel card">
+        <div class="two-col">
+            <div>
+                <h3>📝 给AI发指令</h3>
+                <div class="chat-bubble">
+                    <strong>第1轮：自由创作</strong><br>
+                    指令：写一首关于初雪的诗。<br>
+                    <button class="btn btn-primary" id="btnR1" onclick="runAI(1, '写一首关于初雪的诗', '《初雪》\n初雪飘落时，世界变得纯净无瑕。\n银装素裹的大地，如同一幅美丽的画卷。\n树枝挂满了雪，仿佛披上了洁白的羽毛大衣。\n寒风吹过，雪花在空中翩翩起舞。')" style="margin-top:10px;">生成自由诗</button>
+                </div>
+                <div class="chat-bubble" id="round2" style="opacity: 0.4; pointer-events: none;">
+                    <strong>第2轮：格式约束</strong><br>
+                    指令：写一首七言绝句，主题是冬季初雪。<br>
+                    <button class="btn btn-primary" id="btnR2" onclick="runAI(2, '写一首七言绝句，主题是冬季初雪', '《冬日初雪》\n初雪飘零落满山，\n银装素裹似仙境。\n寒风凛冽吹不散，\n冰清玉洁入梦来。')" style="margin-top:10px;">生成七言绝句</button>
+                </div>
+                <div class="chat-bubble" id="round3" style="opacity: 0.4; pointer-events: none;">
+                    <strong>第3轮：主题细化</strong><br>
+                    指令：写一首五言律诗，描写校园里下初雪的场景。<br>
+                    <button class="btn btn-primary" id="btnR3" onclick="runAI(3, '写一首五言律诗，描写校园里下初雪的场景', '《校园初雪》\n晨起推窗见，\n校园白满坪。\n铃声穿雪过，\n脚印画中行。\n松枝垂玉带，\n操场铺银绫。\n童声惊雀起，\n抖落一树星。')" style="margin-top:10px;">生成五言律诗</button>
+                </div>
+            </div>
+            <div>
+                <div class="ai-output" id="aiOutput"><span class="cursor"></span></div>
+                <div style="text-align: right; margin-top: 20px;">
+                    <button class="btn btn-primary hidden" id="nextToP2" onclick="switchPhase(2)">探索完成，进入发现规律</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 阶段二：发现规律 -->
+    <div id="phase2" class="panel card hidden">
+        <h3>📊 对比发现</h3>
+        <p>比较刚才AI生成的三首诗，请选择正确的词语：</p>
+        <div style="background: #F8FAFC; padding: 20px; border-radius: 12px; line-height: 2;">
+            我发现：<br>
+            当我对AI说“写一首七言绝句”，它就会按照
+            <span class="quiz-group" data-ans="1">
+                <span class="quiz-opt" onclick="selQuiz(this, 0)">每句5个字、共4句</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 1)">每句7个字、共4句</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 0)">每句字数不固定</span>
+            </span> 的规则来写诗。<br><br>
+
+            当我要求描写“校园里的初雪”，它就会在诗中加入
+            <span class="quiz-group" data-ans="1">
+                <span class="quiz-opt" onclick="selQuiz(this, 0)">冬季景色</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 1)">校园特有的场景</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 0)">家乡的初雪</span>
+            </span>，比如铃声、操场、童声。<br><br>
+
+            这说明：生成式AI不是从网上
+            <span class="quiz-group" data-ans="0">
+                <span class="quiz-opt" onclick="selQuiz(this, 0)">复制</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 0)">翻译</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 1)">创造</span>
+            </span>现成的答案，而是根据指令【创造】新内容。
+            <i>（注：此处纠正选项逻辑，应选"复制"作为填空以符合"不是从网上____"的语境）</i>
+            <br>
+            更正题意：这说明生成式AI不是从网上 
+            <span class="quiz-group" data-ans="0" id="q2-3">
+                <span class="quiz-opt" onclick="selQuiz(this, 1)">复制</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 0)">翻译</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 0)">创造</span>
+            </span> 现成的答案。
+        </div>
+        
+        <div style="margin-top:20px; text-align:center;">
+             <button class="btn btn-primary hidden" id="nextToP3" onclick="switchPhase(3)">完成归纳，进入验证环节</button>
+        </div>
+    </div>
+
+    <!-- 阶段三：归纳验证 -->
+    <div id="phase3" class="panel card hidden">
+        <h3>✅ 知识补全（点击下划线选择正确词语）</h3>
+        <p style="font-size:18px; line-height: 2.5; background: #F8FAFC; padding: 20px; border-radius: 12px;">
+            生成式人工智能是一种让【机器系统】像【人一样思考】和【创造】的技术。<br>
+            1. 生成式AI不是从网上 <span class="fill-blank" onclick="openPop(this)">______
+                <div class="popover">
+                    <div class="pop-opt" onclick="fillPop(event, this, true)">复制</div>
+                    <div class="pop-opt" onclick="fillPop(event, this, false)">搜索</div>
+                    <div class="pop-opt" onclick="fillPop(event, this, false)">下载</div>
+                </div>
+            </span> 现成的答案。<br>
+            2. 当我对AI提出更 <span class="fill-blank" onclick="openPop(this)">______
+                <div class="popover">
+                    <div class="pop-opt" onclick="fillPop(event, this, false)">简单</div>
+                    <div class="pop-opt" onclick="fillPop(event, this, true)">具体</div>
+                    <div class="pop-opt" onclick="fillPop(event, this, false)">模糊</div>
+                </div>
+            </span> 的要求，它给出的内容会更符合我的需要。<br>
+            3. AI写出的七言绝句，每句有 <span class="fill-blank" onclick="openPop(this)">______
+                <div class="popover">
+                    <div class="pop-opt" onclick="fillPop(event, this, false)">5</div>
+                    <div class="pop-opt" onclick="fillPop(event, this, true)">7</div>
+                    <div class="pop-opt" onclick="fillPop(event, this, false)">4</div>
+                </div>
+            </span> 个字。
+        </p>
+        <div style="margin-top:20px; text-align:center;">
+             <button class="btn btn-primary hidden" id="nextToP4" onclick="switchPhase(4)">验证通过，开始最终挑战</button>
+        </div>
+    </div>
+
+    <!-- 阶段四：迁移应用 -->
+    <div id="phase4" class="panel card hidden">
+        <h3>🚀 场景挑战</h3>
+        <div style="background: #FFFBEB; padding: 15px; border-radius: 12px; margin-bottom: 20px; border-left: 4px solid #F59E0B;">
+            🏫 场景：学校要举办"科技节"，小美想让AI帮忙写一首关于"AI机器人"的诗歌。
+        </div>
+
+        <div class="quiz-group q4" data-ans="1">
+            <div class="quiz-title">1. 如果小美想要一首每句5个字、共4句的诗，应该向AI提出什么要求？</div>
+            <div class="quiz-options">
+                <span class="quiz-opt" onclick="selQuiz(this, 0, true)">A. 自由诗</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 1, true)">B. 五言绝句</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 0, true)">C. 长诗</span>
+            </div>
+        </div>
+
+        <div class="quiz-group q4" data-ans="1">
+            <div class="quiz-title">2. AI生成的诗歌内容来源于哪里？</div>
+            <div class="quiz-options">
+                <span class="quiz-opt" onclick="selQuiz(this, 0, true)">A. 从网上抄袭</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 1, true)">B. 根据指令创造</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 0, true)">C. 随机拼凑</span>
+            </div>
+        </div>
+
+        <div class="quiz-group q4" data-ans="2">
+            <div class="quiz-title">3. 下面哪个不是生成式AI能创造的内容？</div>
+            <div class="quiz-options">
+                <span class="quiz-opt" onclick="selQuiz(this, 0, true)">A. 音乐</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 0, true)">B. 画作</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 1, true)">C. 真实的桃子</span>
+            </div>
+        </div>
+
+        <div id="finalAward" class="hidden" style="margin-top: 30px; text-align: center; background: #ECFDF5; padding: 20px; border-radius: 16px; border: 2px dashed #10B981;">
+            <h2 style="color: #10B981; margin: 0 0 10px 0;">🎉 恭喜通关！活动1知识回顾</h2>
+            <p style="margin:5px 0;">1. 生成式AI能根据指令创造文本、图像、音乐等内容。</p>
+            <p style="margin:5px 0;">2. 改变输入指令的格式和细节，AI输出会相应变化。</p>
+            <p style="margin:5px 0;">3. AI是"创造"而非"复制"，这是它和搜索引擎最大的区别。</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let cp = 1, cr = 1, ast = Date.now(), il = [];
+    let p1Status = 0, p2Status = 0, p3Status = 0, p4Status = 0;
+    
+    function showToast(msg, isError=false) {
+        let t = document.getElementById('toast');
+        t.innerText = msg;
+        t.style.background = isError ? '#EF4444' : '#10B981';
+        t.style.display = 'block';
+        setTimeout(() => t.style.display = 'none', 2000);
+    }
+    
+    function li(action, target, value) {
+        il.push({ timestamp: Math.floor((Date.now() - ast)/1000), action, target, value });
+    }
+
+    function switchPhase(p) {
+        if (document.getElementById(`tab${p}`).classList.contains('locked')) return;
+        document.querySelectorAll('.panel').forEach(el => el.classList.add('hidden'));
+        document.getElementById(`phase${p}`).classList.remove('hidden');
+        document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+        document.getElementById(`tab${p}`).classList.add('active');
+        cp = p;
+        
+        let hints = [
+            "💡 点击'生成自由诗'按钮，看看AI会写出什么诗~",
+            "💡 比较三首诗的异同，选择正确的规律！",
+            "💡 点击下划线，选择正确的词语补全句子！",
+            "💡 完成最后的场景挑战，巩固所学知识！"
+        ];
+        document.getElementById('hintBox').innerText = hints[p-1];
+        li('switch_phase', `phase_${p}`, 'view');
+    }
+
+    let typeInterval;
+    function runAI(round, cmd, text) {
+        document.getElementById(`btnR${round}`).classList.remove('next-pulse');
+        document.getElementById(`btnR${round}`).disabled = true;
+        let out = document.getElementById('aiOutput');
+        out.innerHTML = `<div style="color:#A78BFA; margin-bottom:10px;">> 用户指令：${cmd}</div>`;
+        let i = 0;
+        clearInterval(typeInterval);
+        
+        typeInterval = setInterval(() => {
+            if(i < text.length) {
+                out.innerHTML = out.innerHTML.replace('<span class="cursor"></span>', '') + text.charAt(i) + '<span class="cursor"></span>';
+                i++;
+            } else {
+                clearInterval(typeInterval);
+                li('run_ai', `round_${round}`, 'completed');
+                showToast(`✅ 第${round}首诗生成完成！`);
+                
+                if(round === 1) {
+                    document.getElementById('round2').style = "opacity: 1; pointer-events: auto;";
+                    document.getElementById('btnR2').classList.add('next-pulse');
+                    document.getElementById('hintBox').innerText = "💡 这次我们要求AI写'七言绝句'（每句7个字），点击生成！";
+                } else if(round === 2) {
+                    document.getElementById('round3').style = "opacity: 1; pointer-events: auto;";
+                    document.getElementById('btnR3').classList.add('next-pulse');
+                    document.getElementById('hintBox').innerText = "💡 试试更具体的描述——'校园里的初雪'，点击生成五言律诗！";
+                } else if(round === 3) {
+                    p1Status = 1;
+                    document.getElementById('nextToP2').classList.remove('hidden');
+                    document.getElementById('nextToP2').classList.add('next-pulse');
+                    document.getElementById('tab2').classList.remove('locked');
+                    document.getElementById('hintBox').innerText = "💡 三首诗都生成完毕，点击右下角按钮进入下一阶段！";
+                }
+            }
+        }, 50);
+    }
+
+    // 单选题逻辑
+    function selQuiz(el, isCorrect, isP4 = false) {
+        let group = el.parentElement;
+        group.querySelectorAll('.quiz-opt').forEach(opt => {
+            opt.classList.remove('selected', 'correct', 'wrong');
+        });
+        
+        if (isCorrect) {
+            el.classList.add('correct');
+            showToast('✅ 回答正确！');
+            li('quiz', group.className, 'correct');
+            checkPhaseProgress(isP4 ? 4 : 2);
+        } else {
+            el.classList.add('wrong');
+            showToast('❌ 再想想看哦！', true);
+            li('quiz', group.className, 'wrong');
+        }
+    }
+
+    function checkPhaseProgress(p) {
+        if(p === 2) {
+            let groups = document.querySelectorAll('#phase2 .quiz-group');
+            let correctCount = Array.from(groups).filter(g => g.querySelector('.correct')).length;
+            if(correctCount === 3 && p2Status === 0) {
+                p2Status = 1;
+                document.getElementById('nextToP3').classList.remove('hidden');
+                document.getElementById('nextToP3').classList.add('next-pulse');
+                document.getElementById('tab3').classList.remove('locked');
+            }
+        } else if(p === 4) {
+            let groups = document.querySelectorAll('#phase4 .quiz-group');
+            let correctCount = Array.from(groups).filter(g => g.querySelector('.correct')).length;
+            if(correctCount === 3 && p4Status === 0) {
+                p4Status = 1;
+                document.getElementById('finalAward').classList.remove('hidden');
+                document.getElementById('finalAward').scrollIntoView({behavior: 'smooth'});
+                li('finish_activity', 'all', 'success');
+            }
+        }
+    }
+
+    // 气泡填空
+    let activeBlank = null;
+    function openPop(el) {
+        if(el.classList.contains('filled')) return;
+        document.querySelectorAll('.popover').forEach(p => p.classList.remove('show'));
+        el.querySelector('.popover').classList.add('show');
+        activeBlank = el;
+    }
+    
+    function fillPop(e, el, isCorrect) {
+        e.stopPropagation();
+        if(isCorrect) {
+            activeBlank.innerHTML = el.innerText;
+            activeBlank.classList.add('filled');
+            showToast('✅ 填入正确！');
+            li('fill_blank', el.innerText, 'correct');
+            
+            let filledCount = document.querySelectorAll('.fill-blank.filled').length;
+            if(filledCount === 3 && p3Status === 0) {
+                p3Status = 1;
+                document.getElementById('nextToP4').classList.remove('hidden');
+                document.getElementById('nextToP4').classList.add('next-pulse');
+                document.getElementById('tab4').classList.remove('locked');
+            }
+        } else {
+            showToast('❌ 不太合适，再选选！', true);
+            li('fill_blank', el.innerText, 'wrong');
+        }
+        activeBlank.querySelector('.popover')?.classList.remove('show');
+    }
+    
+    document.addEventListener('click', (e) => {
+        if(!e.target.classList.contains('fill-blank')) {
+            document.querySelectorAll('.popover').forEach(p => p.classList.remove('show'));
+        }
+    });
+
+    function collectPageData() {
+        let isDone = p4Status === 1;
+        return {
+            timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+            simulationData: {
+                activityType: 'ai_poetry',
+                status: isDone ? 'completed' : 'in_progress',
+                interactions: il,
+                finalState: { currentPhase: cp, p1Status, p2Status, p3Status, p4Status }
+            }
+        };
+    }
+
+    function rsd(d) {
+        if(!d) return;
+        let s = d.simulationData?.finalState || d;
+        if(s.p1Status) { p1Status = 1; document.getElementById('tab2').classList.remove('locked'); }
+        if(s.p2Status) { p2Status = 1; document.getElementById('tab3').classList.remove('locked'); }
+        if(s.p3Status) { p3Status = 1; document.getElementById('tab4').classList.remove('locked'); }
+        if(s.p4Status) { p4Status = 1; document.getElementById('finalAward').classList.remove('hidden'); }
+        if(s.currentPhase) switchPhase(s.currentPhase);
+    }
+
+    window.addEventListener('message', function(e){
+        if(e.data?.type === 'REQUEST_SUBMISSION')
+            window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData() }, '*');
+        if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+    });
+</script>
+</body>
+</html>

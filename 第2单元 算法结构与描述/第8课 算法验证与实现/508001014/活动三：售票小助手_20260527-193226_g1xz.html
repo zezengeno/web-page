@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动4：超市收银大挑战</title>
+<style>
+body { background: linear-gradient(135deg, #fef3c7, #fef08a); min-height: 100vh; font-family: 'PingFang SC', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.container { max-width: 1200px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { color: #F39C12; margin: 0 0 10px 0; font-size: 28px; }
+.header p { color: #666; margin: 0; font-size: 16px; }
+.hint-box { background: #F1C40F; color: #333; padding: 12px 24px; border-radius: 12px; font-weight: 600; margin-bottom: 24px; display: flex; align-items: center; gap: 12px; box-shadow: 0 4px 12px rgba(241, 196, 15, 0.3); }
+.tabs { display: flex; gap: 12px; margin-bottom: 24px; background: rgba(255,255,255,0.5); padding: 8px; border-radius: 16px; overflow-x: auto; }
+.tab { padding: 12px 24px; border-radius: 12px; font-weight: 600; cursor: pointer; transition: all 0.3s; white-space: nowrap; background: white; color: #999; border: 2px solid transparent; }
+.tab.active { background: #F39C12; color: white; box-shadow: 0 4px 12px rgba(243,156,18,0.3); }
+.tab.completed { background: #10B981; color: white; }
+.tab.locked { cursor: not-allowed; opacity: 0.7; }
+.tab-right { margin-left: auto; background: #6366F1; color: white; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 32px; margin-bottom: 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); }
+.phase-content { display: none; animation: fadeIn 0.4s ease; }
+.phase-content.active { display: block; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #F39C12, #D68910); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(243,156,18,0.35); }
+.btn-next { background: linear-gradient(135deg, #10B981, #059669); margin-top: 20px; width: 100%; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.2); animation: fadeIn 0.3s; }
+.toast.success { background: #10B981; } .toast.error { background: #EF4444; animation: shake 0.5s; } .toast.info { background: #3B82F6; } .toast.warning { background: #F59E0B; }
+.success-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.9); z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: fadeIn 0.3s; backdrop-filter: blur(5px); }
+.success-icon { font-size: 100px; margin-bottom: 20px; animation: scalePop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(-50%); } 25% { transform: translateX(calc(-50% - 8px)); } 75% { transform: translateX(calc(-50% + 8px)); } }
+@keyframes scalePop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.4); } 50% { box-shadow: 0 0 0 15px rgba(16,185,129,0); } }
+.pulse { animation: pulse 2s infinite; }
+.round-nav { display: flex; gap: 8px; margin-bottom: 20px; }
+.round-btn { padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; background: #e2e8f0; font-weight: bold; transition: 0.2s; }
+.round-btn.active { background: #F39C12; color: white; }
+.interactive-area { background: #f8fafc; padding: 20px; border-radius: 12px; border: 2px dashed #cbd5e1; }
+.code-box { background: #282C34; color: #ABB2BF; padding: 20px; border-radius: 12px; font-family: monospace; font-size: 16px; line-height: 1.8; }
+.keyword { color: #C678DD; } .function { color: #61AFEF; } .string { color: #98C379; } .operator { color: #56B6C2; }
+.data-chip { display: inline-block; padding: 8px 16px; background: white; border: 2px solid #e2e8f0; border-radius: 20px; cursor: pointer; font-weight: bold; transition: 0.2s; margin: 4px; }
+.data-chip.selected { background: #F39C12; color: white; border-color: #D68910; }
+.console-output { background: #1e1e1e; color: #4ade80; padding: 16px; border-radius: 8px; font-family: monospace; min-height: 60px; margin-top: 16px; }
+
+/* Drag and Drop layout */
+.dnd-container { display: flex; gap: 20px; align-items: flex-start; }
+.blocks-source { width: 35%; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 12px; padding: 15px; min-height: 400px; display: flex; flex-direction: column; gap: 10px; }
+.flow-target { width: 65%; background: #f1f5f9; border: 2px solid #cbd5e1; border-radius: 12px; padding: 15px; min-height: 400px; display: flex; flex-direction: column; align-items: center; gap: 20px; position: relative; }
+.drag-block { background: #3B82F6; color: white; padding: 12px 16px; border-radius: 8px; font-family: monospace; font-weight: bold; cursor: grab; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); user-select: none; }
+.drag-block:active { cursor: grabbing; }
+.drop-slot { width: 280px; height: 50px; background: white; border: 2px dashed #94a3b8; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-family: monospace; transition: 0.3s; position: relative; z-index: 2; }
+.drop-slot.drag-over { background: #e0f2fe; border-color: #3B82F6; transform: scale(1.02); }
+.drop-slot.filled { border: 2px solid #10B981; background: transparent; }
+.line-vertical { position: absolute; width: 2px; height: 20px; background: #cbd5e1; z-index: 1; margin-top: -20px; left: 50%; }
+
+.match-container { display: flex; justify-content: space-between; position: relative; }
+.match-col { display: flex; flex-direction: column; gap: 20px; width: 40%; }
+.match-item { padding: 15px; background: white; border: 2px solid #e2e8f0; border-radius: 12px; text-align: center; font-weight: bold; cursor: pointer; transition: 0.3s; position: relative; z-index: 2; }
+.match-item.selected { border-color: #F39C12; background: #fef3c7; }
+.match-item.matched { border-color: #10B981; background: #d1fae5; cursor: default; }
+
+.quiz-option-group { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+.quiz-opt { padding: 12px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; text-align: left; }
+.quiz-opt:hover { border-color: #F39C12; background: #fef3c7; }
+.quiz-opt.selected { border-color: #F39C12; background: #F39C12; color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+
+@media (max-width: 768px) { .dnd-container { flex-direction: column; } .blocks-source, .flow-target { width: 100%; } }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🏪 活动4：超市收银大挑战 💯</h1>
+        <p>综合应用输入、转换、计算、分支、输出解决问题</p>
+    </div>
+
+    <div class="hint-box" id="globalHint">
+        <span>💡</span> <span id="hintText">请按步骤完成各个版本的收银程序。</span>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" id="tab1" onclick="goPhase(1)">1. 动手探索</div>
+        <div class="tab locked" id="tab2" onclick="goPhase(2)">2. 发现规律</div>
+        <div class="tab locked" id="tab3" onclick="goPhase(3)">3. 归纳验证</div>
+        <div class="tab locked" id="tab4" onclick="goPhase(4)">4. 迁移应用</div>
+        <div class="tab tab-right" id="tab5" onclick="goPhase(5)">📚 知识讲堂</div>
+    </div>
+
+    <div id="phase1" class="phase-content active">
+        <div class="card">
+            <div class="round-nav">
+                <button class="round-btn active" id="btn-r1" onclick="goRound(1)">📝 基础版</button>
+                <button class="round-btn" id="btn-r2" onclick="goRound(2)" disabled>🏷️ 加入折扣</button>
+                <button class="round-btn" id="btn-r3" onclick="goRound(3)" disabled>🎁 双折扣</button>
+                <button class="round-btn" id="btn-r4" onclick="goRound(4)" disabled>🆚 比大小挑战</button>
+            </div>
+            
+            <div class="grid-2">
+                <div>
+                    <h3>📝 代码预览</h3>
+                    <div class="code-box" id="codeP1">
+                    </div>
+                </div>
+                <div>
+                    <h3>⚙️ 操作与测试</h3>
+                    <div class="interactive-area" id="ctrlArea1">
+                        <div style="margin-bottom: 12px;">
+                            <strong>输入数值:</strong>
+                            <span class="data-chip p1-chip selected" onclick="selectP1Val(3, 2, this)">苹果3kg,香蕉2kg</span>
+                            <span class="data-chip p1-chip" onclick="selectP1Val(5, 5, this)">苹果5kg,香蕉5kg</span>
+                        </div>
+                        <button class="btn-primary" onclick="runP1()">▶️ 运行测试</button>
+                    </div>
+                    <div class="console-output" id="outP1">等待运行...</div>
+                </div>
+            </div>
+            <button class="btn-primary btn-next hidden" id="nextPhase1" onclick="completePhase1()">✓ 本关完成，进入发现规律</button>
+        </div>
+    </div>
+
+    <div id="phase2" class="phase-content">
+        <div class="card">
+            <h3>🔍 发现规律 (连线题)</h3>
+            <p>点击左侧的功能，再点击右侧对应的代码片段：</p>
+            <div class="match-container" id="matchGame">
+                <div class="match-col" id="colLeft">
+                    <div class="match-item" id="L1" onclick="selectMatch('L', 1)">获取输入</div>
+                    <div class="match-item" id="L2" onclick="selectMatch('L', 2)">转换为小数</div>
+                    <div class="match-item" id="L3" onclick="selectMatch('L', 3)">条件判断(超4kg)</div>
+                    <div class="match-item" id="L4" onclick="selectMatch('L', 4)">打折计算</div>
+                    <div class="match-item" id="L5" onclick="selectMatch('L', 5)">输出结果</div>
+                </div>
+                <div class="match-col" id="colRight">
+                    <div class="match-item" id="R5" onclick="selectMatch('R', 5)">print('总价:', total)</div>
+                    <div class="match-item" id="R2" onclick="selectMatch('R', 2)">float(a)</div>
+                    <div class="match-item" id="R4" onclick="selectMatch('R', 4)">price = price * 0.9</div>
+                    <div class="match-item" id="R1" onclick="selectMatch('R', 1)">input('质量:')</div>
+                    <div class="match-item" id="R3" onclick="selectMatch('R', 3)">if kg &gt; 4:</div>
+                </div>
+            </div>
+            <button class="btn-primary btn-next hidden" id="nextPhase2" onclick="completePhase2()">✓ 本关完成，进入归纳验证</button>
+        </div>
+    </div>
+
+    <div id="phase3" class="phase-content">
+        <div class="card">
+            <h3>🧩 归纳验证：比大小流程图</h3>
+            <p>将左侧的代码块拖拽到右侧流程图中正确的空白框内（按顺序：输入→转换→判断→输出）。</p>
+            <div class="dnd-container">
+                <div class="blocks-source" id="sourceBox">
+                    <div class="drag-block" draggable="true" id="b3" ondragstart="drag(event)">a = float(a)</div>
+                    <div class="drag-block" draggable="true" id="b7" ondragstart="drag(event)">else:</div>
+                    <div class="drag-block" draggable="true" id="b1" ondragstart="drag(event)">a = input('数1:')</div>
+                    <div class="drag-block" draggable="true" id="b5" ondragstart="drag(event)">if a &lt; b:</div>
+                    <div class="drag-block" draggable="true" id="b8" ondragstart="drag(event)">print(b)</div>
+                    <div class="drag-block" draggable="true" id="b2" ondragstart="drag(event)">b = input('数2:')</div>
+                    <div class="drag-block" draggable="true" id="b6" ondragstart="drag(event)">print(a)</div>
+                    <div class="drag-block" draggable="true" id="b4" ondragstart="drag(event)">b = float(b)</div>
+                </div>
+                <div class="flow-target">
+                    <div style="background:#F39C12; color:white; padding:8px 16px; border-radius:20px; font-weight:bold; z-index:2;">开始</div>
+                    
+                    <div class="line-vertical" style="top:55px;"></div>
+                    <div class="drop-slot" data-expected="b1" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)">[拖入第1步]</div>
+                    
+                    <div class="line-vertical" style="top:125px;"></div>
+                    <div class="drop-slot" data-expected="b2" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)">[拖入第2步]</div>
+                    
+                    <div class="line-vertical" style="top:195px;"></div>
+                    <div class="drop-slot" data-expected="b3" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)">[拖入第3步]</div>
+                    
+                    <div class="line-vertical" style="top:265px;"></div>
+                    <div class="drop-slot" data-expected="b4" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)">[拖入第4步]</div>
+                    
+                    <div class="line-vertical" style="top:335px;"></div>
+                    <div class="drop-slot" data-expected="b5" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)">[拖入第5步]</div>
+                    
+                    <div style="display:flex; width:100%; justify-content:space-around; margin-top:10px;">
+                        <div style="display:flex; flex-direction:column; align-items:center; position:relative;">
+                            <div style="position:absolute; top:-20px; color:#10B981; font-weight:bold;">True</div>
+                            <div class="drop-slot" style="width:120px;" data-expected="b6" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)">[第6步]</div>
+                        </div>
+                        <div style="display:flex; flex-direction:column; align-items:center; position:relative;">
+                            <div class="drop-slot" style="width:120px; margin-bottom:10px;" data-expected="b7" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)">[第7步]</div>
+                            <div style="position:absolute; top:-20px; left:-10px; color:#EF4444; font-weight:bold;">False</div>
+                            <div class="drop-slot" style="width:120px;" data-expected="b8" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)">[第8步]</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button class="btn-primary" style="margin-top:20px;" onclick="resetDrag()">🔄 重置积木</button>
+            <button class="btn-primary btn-next hidden" id="nextPhase3" onclick="completePhase3()">✓ 本关完成，进入迁移应用</button>
+        </div>
+    </div>
+
+    <div id="phase4" class="phase-content">
+        <div class="card">
+            <h3>🎪 迁移应用：游乐场套票优惠</h3>
+            <p>规则：单人票80元。买5张及以上打8折，10张及以上打7折。</p>
+            
+            <div class="quiz-item" id="q1">
+                <h4>1. 判断购买张数是否 >=5 应该用哪个条件？</h4>
+                <div class="quiz-option-group">
+                    <div class="quiz-opt" onclick="selectQuiz(this, 1, false)">A. if num > 5</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 1, true)">B. if num >= 5</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 1, false)">C. if num == 5</div>
+                </div>
+            </div>
+            
+            <div class="quiz-item hidden" id="q2">
+                <h4>2. 如果买 8 张，按规则打几折？</h4>
+                <div class="quiz-option-group">
+                    <div class="quiz-opt" onclick="selectQuiz(this, 2, false)">A. 不打折</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 2, true)">B. 8折</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 2, false)">C. 7折</div>
+                </div>
+            </div>
+
+            <div class="quiz-item hidden" id="q3">
+                <h4>3. 哪个结构能正确实现多级折扣(5张/10张)？</h4>
+                <div class="quiz-option-group">
+                    <div class="quiz-opt" onclick="selectQuiz(this, 3, false)">A. 多个 if 并列</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 3, true)">B. if-elif-else</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 3, false)">C. 嵌套 if</div>
+                </div>
+            </div>
+
+            <div class="quiz-item hidden" id="q4">
+                <h4>4. 买 12 张票，总价是多少？</h4>
+                <div class="quiz-option-group">
+                    <div class="quiz-opt" onclick="selectQuiz(this, 4, false)">A. 960元</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 4, true)">B. 672元 (12*80*0.7)</div>
+                    <div class="quiz-opt" onclick="selectQuiz(this, 4, false)">C. 768元</div>
+                </div>
+            </div>
+            <button class="btn-primary btn-next hidden" id="nextPhase4" onclick="completePhase4()">✓ 提交终极挑战</button>
+        </div>
+    </div>
+
+    <div id="phase5" class="phase-content">
+        <div class="card">
+            <h2 style="text-align:center; color:#F39C12;">📚 知识讲堂</h2>
+            <div class="grid-2">
+                <div style="background:#f8fafc; padding:20px; border-radius:12px; text-align:center;">
+                    <div style="font-size:48px;">🧩</div>
+                    <h3>搭积木</h3>
+                    <p>编程就像搭积木，把 input/float/if/print 这些小知识点组合成大程序。</p>
+                </div>
+                <div style="background:#f8fafc; padding:20px; border-radius:12px; text-align:center;">
+                    <div style="font-size:48px;">🛒</div>
+                    <h3>自动化系统</h3>
+                    <p>程序 = 自动化收银员。输入→处理→输出，机器帮你算。</p>
+                </div>
+                <div style="background:#f8fafc; padding:20px; border-radius:12px; text-align:center; grid-column: span 2;">
+                    <div style="font-size:48px;">🎯</div>
+                    <h3>分支有头脑</h3>
+                    <p>if-else 让程序"有头脑"，根据不同情况做不同决策，比如打折、比大小。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+let cp = 1, cr = 1, foundRounds = new Set([1]);
+let curA = 3, curB = 2;
+let errors = {q1:0, q2:0, q3:0, q4:0, match:0};
+
+let phase1Tested = { hasLess: false, hasGreater: false };
+
+function li(a, t, v){ il.push({timestamp: Math.floor((Date.now()-ast)/1000), action: a, target: t, value: v}); }
+function showToast(msg, type) { let t = document.createElement('div'); t.className = 'toast '+type; t.innerText = msg; document.body.appendChild(t); t.style.display = 'block'; setTimeout(()=>{ t.style.opacity='0'; setTimeout(()=>t.remove(),300); }, 3000); }
+function showSuccess(msg) { let d = document.createElement('div'); d.className = 'success-overlay'; d.innerHTML = `<div class="success-icon">🎉</div><h2>${msg||'任务完成！'}</h2>`; document.body.appendChild(d); setTimeout(()=>{ d.style.opacity='0'; setTimeout(()=>d.remove(),300); }, 1500); }
+
+function hideAllNextButtons() {
+    document.getElementById('nextPhase1').classList.add('hidden');
+    document.getElementById('nextPhase1').classList.remove('pulse');
+    document.getElementById('nextPhase2').classList.add('hidden');
+    document.getElementById('nextPhase2').classList.remove('pulse');
+    document.getElementById('nextPhase3').classList.add('hidden');
+    document.getElementById('nextPhase3').classList.remove('pulse');
+    document.getElementById('nextPhase4').classList.add('hidden');
+    document.getElementById('nextPhase4').classList.remove('pulse');
+}
+
+function goPhase(p) {
+    let t = document.getElementById('tab'+p);
+    if(t.classList.contains('locked') && p !== 5) { showToast('请先完成当前任务！', 'warning'); return; }
+    document.querySelectorAll('.phase-content, .tab').forEach(el => el.classList.remove('active'));
+    document.getElementById('phase'+p).classList.add('active');
+    t.classList.add('active'); 
+    cp = p; 
+    updateHint(); 
+    hideAllNextButtons();
+    li('change_phase', p, null);
+}
+
+function updateHint() {
+    let h = document.getElementById('hintText');
+    if(cp===1){
+        if(cr===1) h.innerText = '运行基础版，看看没有折扣时的价格。';
+        else if(cr===2) h.innerText = '加上了苹果折扣，选择5kg试试价格变化。';
+        else if(cr===3) h.innerText = '双折扣来啦！选择5kg测试香蕉也打折。';
+        else if(cr===4) h.innerText = '新任务：比大小，看程序能否输出较小的数。';
+    } else if(cp===2) h.innerText = '找出代码的真实含义，左边点一下，右边点一下进行连线。';
+    else if(cp===3) h.innerText = '按逻辑顺序拖拽积木！如果错了会弹回，超5次会有提示。';
+    else if(cp===4) h.innerText = '综合运用大挑战，全对就能拿到小程序员称号！';
+}
+
+function goRound(r) {
+    if(document.getElementById('btn-r'+r).disabled) return;
+    cr = r;
+    document.querySelectorAll('.round-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('btn-r'+r).classList.add('active');
+    
+    hideAllNextButtons();
+    
+    let c = document.getElementById('codeP1');
+    if(r===1) {
+        c.innerHTML = `a = float(input('苹果:'))<br>b = float(input('香蕉:'))<br>pa = a * 8.5<br>pb = b * 12.6<br>print('总价:', pa+pb)`;
+        document.getElementById('ctrlArea1').innerHTML = `
+            <div style="margin-bottom: 12px;">
+                <strong>输入数值:</strong>
+                <span class="data-chip p1-chip selected" onclick="selectP1Val(3, 2, this)">苹果3kg,香蕉2kg</span>
+                <span class="data-chip p1-chip" onclick="selectP1Val(5, 5, this)">苹果5kg,香蕉5kg</span>
+            </div>
+            <button class="btn-primary" onclick="runP1()">▶️ 运行测试</button>
+        `;
+        curA = 3; curB = 2;
+    } else if(r===2) {
+        c.innerHTML = `a = float(input('苹果:'))<br>b = float(input('香蕉:'))<br>pa = a * 8.5<br><span style="color:#10B981">if a > 4: pa = pa * 0.9</span><br>pb = b * 12.6<br>print('总价:', pa+pb)`;
+        document.getElementById('ctrlArea1').innerHTML = `
+            <div style="margin-bottom: 12px;">
+                <strong>输入数值:</strong>
+                <span class="data-chip p1-chip selected" onclick="selectP1Val(3, 2, this)">苹果3kg,香蕉2kg</span>
+                <span class="data-chip p1-chip" onclick="selectP1Val(5, 5, this)">苹果5kg,香蕉5kg</span>
+            </div>
+            <button class="btn-primary" onclick="runP1()">▶️ 运行测试</button>
+        `;
+        curA = 3; curB = 2;
+    } else if(r===3) {
+        c.innerHTML = `a = float(input('苹果:'))<br>b = float(input('香蕉:'))<br>pa = a * 8.5<br><span style="color:#10B981">if a > 4: pa = pa * 0.9</span><br>pb = b * 12.6<br><span style="color:#10B981">if b > 4: pb = pb * 0.9</span><br>print('总价:', pa+pb)`;
+        document.getElementById('ctrlArea1').innerHTML = `
+            <div style="margin-bottom: 12px;">
+                <strong>输入数值:</strong>
+                <span class="data-chip p1-chip selected" onclick="selectP1Val(3, 2, this)">苹果3kg,香蕉2kg</span>
+                <span class="data-chip p1-chip" onclick="selectP1Val(5, 5, this)">苹果5kg,香蕉5kg</span>
+            </div>
+            <button class="btn-primary" onclick="runP1()">▶️ 运行测试</button>
+        `;
+        curA = 3; curB = 2;
+    } else if(r===4) {
+        c.innerHTML = `a = input('数1:')<br>b = input('数2:')<br>if float(a) &lt; float(b):<br>&nbsp;&nbsp;print(a)<br>else:<br>&nbsp;&nbsp;print(b)`;
+        document.getElementById('ctrlArea1').innerHTML = `
+            <div style="margin-bottom: 12px;">
+                <strong>测试数据:</strong>
+                <span class="data-chip p1-chip selected" onclick="selectP1Val(8, 3, this)">数1:8, 数2:3</span>
+                <span class="data-chip p1-chip" onclick="selectP1Val(2, 9, this)">数1:2, 数2:9</span>
+            </div>
+            <button class="btn-primary" onclick="runP1()">▶️ 运行测试</button>
+        `;
+        curA = 8; curB = 3;
+    }
+    document.getElementById('outP1').innerHTML = '等待运行...';
+    updateHint(); 
+    li('change_round', r, null);
+}
+
+function selectP1Val(a, b, el) {
+    document.querySelectorAll('.p1-chip').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected'); 
+    curA = a; 
+    curB = b;
+}
+
+function runP1() {
+    let out = document.getElementById('outP1');
+    if(cr < 4) {
+        let pa = curA * 8.5, pb = curB * 12.6;
+        let da = '', db = '';
+        if(cr>=2 && curA>4) { pa*=0.9; da='(9折)'; }
+        if(cr>=3 && curB>4) { pb*=0.9; db='(9折)'; }
+        out.innerHTML = `苹果: ${curA}kg ${da}<br>香蕉: ${curB}kg ${db}<br>总价: ${(pa+pb).toFixed(2)}`;
+    } else {
+        out.innerHTML = `数1: ${curA}, 数2: ${curB}<br>较小的是: ${Math.min(curA, curB)}`;
+    }
+    showToast('运行成功', 'success');
+    li('run', cr, curA+','+curB);
+    
+    if(cr===1) {
+        unlockRound(2);
+    } else if(cr===2 && curA===5) {
+        unlockRound(3);
+    } else if(cr===3 && curB===5) {
+        unlockRound(4);
+    } else if(cr===4) {
+        if(curA < curB) phase1Tested.hasLess = true;
+        if(curA > curB) phase1Tested.hasGreater = true;
+        
+        if(phase1Tested.hasLess && phase1Tested.hasGreater) {
+            document.getElementById('nextPhase1').classList.remove('hidden');
+            document.getElementById('nextPhase1').classList.add('pulse');
+        }
+    }
+}
+
+function unlockRound(r) {
+    if(!foundRounds.has(r)) {
+        foundRounds.add(r); 
+        document.getElementById('btn-r'+r).disabled = false;
+        showSuccess(`解锁第 ${r} 轮探索！`); 
+        goRound(r);
+    }
+}
+
+function completePhase1() { 
+    document.getElementById('tab1').classList.add('completed'); 
+    document.getElementById('tab2').classList.remove('locked'); 
+    goPhase(2); 
+}
+
+let selL = null, selR = null;
+let matchedCount = 0;
+function selectMatch(side, id) {
+    let el = document.getElementById(side+id);
+    if(el.classList.contains('matched')) return;
+    
+    document.querySelectorAll('.match-item').forEach(e => {
+        if(!e.classList.contains('matched') && e.id.startsWith(side)) e.classList.remove('selected');
+    });
+    el.classList.add('selected');
+    if(side==='L') selL = id; else selR = id;
+    
+    if(selL && selR) {
+        if(selL === selR) {
+            document.getElementById('L'+selL).classList.remove('selected'); 
+            document.getElementById('L'+selL).classList.add('matched');
+            document.getElementById('R'+selR).classList.remove('selected'); 
+            document.getElementById('R'+selR).classList.add('matched');
+            showToast('连线正确！', 'success'); 
+            matchedCount++;
+            li('match_success', selL, null);
+            if(matchedCount >= 5) {
+                document.getElementById('nextPhase2').classList.remove('hidden');
+                document.getElementById('nextPhase2').classList.add('pulse');
+                showSuccess('全部匹配成功！');
+            }
+        } else {
+            showToast('不对哦，再仔细看看', 'error');
+            document.getElementById('L'+selL).classList.remove('selected'); 
+            document.getElementById('R'+selR).classList.remove('selected');
+            errors.match++;
+            if(errors.match >= 5) showToast('💡 提示：float是转换，if是判断', 'info');
+            li('match_fail', selL, selR);
+        }
+        selL = null; selR = null;
+    }
+}
+
+function completePhase2() { 
+    document.getElementById('tab2').classList.add('completed'); 
+    document.getElementById('tab3').classList.remove('locked'); 
+    goPhase(3); 
+}
+
+let dragErrors = {};
+let filledSlots = 0;
+function drag(e) { e.dataTransfer.setData('text', e.target.id); }
+function allowDrop(e) { if(e.target.classList.contains('drop-slot') && !e.target.classList.contains('filled')) { e.preventDefault(); e.target.classList.add('drag-over'); } }
+function leaveDrop(e) { e.target.classList.remove('drag-over'); }
+function drop(e) {
+    e.preventDefault(); 
+    e.target.classList.remove('drag-over');
+    let data = e.dataTransfer.getData('text');
+    let el = document.getElementById(data);
+    let exp = e.target.dataset.expected;
+    
+    if(exp === data) {
+        e.target.appendChild(el);
+        e.target.classList.add('filled');
+        el.draggable = false; 
+        el.style.margin = '0'; 
+        el.style.boxShadow = 'none';
+        filledSlots++; 
+        showToast('放置正确！', 'success');
+        li('drop_success', data, exp);
+        if(filledSlots >= 8) {
+            document.getElementById('nextPhase3').classList.remove('hidden');
+            document.getElementById('nextPhase3').classList.add('pulse');
+            showSuccess('流程图拼装完成！');
+        }
+    } else {
+        showToast('放错了位置！程序是按顺序执行的', 'error');
+        dragErrors[data] = (dragErrors[data]||0) + 1;
+        if(dragErrors[data] >= 4) showToast('💡 提示：先输入，再转换，最后判断', 'info');
+        li('drop_fail', data, exp);
+    }
+}
+
+function resetDrag() {
+    let src = document.getElementById('sourceBox');
+    document.querySelectorAll('.drop-slot .drag-block').forEach(b => {
+        src.appendChild(b); 
+        b.draggable = true; 
+        b.style.margin=''; 
+        b.style.boxShadow='';
+    });
+    document.querySelectorAll('.drop-slot').forEach(s => s.classList.remove('filled'));
+    filledSlots = 0; 
+    dragErrors = {};
+    document.getElementById('nextPhase3').classList.add('hidden');
+    document.getElementById('nextPhase3').classList.remove('pulse');
+}
+
+function completePhase3() { 
+    document.getElementById('tab3').classList.add('completed'); 
+    document.getElementById('tab4').classList.remove('locked'); 
+    goPhase(4); 
+}
+
+function selectQuiz(el, qId, isCorrect) {
+    let group = el.parentElement; 
+    Array.from(group.children).forEach(c => { c.classList.remove('selected', 'correct', 'wrong'); });
+    el.classList.add('selected'); 
+    li('quiz_select', qId, el.innerText);
+    if(isCorrect) {
+        el.classList.add('correct'); 
+        showToast('回答正确！', 'success');
+        if(qId===1) document.getElementById('q2').classList.remove('hidden');
+        if(qId===2) document.getElementById('q3').classList.remove('hidden');
+        if(qId===3) document.getElementById('q4').classList.remove('hidden');
+        if(qId===4) { 
+            document.getElementById('nextPhase4').classList.remove('hidden'); 
+            document.getElementById('nextPhase4').classList.add('pulse'); 
+        }
+    } else {
+        el.classList.add('wrong'); 
+        showToast('再想想！', 'error');
+        errors['q'+qId]++;
+        if(errors['q'+qId] >= 3) showToast('💡 提示：大于等于用 >=，多分支用 elif', 'info');
+    }
+}
+
+function completePhase4() {
+    document.getElementById('tab4').classList.add('completed');
+    showSuccess('🎉 你已经是一个合格的小程序员啦！');
+    setTimeout(() => { goPhase(5); }, 3000);
+}
+
+function collectPageData(){
+    return {
+        timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+        simulationData: { status: document.getElementById('tab4').classList.contains('completed') ? 'completed' : 'in_progress', interactions: il, finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) } }
+    };
+}
+function rsd(d){
+    let s = d.simulationData ? d.simulationData.finalState : d;
+    if(s.foundRounds) { foundRounds = new Set(s.foundRounds); foundRounds.forEach(r => document.getElementById('btn-r'+r).disabled = false); }
+    if(s.currentPhase) goPhase(s.currentPhase);
+    if(s.currentRound) goRound(s.currentRound);
+}
+window.addEventListener('message', function(e){
+    if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+    if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+hideAllNextButtons();
+goRound(1);
+</script>
+</body>
+</html>

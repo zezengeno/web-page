@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第15课 简单密码易破解 - 全流程互动大课件</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;color:#162033;background:#f5f7fb}
+body{overflow:hidden}
+button{font-family:inherit}
+.app{height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#fef2f2 0%,#eff6ff 30%,#faf5ff 60%,#f0fdfa 85%,#fef2f2 100%);position:relative}
+
+.topbar{position:relative;height:92px;display:grid;grid-template-columns:310px 1fr auto;gap:18px;align-items:center;padding:12px 18px;background:rgba(255,255,255,.94);box-shadow:0 12px 30px rgba(15,23,42,.07);z-index:20}
+.topbar::after{content:'';position:absolute;bottom:-3px;left:0;right:0;height:3px;background:linear-gradient(90deg,#E53935,#1565C0,#7C3AED,#00897B,#E53935);background-size:200% 100%;animation:gradientMove 4s linear infinite;z-index:21}
+@keyframes gradientMove{0%{background-position:0% 0%}100%{background-position:200% 0%}}
+
+.brand h1{margin:0;font-size:20px;line-height:1.2;color:#102033}
+.brand p{margin:6px 0 0;font-size:12px;color:#64748b}
+.progress{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;align-items:center}
+.node{min-height:58px;border:0;border-radius:14px;background:#eef4f8;color:#475569;padding:7px 5px;cursor:pointer;box-shadow:inset 0 0 0 1px #d7e2ec;transition:all .3s cubic-bezier(.25,.8,.25,1)}
+.node:hover{transform:translateY(-2px);background:#e2eff8;box-shadow:0 8px 16px rgba(15,23,42,.05)}
+.node b{display:block;font-size:17px;line-height:1}
+.node span{display:block;margin-top:5px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.active{background:#E53935;color:white;box-shadow:0 12px 22px rgba(229,57,53,.24)}
+.node.done{background:#1fae74;color:white;box-shadow:0 12px 22px rgba(31,174,116,.2)}
+
+.tools{display:flex;gap:10px;justify-content:flex-end;align-items:center;white-space:nowrap}
+.tool-btn{height:42px;border:1px solid #dbe5ef;background:white;color:#334155;border-radius:13px;padding:0 18px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .25s}
+.tool-btn:hover{border-color:#E53935;color:#E53935;transform:translateY(-2px);box-shadow:0 6px 12px rgba(229,57,53,.15)}
+.mode-btn{min-width:120px}
+
+.stage-viewport{position:relative;flex:1;min-height:0;padding:18px 72px 62px;overflow:hidden;z-index:10}
+.stage{display:none;height:100%}
+.stage.active{display:block}
+.rich-layout{position:relative;height:100%;overflow:hidden;background:rgba(255,255,255,.92);border:1px solid rgba(148,163,184,.28);border-radius:26px;box-shadow:0 28px 76px rgba(15,23,42,.13)}
+.rich-layout::before{content:'🔐';position:absolute;top:20px;left:24px;font-size:24px;opacity:0.6;animation:floatObj 3s ease-in-out infinite alternate}
+.rich-layout::after{content:'🛡️';position:absolute;bottom:30px;right:30px;font-size:32px;opacity:0.4;animation:floatObj 4s ease-in-out infinite alternate-reverse}
+@keyframes floatObj{from{transform:translateY(0)}to{transform:translateY(-15px)}}
+
+.stage-page{display:none;height:100%;padding:30px 34px;overflow-y:auto;overflow-x:hidden}
+.stage-page.active{display:block;}
+.stage-page.active > * { animation: springUp 0.65s cubic-bezier(0.175, 0.885, 0.32, 1.275) both; }
+.stage-page.active > *:nth-child(1) { animation-delay: 0.05s; }
+.stage-page.active > *:nth-child(2) { animation-delay: 0.15s; }
+.stage-page.active > *:nth-child(3) { animation-delay: 0.25s; }
+.stage-page.active > *:nth-child(4) { animation-delay: 0.35s; }
+@keyframes springUp{0%{opacity:0;transform:translateY(30px) scale(0.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+
+.scroll-mode .stage-viewport{overflow:auto;padding-bottom:28px}
+.scroll-mode .stage{height:auto;display:block;margin-bottom:30px}
+.scroll-mode .rich-layout{height:auto;overflow:visible}
+.scroll-mode .stage-page{display:block;min-height:70vh;height:auto;border-bottom:1px solid #e5edf5}
+.scroll-mode .pager{display:none}
+
+.page-center{display:flex;flex-direction:column;justify-content:center;min-height:100%}
+.scroll-mode .page-center{min-height:70vh}
+
+.eyebrow{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:#fef2f2;color:#b91c1c;padding:7px 12px;font-size:13px;font-weight:900}
+h2{font-size:38px;line-height:1.2;margin:16px 0 30px;color:#101827;letter-spacing:0;font-weight:900}
+h3{font-size:23px;margin:0 0 10px;color:#142033}
+p,ul,li{font-size:max(16px,1.05vw);line-height:1.74;color:#334155}
+
+.hero-grid,.two-col{display:grid;grid-template-columns:1.05fr .95fr;gap:24px;align-items:stretch}
+.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.four-col{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.quad-grid{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:24px}
+.quad-grid .card{min-height:160px;display:flex;flex-direction:column;justify-content:center}
+
+.explain-layout{display:flex;flex-direction:column;height:100%;gap:30px}
+.explain-top{text-align:center}
+.explain-top h2{margin-bottom:16px}
+.explain-top .conclusion{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,#fef2f2,#fee2e2);border-radius:999px;font-weight:900;color:#b91c1c;font-size:20px;margin:0 0 30px 0;border:2px solid #fca5a5;box-shadow:0 10px 25px rgba(239,68,68,0.15)}
+.theme-blue .explain-top .conclusion{background:linear-gradient(135deg,#eff6ff,#dbeafe);color:#1e40af;border-color:#93c5fd;box-shadow:0 10px 25px rgba(59,130,246,0.15)}
+.theme-purple .explain-top .conclusion{background:linear-gradient(135deg,#faf5ff,#f3e8ff);color:#6b21a8;border-color:#d8b4fe;box-shadow:0 10px 25px rgba(147,51,234,0.15)}
+.theme-green .explain-top .conclusion{background:linear-gradient(135deg,#f0fdfa,#ccfbf1);color:#0f766e;border-color:#5eead4;box-shadow:0 10px 25px rgba(13,148,136,0.15)}
+.explain-body{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;flex:1}
+.explain-media{display:flex;align-items:center;justify-content:center;height:100%}
+.explain-media .img-placeholder{width:100%;height:auto;min-height:280px}
+
+.card{background:white;border:1px solid #e2e8f0;border-radius:18px;padding:20px;box-shadow:0 12px 30px rgba(15,23,42,.06);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+.card:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 20px 40px rgba(15,23,42,.1)}
+.accent-red{border-left:5px solid #ef4444}
+.accent-blue{border-left:5px solid #3b82f6}
+.accent-purple{border-left:5px solid #a855f7}
+.accent-green{border-left:5px solid #0d9488}
+
+.hl-red{color:#dc2626;font-weight:bold;padding:0 4px}
+.hl-blue{color:#2563eb;font-weight:bold;padding:0 4px}
+.hl-purple{color:#9333ea;font-weight:bold;padding:0 4px}
+.hl-green{color:#0f766e;font-weight:bold;padding:0 4px}
+
+.theme-red h2{color:#dc2626}
+.theme-blue h2{color:#2563eb}
+.theme-purple h2{color:#7c3aed}
+.theme-green h2{color:#0f766e}
+
+.def-box{display:flex;align-items:stretch;border-radius:18px;overflow:hidden;background:#fef2f2;margin-bottom:30px;box-shadow:0 12px 30px rgba(239,68,68,0.12);border:2px solid #ef4444;transition:transform .3s}
+.def-box:hover{transform:scale(1.01)}
+.def-term{background:linear-gradient(135deg,#ef4444,#dc2626);color:white;padding:24px 36px;font-size:36px;font-weight:900;display:flex;align-items:center;justify-content:center;min-width:220px;text-align:center;letter-spacing:2px}
+.def-desc{padding:24px 36px;font-size:22px;line-height:1.6;color:#991b1b;display:flex;align-items:center;font-weight:bold;flex:1}
+.theme-red .def-box{border-color:#ef4444;background:#fef2f2}
+.theme-red .def-term{background:linear-gradient(135deg,#ef4444,#dc2626)}
+.theme-red .def-desc{color:#991b1b}
+.theme-blue .def-box{border-color:#3b82f6;background:#eff6ff}
+.theme-blue .def-term{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+.theme-blue .def-desc{color:#1e40af}
+.theme-purple .def-box{border-color:#a855f7;background:#faf5ff}
+.theme-purple .def-term{background:linear-gradient(135deg,#a855f7,#7c3aed)}
+.theme-purple .def-desc{color:#581c87}
+.theme-green .def-box{border-color:#0d9488;background:#f0fdfa}
+.theme-green .def-term{background:linear-gradient(135deg,#0d9488,#0f766e)}
+.theme-green .def-desc{color:#115e59}
+
+.discovery{background:#fffbeb;border:2px dashed #f59e0b}
+.img-placeholder{width:100%;min-height:270px;border-radius:22px;background:linear-gradient(135deg,#f8fbff,#e8f5ff);border:2px dashed #93c5fd;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;color:#1e3a8a;transition:transform .3s}
+.img-placeholder:hover{transform:scale(1.02);box-shadow:0 15px 35px rgba(59,130,246,.15)}
+.img-placeholder .icon{font-size:60px;animation:floatObj 3s ease-in-out infinite alternate}
+.img-placeholder code{display:block;margin-top:10px;white-space:normal;color:#475569}
+
+.intro-slide{height:100%;display:grid;grid-template-columns:380px 1fr;gap:24px;align-items:stretch;background:#edf3f8;border-radius:24px;padding:18px;overflow:hidden}
+.intro-letter{background:#fff;border:1px solid #cfe0f3;border-radius:16px;padding:22px;box-shadow:0 8px 18px rgba(15,23,42,.06);display:flex;flex-direction:column;justify-content:flex-start;overflow-y:auto}
+.intro-letter h2{font-size:28px;margin:0 0 16px;color:#b91c1c;line-height:1.15}
+.letter-badge{background:#fef2f2;border-radius:12px;padding:10px 14px;color:#b91c1c;font-weight:900;margin-bottom:12px;font-size:15px}
+
+.evidence-chain{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chain-step{background:white;border:1px solid #e2e8f0;border-radius:16px;padding:14px 18px;font-weight:900;color:#102033;box-shadow:0 6px 12px rgba(15,23,42,.04);transition:transform .2s}
+.chain-step:hover{transform:translateY(-3px);border-color:#93c5fd}
+.arrow{font-weight:900;color:#ef5d5d;font-size:20px}
+.flowline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:8px 12px;font-size:14px;font-weight:900}
+.pill-red{background:#fee2e2;color:#b91c1c}.pill-green{background:#dcfce7;color:#15803d}.pill-blue{background:#dbeafe;color:#1d4ed8}.pill-purple{background:#f3e8ff;color:#7c3aed}
+
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.bad{border-left:5px solid #ef4444}.good{border-left:5px solid #22c55e}
+
+.quiz{display:grid;gap:12px;margin-top:14px}
+.choice{border:2px solid #dbe5ef;background:white;border-radius:15px;padding:14px 18px;text-align:left;font-size:16px;line-height:1.45;cursor:pointer;color:#334155;transition:all .3s cubic-bezier(.25,.8,.25,1);font-weight:bold}
+.choice:hover{border-color:#E53935;transform:translateX(8px);box-shadow:0 8px 20px rgba(229,57,53,.15)}
+.choice.correct{background:#ecfdf5;border-color:#22c55e;color:#14532d;transform:scale(1.02)}
+.choice.wrong{background:#fef2f2;border-color:#ef4444;color:#991b1b;animation:shake 0.4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+.bar-race{display:flex;flex-direction:column;gap:18px;width:100%;max-width:700px}
+.bar-track{display:flex;align-items:center;gap:14px}
+.bar-label{width:130px;font-weight:900;font-size:16px;text-align:right;flex-shrink:0}
+.bar-fill-wrap{flex:1;height:38px;background:#f1f5f9;border-radius:19px;overflow:hidden}
+.bar-fill{height:100%;border-radius:19px;display:flex;align-items:center;justify-content:flex-end;padding-right:14px;color:white;font-weight:900;font-size:15px}
+.bar-fill.weak{background:linear-gradient(90deg,#f87171,#ef4444);width:100%}
+.bar-fill.strong{background:linear-gradient(90deg,#34d399,#22c55e);width:2%}
+
+.data-table{width:100%;border-collapse:collapse;margin:10px 0}
+.data-table th,.data-table td{border:2px solid #dbe5ef;padding:14px 16px;text-align:center;font-size:16px}
+.data-table th{background:#f8fafc;font-weight:900;color:#102033}
+.data-table td{background:white;color:#334155}
+.data-table .highlight{background:#f0fdf4;font-weight:bold;color:#166534}
+
+.activity-shell{height:100%;background:white;border:1px solid #dbe5ef;border-radius:26px;overflow:hidden;box-shadow:0 28px 76px rgba(15,23,42,.13);display:flex;flex-direction:column}
+.activity-brief{min-height:116px;padding:14px 18px;background:#102033;color:white;display:grid;grid-template-columns:1.1fr 1fr 168px;gap:16px;align-items:center}
+.activity-brief h2{font-size:22px;margin:0 0 8px;color:white}
+.activity-brief p{font-size:14px;line-height:1.5;color:#dbeafe;margin:0}
+.brief-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px;color:white}
+.brief-card b{display:block;margin-bottom:4px}
+.activity-actions{display:flex;flex-direction:column;gap:8px}
+.activity-actions button{border:0;border-radius:12px;background:white;color:#102033;padding:10px 12px;font-weight:900;cursor:pointer;white-space:nowrap;transition:.2s}
+.activity-actions button:hover{background:#E53935;color:white}
+iframe{border:0;width:100%;flex:1;background:white}
+
+.side-nav{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:78px;border:0;border-radius:17px;background:#102033;color:white;font-size:28px;cursor:pointer;z-index:30;box-shadow:0 14px 30px rgba(15,23,42,.23);display:flex;align-items:center;justify-content:center;transition:.2s}
+.side-nav:hover{background:#E53935;transform:translateY(-50%) scale(1.1)}
+.side-nav.left{left:14px}.side-nav.right{right:14px}
+.pager{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);height:42px;background:rgba(255,255,255,.95);border:1px solid #dbe5ef;border-radius:999px;display:flex;align-items:center;gap:11px;padding:0 15px;z-index:60;box-shadow:0 10px 30px rgba(15,23,42,.12)}
+.page-btn{width:32px;height:32px;border:0;border-radius:999px;background:#f1f5f9;cursor:pointer;white-space:nowrap;font-weight:900}
+.dots{display:flex;gap:7px}.dot{width:12px;height:12px;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:.3s;border:0;padding:0}.dot.seen{background:#22c55e}.dot.current{width:30px;background:#E53935}
+
+.toast{position:fixed;top:104px;left:50%;transform:translateX(-50%);background:#111827;color:white;padding:12px 24px;border-radius:999px;z-index:70;display:none;box-shadow:0 14px 42px rgba(15,23,42,.28);font-weight:800;font-size:16px;animation:springUp .4s}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:80}
+
+.music-spectrum{position:fixed;bottom:0;left:0;right:0;height:35px;display:flex;gap:4px;padding:0 5%;align-items:flex-end;z-index:5;pointer-events:none;opacity:0.25}
+.s-bar{flex:1;background:linear-gradient(to top,#ef4444,#3b82f6);border-radius:4px 4px 0 0;min-height:4px;animation:spectrum 1.2s ease-in-out infinite alternate}
+.s-bar:nth-child(2n){animation-delay:0.2s;animation-duration:0.9s}
+.s-bar:nth-child(3n){animation-delay:0.5s;animation-duration:1.1s;background:linear-gradient(to top,#a855f7,#0d9488)}
+.s-bar:nth-child(5n){animation-delay:0.8s;animation-duration:0.7s}
+.s-bar:nth-child(7n){animation-delay:0.1s;animation-duration:1.3s;background:linear-gradient(to top,#fbbf24,#fb7185)}
+@keyframes spectrum{0%{height:4px}100%{height:100%}}
+
+.k-map{display:flex;flex-direction:column;align-items:center;gap:18px;padding:30px;background:linear-gradient(to bottom,#fef2f2,#faf5ff);border-radius:24px;border:1px solid #fecdd3}
+.k-root{background:#1e293b;color:white;padding:16px 36px;border-radius:14px;font-size:22px;font-weight:900;box-shadow:0 10px 25px rgba(15,23,42,.15);z-index:2;position:relative}
+.k-branches{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;width:100%;position:relative}
+.k-branches::before{content:"";position:absolute;top:-28px;left:12.5%;right:12.5%;height:2px;background:#cbd5e1;z-index:1}
+.k-branch{background:white;border-top:6px solid;border-radius:16px;padding:20px 16px;box-shadow:0 10px 20px rgba(15,23,42,.06);text-align:center;position:relative;transition:.3s}
+.k-branch:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(15,23,42,.1)}
+.k-branch::before{content:"";position:absolute;top:-28px;left:50%;width:2px;height:22px;background:#cbd5e1;transform:translateX(-50%)}
+.k-branch b{display:block;font-size:20px;margin-bottom:8px}
+.k-branch.red{border-color:#ef4444}.k-branch.blue{border-color:#3b82f6}.k-branch.purple{border-color:#a855f7}.k-branch.green{border-color:#0d9488}
+
+.hw-list{display:flex;flex-direction:column;gap:18px}
+.hw-item{display:flex;gap:20px;align-items:stretch;background:white;border:1px solid #e2e8f0;border-radius:20px;padding:20px;box-shadow:0 10px 25px rgba(15,23,42,.04);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+.hw-item:hover{transform:translateY(-6px) scale(1.01);border-color:#cbd5e1;box-shadow:0 20px 40px rgba(15,23,42,.08)}
+.hw-level{display:flex;flex-direction:column;align-items:center;justify-content:center;width:80px;border-radius:14px;font-weight:900;color:white;font-size:15px;line-height:1.4;flex-shrink:0}
+.hw-level.l1{background:linear-gradient(135deg,#34d399,#10b981)}
+.hw-level.l2{background:linear-gradient(135deg,#fbbf24,#f59e0b)}
+.hw-level.l3{background:linear-gradient(135deg,#f87171,#ef4444)}
+.hw-content{display:flex;align-items:center}
+.hw-content p{margin:0;font-size:18px}
+.hw-content strong{color:#0f172a;font-size:20px;display:inline-block;margin-bottom:6px}
+
+@media(max-width:1100px){.topbar{grid-template-columns:1fr}.progress{grid-template-columns:repeat(3,1fr)}.stage-viewport{padding:12px 12px 76px}.hero-grid,.two-col,.three-col,.four-col,.quad-grid,.compare,.activity-brief,.intro-slide,.k-branches,.explain-body{grid-template-columns:1fr}.k-branches::before,.k-branch::before{display:none}.intro-cases{grid-template-columns:1fr;grid-template-rows:auto}.side-nav{display:none}body{overflow:auto}.app{height:auto;min-height:100vh}.stage-viewport{min-height:780px}.activity-shell{height:780px}h2{font-size:30px}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>第15课 简单密码易破解</h1>
+      <p>五年级 · 第四单元 发挥算法的优势 · 40分钟全流程互动课</p>
+    </div>
+    <nav class="progress" id="progress"></nav>
+    <div class="tools">
+      <button class="tool-btn" onclick="moveStage(-1)">← 环节</button>
+      <button class="tool-btn mode-btn" id="modeBtn" onclick="toggleMode()">📖 幻灯片</button>
+      <button class="tool-btn" onclick="moveStage(1)">环节 →</button>
+    </div>
+  </header>
+  <button class="side-nav left" onclick="sideMove(-1)">‹</button>
+  <main class="stage-viewport" id="viewport">
+
+    <!-- 环节1：情景导入 -->
+    <section class="stage theme-red active" data-title="情景导入" data-icon="🎬" data-kind="native"><div class="rich-layout">
+    <article class="stage-page active"><div class="intro-slide"><aside class="intro-letter"><h2>🔐 环节一：神秘保险柜</h2><div class="letter-badge">📩 来自仓库的紧急求助</div><p>小智的保险柜需要<strong>4位数字密码</strong>打开。更重要的是——仓库需要设定新的<strong>文件保护密码</strong>。</p><p>4位数字密码共有多少种可能？什么样的密码才真正安全？</p><p>今天，化身为<strong>密码安全研究员</strong>，揭开密码背后的数学秘密！</p></aside><div style="background:#fff;border-radius:16px;display:flex;align-items:center;justify-content:center"><div class="img-placeholder" data-src="assets/img_stage1_hero.png" style="min-height:420px"><div class="icon">🔐</div><b>img_stage1_hero.png</b><code>密码锁特写：4位数字滚轮，侦探风格</code></div></div></div></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">四种密码 · 安全天差地别</span><h2>同样的密码位数，不同的字符类型，安全性差上万倍！</h2><div class="quad-grid"><div class="card accent-red"><h3>🔢 1位数字</h3><p>10种可能，秒破</p></div><div class="card accent-blue"><h3>🔢🔢 4位数字</h3><p>10^4=10,000种</p></div><div class="card accent-purple"><h3>🔢×6 6位数字</h3><p>10^6=100万种</p></div><div class="card accent-green"><h3>🔤🔢 6位混合</h3><p>62^6≈568亿种！</p></div></div></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">破解速度大比拼</span><h2 style="text-align:center">计算机破解不同密码，时间差了十万八千里！</h2><div class="bar-race" style="margin:0 auto"><div class="bar-track"><span class="bar-label">4位数字</span><div class="bar-fill-wrap"><div class="bar-fill weak">1万种→秒破</div></div><span style="font-weight:900;color:#ef4444;font-size:14px;min-width:60px">危险</span></div><div class="bar-track"><span class="bar-label">6位数字+字母</span><div class="bar-fill-wrap"><div class="bar-fill strong">568亿种→上百年</div></div><span style="font-weight:900;color:#22c55e;font-size:14px;min-width:60px">安全</span></div></div><p style="text-align:center;margin-top:36px;font-size:22px;font-weight:900;color:#b91c1c">组合数差<span style="font-size:34px;color:#dc2626">568,000倍</span>！这就是密码复杂度的威力！</p></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">先埋一个定义</span><h2>密码安全 = 组合数大小 = 破解难度</h2><div class="def-box"><div class="def-term">密码组合数</div><div class="def-desc">密码的总组合数 = 每位可能性的个数 ^ 密码位数。组合数越大，密码越安全！</div></div><div class="two-col" style="align-items:center"><p style="font-size:20px;font-weight:bold;line-height:1.8">今天要探究三个核心问题：<br>① 怎么算出组合数？<br>② 计算机要多久"试"完？<br>③ 怎样设置安全密码？</p><div class="card discovery"><h3>课堂追问</h3><p>"6位纯数字"和"4位数字+字母"，哪个更安全？</p><div class="quiz" data-answer="b"><button class="choice" data-v="a">A. 6位纯数字（100万种）</button><button class="choice" data-v="b">B. 4位数字+字母（约168万种）</button><button class="choice" data-v="c">C. 一样安全</button></div></div></div></article>
+    </div></section>
+
+    <!-- 环节2：活动一 -->
+    <section class="stage" data-title="活动一" data-icon="🔍" data-kind="activity"><div class="activity-shell"><div class="activity-brief"><div><h2>🔍 活动一：密码破译小侦探</h2><p>认知任务：调节密码位数和字符类型，观察总组合数的变化，理解排列组合的乘法原理。</p></div><div class="brief-card"><b>进入活动时想</b>为什么用乘法而不是加法？每位如何独立选择？</div><div class="activity-actions"><button onclick="markActivityDone(1)">标记活动完成</button><button onclick="askIframe()">收集活动进度</button></div></div><iframe data-src="活动一：密码破译小侦探.html" title="密码破译小侦探"></iframe></div></section>
+
+    <!-- 环节3：讲解一 -->
+    <section class="stage theme-red" data-title="讲解一" data-icon="📖" data-kind="native"><div class="rich-layout">
+    <article class="stage-page active page-center"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">活动一证据回收</span><h2>4位数字密码，为什么是10000种而不是40种？</h2><p class="conclusion">密码总组合数要用乘法：每位可能性相乘，而不是相加！</p></div><div class="explain-body"><div><p style="font-size:20px;font-weight:bold;color:#102033;line-height:1.8">每位密码都有<strong>10种</strong>选择（0-9），而且每位独立。<br>第1位10种 × 第2位10种 × 第3位10种 × 第4位10种 = <strong>10,000种</strong>。</p><p style="margin-bottom:24px">如果字符变成"数字+大写字母"，每位就有36种选择。4位就是36^4≈<strong>168万种</strong>——比6位纯数字(100万)还多！</p><div class="flowline"><span class="chain-step" style="background:#fee2e2;border-color:#fca5a5;">10+10+10+10=40 ✗</span><span class="arrow">→</span><span class="chain-step" style="background:#dcfce7;border-color:#86efac;">10×10×10×10=10000 ✓</span></div></div><div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage3_combo.png"><div class="icon">✖️</div><b>img_stage3_combo.png</b><code>4个密码格子，每个标"10种"，用乘号连接</code></div></div></div></div></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">教材定义</span><h2>什么是"排列组合原理"？</h2><div class="def-box"><div class="def-term">排列组合</div><div class="def-desc">密码每增加一位，总组合数就乘以上一位的可能性个数。每位独立选择，用乘法连接。</div></div><div class="three-col" style="margin-top:30px"><div class="card accent-red"><h3>🔢 4位数字</h3><p style="font-size:28px;text-align:center;font-weight:900;color:#dc2626">10^4=1万</p><p style="text-align:center">基础密码锁</p></div><div class="card accent-blue"><h3>🔢 6位数字</h3><p style="font-size:28px;text-align:center;font-weight:900;color:#2563eb">10^6=100万</p><p style="text-align:center">银行卡密码</p></div><div class="card accent-purple"><h3>🔤🔢 6位混合</h3><p style="font-size:28px;text-align:center;font-weight:900;color:#9333ea">62^6≈568亿</p><p style="text-align:center">网站登录密码</p></div></div></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">易错辨析</span><h2>关于组合数计算，这些容易搞错！</h2><div class="compare"><div class="card bad"><h3>❌ 用加法：10+10+10+10=40种</h3><p style="color:#b91c1c;font-weight:bold">修正：4位数字是10×10×10×10=10000种，每位独立选择必须用乘法！</p></div><div class="card bad"><h3>❌ 位数越多越安全就够了</h3><p style="color:#b91c1c;font-weight:bold">修正：4位数字+字母(168万)＞6位纯数字(100万)，字符类型也很关键。</p></div><div class="card bad"><h3>❌ 字符多就一定安全</h3><p style="color:#b91c1c;font-weight:bold">修正：1位密码即使有94种字符，也只有94种可能，秒破。</p></div><div class="card good"><h3>✅ 正确公式</h3><p>总组合数 = 每位可能性的个数 ^ 密码位数。位数和字符类型都重要！</p></div></div></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">互动测验</span><h2>检验一下：排列组合原理</h2><div class="two-col" style="align-items:start"><div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">1. 4位数字密码共有多少种？</p><button class="choice" data-v="a">A. 40种</button><button class="choice" data-v="b">B. 10,000种</button><button class="choice" data-v="c">C. 1,000种</button><button class="choice" data-v="d">D. 100,000种</button></div><div class="quiz" data-answer="c"><p style="font-weight:900;margin-bottom:8px">2. 2位密码每位36种，总组合数？</p><button class="choice" data-v="a">A. 72种</button><button class="choice" data-v="b">B. 100种</button><button class="choice" data-v="c">C. 1,296种</button><button class="choice" data-v="d">D. 360种</button></div></div><div><div class="quiz" data-answer="c"><p style="font-weight:900;margin-bottom:8px">3. 为什么用乘法不用加法？</p><button class="choice" data-v="a">A. 乘法结果更大</button><button class="choice" data-v="b">B. 加法太慢</button><button class="choice" data-v="c">C. 每位独立选择，需相乘</button><button class="choice" data-v="d">D. 没有特殊原因</button></div><div class="quiz" data-answer="d"><p style="font-weight:900;margin-bottom:8px">4. 提高密码强度的方法？</p><button class="choice" data-v="a">A. 只增加位数</button><button class="choice" data-v="b">B. 只增加字符类型</button><button class="choice" data-v="c">C. 只用大写字母</button><button class="choice" data-v="d">D. 增加位数+丰富字符类型</button></div></div></div></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">过渡引导</span><h2>从组合数到破解时间</h2><div class="two-col" style="align-items:center"><p style="font-size:22px;font-weight:bold;line-height:1.8">知道了组合数，下一步：计算机要花多久才能"试"完所有组合？去暴力破解实验室看看！</p><div class="card discovery" style="text-align:center"><div class="icon" style="font-size:48px">💻</div><h3>下一站：活动二</h3><p>暴力破解实验室——逐个试密码要多久？</p></div></div></article>
+    </div></section>
+
+    <!-- 环节4：活动二 -->
+    <section class="stage" data-title="活动二" data-icon="🧪" data-kind="activity"><div class="activity-shell"><div class="activity-brief"><div><h2>🧪 活动二：暴力破解实验室</h2><p>认知任务：模拟计算机逐个尝试密码的过程，理解"遍历枚举"和最坏情况时间估算。</p></div><div class="brief-card"><b>活动中要抓</b>最坏需要试多少次？速度变化时破解时间怎样变？</div><div class="activity-actions"><button onclick="markActivityDone(3)">标记活动完成</button><button onclick="askIframe()">收集活动进度</button></div></div><iframe data-src="活动二：暴力破解实验室.html" title="暴力破解实验室"></iframe></div></section>
+
+    <!-- 环节5：讲解二 -->
+    <section class="stage theme-blue" data-title="讲解二" data-icon="📖" data-kind="native"><div class="rich-layout">
+    <article class="stage-page active page-center"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">活动二证据回收</span><h2>4位数字密码10000种，计算机1秒试10000次，1秒就破！</h2><p class="conclusion">暴力破解就是逐个尝试，破解时间 = 总组合数 ÷ 每秒尝试次数。</p></div><div class="explain-body"><div><p style="font-size:18px;line-height:1.8;margin-bottom:24px">计算机不会"猜"，而是从0000到9999<strong>一个一个试</strong>。</p><p style="font-size:18px;line-height:1.8;margin-bottom:24px">运气好第1次就中（<strong>最好情况</strong>），运气差试到最后一个（<strong>最坏情况</strong>=10000次）。</p><p style="font-size:18px;line-height:1.8">如果每秒试10000次，最坏只要<strong>1秒</strong>！这就是简单密码的危险之处。</p></div><div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage5_bruteforce.png"><div class="icon">🔄</div><b>img_stage5_bruteforce.png</b><code>暴力破解流程图：从0000到9999依次尝试</code></div></div></div></div></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">教材定义</span><h2>什么是"遍历枚举算法"？</h2><div class="def-box"><div class="def-term">遍历枚举</div><div class="def-desc">用循环结构，从第一个可能值开始，依次检查每一个，直到找到正确密码。</div></div><div class="flowline" style="justify-content:center;background:white;padding:24px;border-radius:18px;border:2px solid #bfdbfe;margin-top:20px"><span class="chain-step" style="background:#eff6ff">开始</span><span class="arrow">→</span><span class="chain-step" style="background:#eff6ff">试第1个</span><span class="arrow">→</span><span class="chain-step" style="background:#eff6ff">匹配？</span><span class="arrow">→</span><span class="chain-step" style="background:#bfdbfe">不匹配→试下个</span><span class="arrow">→</span><span class="chain-step" style="background:#dbeafe">匹配→结束</span></div><p style="text-align:center;margin-top:24px;font-size:18px;font-weight:bold">就像钥匙串上有一万把钥匙，不知道哪把对，只能一把一把试。</p></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">破解时间对比表</span><h2>计算机速度越快 → 破解越快；组合数越大 → 破解越慢</h2><table class="data-table"><thead><tr><th>密码规则</th><th>总组合数</th><th>1000次/秒</th><th>1万次/秒</th><th>10万次/秒</th></tr></thead><tbody><tr><td>4位数字</td><td>1万</td><td>10秒</td><td class="highlight">1秒</td><td>0.1秒</td></tr><tr><td>6位数字</td><td>100万</td><td>~17分钟</td><td>100秒</td><td class="highlight">10秒</td></tr><tr><td>6位数字+字母</td><td>568亿</td><td>~18年</td><td>~1.8年</td><td>~65.8天</td></tr></tbody></table><p style="text-align:center;margin-top:20px;font-weight:bold;color:#1e40af;font-size:18px">破解时间 = 总组合数 ÷ 每秒尝试次数</p></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">易错辨析</span><h2>关于暴力破解，这些容易混淆！</h2><div class="compare"><div class="card bad"><h3>❌ 暴力破解一定试完所有组合</h3><p style="color:#1e40af;font-weight:bold">修正：运气好第一次就中，但"最坏情况"才需试全部。破解时间一般指最坏情况。</p></div><div class="card bad"><h3>❌ 计算机够快就能秒破</h3><p style="color:#1e40af;font-weight:bold">修正：568亿÷10万/秒≈65.8天，即使很快的计算机面对大组合数也需要大量时间。</p></div><div class="card bad"><h3>❌ 6位数字比4位数字+字母更安全</h3><p style="color:#1e40af;font-weight:bold">修正：4位数字+字母=36^4≈168万＞6位纯数字=100万，字符类型压倒位数。</p></div><div class="card good"><h3>✅ 正确认知</h3><p>暴力破解是最笨但最可靠的方法——只要时间够，任何密码都能破解。所以要让它"时间不够"。</p></div></div></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">互动测验</span><h2>检验一下：遍历枚举与时间估算</h2><div class="two-col" style="align-items:start"><div><div class="quiz" data-answer="a"><p style="font-weight:900;margin-bottom:8px">1. 暴力破解最多需试多少次？</p><button class="choice" data-v="a">A. 密码总组合数次</button><button class="choice" data-v="b">B. 密码位数次</button><button class="choice" data-v="c">C. 最多100次</button><button class="choice" data-v="d">D. 无法确定</button></div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">2. 每秒1万次，6位数字密码最多多久？</p><button class="choice" data-v="a">A. 约10秒</button><button class="choice" data-v="b">B. 约100秒</button><button class="choice" data-v="c">C. 约1000秒</button><button class="choice" data-v="d">D. 约1秒</button></div></div><div><div class="quiz" data-answer="c"><p style="font-weight:900;margin-bottom:8px">3. 速度提高10倍，破解时间？</p><button class="choice" data-v="a">A. 不变</button><button class="choice" data-v="b">B. 延长10倍</button><button class="choice" data-v="c">C. 缩短为原来的1/10</button><button class="choice" data-v="d">D. 无法预测</button></div><div class="quiz" data-answer="c"><p style="font-weight:900;margin-bottom:8px">4. 哪个密码最安全？</p><button class="choice" data-v="a">A. 6位纯数字</button><button class="choice" data-v="b">B. 4位数字+大写字母</button><button class="choice" data-v="c">C. 8位数字+大小写字母</button><button class="choice" data-v="d">D. 10位纯数字</button></div></div></div></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">过渡引导</span><h2>从破解时间到密码设计</h2><div class="two-col" style="align-items:center"><p style="font-size:22px;font-weight:bold;line-height:1.8">学会了计算破解时间。日常中更关心：什么样的密码才是安全的？活动三教你成为密码安全设计师！</p><div class="card discovery" style="text-align:center"><div class="icon" style="font-size:48px">🛡️</div><h3>下一站：活动三</h3><p>密码安全设计师——你的密码够安全吗？</p></div></div></article>
+    </div></section>
+
+    <!-- 环节6：活动三 -->
+    <section class="stage" data-title="活动三" data-icon="🧩" data-kind="activity"><div class="activity-shell"><div class="activity-brief"><div><h2>🧩 活动三：密码安全设计师</h2><p>认知任务：判断密码是否符合安全规则，学会安全密码的六条黄金法则。</p></div><div class="brief-card"><b>活动中要抓</b>六条安全规则是什么？哪些密码属于"弱密码"？</div><div class="activity-actions"><button onclick="markActivityDone(5)">标记活动完成</button><button onclick="askIframe()">收集活动进度</button></div></div><iframe data-src="活动三：密码安全设计师.html" title="密码安全设计师"></iframe></div></section>
+
+    <!-- 环节7：讲解三 -->
+    <section class="stage theme-purple" data-title="讲解三" data-icon="📖" data-kind="native"><div class="rich-layout">
+    <article class="stage-page active page-center"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">活动三证据回收</span><h2>123456和password是黑客最先试的！等于没设密码！</h2><p class="conclusion">安全密码 = 足够长度 + 混合字符 + 避开个人信息 + 不用常见弱密码。</p></div><div class="explain-body"><div><p style="font-size:18px;line-height:1.8;margin-bottom:24px">活动三中你给密码打了安全分数。这些是扣分项：</p><p style="font-size:18px;line-height:1.8">✗ 长度不足6位<br>✗ 全是数字或全是字母<br>✗ 使用姓名拼音或生日<br>✗ 用了常见弱密码（123456/qwerty/password）</p></div><div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage7_security.png"><div class="icon">📊</div><b>img_stage7_security.png</b><code>密码安全检查仪表盘：六项指标打分</code></div></div></div></div></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">安全密码六条黄金法则</span><h2>好密码要同时满足四个维度</h2><div class="def-box"><div class="def-term">安全法则</div><div class="def-desc">长度+字符类型+无个人信息+非弱密码，四项全能才算安全密码。</div></div><div class="three-col" style="margin-top:20px"><div class="card accent-purple"><h3>① 长度≥6位</h3><p>位数越多组合数越大</p></div><div class="card accent-purple"><h3>② 含大小写字母</h3><p>丰富字符类型</p></div><div class="card accent-purple"><h3>③ 含数字</h3><p>混合字符更安全</p></div><div class="card accent-purple"><h3>④ 含符号</h3><p>进一步增加复杂度</p></div><div class="card accent-purple"><h3>⑤ 无个人信息</h3><p>不用生日/电话/姓名</p></div><div class="card accent-purple"><h3>⑥ 非弱密码</h3><p>不用123456等常见密码</p></div></div></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">密码安全对比表</span><h2>不同的密码，安全评级天差地别</h2><table class="data-table"><thead><tr><th>密码示例</th><th>≥6位</th><th>大小写</th><th>数字</th><th>符号</th><th>无个人信息</th><th>非弱密码</th><th>评级</th></tr></thead><tbody><tr><td>123456</td><td>❌</td><td>❌</td><td>✅</td><td>❌</td><td>✅</td><td>❌</td><td style="color:#ef4444;font-weight:bold">极不安全</td></tr><tr><td>zhangsan2024</td><td>✅</td><td>❌</td><td>✅</td><td>❌</td><td>❌</td><td>✅</td><td style="color:#f59e0b;font-weight:bold">较不安全</td></tr><tr><td>ZhangSan2024!</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>✅</td><td style="color:#3b82f6;font-weight:bold">较安全</td></tr><tr><td class="highlight">Xy7#9Pq2</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td style="color:#16a34a;font-weight:bold">安全</td></tr></tbody></table></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">易错辨析</span><h2>关于密码安全，这些想法很危险！</h2><div class="compare"><div class="card bad"><h3>❌ 生日好记，当密码方便</h3><p style="color:#6b21a8;font-weight:bold">修正：生日容易被社交平台泄露，是黑客最先尝试的信息。</p></div><div class="card bad"><h3>❌ 输错锁定就没办法了</h3><p style="color:#6b21a8;font-weight:bold">修正：这是安全保护机制，等几分钟后可重试或联系客服验证身份。</p></div><div class="card bad"><h3>❌ 有字母+数字就够了</h3><p style="color:#6b21a8;font-weight:bold">修正：还需注意长度≥6、避免个人信息和常见弱密码。</p></div><div class="card good"><h3>✅ 正确做法</h3><p>用一句你容易记但别人猜不到的话，取每个字的首字母+数字+符号。如"我今天7点去公园玩！" → Wjt7qgyw!</p></div></div></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">互动测验</span><h2>检验一下：密码安全策略</h2><div class="two-col" style="align-items:start"><div><div class="quiz" data-answer="d"><p style="font-weight:900;margin-bottom:8px">1. 最安全的密码是？</p><button class="choice" data-v="a">A. 12345678</button><button class="choice" data-v="b">B. 20080315</button><button class="choice" data-v="c">C. zhangsan2024</button><button class="choice" data-v="d">D. Xy7#9Pq2</button></div><div class="quiz" data-answer="a"><p style="font-weight:900;margin-bottom:8px">2. 为什么不能用生日作密码？</p><button class="choice" data-v="a">A. 容易被猜到或从社交媒体获取</button><button class="choice" data-v="b">B. 生日太长不好记</button><button class="choice" data-v="c">C. 系统不允许数字</button><button class="choice" data-v="d">D. 生日只有6位</button></div></div><div><div class="quiz" data-answer="a"><p style="font-weight:900;margin-bottom:8px">3. 输错密码太多次会？</p><button class="choice" data-v="a">A. 账户被临时锁定</button><button class="choice" data-v="b">B. 密码自动重置</button><button class="choice" data-v="c">C. 账户永久删除</button><button class="choice" data-v="d">D. 没有任何影响</button></div><div class="quiz" data-answer="d"><p style="font-weight:900;margin-bottom:8px">4. 设置密码时应避免？</p><button class="choice" data-v="a">A. 用个人信息</button><button class="choice" data-v="b">B. 用常见弱密码</button><button class="choice" data-v="c">C. 纯数字</button><button class="choice" data-v="d">D. 以上全部</button></div></div></div></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">过渡引导</span><h2>六条规则都掌握了！最后实战环节</h2><div class="two-col" style="align-items:center"><p style="font-size:22px;font-weight:bold;line-height:1.8">网络安全特训营——综合运用全部所学，当一次安全决策官，评估并选出最安全的密码方案！</p><div class="card discovery" style="text-align:center"><div class="icon" style="font-size:48px">🛡️</div><h3>下一站：活动四</h3><p>网络安全特训营——综合实训！</p></div></div></article>
+    </div></section>
+
+    <!-- 环节8：活动四 -->
+    <section class="stage" data-title="活动四" data-icon="🏆" data-kind="activity"><div class="activity-shell"><div class="activity-brief"><div><h2>🏆 活动四：网络安全特训营</h2><p>认知任务：综合运用密码强度评估、破解时间估算，选择最安全的密码方案。</p></div><div class="brief-card"><b>活动中要抓</b>不同方案的组合数分别是多少？破解各需多久？</div><div class="activity-actions"><button onclick="markActivityDone(7)">标记活动完成</button><button onclick="askIframe()">收集活动进度</button></div></div><iframe data-src="活动四：网络安全特训营.html" title="网络安全特训营"></iframe></div></section>
+
+    <!-- 环节9：讲解四 -->
+    <section class="stage theme-green" data-title="讲解四" data-icon="📖" data-kind="native"><div class="rich-layout">
+    <article class="stage-page active page-center"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">活动四证据回收</span><h2>不是位数多就一定好，综合比较总组合数才是王道！</h2><p class="conclusion">比较密码方案：先算各自总组合数 → 再算破解时间 → 最后结合六条安全规则综合判断。</p></div><div class="explain-body"><div><p style="font-size:18px;line-height:1.8;margin-bottom:24px">活动四中，<strong>8位纯数字</strong>=1亿种 vs <strong>5位混合字符</strong>=7339亿种。</p><p style="font-size:18px;line-height:1.8">虽然5位比8位少3位，但字符丰富（94种），总组合数反而大<strong>7339倍</strong>！选方案不能只看单一维度。</p></div><div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage9_compare.png"><div class="icon">📊</div><b>img_stage9_compare.png</b><code>三种密码方案安全对比雷达图</code></div></div></div></div></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">综合评估三步法</span><h2>比较两个密码方案，按这三步来</h2><div class="quad-grid"><div class="card accent-green"><h3>📊 算组合数</h3><p>总组合数 = 每位可能性 ^ 位数</p></div><div class="card accent-green"><h3>⏱️ 估算时间</h3><p>破解时间 = 组合数 ÷ 每秒尝试次数</p></div><div class="card accent-green"><h3>✅ 安全检查</h3><p>是否符合六条安全黄金法则？</p></div><div class="card accent-green"><h3>🎯 综合判断</h3><p>三项综合，选出最安全的方案。</p></div></div></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">全课场景对比总表</span><h2>密码越复杂，破解时间越长，越安全！</h2><table class="data-table"><thead><tr><th>密码方案</th><th>总组合数</th><th>破解时间(1亿次/秒)</th><th>评级</th></tr></thead><tbody><tr><td>4位数字</td><td>1万</td><td>&lt;1秒</td><td>★☆☆☆☆</td></tr><tr><td>6位数字</td><td>100万</td><td>0.01秒</td><td>★☆☆☆☆</td></tr><tr><td>8位数字</td><td>1亿</td><td>1秒</td><td>★★☆☆☆</td></tr><tr><td>6位数字+字母</td><td>568亿</td><td>~94分钟</td><td>★★★☆☆</td></tr><tr><td>5位全字符</td><td>7339亿</td><td>~20小时</td><td>★★★★☆</td></tr></tbody></table></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">过渡到总结</span><h2>从4位数秒破到568亿需百年——密码的威力在于组合数！</h2><div class="two-col" style="align-items:center"><div class="card discovery" style="text-align:center"><div class="icon" style="font-size:48px">🎯</div><p style="font-size:20px;font-weight:bold">只要组合数够大，即使是计算机也需要"有生之年"才能破解！</p></div><p style="font-size:22px;font-weight:bold;line-height:1.8;color:#0f766e">学会计算组合数 → 估算破解时间 → 遵守安全规则 = 成为密码安全专家。这就是学习本课的意义！</p></div></article>
+    </div></section>
+
+    <!-- 环节10：总结拓展 -->
+    <section class="stage theme-red" data-title="总结拓展" data-icon="📚" data-kind="native"><div class="rich-layout">
+    <article class="stage-page active page-center"><span class="eyebrow">核心概括</span><h2 style="text-align:center">密码安全三部曲：算组合 → 估时间 → 守规则</h2><div class="def-box"><div class="def-term">密码安全</div><div class="def-desc">密码的总组合数 = 每位可能性^位数。组合数越大→暴力破解时间越长→密码越安全。安全密码=足够长度+丰富字符+无个人信息+非弱密码。</div></div><div class="two-col" style="align-items:center;margin-top:20px"><div><p style="font-size:20px;font-weight:bold">今天通过四个活动证明了：</p><ul style="font-size:19px;font-weight:bold;padding-left:20px"><li style="color:#dc2626;margin-bottom:12px">组合数 = 乘法原理（不是加法）</li><li style="color:#2563eb;margin-bottom:12px">破解时间 = 组合数 ÷ 速度</li><li style="color:#9333ea;margin-bottom:12px">六条黄金法则判断密码安全</li><li style="color:#0f766e">综合比较，选出最安全方案</li></ul></div><div class="img-placeholder" data-src="assets/img_stage10_summary.png" style="min-height:300px"><div class="icon">🧾</div><b>img_stage10_summary.png</b><code>全课知识地图：密码锁→组合数→破解→安全策略</code></div></div></article>
+
+    <article class="stage-page page-center"><span class="eyebrow">知识脉络梳理</span><h2 style="text-align:center">密码安全全景图：四阶段串联全课</h2><div class="k-map"><div class="k-root">🎯 密码安全三部曲</div><div style="width:2px;height:24px;background:#cbd5e1;position:relative;z-index:1"></div><div class="k-branches"><div class="k-branch red"><b class="hl-red">1. 排列组合</b><p>乘法原理，每位可能性相乘=总组合数。位数+字符类型都重要。</p></div><div class="k-branch blue"><b class="hl-blue">2. 遍历枚举</b><p>逐个尝试所有密码组合。破解时间=组合数÷每秒次数。</p></div><div class="k-branch purple"><b class="hl-purple">3. 安全策略</b><p>六条黄金法则：长度≥6+混合字符+无个人信息+非弱密码。</p></div><div class="k-branch green"><b class="hl-green">4. 综合应用</b><p>三步法：算组合数→估算时间→安全检查，综合选出最优密码方案。</p></div>
+</div>
+<div style="width:2px;height:24px;background:#cbd5e1;position:relative;z-index:1;margin-top:20px"></div>
+<div class="k-root" style="background:linear-gradient(135deg,#E53935,#dc2626)">✨ 核心结论：密码越复杂 → 破解时间越长 → 越安全！</div></div></article>
+
+<article class="stage-page page-center"><div style="max-width:900px;margin:0 auto;width:100%"><span class="eyebrow">课后作业</span><h2 style="text-align:center">密码安全探究：课后挑战</h2>
+<div class="hw-list">
+<div class="hw-item"><div class="hw-level l1">⭐<br>基础</div><div class="hw-content"><p><strong>检查你的密码：</strong>检查自己正在使用的密码（学习平台等），判断是否符合<b class="hl-red">六条安全规则</b>，写出改进建议。</p></div></div>
+<div class="hw-item"><div class="hw-level l2">⭐⭐<br>进阶</div><div class="hw-content"><p><strong>计算组合数：</strong>3位密码，每位可选数字(10种)+大写字母(26种)，计算<b class="hl-blue">总组合数</b>。假设计算机1秒试1000次，<b class="hl-blue">最坏需要多少秒</b>？</p></div></div>
+<div class="hw-item"><div class="hw-level l3">⭐⭐⭐<br>挑战</div><div class="hw-content"><p><strong>设计安全密码：</strong>一个网站要求密码至少8位，包含数字、大小写字母、符号。设计一个<b class="hl-green">你自己能记住但又安全</b>的密码，并计算它的<b class="hl-green">总组合数下限</b>。</p></div></div></div>
+<button class="tool-btn" style="height:60px;background:linear-gradient(135deg,#E53935,#dc2626);color:white;border:0;margin-top:40px;width:100%;font-size:22px;border-radius:18px;box-shadow:0 12px 24px rgba(229,57,53,.3)" onclick="celebrate()">🔐 完成本课通关 🔐</button></div></article>
+</div></section></main>
+
+<button class="side-nav right" onclick="sideMove(1)">›</button>
+<div class="music-spectrum"><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div></div>
+<div class="pager" id="pager"></div>
+<div class="toast" id="toast"></div>
+<canvas class="confetti" id="confetti"></canvas></div>
+
+<script>
+const stageMeta=[['🎬','导入'],['🔍','活动一'],['📖','讲解一'],['🧪','活动二'],['📖','讲解二'],['🧩','活动三'],['📖','讲解三'],['🏆','活动四'],['📖','讲解四'],['📚','总结']];
+let stageIndex=0,pageIndex=0,mode='slide';
+const completed=new Set();
+function buildProgress(){document.getElementById('progress').innerHTML=stageMeta.map((m,i)=>`<button class="node ${i===stageIndex?'active':''} ${completed.has(i)?'done':''}" onclick="goStage(${i})"><b>${m[0]}</b><span>${m[1]}</span></button>`).join('')}
+function stages(){return Array.from(document.querySelectorAll('.stage'))}
+function currentStage(){return stages()[stageIndex]}
+function pages(){return Array.from(currentStage().querySelectorAll('.stage-page'))}
+function render(){stages().forEach((s,i)=>{s.classList.toggle('active',i===stageIndex);s.hidden=i!==stageIndex;s.style.display=i===stageIndex?'block':'none'});if(currentStage().dataset.kind==='activity')loadIframe();updatePages();updatePager();buildProgress();bindQuizzes();checkImages()}
+function goStage(i){completed.add(stageIndex);stageIndex=Math.max(0,Math.min(stages().length-1,i));pageIndex=0;render();toast('进入：'+currentStage().dataset.title)}
+function moveStage(delta){goStage(stageIndex+delta)}
+function sideMove(delta){if(mode==='scroll'){document.getElementById('viewport').scrollBy({top:delta*440,behavior:'smooth'});return}const ps=pages();if(ps.length){const next=pageIndex+delta;if(next>=0&&next<ps.length){setPage(next);return}}moveStage(delta)}
+function setPage(i){const ps=pages();if(!ps.length)return;pageIndex=Math.max(0,Math.min(ps.length-1,i));updatePages();updatePager()}
+function updatePages(){const ps=pages();if(!ps.length)return;if(pageIndex>=ps.length)pageIndex=ps.length-1;if(pageIndex<0)pageIndex=0;ps.forEach((p,i)=>{const show=mode==='scroll'||i===pageIndex;p.classList.toggle('active',show);p.hidden=!show;p.style.display=show?'block':'none'})}
+function updatePager(){const pager=document.getElementById('pager'),ps=pages();if(mode==='scroll'||!ps.length){pager.style.display='none';return}pager.style.display='flex';pager.innerHTML=`<button class="page-btn" type="button" onclick="sideMove(-1)">‹</button><span>${pageIndex+1}/${ps.length}</span><div class="dots">${ps.map((_,i)=>`<button class="dot ${i<pageIndex?'seen':''} ${i===pageIndex?'current':''}" type="button" onclick="setPage(${i})" aria-label="p${i+1}"></button>`).join('')}</div><button class="page-btn" type="button" onclick="sideMove(1)">›</button>`}
+function toggleMode(){mode=mode==='slide'?'scroll':'slide';document.getElementById('app').classList.toggle('scroll-mode',mode==='scroll');document.getElementById('modeBtn').textContent=mode==='slide'?'📖 幻灯片':'📜 长滚动';updatePages();updatePager();toast(mode==='slide'?'已切换到幻灯片模式':'已切换到长滚动模式')}
+function loadIframe(){const iframe=currentStage().querySelector('iframe');if(iframe&&!iframe.src)iframe.src=iframe.dataset.src}
+function askIframe(){const iframe=currentStage().querySelector('iframe');if(iframe&&iframe.contentWindow){iframe.contentWindow.postMessage({type:'REQUEST_SUBMISSION'},'*');toast('已向活动页请求进度')}}
+function markActivityDone(index){completed.add(index);buildProgress();toast('活动证据已记录')}
+function bindQuizzes(){document.querySelectorAll('.quiz').forEach(q=>{q.querySelectorAll('.choice').forEach(btn=>{if(btn.dataset.bound)return;btn.dataset.bound='1';btn.addEventListener('click',()=>{const ok=btn.dataset.v===q.dataset.answer;btn.classList.add(ok?'correct':'wrong');toast(ok?'✓ 正确！':'✗ 再想想吧')})})})}
+function checkImages(){
+  document.querySelectorAll('.img-placeholder').forEach(box=>{
+    if(box.dataset.checked)return;
+    box.dataset.checked='1';
+    const src=box.dataset.src;
+    if(!src)return;
+    const img=new Image();
+    img.onload=()=>{
+      box.style.aspectRatio=img.naturalWidth/img.naturalHeight;
+      box.style.minHeight='0';
+      box.style.padding='0';
+      box.innerHTML='<img src="'+src+'" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:18px;display:block">';
+    };
+    img.onerror=()=>{console.log('图片未找到',src)};
+    img.src=src;
+  });
+}
+window.addEventListener('message',event=>{if(event.data&&['SUBMIT_ACTIVITY_DATA','ACTIVITY_COMPLETE'].includes(event.data.type)){completed.add(stageIndex);buildProgress();toast('收到活动完成信息')}});
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>t.style.display='none',1900)}
+function celebrate(){completed.add(stageIndex);buildProgress();toast('🔐 恭喜通关！你已是密码安全专家！');const c=document.getElementById('confetti'),ctx=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;const colors=['#E53935','#1565C0','#7C3AED','#00897B','#f59e0b'];const pieces=Array.from({length:180},()=>({x:Math.random()*c.width,y:-40-Math.random()*200,vx:-3+Math.random()*6,vy:2+Math.random()*6,s:6+Math.random()*8,r:Math.random()*6.28,color:colors[Math.floor(Math.random()*colors.length)]}));let frame=0;function draw(){ctx.clearRect(0,0,c.width,c.height);pieces.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.04;p.r+=.08;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.color;ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s);ctx.restore()});if(frame++<220)requestAnimationFrame(draw);else ctx.clearRect(0,0,c.width,c.height)}draw()}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')sideMove(1);if(e.key==='ArrowLeft')sideMove(-1)});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>排序工厂流水线</title>
+<style>
+body { background: linear-gradient(135deg, #ECFDF5, #D1FAE5); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.container { max-width: 1000px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { color: #047857; margin: 0 0 8px 0; font-size: 28px; }
+.header p { color: #065F46; margin: 0; font-size: 16px; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(4,120,87,0.1); margin-bottom: 20px; }
+.tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #A7F3D0; padding-bottom: 10px; }
+.tab-btn { flex: 1; padding: 12px; border: none; background: transparent; font-size: 16px; font-weight: bold; color: #065F46; cursor: pointer; border-radius: 12px; transition: 0.3s; }
+.tab-btn.active { background: #10B981; color: white; box-shadow: 0 4px 12px rgba(16,185,129,0.3); }
+.tab-btn.disabled { opacity: 0.5; cursor: not-allowed; }
+.tab-btn .check { display: none; margin-left: 8px; }
+.tab-btn.done .check { display: inline; }
+.hint-box { background: #D1FAE5; border-left: 6px solid #10B981; padding: 16px 20px; border-radius: 8px; margin-bottom: 24px; font-size: 18px; font-weight: bold; color: #065F46; display: flex; align-items: center; gap: 12px; }
+.phase-content { display: none; animation: fadeIn 0.4s ease; }
+.phase-content.active { display: block; }
+.rounds-nav { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; }
+.round-btn { padding: 8px 24px; border-radius: 20px; border: 2px solid #10B981; background: white; color: #10B981; font-weight: bold; cursor: pointer; transition: 0.3s; }
+.round-btn.active { background: #10B981; color: white; }
+.round-btn.done { background: #059669; border-color: #059669; color: white; }
+.round-area { display: none; }
+.round-area.active { display: block; }
+.btn-primary { display: inline-block; padding: 12px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #10B981, #059669); color: white; transition: all 0.3s; box-shadow: 0 4px 12px rgba(16,185,129,0.3); margin: 0 5px; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(16,185,129,0.4); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-next-phase { display: block; margin: 30px auto 0; font-size: 18px; padding: 14px 40px; animation: pulse 2s infinite; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+.toast.success { background: #10B981; }
+.toast.error { background: #EF4444; animation: shake 0.4s; }
+.range-slider-wrap { margin: 40px 0; padding: 20px; background: #ECFDF5; border-radius: 12px; text-align: center; }
+.box-row { display: flex; justify-content: center; gap: 10px; margin-top: 20px; }
+.r-box { width: 60px; height: 60px; border: 2px solid #6EE7B7; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; background: white; position: relative; }
+.r-box.sorted { background: #059669; color: white; border-color: #059669; }
+.r-box.unsorted { background: #FEF3C7; border-color: #F59E0B; }
+.slider { -webkit-appearance: none; width: 80%; height: 8px; border-radius: 4px; background: #D1FAE5; outline: none; margin-top: 20px; }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #10B981; cursor: pointer; }
+.table-wrap { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+.table-wrap th, .table-wrap td { border: 1px solid #A7F3D0; padding: 12px; text-align: center; }
+.table-wrap th { background: #ECFDF5; color: #065F46; }
+.quiz-group { margin: 15px 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.quiz-opt { padding: 8px 16px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; color: #475569; }
+.quiz-opt.selected { border-color: #10B981; background: #10B981; color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.match-container { display: flex; justify-content: space-between; align-items: center; padding: 20px 40px; }
+.match-col { display: flex; flex-direction: column; gap: 20px; }
+.match-item { padding: 15px 30px; border: 2px solid #6EE7B7; border-radius: 12px; background: white; cursor: pointer; font-weight: bold; text-align: center; transition: 0.3s; }
+.match-item.selected { background: #D1FAE5; border-color: #10B981; }
+.match-item.matched { background: #10B981; color: white; border-color: #10B981; cursor: default; }
+.mcq-card { border: 2px solid #A7F3D0; border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+.mcq-opts { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+.text-center { text-align: center; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(-50%); } 25% { transform: translateX(calc(-50% - 10px)); } 75% { transform: translateX(calc(-50% + 10px)); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.4); } 70% { box-shadow: 0 0 0 15px rgba(16,185,129,0); } 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); } }
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header">
+<h1>第17课 选择排序轻松做</h1>
+<p>活动3：排序工厂流水线 🟢</p>
+</div>
+<div class="tabs" id="tabs">
+<button class="tab-btn active" onclick="goPhase(1)">阶段一：动手探索<span class="check">✅</span></button>
+<button class="tab-btn disabled" id="tab2" onclick="goPhase(2)">阶段二：发现规律<span class="check">✅</span></button>
+<button class="tab-btn disabled" id="tab3" onclick="goPhase(3)">阶段三：归纳验证<span class="check">✅</span></button>
+<button class="tab-btn disabled" id="tab4" onclick="goPhase(4)">阶段四：迁移应用<span class="check">✅</span></button>
+</div>
+<div class="hint-box" id="hintBox">🎯 提示：拖动滑块，设置第2轮的未排序范围！</div>
+<div class="card">
+<div id="p1" class="phase-content active">
+<div class="rounds-nav" id="roundsNav">
+<button class="round-btn active" onclick="goRound(1)">第1轮：范围缩小器</button>
+<button class="round-btn" onclick="goRound(2)" disabled>第2轮：完整流水线</button>
+<button class="round-btn" onclick="goRound(3)" disabled>第3轮：效率统计员</button>
+</div>
+<div id="r1-area" class="round-area active">
+<div class="range-slider-wrap">
+<h3>已知第1轮已排好1个数（绿色），第2轮应该在几号到几号中找最大？</h3>
+<div class="box-row" id="r1-boxes">
+<div class="r-box sorted">1号</div>
+<div class="r-box unsorted">2号</div><div class="r-box unsorted">3号</div><div class="r-box unsorted">4号</div><div class="r-box unsorted">5号</div>
+</div>
+<input type="range" min="1" max="5" value="1" class="slider" id="r1-slider" oninput="updateR1()">
+<p style="margin-top:20px; font-weight:bold; color:#059669;">当前未排序范围：<span id="r1-val">1</span>号到5号</p>
+</div>
+<div class="text-center"><button class="btn-primary" onclick="r1Submit()">确定范围</button></div>
+</div>
+<div id="r2-area" class="round-area">
+<div class="text-center">
+<h3>执行完整流水线 (共4轮)</h3>
+<p>当前轮次：<span id="r2-current" style="font-size:24px; font-weight:bold; color:#10B981;">1 / 4</span></p>
+<div class="box-row" id="r2-boxes"></div>
+<br>
+<button class="btn-primary" id="r2-btn" onclick="r2NextStep()">执行这一轮</button>
+</div>
+</div>
+<div id="r3-area" class="round-area">
+<table class="table-wrap" id="r3-table">
+<tr><th>轮次</th><th>比较次数</th></tr>
+<tr><td>第1轮(1-5号)</td><td><button class="quiz-opt r3-opt" onclick="r3Set(1,4,this)">4次</button> <button class="quiz-opt r3-opt" onclick="r3Set(1,5,this)">5次</button></td></tr>
+<tr><td>第2轮(2-5号)</td><td><button class="quiz-opt r3-opt" onclick="r3Set(2,3,this)">3次</button> <button class="quiz-opt r3-opt" onclick="r3Set(2,4,this)">4次</button></td></tr>
+<tr><td>第3轮(3-5号)</td><td><button class="quiz-opt r3-opt" onclick="r3Set(3,2,this)">2次</button> <button class="quiz-opt r3-opt" onclick="r3Set(3,3,this)">3次</button></td></tr>
+<tr><td>第4轮(4-5号)</td><td><button class="quiz-opt r3-opt" onclick="r3Set(4,1,this)">1次</button> <button class="quiz-opt r3-opt" onclick="r3Set(4,2,this)">2次</button></td></tr>
+</table>
+</div>
+<button id="btn-next-p1" class="btn-primary btn-next-phase" style="display:none;" onclick="unlockPhase(2)">进入下一阶段 ➔</button>
+</div>
+
+<div id="p2" class="phase-content">
+<div style="background:#ECFDF5; padding:20px; border-radius:12px;">
+<p>对于 n 个数，选择排序需要做 <span id="p2-b1">________</span> 轮，第1轮比 <span id="p2-b2">________</span> 次，第2轮比 <span id="p2-b3">________</span> 次...每轮比较次数 <span id="p2-b4">________</span> 1。</p>
+<div class="quiz-group" id="qg-1"></div>
+<div class="quiz-group" id="qg-2"></div>
+<div class="quiz-group" id="qg-3"></div>
+<div class="quiz-group" id="qg-4"></div>
+</div>
+<button id="btn-next-p2" class="btn-primary btn-next-phase" style="display:none;" onclick="unlockPhase(3)">进入下一阶段 ➔</button>
+</div>
+
+<div id="p3" class="phase-content">
+<p class="text-center">请将左侧的“轮次”与右侧正确的“搜索范围和比较次数”点击连线：</p>
+<div class="match-container">
+<div class="match-col" id="m-left">
+<div class="match-item" data-val="1">第1轮</div>
+<div class="match-item" data-val="2">第2轮</div>
+<div class="match-item" data-val="3">第3轮</div>
+<div class="match-item" data-val="4">第4轮</div>
+</div>
+<div class="match-col" id="m-right">
+<div class="match-item" data-val="3">3-5号，比较2次</div>
+<div class="match-item" data-val="1">1-5号，比较4次</div>
+<div class="match-item" data-val="4">4-5号，比较1次</div>
+<div class="match-item" data-val="2">2-5号，比较3次</div>
+</div>
+</div>
+<button id="btn-next-p3" class="btn-primary btn-next-phase" style="display:none;" onclick="unlockPhase(4)">进入下一阶段 ➔</button>
+</div>
+
+<div id="p4" class="phase-content">
+<p>🎨 <strong>新场景：画作拍卖会 (7幅画，按出价从高到低排)</strong></p>
+<table class="table-wrap">
+<tr><th>画作</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th><th>G</th></tr>
+<tr><td>出价</td><td>45</td><td>32</td><td>58</td><td>27</td><td>39</td><td>51</td><td>43</td></tr>
+</table>
+<div id="mcq-container"></div>
+<div id="finalAward" class="text-center" style="display:none; margin-top:30px;">
+<h2 style="color:#10B981;">🎉 恭喜通关！</h2>
+<p>你已掌握流水线效率的秘密！</p>
+</div>
+</div>
+</div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+let ast=Date.now(), il=[], cp=1, cr=1, foundRounds=new Set();
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v});}
+function showToast(msg, type='success'){
+const t=document.getElementById('toast'); t.textContent=msg; t.className='toast '+type; t.style.display='block';
+setTimeout(()=>t.style.display='none', 2500);
+}
+function setHint(msg){document.getElementById('hintBox').innerHTML='🎯 提示：'+msg;}
+
+function goPhase(p){
+if(document.getElementById('tab'+p)?.classList.contains('disabled'))return;
+document.querySelectorAll('.phase-content').forEach(e=>e.classList.remove('active'));
+document.querySelectorAll('.tab-btn').forEach(e=>e.classList.remove('active'));
+document.getElementById('p'+p).classList.add('active');
+document.querySelectorAll('.tab-btn')[p-1].classList.add('active');
+cp=p;
+if(p===1) setHint(cr===1?'拖动滑块设置第2轮的范围！':cr===2?'点击执行完4轮排序！':'选择每轮正确的比较次数。');
+if(p===2) setHint('填补空白，总结轮次和比较次数的规律。');
+if(p===3) setHint('点击左侧轮次，再点击右侧对应的描述完成匹配。');
+if(p===4) setHint('结合7幅画的场景，计算轮次和比较次数。');
+li('switch_phase','phase_'+p,'');
+}
+function unlockPhase(p){ document.getElementById('tab'+p).classList.remove('disabled'); document.getElementById('tab'+(p-1)).classList.add('done'); goPhase(p); }
+function goRound(r){
+cr=r;
+document.querySelectorAll('.round-btn').forEach((b,i)=>b.classList.toggle('active',i===r-1));
+document.querySelectorAll('.round-area').forEach((el,i)=>el.classList.toggle('active',i===r-1));
+setHint(cr===1?'拖动滑块设置第2轮的范围！':cr===2?'点击执行完4轮排序！':'选择每轮正确的比较次数。');
+li('switch_round','round_'+r,'');
+}
+
+// P1 R1
+function updateR1(){
+let v=document.getElementById('r1-slider').value;
+document.getElementById('r1-val').textContent=v;
+const boxes = document.getElementById('r1-boxes').children;
+for(let i=0; i<5; i++){
+if(i<v-1) { boxes[i].className='r-box sorted'; }
+else { boxes[i].className='r-box unsorted'; }
+}
+}
+function r1Submit(){
+let v=document.getElementById('r1-slider').value;
+if(v==='2'){
+showToast('正确！第1轮排好1个，第2轮从2号开始！');
+foundRounds.add(1); document.querySelectorAll('.round-btn')[0].classList.add('done'); document.querySelectorAll('.round-btn')[1].removeAttribute('disabled'); goRound(2);
+}else{ showToast('不对哦，第1轮排好后，范围应该缩小1个。','error'); }
+li('submit_r1','slider_val',v);
+}
+
+// P1 R2
+let r2Step=1;
+function renderR2(){
+const c=document.getElementById('r2-boxes'); c.innerHTML='';
+for(let i=0;i<5;i++){
+let b=document.createElement('div'); b.className='r-box '+(i<r2Step-1?'sorted':'unsorted'); b.textContent=(i+1)+'号'; c.appendChild(b);
+}
+document.getElementById('r2-current').textContent=r2Step+' / 4';
+}
+function r2NextStep(){
+if(r2Step>4)return;
+showToast(`第${r2Step}轮执行完毕！`);
+r2Step++; renderR2(); li('r2_run','step',r2Step-1);
+if(r2Step>4){
+showToast('流水线执行完成！'); document.getElementById('r2-btn').disabled=true;
+foundRounds.add(2); document.querySelectorAll('.round-btn')[1].classList.add('done'); document.querySelectorAll('.round-btn')[2].removeAttribute('disabled'); goRound(3);
+}
+}
+renderR2();
+
+// P1 R3
+let r3Ans={1:0,2:0,3:0,4:0};
+function r3Set(r,val,btn){
+const row = btn.parentElement;
+row.querySelectorAll('.quiz-opt').forEach(b=>b.className='quiz-opt r3-opt');
+let correct=(r===1&&val===4)||(r===2&&val===3)||(r===3&&val===2)||(r===4&&val===1);
+if(correct){ btn.classList.add('correct'); r3Ans[r]=true; showToast('正确！'); }
+else{ btn.classList.add('wrong'); r3Ans[r]=false; showToast('再想想，5个数中找最大比几次？','error'); }
+li('r3_ans','r'+r,val);
+if(r3Ans[1]&&r3Ans[2]&&r3Ans[3]&&r3Ans[4]){
+foundRounds.add(3); document.querySelectorAll('.round-btn')[2].classList.add('done'); document.getElementById('btn-next-p1').style.display='block';
+}
+}
+
+// Phase 2
+function initP2(){
+const opts1=['n','n-1','n-2'], opts2=['n','n-1','n-2'], opts3=['n-1','n-2','n-3'], opts4=['增加','减少','不变'];
+const fill=(id,arr,ans,bId)=> {
+const c=document.getElementById(id);
+arr.forEach(o=>{ let b=document.createElement('button'); b.className='quiz-opt'; b.textContent=o; b.onclick=()=>p2Check(bId,b,o,ans); c.appendChild(b); });
+};
+fill('qg-1',opts1,'n-1',1); fill('qg-2',opts2,'n-1',2); fill('qg-3',opts3,'n-2',3); fill('qg-4',opts4,'减少',4);
+}
+let p2Ans={1:false,2:false,3:false,4:false};
+function p2Check(q,btn,val,ans){
+let container = document.getElementById('qg-'+q);
+container.querySelectorAll('.quiz-opt').forEach(b=>b.className='quiz-opt');
+if(val===ans){ btn.classList.add('correct'); p2Ans[q]=true; showToast('正确！'); document.getElementById('p2-b'+q).textContent='['+val+']'; }
+else{ btn.classList.add('wrong'); p2Ans[q]=false; showToast('不对哦','error'); }
+li('p2_quiz','q'+q,val);
+if(p2Ans[1]&&p2Ans[2]&&p2Ans[3]&&p2Ans[4]) document.getElementById('btn-next-p2').style.display='block';
+}
+
+// Phase 3
+let mSelLeft=null, mMatched=0;
+function initP3(){
+const lItems=document.querySelectorAll('#m-left .match-item');
+const rItems=document.querySelectorAll('#m-right .match-item');
+lItems.forEach(i=>{
+i.onclick=()=>{
+if(i.classList.contains('matched'))return;
+lItems.forEach(x=> {if(!x.classList.contains('matched')) x.classList.remove('selected')});
+i.classList.add('selected'); mSelLeft=i;
+};
+});
+rItems.forEach(j=>{
+j.onclick=()=>{
+if(j.classList.contains('matched') || !mSelLeft)return;
+if(mSelLeft.dataset.val === j.dataset.val){
+mSelLeft.classList.add('matched'); mSelLeft.classList.remove('selected');
+j.classList.add('matched');
+mMatched++; showToast('匹配成功！'); li('p3_match','val'+j.dataset.val,'correct');
+if(mMatched===4) { document.getElementById('btn-next-p3').style.display='block'; showToast('全部匹配成功！'); }
+}else{ showToast('不匹配哦，再想想第'+mSelLeft.dataset.val+'轮的范围？','error'); li('p3_match','val'+mSelLeft.dataset.val,'wrong'); }
+mSelLeft=null;
+lItems.forEach(x=> {if(!x.classList.contains('matched')) x.classList.remove('selected')});
+};
+});
+}
+
+// Phase 4
+const mcqs=[
+{q:'7幅画第一轮需要比较多少次？',opts:['7次','6次','5次'],ans:1,exp:'在1-7号中找最大，需要比6次。'},
+{q:'第一轮找完后，第二轮应该从几号到几号找？',opts:['1号-7号','2号-7号','3号-7号'],ans:1,exp:'第一轮排好了1个，范围缩小为2-7号。'},
+{q:'完成7幅画的排序需要几轮？',opts:['7轮','6轮','5轮'],ans:1,exp:'n个数需要n-1轮，7-1=6轮。'},
+{q:'最后一轮(第6轮)需要比较多少次？',opts:['1次','2次','0次'],ans:0,exp:'最后一轮只有剩下的2个元素互相比1次。'}
+];
+let p4Ans=[];
+function initP4(){
+const c=document.getElementById('mcq-container');
+mcqs.forEach((m,i)=>{
+p4Ans[i]=false; let d=document.createElement('div'); d.className='mcq-card';
+let h=document.createElement('h3'); h.textContent=(i+1)+'. '+m.q; d.appendChild(h);
+let opts=document.createElement('div'); opts.className='mcq-opts';
+m.opts.forEach((o,j)=>{
+let b=document.createElement('button'); b.className='quiz-opt'; b.textContent=o;
+b.onclick=()=>{
+opts.querySelectorAll('.quiz-opt').forEach(x=>x.className='quiz-opt');
+if(j===m.ans){ b.classList.add('correct'); showToast('正确！'+m.exp); p4Ans[i]=true; }
+else{ b.classList.add('wrong'); showToast('不对哦，'+m.exp,'error'); p4Ans[i]=false; }
+li('p4_mcq','q'+i,j);
+if(p4Ans.every(x=>x)){ document.getElementById('finalAward').style.display='block'; document.getElementById('tab4').classList.add('done'); li('complete_all','',''); }
+};
+opts.appendChild(b);
+});
+d.appendChild(opts); c.appendChild(d);
+});
+}
+
+initP2(); initP3(); initP4();
+
+function collectPageData(){
+let t=Math.floor((Date.now()-ast)/1000); let isDone=!document.getElementById('finalAward').style.display==='none';
+return { timeSpentSeconds:t, simulationData:{ activityType:'quiz_challenge', status:isDone?'completed':'in_progress', interactions:il, finalState:{ currentPhase:cp, currentRound:cr, foundRounds:Array.from(foundRounds) }, tasks:[ {taskName:'完成流水线',isPassed:foundRounds.size>=3}, {taskName:'匹配轮次规律',isPassed:mMatched===4}, {taskName:'通过迁移应用',isPassed:p4Ans.every(x=>x)} ] } };
+}
+function rsd(d){
+if(!d)return; let s=d.simulationData?.finalState||d; if(s.currentPhase) unlockPhase(s.currentPhase);
+}
+window.addEventListener('message',function(e){
+if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');
+if(e.data?.type==='RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

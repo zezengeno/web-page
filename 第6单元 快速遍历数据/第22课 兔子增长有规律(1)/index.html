@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第22课 兔子增长有规律(1) - 全流程互动大课件</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;color:#162033;background:#f5f7fb}body{overflow:hidden}button{font-family:inherit}.app{height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#fff8ef 0%,#eefcf8 35%,#edf4ff 70%,#fffaf2 100%);position:relative}.topbar{position:relative;height:92px;display:grid;grid-template-columns:310px 1fr auto;gap:18px;align-items:center;padding:12px 18px;background:rgba(255,255,255,.94);box-shadow:0 12px 30px rgba(15,23,42,.07);z-index:20}.topbar::after{content:"";position:absolute;bottom:-3px;left:0;right:0;height:3px;background:linear-gradient(90deg,#ef5d5d,#f59e0b,#14b8a6,#6366f1,#ef5d5d);background-size:200% 100%;animation:gradientMove 4s linear infinite;z-index:21}@keyframes gradientMove{0%{background-position:0 0}100%{background-position:200% 0}}.brand h1{margin:0;font-size:20px;line-height:1.2;color:#102033}.brand p{margin:6px 0 0;font-size:12px;color:#64748b}.progress{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;align-items:center}.node{min-height:58px;border:0;border-radius:14px;background:#eef4f8;color:#475569;padding:7px 5px;cursor:pointer;box-shadow:inset 0 0 0 1px #d7e2ec;transition:all .3s cubic-bezier(.25,.8,.25,1)}.node:hover{transform:translateY(-2px);background:#e2eff8;box-shadow:0 8px 16px rgba(15,23,42,.05)}.node b{display:block;font-size:17px;line-height:1}.node span{display:block;margin-top:5px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.node.active{background:#ef5d5d;color:#fff;box-shadow:0 12px 22px rgba(239,93,93,.24)}.node.done{background:#1fae74;color:#fff;box-shadow:0 12px 22px rgba(31,174,116,.2)}.tools{display:flex;gap:10px;justify-content:flex-end;align-items:center;white-space:nowrap}.tool-btn{height:42px;border:1px solid #dbe5ef;background:#fff;color:#334155;border-radius:13px;padding:0 18px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .25s}.tool-btn:hover{border-color:#ef5d5d;color:#ef5d5d;transform:translateY(-2px);box-shadow:0 6px 12px rgba(239,93,93,.15)}.mode-btn{min-width:120px}.stage-viewport{position:relative;flex:1;min-height:0;padding:18px 72px 62px;overflow:hidden;z-index:10}.stage{display:none;height:100%}.stage.active{display:block}.rich-layout{position:relative;height:100%;overflow:hidden;background:rgba(255,255,255,.92);border:1px solid rgba(148,163,184,.28);border-radius:26px;box-shadow:0 28px 76px rgba(15,23,42,.13)}.rich-layout::before{content:"✨";position:absolute;top:20px;left:24px;font-size:24px;opacity:.6;animation:floatObj 3s ease-in-out infinite alternate;z-index:1}.rich-layout::after{content:"💡";position:absolute;bottom:30px;right:30px;font-size:30px;opacity:.4;animation:floatObj 4s ease-in-out infinite alternate-reverse;z-index:1}@keyframes floatObj{from{transform:translateY(0)}to{transform:translateY(-15px)}}.stage-page{display:none;height:100%;padding:30px 34px;overflow:hidden;position:relative;z-index:2}.stage-page.active{display:block}.stage-page.active>*{animation:springUp .65s cubic-bezier(.175,.885,.32,1.275) both}@keyframes springUp{0%{opacity:0;transform:translateY(30px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}.scroll-mode .stage-viewport{overflow:auto;padding-bottom:28px}.scroll-mode .stage{height:auto;display:block;margin-bottom:30px}.scroll-mode .rich-layout{height:auto;overflow:visible}.scroll-mode .stage-page{display:block;min-height:70vh;height:auto;overflow:visible;border-bottom:1px solid #e5edf5}.scroll-mode .pager{display:none}.page-center{display:flex;flex-direction:column;justify-content:center;min-height:100%}.eyebrow{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:#fff0f0;color:#b42323;padding:7px 12px;font-size:13px;font-weight:900;width:max-content}h2{font-size:38px;line-height:1.2;margin:16px 0 30px;color:#101827;font-weight:900;letter-spacing:0}h3{font-size:23px;margin:0 0 10px;color:#142033}p,ul,li{font-size:max(16px,1.01vw);line-height:1.7;color:#334155}.two-col{display:grid;grid-template-columns:1.04fr .96fr;gap:24px;align-items:stretch}.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.four-col{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:20px;box-shadow:0 12px 30px rgba(15,23,42,.06);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}.card:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 20px 40px rgba(15,23,42,.1)}.accent-red{border-left:5px solid #ef5d5d}.accent-teal{border-left:5px solid #14b8a6}.accent-amber{border-left:5px solid #f59e0b}.accent-indigo{border-left:5px solid #6366f1}.accent-green{border-left:5px solid #22c55e}.hl-red{color:#ef5d5d;font-weight:bold;padding:0 4px}.hl-teal{color:#14b8a6;font-weight:bold;padding:0 4px}.hl-amber{color:#f59e0b;font-weight:bold;padding:0 4px}.hl-indigo{color:#6366f1;font-weight:bold;padding:0 4px}.hl-green{color:#16a34a;font-weight:bold;padding:0 4px}.theme-red h2{color:#ef5d5d}.theme-teal h2{color:#14b8a6}.theme-amber h2{color:#d97706}.theme-indigo h2{color:#6366f1}.theme-green h2{color:#16a34a}.teacher-note{background:#f8fafc;border:1px solid #dbe5ef;border-radius:18px;padding:18px}.img-placeholder{width:100%;min-height:270px;border-radius:22px;background:linear-gradient(135deg,#f8fbff,#e8f5ff);border:2px dashed #93c5fd;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;overflow:hidden;color:#1e3a8a;transition:transform .3s}.img-placeholder:hover{transform:scale(1.02);box-shadow:0 15px 35px rgba(59,130,246,.15)}.img-placeholder .icon{font-size:60px;animation:floatObj 3s ease-in-out infinite alternate}.img-placeholder code{display:block;margin-top:10px;white-space:normal;color:#475569}.intro-slide{height:100%;display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:stretch;background:#edf3f8;border-radius:24px;padding:18px;overflow:hidden}.intro-letter{background:#fff;border:1px solid #cfe0f3;border-radius:16px;padding:22px;box-shadow:0 8px 18px rgba(15,23,42,.06)}.intro-letter h2{font-size:28px;margin:0 0 30px;color:#0f3fae}.letter-badge{background:#eef5ff;border-radius:12px;padding:14px 16px;color:#0f3fae;font-weight:900;margin-bottom:18px}.intro-cases{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:16px;height:100%;min-height:0}.intro-card{background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 18px rgba(15,23,42,.06);border:1px solid #e5eef8;height:100%;position:relative;overflow:hidden;transition:all .3s}.intro-card:hover{transform:translateY(-4px);box-shadow:0 15px 25px rgba(15,23,42,.1)}.intro-img-placeholder{width:100%;flex:1;min-height:0;border-radius:12px;background:linear-gradient(135deg,#fff7ed,#e0f2fe);border:1px dashed #bfdbfe;display:flex;align-items:center;justify-content:center;font-size:44px}.speech-bubble{position:relative;border:0;background:#eef6ff;color:#0f4bd4;border-radius:12px;padding:12px 14px;min-height:44px;font-size:14px;font-weight:900;line-height:1.3;cursor:pointer;transition:.22s;text-align:left}.speech-bubble:hover{transform:translateY(-2px);background:#e2efff;box-shadow:0 8px 16px rgba(37,99,235,.14)}.keyword-pill{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.5);border-radius:999px;padding:12px 28px;color:#fff;font-size:22px;font-weight:900;box-shadow:0 15px 35px rgba(15,23,42,.3);opacity:0;pointer-events:none;transition:all .4s cubic-bezier(.34,1.56,.64,1)}.intro-card.revealed .keyword-pill{opacity:1;transform:translate(-50%,-50%) scale(1)}.intro-card.revealed .intro-img-placeholder,.intro-card.revealed .speech-bubble{filter:blur(3px) opacity(.6)}.keyword-a{background:linear-gradient(135deg,#f97316,#ea580c)}.keyword-b{background:linear-gradient(135deg,#14b8a6,#0d9488)}.keyword-c{background:linear-gradient(135deg,#6366f1,#4f46e5)}.keyword-d{background:linear-gradient(135deg,#22c55e,#16a34a)}.explain-layout{display:flex;flex-direction:column;height:100%;gap:30px}.explain-top{text-align:center}.explain-top h2{margin-bottom:16px}.explain-top .conclusion{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,#f0f4ff,#e0e7ff);border-radius:999px;font-weight:900;color:#3730a3;font-size:20px;margin:0 0 30px;border:2px solid #c7d2fe;box-shadow:0 10px 25px rgba(99,102,241,.15)}.theme-teal .explain-top .conclusion{background:linear-gradient(135deg,#f0fdfa,#ccfbf1);color:#0f766e;border-color:#99f6e4}.theme-amber .explain-top .conclusion{background:linear-gradient(135deg,#fffbeb,#fef3c7);color:#b45309;border-color:#fde68a}.theme-green .explain-top .conclusion{background:linear-gradient(135deg,#f0fdf4,#dcfce7);color:#15803d;border-color:#bbf7d0}.explain-body{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;flex:1;min-height:0}.explain-media{display:flex;align-items:center;justify-content:center;height:100%;min-height:0;overflow:hidden}.explain-media .img-placeholder{width:100%;height:100%;overflow:hidden}.flowline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0}.chain-step{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px 18px;font-weight:900;color:#102033;box-shadow:0 6px 12px rgba(15,23,42,.04);transition:transform .2s}.chain-step:hover{transform:translateY(-3px);border-color:#93c5fd}.arrow{font-weight:900;color:#ef5d5d;font-size:20px}.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:8px 12px;font-size:14px;font-weight:900}.pill-red{background:#fee2e2;color:#b91c1c}.pill-teal{background:#ccfbf1;color:#0f766e}.pill-blue{background:#dbeafe;color:#1d4ed8}.pill-amber{background:#ffedd5;color:#c2410c}.pill-green{background:#dcfce7;color:#15803d}.pill-indigo{background:#e0e7ff;color:#4338ca}.compare{display:grid;grid-template-columns:1fr 1fr;gap:20px}.bad{border-left:5px solid #ef4444}.good{border-left:5px solid #22c55e}.quiz{display:grid;gap:12px;margin-top:14px}.choice{border:2px solid #dbe5ef;background:#fff;border-radius:15px;padding:14px 18px;text-align:left;font-size:16px;line-height:1.45;cursor:pointer;color:#334155;transition:all .3s cubic-bezier(.25,.8,.25,1);font-weight:bold}.choice:hover{border-color:#ef5d5d;transform:translateX(8px);box-shadow:0 8px 20px rgba(239,93,93,.15)}.choice.correct{background:#ecfdf5;border-color:#22c55e;color:#14532d;transform:scale(1.02)}.choice.wrong{background:#fef2f2;border-color:#ef4444;color:#991b1b;animation:shake .4s}@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}.def-stack{display:flex;flex-direction:column;gap:18px}.def-banner{display:flex;align-items:center;gap:14px;padding:18px 22px;border-radius:20px;color:#fff;font-size:30px;font-weight:900;box-shadow:0 14px 28px rgba(15,23,42,.12);background:linear-gradient(135deg,#22c55e,#16a34a)}.theme-indigo .def-banner{background:linear-gradient(135deg,#6366f1,#8b5cf6)}.theme-teal .def-banner{background:linear-gradient(135deg,#14b8a6,#0ea5e9)}.theme-amber .def-banner{background:linear-gradient(135deg,#f59e0b,#f97316)}.def-meaning{background:#fff;border-left:6px solid #22c55e;border-radius:18px;padding:18px 22px;border-top:1px solid #dcfce7;border-right:1px solid #dcfce7;border-bottom:1px solid #dcfce7;box-shadow:0 10px 24px rgba(34,197,94,.08);font-size:18px;line-height:1.65}.def-examples{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.def-examples .card{min-height:135px}.activity-shell{height:100%;background:#fff;border:1px solid #dbe5ef;border-radius:26px;overflow:hidden;box-shadow:0 28px 76px rgba(15,23,42,.13);display:flex;flex-direction:column}.activity-brief{min-height:116px;padding:14px 18px;background:#102033;color:#fff;display:grid;grid-template-columns:1.1fr 1fr 168px;gap:16px;align-items:center}.activity-brief h2{font-size:22px;margin:0 0 8px;color:#fff}.activity-brief p{font-size:14px;line-height:1.5;color:#dbeafe;margin:0}.brief-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px;color:#fff}.brief-card b{display:block;margin-bottom:4px}.activity-actions{display:flex;flex-direction:column;gap:8px}.activity-actions button{border:0;border-radius:12px;background:#fff;color:#102033;padding:10px 12px;font-weight:900;cursor:pointer;white-space:nowrap;transition:.2s}.activity-actions button:hover{background:#ef5d5d;color:#fff}iframe{border:0;width:100%;flex:1;background:#fff}.side-nav{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:78px;border:0;border-radius:17px;background:#102033;color:#fff;font-size:28px;cursor:pointer;z-index:30;box-shadow:0 14px 30px rgba(15,23,42,.23);display:flex;align-items:center;justify-content:center;transition:.2s}.side-nav:hover{background:#ef5d5d;transform:translateY(-50%) scale(1.1)}.side-nav.left{left:14px}.side-nav.right{right:14px}.pager{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);height:42px;background:rgba(255,255,255,.95);border:1px solid #dbe5ef;border-radius:999px;display:flex;align-items:center;gap:11px;padding:0 15px;z-index:60;box-shadow:0 10px 30px rgba(15,23,42,.12);pointer-events:auto}.page-btn{width:32px;height:32px;border:0;border-radius:999px;background:#f1f5f9;cursor:pointer;white-space:nowrap;font-weight:900}.dots{display:flex;gap:7px}.dot{width:12px;height:12px;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:.3s;border:0;padding:0}.dot.seen{background:#22c55e}.dot.current{width:30px;background:#ef5d5d}.toast{position:fixed;top:104px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 24px;border-radius:999px;z-index:70;display:none;box-shadow:0 14px 42px rgba(15,23,42,.28);font-weight:800;font-size:16px}.confetti{position:fixed;inset:0;pointer-events:none;z-index:80}.music-spectrum{position:fixed;bottom:0;left:0;right:0;height:35px;display:flex;gap:4px;padding:0 5%;align-items:flex-end;z-index:5;pointer-events:none;opacity:.25}.s-bar{flex:1;background:linear-gradient(to top,#a78bfa,#34d399);border-radius:4px 4px 0 0;min-height:4px;animation:spectrum 1.2s ease-in-out infinite alternate}.s-bar:nth-child(2n){animation-delay:.2s;animation-duration:.9s}.s-bar:nth-child(3n){animation-delay:.5s;animation-duration:1.1s;background:linear-gradient(to top,#60a5fa,#f472b6)}.s-bar:nth-child(5n){animation-delay:.8s;animation-duration:.7s}.s-bar:nth-child(7n){animation-delay:.1s;animation-duration:1.3s;background:linear-gradient(to top,#fbbf24,#fb7185)}@keyframes spectrum{0%{height:4px}100%{height:100%}}.k-map{display:flex;flex-direction:column;align-items:center;gap:18px;padding:28px;background:linear-gradient(to bottom,#f8fafc,#eff6ff);border-radius:24px;border:1px solid #dbeafe}.k-root{background:#1e293b;color:#fff;padding:16px 36px;border-radius:14px;font-size:22px;font-weight:900;box-shadow:0 10px 25px rgba(15,23,42,.15);position:relative;text-align:center}.k-branches{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;width:100%}.k-branch{background:#fff;border-top:6px solid;border-radius:16px;padding:18px 14px;box-shadow:0 10px 20px rgba(15,23,42,.06);text-align:center;transition:.3s}.k-branch b{display:block;font-size:19px;margin-bottom:8px}.k-branch p{font-size:15px;margin:0}.k-branch.red{border-color:#ef5d5d}.k-branch.teal{border-color:#14b8a6}.k-branch.amber{border-color:#f59e0b}.k-branch.indigo{border-color:#6366f1}.k-branch.green{border-color:#22c55e}.hw-list{display:grid;gap:18px}.hw-item{display:grid;grid-template-columns:110px 1fr;gap:18px;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:16px;box-shadow:0 10px 20px rgba(15,23,42,.06)}.hw-level{border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;color:#fff;min-height:92px}.l1{background:#14b8a6}.l2{background:#f59e0b}.l3{background:#ef5d5d}.hw-content p{margin:0}@media (max-width:1100px){.topbar{grid-template-columns:1fr;height:auto}.progress{grid-template-columns:repeat(5,1fr)}.tools{justify-content:flex-start}.stage-viewport{padding:14px 54px 62px}.two-col,.explain-body,.intro-slide{grid-template-columns:1fr}.three-col,.compare,.def-examples,.k-branches,.four-col{grid-template-columns:1fr}.activity-brief{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand"><h1>第22课 兔子增长有规律(1)</h1><p>第6单元 快速遍历数据 · 全流程互动大课件</p></div>
+    <nav class="progress" id="progress" aria-label="课件环节导航"></nav>
+    <div class="tools"><button class="tool-btn" onclick="moveStage(-1)">← 环节</button><button class="tool-btn mode-btn" id="modeBtn" onclick="toggleMode()">📖 幻灯片</button><button class="tool-btn" onclick="moveStage(1)">环节 →</button></div>
+  </header>
+  <button class="side-nav left" onclick="sideMove(-1)">‹</button>
+  <main class="stage-viewport" id="viewport">
+<section class="stage theme-amber" data-title="导入" data-icon="🎬" data-kind="native">
+  <div class="rich-layout">
+    <article class="stage-page active">
+      <div class="intro-slide">
+        <div class="intro-letter">
+          <div class="letter-badge">兔子农场开张</div>
+          <h2>兔子数量为什么会变成1、1、2、3、5、8？</h2>
+          <p>如果只看数字，它像一串普通数列；如果放回兔子农场，就能看到“前两个月合起来影响下一个月”的增长规律。</p>
+          <p><b class="hl-amber">本课挑战：从观察数据开始，建立递推公式，再让循环帮我们快速计算。</b></p>
+        </div>
+        <div class="img-placeholder" data-src="assets/img_stage1_rabbit_farm.png" style="min-height:100%">
+          <div class="icon">🎬</div><b>img_stage1_rabbit_farm.png</b><code>兔子农场月份牌和兔子数量递增卡片，柔和绿色蓝色卡通风</code>
+        </div>
+      </div>
+    </article>
+    <article class="stage-page">
+      <div class="intro-slide">
+        <div class="intro-letter">
+          <div class="letter-badge">点击四个关键词</div>
+          <h2>先点亮问题，再进入活动</h2>
+          <p>每个关键词都是后面一个知识点的入口。点亮后想一想：它和今天的算法思想有什么关系？</p>
+          <p class="teacher-note"><b>课堂提示：</b>不是背词语，而是用词语组织思考。</p>
+        </div>
+        <div class="intro-cases"><div class="intro-card" data-keyword="初始值">
+  <div class="intro-img-placeholder">📅</div>
+  <button class="speech-bubble" onclick="revealIntroKeyword(this)">第1、2个月为什么不能直接套公式？</button>
+  <span class="keyword-pill keyword-a">初始值</span>
+</div><div class="intro-card" data-keyword="相加">
+  <div class="intro-img-placeholder">➕</div>
+  <button class="speech-bubble" onclick="revealIntroKeyword(this)">从第3个月开始怎样计算？</button>
+  <span class="keyword-pill keyword-b">相加</span>
+</div><div class="intro-card" data-keyword="公式">
+  <div class="intro-img-placeholder">📐</div>
+  <button class="speech-bubble" onclick="revealIntroKeyword(this)">怎样用字母表示规律？</button>
+  <span class="keyword-pill keyword-c">公式</span>
+</div><div class="intro-card" data-keyword="循环">
+  <div class="intro-img-placeholder">🔄</div>
+  <button class="speech-bubble" onclick="revealIntroKeyword(this)">算到第12个月为什么要用循环？</button>
+  <span class="keyword-pill keyword-d">循环</span>
+</div></div>
+      </div>
+    </article>
+    <article class="stage-page page-center">
+      <span class="eyebrow">本课路线</span>
+      <h2>从活动体验，到知识讲解，再到迁移应用</h2>
+      <div class="four-col"><div class="card accent-green"><h3>1 先观察</h3><p>看见每月数量变化。</p></div><div class="card accent-amber"><h3>2 建公式</h3><p>把规律写成F[n]形式。</p></div><div class="card accent-indigo"><h3>3 用循环</h3><p>重复计算到目标月份。</p></div><div class="card accent-teal"><h3>4 会迁移</h3><p>解决跳台阶等新问题。</p></div></div>
+      <div class="flowline" style="margin-top:24px;justify-content:center">
+        <span class="pill pill-amber">先体验</span><span class="arrow">→</span>
+        <span class="pill pill-green">再讲清</span><span class="arrow">→</span>
+        <span class="pill pill-indigo">会表达</span><span class="arrow">→</span>
+        <span class="pill pill-teal">能迁移</span>
+      </div>
+    </article>
+  </div>
+</section>
+<section class="stage" data-title="活动1" data-icon="🔍" data-kind="activity">
+  <div class="activity-shell">
+    <div class="activity-brief">
+      <div>
+        <h2>活动一：活动1-兔子农场的秘密</h2>
+        <p>任务：观察兔子农场每月数量变化，发现隐藏规律。</p>
+      </div>
+      <div class="brief-card"><b>活动中要抓</b>从第几个月开始，每个月数量来自哪两个月？</div>
+      <div class="activity-actions">
+        <button onclick="markActivityDone(1)">标记活动完成</button>
+        <button onclick="askIframe()">收集活动进度</button>
+      </div>
+    </div>
+    <iframe data-src="./活动一：活动1-兔子农场的秘密.html" title="活动一：活动1-兔子农场的秘密"></iframe>
+  </div>
+</section>
+<section class="stage theme-green" data-title="讲解1" data-icon="📖" data-kind="native">
+  <div class="rich-layout">
+<article class="stage-page active">
+  <div class="explain-layout">
+    <div class="explain-top">
+      <span class="eyebrow">活动一回收</span>
+      <h2>递推从观察规律开始，不是从公式开始</h2>
+      <div class="conclusion">从第3个月起，每个月兔子数量等于前两个月数量之和。</div>
+    </div>
+    <div class="explain-body">
+      <div><div class="card accent-green"><h3>从你的发现出发</h3><p>活动一让我们先看见数字变化：1月1对，2月1对，3月2对，4月3对，5月5对。真正重要的发现不是数字变大了，而是每个新数都和前两个数有关。</p></div></div>
+      <div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage3_pattern.png"><div class="icon">🧭</div><b>img_stage3_pattern.png</b><code>兔子月份卡片1到8，前两个月箭头相加得到下个月</code></div></div>
+    </div>
+  </div>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">活动一回收</span>
+  <h2>递推从观察规律开始，不是从公式开始</h2>
+  <div class="def-stack">
+    <div class="def-banner"><span class="icon">📌</span><span>递推规律</span></div>
+    <div class="def-meaning">从已知数据出发，根据固定关系一步一步推出后续数据的规律。</div>
+    <div class="def-examples"><div class="card"><h3>已知起点</h3><p>1月=1，2月=1。</p></div><div class="card"><h3>固定关系</h3><p>后一个数=前两个数相加。</p></div><div class="card"><h3>逐步推出</h3><p>先算3月，再算4月，不能跳着来。</p></div></div>
+  </div>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">易错辨析</span>
+  <h2>递推不是随便增长，而是前后有依赖</h2>
+  <div class="compare">
+    <div class="card good"><h3>正确理解</h3><p>5月的5来自4月3和3月2相加。</p></div>
+    <div class="card bad"><h3>常见误区</h3><p>看到数字变大就以为每次加同一个数。</p></div>
+  </div>
+  <p class="teacher-note" style="margin-top:20px">递推要抓住“来自谁”，而不是只看“变大了”。</p>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">讲解深化</span>
+  <h2>发现兔子规律的观察路线</h2>
+  <div class="flowline" style="justify-content:center"><span class="chain-step">记录数据</span><span class="arrow">→</span><span class="chain-step">比较相邻项</span><span class="arrow">→</span><span class="chain-step">找前两项关系</span><span class="arrow">→</span><span class="chain-step">归纳规律</span></div>
+  <p class="teacher-note" style="margin-top:24px">先让学生说出自己的发现，再用教师语言规范化。</p>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">互动测验</span>
+  <h2>1、1、2、3、5 后面应该是多少？</h2>
+  <div class="quiz" data-answer="c"><button class="choice" data-v="a" type="button">6</button><button class="choice" data-v="b" type="button">7</button><button class="choice" data-v="c" type="button">8</button></div>
+  <p class="teacher-note" style="margin-top:22px">知道规律后，我们就可以把它写成更简洁的递推公式。</p>
+</article>
+  </div>
+</section>
+<section class="stage" data-title="活动2" data-icon="🧪" data-kind="activity">
+  <div class="activity-shell">
+    <div class="activity-brief">
+      <div>
+        <h2>活动二：活动2-递推公式实验室</h2>
+        <p>任务：把兔子增长规律写成递推公式并尝试计算。</p>
+      </div>
+      <div class="brief-card"><b>活动中要抓</b>F[n]、F[n-1]、F[n-2]分别表示什么？</div>
+      <div class="activity-actions">
+        <button onclick="markActivityDone(3)">标记活动完成</button>
+        <button onclick="askIframe()">收集活动进度</button>
+      </div>
+    </div>
+    <iframe data-src="./活动二：活动2-递推公式实验室.html" title="活动二：活动2-递推公式实验室"></iframe>
+  </div>
+</section>
+<section class="stage theme-amber" data-title="讲解2" data-icon="📖" data-kind="native">
+  <div class="rich-layout">
+<article class="stage-page active">
+  <div class="explain-layout">
+    <div class="explain-top">
+      <span class="eyebrow">活动二回收</span>
+      <h2>递推公式是把规律压缩成一句精确语言</h2>
+      <div class="conclusion">F[n]=F[n-1]+F[n-2]表示第n项等于前两项之和。</div>
+    </div>
+    <div class="explain-body">
+      <div><div class="card accent-green"><h3>从你的发现出发</h3><p>活动二里最容易卡住的是F[n]这种写法。其实它不是神秘符号，只是“第n个月兔子数量”的简写。比如n=6时，F[6]=F[5]+F[4]=5+3=8。</p></div></div>
+      <div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage5_formula.png"><div class="icon">🧭</div><b>img_stage5_formula.png</b><code>递推公式F[n]=F[n-1]+F[n-2]与月份对照表</code></div></div>
+    </div>
+  </div>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">活动二回收</span>
+  <h2>递推公式是把规律压缩成一句精确语言</h2>
+  <div class="def-stack">
+    <div class="def-banner"><span class="icon">📌</span><span>递推公式</span></div>
+    <div class="def-meaning">用符号表示递推关系：F[1]=1，F[2]=1，F[n]=F[n-1]+F[n-2]（n≥3）。</div>
+    <div class="def-examples"><div class="card"><h3>F[n]</h3><p>第n个月的兔子数量。</p></div><div class="card"><h3>F[n-1]</h3><p>上一个月的兔子数量。</p></div><div class="card"><h3>F[n-2]</h3><p>再前一个月的兔子数量。</p></div></div>
+  </div>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">易错辨析</span>
+  <h2>公式里的下标不能随便换</h2>
+  <div class="compare">
+    <div class="card good"><h3>正确理解</h3><p>算F[7]时，要用F[6]+F[5]。</p></div>
+    <div class="card bad"><h3>常见误区</h3><p>把F[7]写成F[6]+F[4]，漏掉紧邻前项。</p></div>
+  </div>
+  <p class="teacher-note" style="margin-top:20px">下标像月份位置，位置错了，结果就错。</p>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">讲解深化</span>
+  <h2>用公式计算第7个月</h2>
+  <div class="flowline" style="justify-content:center"><span class="chain-step">F[5]=5</span><span class="arrow">→</span><span class="chain-step">F[6]=8</span><span class="arrow">→</span><span class="chain-step">F[7]=8+5</span><span class="arrow">→</span><span class="chain-step">结果13</span></div>
+  <p class="teacher-note" style="margin-top:24px">公式帮助我们把口头规律变成可计算步骤。</p>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">互动测验</span>
+  <h2>当n=5时，F[n-1]表示哪一项？</h2>
+  <div class="quiz" data-answer="b"><button class="choice" data-v="a" type="button">F[3]</button><button class="choice" data-v="b" type="button">F[4]</button><button class="choice" data-v="c" type="button">F[5]</button></div>
+  <p class="teacher-note" style="margin-top:22px">公式清楚后，就能让计算机用循环重复执行。</p>
+</article>
+  </div>
+</section>
+<section class="stage" data-title="活动3" data-icon="🧩" data-kind="activity">
+  <div class="activity-shell">
+    <div class="activity-brief">
+      <div>
+        <h2>活动三：活动3-循环结构工坊</h2>
+        <p>任务：用循环结构快速算到第12个月。</p>
+      </div>
+      <div class="brief-card"><b>活动中要抓</b>循环变量为什么从3开始，到12结束？</div>
+      <div class="activity-actions">
+        <button onclick="markActivityDone(5)">标记活动完成</button>
+        <button onclick="askIframe()">收集活动进度</button>
+      </div>
+    </div>
+    <iframe data-src="./活动三：活动3-循环结构工坊.html" title="活动三：活动3-循环结构工坊"></iframe>
+  </div>
+</section>
+<section class="stage theme-indigo" data-title="讲解3" data-icon="📖" data-kind="native">
+  <div class="rich-layout">
+<article class="stage-page active">
+  <div class="explain-layout">
+    <div class="explain-top">
+      <span class="eyebrow">活动三回收</span>
+      <h2>循环结构把递推公式重复执行到目标月份</h2>
+      <div class="conclusion">前两项已知，所以循环通常从第3项开始。</div>
+    </div>
+    <div class="explain-body">
+      <div><div class="card accent-green"><h3>从你的发现出发</h3><p>如果手算到第12个月，虽然能算，但容易漏项或算错。循环结构的作用是把同一句公式不断执行：n=3算F[3]，n=4算F[4]，一直到n=12。</p></div></div>
+      <div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage7_loop_fibonacci.png"><div class="icon">🧭</div><b>img_stage7_loop_fibonacci.png</b><code>从n=3到n=12的循环递推流程图</code></div></div>
+    </div>
+  </div>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">活动三回收</span>
+  <h2>循环结构把递推公式重复执行到目标月份</h2>
+  <div class="def-stack">
+    <div class="def-banner"><span class="icon">📌</span><span>循环递推</span></div>
+    <div class="def-meaning">把递推公式放入循环体中，让循环变量按顺序变化，从起始项一直计算到目标项。</div>
+    <div class="def-examples"><div class="card"><h3>起始值</h3><p>F[1]和F[2]已知，所以n从3开始。</p></div><div class="card"><h3>终止值</h3><p>要算第12个月，所以n到12结束。</p></div><div class="card"><h3>循环体</h3><p>执行F[n]=F[n-1]+F[n-2]。</p></div></div>
+  </div>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">易错辨析</span>
+  <h2>循环边界是递推程序最容易出错的地方</h2>
+  <div class="compare">
+    <div class="card good"><h3>正确理解</h3><p>n从3到12，一共计算10次。</p></div>
+    <div class="card bad"><h3>常见误区</h3><p>从1开始循环，会把已知初始值重复计算或覆盖。</p></div>
+  </div>
+  <p class="teacher-note" style="margin-top:20px">先问“哪些已知、哪些要算”，边界才清楚。</p>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">讲解深化</span>
+  <h2>循环计算第12个月</h2>
+  <div class="flowline" style="justify-content:center"><span class="chain-step">设F1=1,F2=1</span><span class="arrow">→</span><span class="chain-step">n从3开始</span><span class="arrow">→</span><span class="chain-step">计算F[n]</span><span class="arrow">→</span><span class="chain-step">n加1直到12</span></div>
+  <p class="teacher-note" style="margin-top:24px">计算机不怕重复，适合处理这类有规律的数据。</p>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">互动测验</span>
+  <h2>为什么循环从n=3开始？</h2>
+  <div class="quiz" data-answer="a"><button class="choice" data-v="a" type="button">第1、2项已经作为初始值给出。</button><button class="choice" data-v="b" type="button">第3项最大。</button><button class="choice" data-v="c" type="button">循环只能从3开始。</button></div>
+  <p class="teacher-note" style="margin-top:22px">最后看看递推公式如何迁移到新的规律问题。</p>
+</article>
+  </div>
+</section>
+<section class="stage" data-title="活动4" data-icon="🏆" data-kind="activity">
+  <div class="activity-shell">
+    <div class="activity-brief">
+      <div>
+        <h2>活动四：活动4-递推算法大闯关</h2>
+        <p>任务：在跳台阶、路径等新场景中应用递推。</p>
+      </div>
+      <div class="brief-card"><b>活动中要抓</b>相同递推公式在新问题里初始值是否变化？</div>
+      <div class="activity-actions">
+        <button onclick="markActivityDone(7)">标记活动完成</button>
+        <button onclick="askIframe()">收集活动进度</button>
+      </div>
+    </div>
+    <iframe data-src="./活动四：活动4-递推算法大闯关.html" title="活动四：活动4-递推算法大闯关"></iframe>
+  </div>
+</section>
+<section class="stage theme-teal" data-title="讲解4" data-icon="📖" data-kind="native">
+  <div class="rich-layout">
+<article class="stage-page active">
+  <div class="explain-layout">
+    <div class="explain-top">
+      <span class="eyebrow">活动四回收</span>
+      <h2>递推迁移时，要同时看公式和初始值</h2>
+      <div class="conclusion">有些问题公式相同，但初始条件不同，结果也会不同。</div>
+    </div>
+    <div class="explain-body">
+      <div><div class="card accent-green"><h3>从你的发现出发</h3><p>活动四的跳台阶问题也满足F[n]=F[n-1]+F[n-2]，但初始条件变了：1级有1种跳法，2级有2种跳法。公式相同不代表结果完全相同。</p></div></div>
+      <div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage9_rabbit_stairs_8.png"><div class="icon">🐰</div><b>img_stage9_rabbit_stairs_8.png</b><code>可爱兔子面对8个台阶的跳台阶挑战图</code></div></div>
+    </div>
+  </div>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">活动四回收</span>
+  <h2>递推迁移时，要同时看公式和初始值</h2>
+  <div class="def-stack">
+    <div class="def-banner"><span class="icon">📌</span><span>递推迁移</span></div>
+    <div class="def-meaning">在新问题中寻找“当前结果由前面哪些结果推出”的关系，同时确定初始条件。</div>
+    <div class="def-examples"><div class="card"><h3>找规律</h3><p>当前项是否由前两项相加得到？</p></div><div class="card"><h3>定初值</h3><p>第1项、第2项分别是多少？</p></div><div class="card"><h3>算目标</h3><p>按顺序推到题目要求的位置。</p></div></div>
+  </div>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">易错辨析</span>
+  <h2>迁移不是照搬数字，而是照搬思路</h2>
+  <div class="compare">
+    <div class="card good"><h3>正确理解</h3><p>兔子增长和跳台阶都用前两项相加。</p></div>
+    <div class="card bad"><h3>常见误区</h3><p>把兔子问题的F[2]=1直接搬到跳台阶，导致结果错。</p></div>
+  </div>
+  <p class="teacher-note" style="margin-top:20px">公式和初始值要一起检查。</p>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">讲解深化</span>
+  <h2>解决递推新问题三步</h2>
+  <div class="flowline" style="justify-content:center"><span class="chain-step">找当前与前项关系</span><span class="arrow">→</span><span class="chain-step">确定初始条件</span><span class="arrow">→</span><span class="chain-step">逐步计算到目标</span></div>
+  <p class="teacher-note" style="margin-top:24px">这三步能帮助学生从兔子问题走向更多生活数据问题。</p>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">互动测验</span>
+  <h2>跳台阶中F[1]=1、F[2]=2，那么F[3]是多少？</h2>
+  <div class="quiz" data-answer="b"><button class="choice" data-v="a" type="button">2</button><button class="choice" data-v="b" type="button">3</button><button class="choice" data-v="c" type="button">4</button></div>
+  <p class="teacher-note" style="margin-top:22px">总结时我们把“规律、公式、循环、迁移”串成一张图。</p>
+</article>
+  </div>
+</section>
+<section class="stage theme-indigo" data-title="总结" data-icon="📚" data-kind="native">
+  <div class="rich-layout">
+    <article class="stage-page active page-center">
+      <span class="eyebrow">核心概括</span>
+      <h2 style="text-align:center">兔子增长有规律(1)：从数据观察到递推公式，再到循环计算</h2>
+      <div class="two-col" style="align-items:center">
+        <div><div class="def-stack"><div class="def-banner"><span class="icon">🎯</span><span>本课核心</span></div><div class="def-meaning">递推算法是从已知初始数据出发，按照固定规律一步步推算未知数据的正向思维方法。</div></div><ul style="font-weight:900"><li><b class="hl-indigo">递推要从已知初始值出发。</b></li><li><b class="hl-indigo">从第3项开始</b>，每项等于前两项之和。</li><li><b class="hl-indigo">F[n]=F[n-1]+F[n-2]能精确表达规律。</b></li><li><b class="hl-indigo">循环能快速重复递推计算。</b></li></ul></div>
+        <div class="img-placeholder" data-src="assets/img_summary_map.png" style="min-height:330px"><div class="icon">🗺️</div><b>img_summary_map.png</b><code>第22课 兔子增长有规律(1)核心概念、流程和迁移应用组成的彩色知识海报</code></div>
+      </div>
+    </article>
+    <article class="stage-page page-center">
+      <span class="eyebrow">知识脉络图</span>
+      <h2 style="text-align:center">把整节课连成一张算法路线图</h2>
+      <div class="k-map"><div class="k-root">🎯 第22课 兔子增长有规律(1)核心脉络</div><div class="k-branches"><div class="k-branch amber"><b>1 初始值</b><p>F[1]=1，F[2]=1</p></div><div class="k-branch green"><b>2 发现规律</b><p>后项来自前两项</p></div><div class="k-branch indigo"><b>3 递推公式</b><p>F[n]=F[n-1]+F[n-2]</p></div><div class="k-branch teal"><b>4 循环实现</b><p>n从3到目标项</p></div><div class="k-branch red"><b>5 迁移应用</b><p>跳台阶等问题</p></div></div><div class="k-root" style="background:linear-gradient(135deg,#14b8a6,#6366f1)">✨ 能说清过程，才是真正理解算法</div></div>
+    </article>
+    <article class="stage-page page-center">
+      <div style="max-width:900px;margin:0 auto;width:100%">
+        <span class="eyebrow">课后作业</span>
+        <h2 style="text-align:center">由简到难三项挑战</h2>
+        <div class="hw-list"><div class="hw-item"><div class="hw-level l1">⭐<br>观察</div><div class="hw-content"><p><strong>观察：</strong>找一组有规律增长的数据，写出前6项。</p></div></div><div class="hw-item"><div class="hw-level l2">⭐⭐<br>改写</div><div class="hw-content"><p><strong>改写：</strong>用自己的话解释F[n-1]和F[n-2]。</p></div></div><div class="hw-item"><div class="hw-level l3">⭐⭐⭐<br>挑战</div><div class="hw-content"><p><strong>挑战：</strong>设计一个初始值不同但公式相同的递推小题。</p></div></div></div>
+        <button class="tool-btn" style="height:60px;background:linear-gradient(135deg,#ef5d5d,#dc2626);color:#fff;border:0;margin-top:32px;width:100%;font-size:22px;border-radius:18px;box-shadow:0 12px 24px rgba(239,93,93,.3)" onclick="celebrate()">✨ 完成本课通关 ✨</button>
+      </div>
+    </article>
+  </div>
+</section>
+  </main>
+  <button class="side-nav right" onclick="sideMove(1)">›</button>
+  <div class="music-spectrum"><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div></div>
+  <div class="pager" id="pager"></div><div class="toast" id="toast"></div><canvas class="confetti" id="confetti"></canvas>
+</div>
+<script>
+const stageMeta=[['🎬','导入'],['🔍','活动一'],['📖','讲解一'],['🧪','活动二'],['📖','讲解二'],['🧩','活动三'],['📖','讲解三'],['🏆','活动四'],['📖','讲解四'],['📚','总结']];
+let stageIndex=0,pageIndex=0,mode='slide';const completed=new Set();
+function buildProgress(){const box=document.getElementById('progress');box.innerHTML=stageMeta.map((m,i)=>`<button class="node ${i===stageIndex?'active':''} ${completed.has(i)?'done':''}" onclick="goStage(${i})"><b>${m[0]}</b><span>${m[1]}</span></button>`).join('')}
+function stages(){return Array.from(document.querySelectorAll('.stage'))}function currentStage(){return stages()[stageIndex]}function pages(){return Array.from(currentStage().querySelectorAll('.stage-page'))}
+function render(){stages().forEach((s,i)=>{const show=i===stageIndex;s.classList.toggle('active',show);s.hidden=!show;s.style.display=show?'block':'none'});if(currentStage().dataset.kind==='activity')loadIframe();updatePages();updatePager();buildProgress();bindQuizzes();checkImages()}
+function goStage(i){completed.add(stageIndex);stageIndex=Math.max(0,Math.min(stages().length-1,i));pageIndex=0;render();toast('进入：'+currentStage().dataset.title)}
+function moveStage(delta){goStage(stageIndex+delta)}function sideMove(delta){if(mode==='scroll'){document.getElementById('viewport').scrollBy({top:delta*440,behavior:'smooth'});return}const ps=pages();if(ps.length){const next=pageIndex+delta;if(next>=0&&next<ps.length){setPage(next);return}}moveStage(delta)}
+function setPage(i){const ps=pages();if(!ps.length)return;pageIndex=Math.max(0,Math.min(ps.length-1,i));updatePages();updatePager()}
+function updatePages(){const ps=pages();if(!ps.length)return;if(pageIndex>=ps.length)pageIndex=ps.length-1;if(pageIndex<0)pageIndex=0;ps.forEach((p,i)=>{const show=mode==='scroll'||i===pageIndex;p.classList.toggle('active',show);p.hidden=!show;p.style.display=show?'block':'none';p.setAttribute('aria-hidden',show?'false':'true')})}
+function updatePager(){const pager=document.getElementById('pager');const ps=pages();if(mode==='scroll'||!ps.length){pager.style.display='none';return}pager.style.display='flex';pager.innerHTML=`<button class="page-btn" type="button" onclick="sideMove(-1)">‹</button><span>${pageIndex+1}/${ps.length}</span><div class="dots">${ps.map((_,i)=>`<button class="dot ${i<pageIndex?'seen':''} ${i===pageIndex?'current':''}" type="button" onclick="setPage(${i})" aria-label="第${i+1}页"></button>`).join('')}</div><button class="page-btn" type="button" onclick="sideMove(1)">›</button>`}
+function toggleMode(){mode=mode==='slide'?'scroll':'slide';document.getElementById('app').classList.toggle('scroll-mode',mode==='scroll');document.getElementById('modeBtn').textContent=mode==='slide'?'📖 幻灯片':'📜 长滚动';updatePages();updatePager();toast(mode==='slide'?'已切换到幻灯片模式':'已切换到长滚动模式')}
+function loadIframe(){const iframe=currentStage().querySelector('iframe');if(iframe&&!iframe.src)iframe.src=iframe.dataset.src}
+function askIframe(){const iframe=currentStage().querySelector('iframe');if(iframe&&iframe.contentWindow){iframe.contentWindow.postMessage({type:'REQUEST_SUBMISSION'},'*');toast('已向活动页请求进度')}}
+function markActivityDone(index){completed.add(index);buildProgress();toast('活动证据已记录，返回主线继续提炼')}
+function revealIntroKeyword(btn){const card=btn.closest('.intro-card');if(!card)return;card.classList.add('revealed');toast('点亮关键词：'+card.dataset.keyword)}
+function bindQuizzes(){document.querySelectorAll('.quiz').forEach(q=>{q.querySelectorAll('.choice').forEach(btn=>{if(btn.dataset.bound)return;btn.dataset.bound='1';btn.addEventListener('click',()=>{const ok=btn.dataset.v===q.dataset.answer;btn.classList.add(ok?'correct':'wrong');toast(ok?'判断正确：抓住了这一页的核心要点':'再想想：顺着关键词重新判断一次')})})})}
+function checkImages(){document.querySelectorAll('.img-placeholder').forEach(box=>{if(box.dataset.checked)return;box.dataset.checked='1';const src=box.dataset.src;if(!src)return;const img=new Image();img.onload=()=>{box.style.aspectRatio=img.naturalWidth/img.naturalHeight;box.style.minHeight='0';box.style.padding='0';box.style.border='2px solid #4A90E2';box.innerHTML='<img src="'+src+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:18px;display:block">'};img.onerror=()=>{console.log('pic not found:',src)};img.src=src})}
+window.addEventListener('message',event=>{if(event.data&&['SUBMIT_ACTIVITY_DATA','ACTIVITY_COMPLETE'].includes(event.data.type)){completed.add(stageIndex);buildProgress();toast('收到活动完成信息，进度已更新')}});
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>t.style.display='none',1900)}
+function celebrate(){completed.add(stageIndex);buildProgress();toast("恭喜完成通关！你已经能从数据里发现规律，并把它变成递推算法。");const c=document.getElementById('confetti');const ctx=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;const colors=['#ef5d5d','#14b8a6','#f59e0b','#6366f1','#22c55e'];const pieces=Array.from({length:180},()=>({x:Math.random()*c.width,y:-40-Math.random()*200,vx:-3+Math.random()*6,vy:2+Math.random()*6,s:6+Math.random()*8,r:Math.random()*6.28,color:colors[Math.floor(Math.random()*colors.length)]}));let frame=0;function draw(){ctx.clearRect(0,0,c.width,c.height);pieces.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.04;p.r+=.08;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.color;ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s);ctx.restore()});if(frame++<220)requestAnimationFrame(draw);else ctx.clearRect(0,0,c.width,c.height)}draw()}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')sideMove(1);if(e.key==='ArrowLeft')sideMove(-1)});render();
+</script>
+</body>
+</html>

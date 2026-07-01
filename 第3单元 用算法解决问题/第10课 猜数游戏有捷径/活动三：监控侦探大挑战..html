@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>监控侦探大挑战</title>
+<style>
+:root { --primary: #2E7D32; --primary-light: #C8E6C9; --primary-dark: #1B5E20; --primary-shadow: rgba(46,125,50,0.3); --rgb-primary: 46,125,50; }
+body { background: linear-gradient(135deg, #E8F5E9, #A5D6A7); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.container { max-width: 1000px; margin: 0 auto; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 24px; }
+.header { text-align: center; margin-bottom: 30px; }
+.header h1 { color: var(--primary-dark); font-size: 32px; margin: 0 0 10px 0; }
+.nav-tabs { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+.tab-btn { flex: 1; min-width: 120px; padding: 16px; background: white; border: 2px solid transparent; border-radius: 16px; font-size: 18px; font-weight: bold; color: #64748B; cursor: not-allowed; transition: all 0.3s; opacity: 0.7; text-align: center; }
+.tab-btn.unlocked { cursor: pointer; opacity: 1; border-color: #E2E8F0; }
+.tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); opacity: 1; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+.hint-box { background: var(--primary-light); color: var(--primary-dark); padding: 16px; border-radius: 16px; font-weight: bold; margin-bottom: 24px; display: flex; align-items: center; gap: 12px; font-size: 18px; }
+.phase-panel { animation: fadeIn 0.4s ease-out; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: var(--primary); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px var(--primary-shadow); }
+.quiz-group { margin-bottom: 24px; padding: 20px; background: #F8FAFC; border-radius: 16px; border: 1px solid #E2E8F0; }
+.quiz-title { font-weight: bold; font-size: 18px; margin-bottom: 16px; }
+.quiz-options { display: flex; flex-direction: column; gap: 12px; }
+.quiz-opt { padding: 12px 24px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; text-align: left; }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.timeline-display { background: #222; border-radius: 16px; padding: 20px; color: #4ADE80; font-family: monospace; position: relative; margin: 16px 0; overflow: hidden; }
+.timeline-axis { height: 4px; background: #555; margin: 30px 0; position: relative; }
+.time-marker { position: absolute; top: -10px; width: 20px; height: 20px; border-radius: 50%; background: #4ADE80; transform: translateX(-50%); display: flex; justify-content: center; }
+.time-label { position: absolute; top: 24px; font-size: 14px; color: white; white-space: nowrap; }
+.history-log { max-height: 250px; overflow-y: auto; background: #F1F5F9; padding: 16px; border-radius: 12px; font-family: monospace; font-size: 16px; }
+.history-item { margin-bottom: 8px; border-bottom: 1px solid #E2E8F0; padding-bottom: 8px; color: #475569; display: flex; justify-content: space-between; }
+.teacher-msg { background: #E0F2FE; border-left: 6px solid #0284C7; padding: 20px; border-radius: 0 16px 16px 0; margin-top: 24px; font-size: 16px; color: #0369A1; font-weight: bold; display: none; }
+.round-box { border: 2px solid #E2E8F0; border-radius: 16px; padding: 20px; margin-bottom: 20px; background: white; transition: 0.3s; }
+.round-box.active { border-color: var(--primary); box-shadow: 0 4px 12px var(--primary-shadow); }
+.round-box.locked { opacity: 0.5; pointer-events: none; filter: grayscale(1); }
+.time-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 20px; }
+.time-btn { padding: 10px 16px; border-radius: 8px; border: 2px solid #E2E8F0; background: white; cursor: pointer; font-weight: bold; }
+.time-btn:hover { background: var(--primary-light); border-color: var(--primary); }
+.err-card { background: #FEE2E2; border: 2px solid #EF4444; padding: 20px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; cursor: pointer; transition: 0.3s; }
+.err-card:hover { transform: scale(1.02); }
+.err-card.fixed { background: #D1FAE5; border-color: #10B981; pointer-events: none; }
+.err-desc { font-weight: bold; font-size: 16px; color: #7F1D1D; }
+.err-card.fixed .err-desc { color: #065F46; }
+.fix-btn { background: #EF4444; color: white; padding: 8px 16px; border-radius: 8px; border: none; font-weight: bold; pointer-events: none; }
+.err-card.fixed .fix-btn { background: #10B981; }
+.completed-module { border: 2px solid #10B981 !important; background-color: #F0FDF4 !important; color: #065F46 !important; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15) !important; transition: all 0.4s ease-out; }
+.completed-module .quiz-title, .completed-module h3, .completed-module p { color: #047857 !important; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(var(--rgb-primary),0.5); } 50% { box-shadow: 0 0 0 15px rgba(var(--rgb-primary),0); } }
+.pulse-anim { animation: pulse 2s infinite; }
+.shake-anim { animation: shake 0.4s ease-in-out; }
+@media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } .tab-btn { font-size: 14px; padding: 10px; } .time-btn { padding: 6px 10px; font-size: 14px; } }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+    <div class="header">
+        <h1>🕵️ 监控侦探大挑战</h1>
+        <p>将二分法应用到时间轴上，快速揪出丢失货物的关键时刻！</p>
+    </div>
+    
+    <div class="nav-tabs">
+        <button id="tab-p1" class="tab-btn active unlocked" onclick="switchPhase(1)">1. 动手探索</button>
+        <button id="tab-p2" class="tab-btn" onclick="switchPhase(2)">2. 发现规律</button>
+        <button id="tab-p3" class="tab-btn" onclick="switchPhase(3)">3. 归纳验证</button>
+        <button id="tab-p4" class="tab-btn" onclick="switchPhase(4)">4. 迁移应用</button>
+    </div>
+
+    <div id="p1" class="phase-panel">
+        <div id="hint-p1" class="hint-box">💡 侦探你好！快递在 8:00 - 20:00 期间消失了，快用二分法看监控！</div>
+        
+        <div class="grid-2">
+            <div>
+                <div id="round1" class="round-box active">
+                    <h3>⏰ 第1轮：时间猜数（找目标点 15:00）</h3>
+                    <p>把时间当成数字，当前范围 <span id="r1-rng-text" style="color:var(--primary);font-weight:bold">8:00 - 20:00</span></p>
+                    <div class="timeline-display">
+                        <div style="font-size:18px; margin-bottom:10px">📺 范围：<span id="r1-time-disp">8:00 - 20:00</span></div>
+                        <div class="timeline-axis" id="r1-axis">
+                            <div class="time-marker" style="left:0%"><div class="time-label">8:00</div></div>
+                            <div class="time-marker" style="left:100%"><div class="time-label">20:00</div></div>
+                        </div>
+                    </div>
+                    <div class="time-btns" id="r1-opts"></div>
+                    <div id="r1-done" class="hidden" style="text-align:center; color:#10B981; font-weight:bold; font-size:24px; padding:10px 0;">🎉 时间轴二分法，掌握！</div>
+                </div>
+
+                <div id="round2" class="round-box locked">
+                    <h3>📹 第2轮：监控侦查（目标 17:00）</h3>
+                    <p>系统自动演示：查看某个时刻，如果货物还在，说明是后面的时间丢失；如果不在了，说明是前面的时间丢失。</p>
+                    <div class="timeline-display">
+                        <div style="font-size:18px; margin-bottom:10px">🎬 正在查看：<span id="r2-curr-time">--</span> | 状态：<span id="r2-status">--</span></div>
+                    </div>
+                    <div style="text-align:center"><button class="btn-primary" id="r2-start" onclick="startR2()">开始侦查</button></div>
+                    <div id="r2-done" class="hidden" style="text-align:center; color:#10B981; font-weight:bold; font-size:24px; padding:10px 0;">✨ 货物在17:00消失！</div>
+                </div>
+
+                <div id="round3" class="round-box locked">
+                    <h3>⚡ 第3轮：效率对比</h3>
+                    <p>对比“顺序看”和“二分法看”12小时监控的区别。</p>
+                    <div style="display:flex; justify-content:space-around; text-align:center; margin:20px 0;">
+                        <div>
+                            <h4>顺序查看</h4>
+                            <div style="font-size:32px; color:#EF4444; font-weight:bold">12 <span style="font-size:16px">次</span></div>
+                        </div>
+                        <div>
+                            <h4>二分法</h4>
+                            <div style="font-size:32px; color:var(--primary); font-weight:bold">4 <span style="font-size:16px">次</span></div>
+                        </div>
+                    </div>
+                    <div style="text-align:center"><button class="btn-primary" onclick="finishR3()">太快了！</button></div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>📖 侦探日志</h3>
+                <div id="log-board" class="history-log"></div>
+                <div style="text-align:center; margin-top:20px;">
+                    <button id="next-p1" class="btn-primary hidden" onclick="switchPhase(2)">提炼规律 ➔</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="p2" class="phase-panel hidden">
+        <div class="hint-box">💡 仔细回想刚才的侦查过程，回答以下问题。</div>
+        <div class="card">
+            <div class="quiz-group" id="q1">
+                <div class="quiz-title">1. 在监控查快递的场景中，如果把8:00-20:00看成一个时间范围，用二分法第一次应该查看 ________。</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ(1, this, 'C')">A. 8:00</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ(1, this, 'C')">B. 20:00</div>
+                    <div class="quiz-opt" data-val="C" onclick="checkQ(1, this, 'C')">C. 14:00（正中间）</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q2">
+                <div class="quiz-title">2. 用二分法在12小时的监控中找货物消失时刻，大约只需要看 ________ 次。</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ(2, this, 'A')">A. 4次</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ(2, this, 'A')">B. 12次</div>
+                    <div class="quiz-opt" data-val="C" onclick="checkQ(2, this, 'A')">C. 6次</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q3">
+                <div class="quiz-title">3. 下列哪个场景 不能 用二分法？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ(3, this, 'C')">A. 在按时间排列的监控中找一件事</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ(3, this, 'C')">B. 在按编号排列的图书中找一本书</div>
+                    <div class="quiz-opt" data-val="C" onclick="checkQ(3, this, 'C')">C. 在乱序排列的名单中找一个人</div>
+                </div>
+            </div>
+            
+            <div id="t-msg-p2" class="teacher-msg">
+                💡 老师有话说：<br>二分法不仅可以用来猜数，还能解决生活问题！<br>看监控时，首先看视频的中间处，如果货物还在，说明后面的时间丢了，继续看后半段的中间；如果不在，说明前面丢了，看前半段的中间。<br>有序是二分法的基础！
+            </div>
+            <div style="text-align:center; margin-top:24px;">
+                <button id="next-p2" class="btn-primary hidden" onclick="switchPhase(3)">进入纠错找茬 ➔</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="p3" class="phase-panel hidden">
+        <div class="hint-box">💡 小明也想用二分法查监控，但他搞错了。请点击红色卡片帮他修复错误！</div>
+        <div class="card">
+            <div class="timeline-fix">
+                <div class="err-card" id="err1" onclick="fixErr(1)">
+                    <div class="err-desc">错误1：小明第一次查看 8:00（开头）</div>
+                    <button class="fix-btn">修复</button>
+                </div>
+                <div class="err-card" id="err2" onclick="fixErr(2)">
+                    <div class="err-desc">错误2：当前范围8点-14点，小明第二次查看了 16:00</div>
+                    <button class="fix-btn">修复</button>
+                </div>
+                <div class="err-card" id="err3" onclick="fixErr(3)">
+                    <div class="err-desc">错误3：小明说“二分法不需要数据有序”</div>
+                    <button class="fix-btn">修复</button>
+                </div>
+            </div>
+            
+            <div style="text-align:center; margin-top:40px;">
+                <button id="next-p3" class="btn-primary hidden" onclick="switchPhase(4)">进入挑战应用 ➔</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="p4" class="phase-panel hidden">
+        <div class="hint-box">💡 场景：医院找药（1000种药按编号1-1000排好，找其中一种急救药）</div>
+        <div class="card">
+            <div class="quiz-group" id="q4_1">
+                <div class="quiz-title">1. 护士第一次应该查看哪个编号？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ4(1, this, 'B')">A. 1号</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ4(1, this, 'B')">B. 500号</div>
+                    <div class="quiz-opt" data-val="C" onclick="checkQ4(1, this, 'B')">C. 1000号</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4_2">
+                <div class="quiz-title">2. 如果查看500号，系统说“目标编号比500小”，接下来应该看哪个范围？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ4(2, this, 'B')">A. 501-1000</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ4(2, this, 'B')">B. 1-499</div>
+                    <div class="quiz-opt" data-val="C" onclick="checkQ4(2, this, 'B')">C. 500-1000</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4_3">
+                <div class="quiz-title">3. 为什么二分法找药比“从1号开始逐个查看”快得多？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ4(3, this, 'A')">A. 因为二分法每次能排除一半的药品</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ4(3, this, 'A')">B. 因为二分法运气更好</div>
+                    <div class="quiz-opt" data-val="C" onclick="checkQ4(3, this, 'A')">C. 因为药品编号是乱序的</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4_4">
+                <div class="quiz-title">4. 如果药品仓库的编号是乱序的（没按从小到大排），还能用二分法吗？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ4(4, this, 'B')">A. 能</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ4(4, this, 'B')">B. 不能</div>
+                </div>
+            </div>
+            
+            <div id="finalAward" class="hidden" style="text-align:center; padding:30px; background:#D1FAE5; border-radius:16px; border:2px solid #10B981; margin-top:24px;">
+                <h2 style="color:#047857; margin:0 0 10px 0;">🏆 恭喜通关！</h2>
+                <p style="font-size:18px; font-weight:bold; color:#065F46; margin:0;">你已成为生活中的二分法侦探高手！</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast=Date.now(),il=[],cp=1,cr=1,foundRounds=new Set(),isFullyDone=false;
+let r1Data={min:8,max:20,t:15};
+let p2Ans=0, p4Ans=0, fixCount=0;
+
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v});}
+function showToast(msg,isErr){
+    let t=document.getElementById('toast'); t.textContent=msg; t.style.background=isErr?'#EF4444':'#10B981';
+    t.style.display='block'; t.style.animation='fadeIn 0.3s forwards';
+    setTimeout(()=>{t.style.display='none';},2500);
+}
+function logMsg(msg, isHighlight){
+    let box=document.getElementById('log-board'); let div=document.createElement('div'); div.className='history-item';
+    div.innerHTML=msg; if(isHighlight) div.style.color='#10B981'; box.prepend(div);
+}
+
+function updateR1Opts(){
+    let c=document.getElementById('r1-opts'); c.innerHTML='';
+    let mid=Math.floor((r1Data.min+r1Data.max)/2);
+    for(let i=r1Data.min; i<=r1Data.max; i++){
+        let b=document.createElement('button'); b.className='time-btn'; b.textContent=i+':00';
+        if(i===mid) b.style.borderColor='var(--primary)';
+        b.onclick=()=>checkTime(i,mid); c.appendChild(b);
+    }
+}
+updateR1Opts();
+
+function checkTime(n, mid){
+    li('pick_time','r1',n);
+    if(n!==mid){
+        showToast('二分法要取中间的时间哦！',true); return;
+    }
+    showToast('✅ 取中间时间正确！',false);
+    if(n===r1Data.t){
+        logMsg(`<span>查看 ${n}:00</span><span>🎉 找到了！</span>`,true);
+        document.getElementById('r1-opts').classList.add('hidden'); document.getElementById('r1-done').classList.remove('hidden');
+        document.getElementById('round1').classList.add('completed-module');
+        foundRounds.add(1); cr=2; document.getElementById('round2').classList.remove('locked'); document.getElementById('round1').classList.remove('active'); document.getElementById('round2').classList.add('active');
+    }else if(n<r1Data.t){
+        r1Data.min=n+1; logMsg(`<span>查看 ${n}:00</span><span>✅ 还在，范围变 ${r1Data.min}:00-${r1Data.max}:00</span>`); updateR1Opts();
+    }else{
+        r1Data.max=n-1; logMsg(`<span>查看 ${n}:00</span><span>❌ 没了，范围变 ${r1Data.min}:00-${r1Data.max}:00</span>`); updateR1Opts();
+    }
+    document.getElementById('r1-time-disp').textContent=`${r1Data.min}:00 - ${r1Data.max}:00`;
+    document.getElementById('r1-rng-text').textContent=`${r1Data.min}:00 - ${r1Data.max}:00`;
+}
+
+function startR2(){
+    li('auto_start','r2',''); document.getElementById('r2-start').classList.add('hidden');
+    let min=8,max=20,t=17;
+    let iv=setInterval(()=>{
+        let mid=Math.floor((min+max)/2);
+        document.getElementById('r2-curr-time').textContent=mid+':00';
+        if(mid===t){
+            clearInterval(iv);
+            document.getElementById('r2-status').textContent='❌ 刚才消失的！';
+            logMsg(`<span>演示：看 ${mid}:00</span><span>🎉 找到消失点！</span>`,true);
+            document.getElementById('r2-done').classList.remove('hidden');
+            document.getElementById('round2').classList.add('completed-module');
+            foundRounds.add(2); cr=3; document.getElementById('round3').classList.remove('locked'); document.getElementById('round2').classList.remove('active'); document.getElementById('round3').classList.add('active');
+        }else if(mid<t){
+            min=mid+1; document.getElementById('r2-status').textContent='✅ 还在';
+            logMsg(`<span>演示：看 ${mid}:00</span><span>✅ 还在，找后半段</span>`);
+        }else{
+            max=mid-1; document.getElementById('r2-status').textContent='❌ 没了';
+            logMsg(`<span>演示：看 ${mid}:00</span><span>❌ 没了，找前半段</span>`);
+        }
+    }, 1500);
+}
+
+function finishR3(){
+    li('finish_r3','',''); foundRounds.add(3); showToast('体验完成！',false);
+    document.getElementById('round3').classList.add('completed-module');
+    let nb=document.getElementById('next-p1'); nb.classList.remove('hidden'); nb.classList.add('pulse-anim'); document.getElementById('tab-p2').classList.add('unlocked');
+}
+
+function switchPhase(p){
+    if(p>1 && !document.getElementById('tab-p'+p).classList.contains('unlocked')){ showToast('请先完成当前任务',true); return; }
+    document.querySelectorAll('.phase-panel').forEach(e=>e.classList.add('hidden')); document.getElementById('p'+p).classList.remove('hidden');
+    document.querySelectorAll('.tab-btn').forEach(e=>e.classList.remove('active')); document.getElementById('tab-p'+p).classList.add('active'); cp=p; li('switch_phase','p'+p,'');
+}
+
+function checkQ(qId, opt, ans){
+    let p=opt.parentElement; Array.from(p.children).forEach(c=>c.classList.remove('selected','correct','wrong'));
+    opt.classList.add('selected'); li('quiz2_ans',qId,opt.dataset.val);
+    if(opt.dataset.val===ans){
+        opt.classList.add('correct'); showToast('正确！',false); p2Ans|=(1<<qId);
+        p.parentElement.classList.add('completed-module');
+        if(p2Ans===14){
+            document.getElementById('t-msg-p2').style.display='block';
+            let b=document.getElementById('next-p2'); b.classList.remove('hidden'); b.classList.add('pulse-anim'); document.getElementById('tab-p3').classList.add('unlocked');
+        }
+    }else{ opt.classList.add('wrong'); showToast('再想想',true); opt.classList.add('shake-anim'); setTimeout(()=>opt.classList.remove('shake-anim'),400); }
+}
+
+function fixErr(id){
+    let el=document.getElementById('err'+id);
+    if(el.classList.contains('fixed'))return;
+    el.classList.add('fixed'); li('fix_err',id,''); fixCount++; showToast('✅ 修复成功！',false);
+    if(id===1) el.querySelector('.err-desc').textContent='✅ 修复：第一次应该查看 14:00 (中间)';
+    if(id===2) el.querySelector('.err-desc').textContent='✅ 修复：范围8-14时，应该查看 11:00 (中间)';
+    if(id===3) el.querySelector('.err-desc').textContent='✅ 修复：二分法必须要求数据有序！';
+    el.querySelector('.fix-btn').textContent='已修复';
+    if(fixCount===3){
+        document.getElementById('p3').querySelector('.card').classList.add('completed-module');
+        let b=document.getElementById('next-p3'); b.classList.remove('hidden'); b.classList.add('pulse-anim'); document.getElementById('tab-p4').classList.add('unlocked');
+    }
+}
+
+function checkQ4(qId, opt, ans){
+    let p=opt.parentElement; Array.from(p.children).forEach(c=>c.classList.remove('selected','correct','wrong'));
+    opt.classList.add('selected'); li('quiz4_ans',qId,opt.dataset.val);
+    if(opt.dataset.val===ans){
+        opt.classList.add('correct'); showToast('正确！',false); p4Ans|=(1<<qId);
+        p.parentElement.classList.add('completed-module');
+        if(p4Ans===30){ document.getElementById('finalAward').classList.remove('hidden'); isFullyDone=true; li('complete_all','',''); }
+    }else{ opt.classList.add('wrong'); showToast('再想想',true); opt.classList.add('shake-anim'); setTimeout(()=>opt.classList.remove('shake-anim'),400); }
+}
+
+function collectPageData(){
+    return { timeSpentSeconds: Math.floor((Date.now()-ast)/1000), simulationData: { activityType: 'quiz_challenge', status: isFullyDone?'completed':'in_progress', interactions: il, finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) }, tasks: [ {taskName:'完成模拟实验',isPassed:foundRounds.size>=3}, {taskName:'规律提炼',isPassed:p2Ans===14}, {taskName:'纠错找茬',isPassed:fixCount===3}, {taskName:'迁移应用',isPassed:isFullyDone} ], highlights: [ {label:'掌握程度',value:isFullyDone?'精通':'探究中',type:isFullyDone?'success':'warning'} ] }, competencies: [ {name:'计算思维',tags:['二分法应用','生活迁移']} ] };
+}
+function rsd(d){ if(!d)return; let s=d.simulationData?.finalState||d; if(s.currentPhase) switchPhase(s.currentPhase); }
+window.addEventListener('message', e=>{
+    if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');
+    if(e.data?.type==='RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

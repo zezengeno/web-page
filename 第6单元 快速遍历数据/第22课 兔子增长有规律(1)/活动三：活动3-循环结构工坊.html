@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动3：循环结构工坊</title>
+<style>
+body{background:linear-gradient(135deg,#fff3e0,#ffe0b2);min-height:100vh;font-family:'PingFang SC',sans-serif;margin:0;padding:20px;color:#333}
+.container{max-width:1200px;margin:0 auto}
+.card{background:rgba(255,255,255,0.95);border-radius:24px;padding:30px;box-shadow:0 10px 40px rgba(0,0,0,0.06);margin-bottom:20px}
+.header{text-align:center;color:#e65100;margin-bottom:20px}
+.tabs{display:flex;justify-content:space-around;background:#fff;border-radius:16px;padding:10px;margin-bottom:20px}
+.tab{padding:12px 24px;border-radius:12px;font-weight:600;cursor:pointer;color:#666;transition:.3s}
+.tab.active{background:#FF9800;color:#fff}
+.tab.disabled{opacity:0.5;cursor:not-allowed}
+.hint-box{background:#fff3cd;color:#856404;padding:16px;border-radius:12px;margin-bottom:20px;font-weight:bold}
+.hidden{display:none!important}
+.btn-primary{display:inline-block;padding:12px 24px;border-radius:12px;font-weight:600;border:none;cursor:pointer;background:#FF9800;color:#fff;transition:.3s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(255,152,0,0.3)}
+.btn-secondary{padding:10px 20px;border-radius:12px;font-weight:600;cursor:pointer;background:#fff;color:#FF9800;border:2px solid #FF9800}
+.toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);padding:14px 28px;border-radius:14px;color:#fff;font-weight:600;z-index:999;display:none;background:rgba(0,0,0,0.8)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,152,0,0.4)}50%{box-shadow:0 0 0 15px rgba(255,152,0,0)}}
+.pulse{animation:pulse 2s infinite}
+.ctrl-panel{background:#fff8e1;border:2px dashed #ffb74d;padding:20px;border-radius:16px;text-align:center;margin-bottom:20px}
+.puzzle-area{display:flex;gap:20px;justify-content:center;margin:20px 0}
+.piece{padding:15px 25px;background:#FF9800;color:#fff;border-radius:12px;cursor:grab;font-weight:bold;font-size:20px;user-select:none}
+.drop-zone{width:100px;height:50px;border:2px dashed #FF9800;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:#fff}
+.drop-zone.filled{border-style:solid;background:#ffe0b2}
+.console{background:#263238;color:#00e676;padding:20px;border-radius:12px;font-family:monospace;min-height:150px;overflow-y:auto;text-align:left}
+.quiz-group{margin:20px 0;padding:15px;background:#f8f9fa;border-radius:12px}
+.quiz-opt{display:inline-block;padding:8px 16px;border:2px solid #ddd;border-radius:12px;cursor:pointer;margin:5px;background:#fff;font-weight:bold}
+.quiz-opt.selected{border-color:#FF9800;background:#FF9800;color:#fff}
+.quiz-opt.correct{background:#4CAF50;border-color:#4CAF50}
+.quiz-opt.wrong{background:#f44336;border-color:#f44336}
+.block-list{display:flex;flex-direction:column;gap:10px;max-width:400px;margin:0 auto}
+.block-item{padding:15px;background:#fff;border:2px solid #FF9800;border-radius:12px;cursor:pointer;font-weight:bold;display:flex;justify-content:space-between}
+.block-item:hover{background:#fff3e0}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="container">
+<div class="card header">
+<h2>🔄 活动3：循环结构工坊</h2>
+<p>用循环结构让计算机瞬间算出第12个月的兔子数量！</p>
+</div>
+<div class="tabs" id="tabs">
+<div class="tab active" data-phase="1">1. 动手探索</div>
+<div class="tab disabled" data-phase="2">2. 发现规律</div>
+<div class="tab disabled" data-phase="3">3. 归纳验证</div>
+<div class="tab disabled" data-phase="4">4. 迁移应用</div>
+</div>
+<div class="hint-box" id="hint">💡 提示：点击“对比计算”感受循环的速度</div>
+
+<div id="phase1" class="card">
+<div id="p1-r1">
+<h3>👆 第1轮：手动 vs 循环</h3>
+<div class="text-center">
+<button class="btn-secondary" id="btn-manual">手动算(耗时很长)</button>
+<button class="btn-primary" id="btn-auto">循环计算</button>
+</div>
+<p class="text-center" id="r1-res" style="font-weight:bold;margin-top:20px;color:#d84315"></p>
+</div>
+<div id="p1-r2" class="hidden">
+<h3>⚙️ 第2轮：设置循环参数</h3>
+<div class="ctrl-panel">
+循环变量 n 从 <input type="number" id="n-start" value="1" min="1" max="10" style="width:50px;font-size:18px"> 
+到 <input type="number" id="n-end" value="10" min="1" max="20" style="width:50px;font-size:18px"> 
+每次加1
+<br><br><button class="btn-primary" onclick="checkLoopParams()">确认参数</button>
+</div>
+</div>
+<div id="p1-r3" class="hidden">
+<h3>🧩 第3轮：拼装循环体</h3>
+<p class="text-center">将下方拼图拖入虚线框中</p>
+<div class="puzzle-area">
+<div class="piece" draggable="true" id="p-fn">F[n]</div>
+<div class="piece" draggable="true" id="p-fn1">F[n-1]</div>
+<div class="piece" draggable="true" id="p-fn2">F[n-2]</div>
+</div>
+<div class="text-center" style="font-size:24px;font-weight:bold;margin-bottom:20px">
+<div class="drop-zone" id="dz1" data-ans="p-fn"></div> = <div class="drop-zone" id="dz2" data-ans="p-fn1"></div> + <div class="drop-zone" id="dz3" data-ans="p-fn2"></div>
+</div>
+</div>
+<div id="p1-r4" class="hidden">
+<h3>▶️ 第4轮：一键运行</h3>
+<div class="text-center"><button class="btn-primary pulse" id="btn-run" onclick="runLoop()">运行循环程序</button></div>
+<div class="console" id="console">等待运行...</div>
+</div>
+<div class="text-center" style="margin-top:20px">
+<button class="btn-primary hidden pulse" id="btn-to-p2">进入发现规律</button>
+</div>
+</div>
+
+<div id="phase2" class="card hidden">
+<h3>循环结构三要素</h3>
+<div class="quiz-group">
+<p>循环结构的三个要素是：</p>
+<p>1. 循环变量的 <span class="quiz-opts"><span class="quiz-opt" data-ans="1">初始值</span><span class="quiz-opt" data-ans="0">最终值</span></span></p>
+<p>2. 循环的 <span class="quiz-opts"><span class="quiz-opt" data-ans="0">起始</span><span class="quiz-opt" data-ans="1">终止</span></span> 条件</p>
+<p>3. 每次循环要执行的 <span class="quiz-opts"><span class="quiz-opt" data-ans="0">判断</span><span class="quiz-opt" data-ans="1">循环体</span></span></p>
+</div>
+<div class="quiz-group">
+<p>用循环实现递推，体现了计算机 <span class="quiz-opts"><span class="quiz-opt" data-ans="0">会思考</span><span class="quiz-opt" data-ans="1">速度快且不知疲倦</span></span> 的特点。</p>
+</div>
+<div class="text-center"><button class="btn-primary hidden pulse" id="btn-to-p3">进入归纳验证</button></div>
+</div>
+
+<div id="phase3" class="card hidden">
+<h3>程序积木排序</h3>
+<p class="text-center">点击下方积木，按正确执行顺序排列 (1.设初值 2.循环条件 3.执行公式 4.输出)</p>
+<div class="block-list" id="block-source">
+<div class="block-item" data-seq="4">[A] 输出 F[12]</div>
+<div class="block-item" data-seq="1">[B] 设置 F[1]=1, F[2]=1</div>
+<div class="block-item" data-seq="2">[C] n从3到12循环</div>
+<div class="block-item" data-seq="3">[D] 执行 F[n] = F[n-1] + F[n-2]</div>
+</div>
+<div class="block-list" id="block-target" style="margin-top:20px;border:2px dashed #ccc;min-height:250px;padding:10px"></div>
+<div class="text-center" style="margin-top:20px"><button class="btn-primary" onclick="checkBlocks()">验证顺序</button></div>
+<div class="text-center" style="margin-top:20px"><button class="btn-primary hidden pulse" id="btn-to-p4">进入迁移应用</button></div>
+</div>
+
+<div id="phase4" class="card hidden">
+<h3>图书管理员问题</h3>
+<div style="background:#f5f5f5;padding:15px;border-radius:12px;margin-bottom:20px">
+第1周1本，第2周1本。第3周开始，每周新书是前两周之和。求第10周新书量。
+</div>
+<div class="quiz-group"><p>1. 循环变量n应从几到几？</p><div class="quiz-opts"><span class="quiz-opt" data-ans="0">A. 1到10</span><span class="quiz-opt" data-ans="1">B. 3到10</span><span class="quiz-opt" data-ans="0">C. 1到9</span></div></div>
+<div class="quiz-group"><p>2. 循环体递推公式是？</p><div class="quiz-opts"><span class="quiz-opt" data-ans="0">A. F[n]=F[n-1]+1</span><span class="quiz-opt" data-ans="1">B. F[n]=F[n-1]+F[n-2]</span><span class="quiz-opt" data-ans="0">C. F[n]=F[n-1]×2</span></div></div>
+<div class="quiz-group"><p>3. 循环结束后，应输出？</p><div class="quiz-opts"><span class="quiz-opt" data-ans="1">A. F[10]</span><span class="quiz-opt" data-ans="0">B. 所有和</span><span class="quiz-opt" data-ans="0">C. 循环次数</span></div></div>
+<div class="hint-box hidden" id="finalAward">🎉 恭喜！你已成为算法工程师！</div>
+</div>
+</div>
+
+<script>
+let ast=Date.now(),il=[],cp=1,cr=1;
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v})}
+function showToast(m,type='info'){let t=document.getElementById('toast');t.textContent=m;t.style.background=type==='err'?'#f44336':'rgba(0,0,0,0.8)';t.style.display='block';setTimeout(()=>t.style.display='none',2000)}
+function goPhase(p){cp=p;document.querySelectorAll('.card[id^="phase"]').forEach(e=>e.classList.add('hidden'));document.getElementById('phase'+p).classList.remove('hidden');document.querySelectorAll('.tab').forEach((e,i)=>{if(i+1<=p)e.classList.remove('disabled');if(i+1===p)e.classList.add('active');else e.classList.remove('active')});}
+document.querySelectorAll('.tab').forEach((t,i)=>{t.onclick=()=>{if(!t.classList.contains('disabled')) goPhase(i+1)}});
+
+document.getElementById('btn-manual').onclick=()=>{document.getElementById('r1-res').textContent='手动算太慢了，容易出错...';li('click','manual','')};
+document.getElementById('btn-auto').onclick=()=>{document.getElementById('r1-res').textContent='循环计算仅需 0.001 秒！';showToast('太快了！');setTimeout(()=>{document.getElementById('p1-r1').classList.add('hidden');document.getElementById('p1-r2').classList.remove('hidden');cr=2;document.getElementById('hint').innerHTML='💡 提示：设置兔子问题的起始月份和终止月份'},1500);li('click','auto','')};
+
+function checkLoopParams(){
+let s=document.getElementById('n-start').value,e=document.getElementById('n-end').value;
+if(s==='3'&&e==='12'){showToast('✅ 参数正确！');setTimeout(()=>{document.getElementById('p1-r2').classList.add('hidden');document.getElementById('p1-r3').classList.remove('hidden');cr=3;document.getElementById('hint').innerHTML='💡 提示：拖拽拼图完成递推公式'},1000)}else{showToast('❌ 不对，兔子前2月已知，算到第12月','err')}
+li('set_params','loop',`${s}-${e}`)
+}
+
+let dragged=null;let filledZones=0;
+document.querySelectorAll('.piece').forEach(p=>{p.ondragstart=e=>{dragged=e.target;e.dataTransfer.setData('text/plain','');li('drag_start',p.id,'')}});
+document.querySelectorAll('.drop-zone').forEach(z=>{
+z.ondragover=e=>e.preventDefault();
+z.ondrop=e=>{
+e.preventDefault();if(z.hasChildNodes())return;
+if(z.dataset.ans===dragged.id){z.appendChild(dragged);z.classList.add('filled');filledZones++;showToast('✅ 放对了');li('drop_ok',z.id,dragged.id);
+if(filledZones===3){setTimeout(()=>{document.getElementById('p1-r3').classList.add('hidden');document.getElementById('p1-r4').classList.remove('hidden');cr=4;document.getElementById('hint').innerHTML='💡 提示：点击运行，见证奇迹'},1000)}
+}else{showToast('❌ 位置不对','err');li('drop_err',z.id,dragged.id)}
+}
+});
+
+function runLoop(){
+let out=document.getElementById('console');out.innerHTML='';let f=[0,1,1];let i=3;document.getElementById('btn-run').classList.remove('pulse');
+let intv=setInterval(()=>{
+if(i<=12){f[i]=f[i-1]+f[i-2];out.innerHTML+=`> n=${i}: F[${i}] = F[${i-1}] + F[${i-2}] = ${f[i-1]} + ${f[i-2]} = ${f[i]}<br>`;out.scrollTop=out.scrollHeight;i++;}
+else{clearInterval(intv);out.innerHTML+=`<br><span style="color:#ffeb3b">🎉 计算完成！第12月兔子数量为：${f[12]}对</span>`;document.getElementById('btn-to-p2').classList.remove('hidden');document.getElementById('hint').innerHTML='💡 提示：进入发现规律'}
+},300);
+li('click','run','')
+}
+
+document.getElementById('btn-to-p2').onclick=()=>goPhase(2);document.getElementById('btn-to-p3').onclick=()=>goPhase(3);document.getElementById('btn-to-p4').onclick=()=>goPhase(4);
+
+document.querySelectorAll('#phase2 .quiz-opt, #phase4 .quiz-opt').forEach(o=>{
+o.onclick=function(){
+let p=this.parentElement;p.querySelectorAll('.quiz-opt').forEach(x=>x.classList.remove('selected','correct','wrong'));this.classList.add('selected');li('select','quiz',this.textContent);
+if(this.dataset.ans==='1'){this.classList.add('correct');
+let all=true;this.closest('.card').querySelectorAll('.quiz-opts').forEach(g=>{if(!g.querySelector('.correct'))all=false});
+if(all){if(cp===2)document.getElementById('btn-to-p3').classList.remove('hidden');if(cp===4)document.getElementById('finalAward').classList.remove('hidden');}
+}else{this.classList.add('wrong');showToast('❌ 选错了','err')}
+}
+});
+
+let tbox=document.getElementById('block-target');
+document.querySelectorAll('#block-source .block-item').forEach(b=>{
+b.onclick=function(){if(this.parentElement.id==='block-source')tbox.appendChild(this);else document.getElementById('block-source').appendChild(this);li('move_block',this.textContent,'')}
+});
+function checkBlocks(){
+let items=tbox.querySelectorAll('.block-item');
+if(items.length<4){showToast('请放入所有积木','err');return}
+let seq='';items.forEach(i=>seq+=i.dataset.seq);
+if(seq==='1234'){showToast('✅ 逻辑完全正确！');document.getElementById('btn-to-p4').classList.remove('hidden')}else{showToast('❌ 顺序不对，先设初值，再循环，最后输出','err')}
+li('check_blocks','',seq)
+}
+
+function collectPageData(){return{timeSpentSeconds:Math.floor((Date.now()-ast)/1000),simulationData:{activityType:'loop',status:document.getElementById('finalAward').classList.contains('hidden')?'in_progress':'completed',interactions:il,finalState:{currentPhase:cp,currentRound:cr}}}}
+function rsd(d){if(d&&d.simulationData)goPhase(d.simulationData.finalState.currentPhase)}
+window.addEventListener('message',e=>{if(e.data?.type==='REQUEST_SUBMISSION')window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');if(e.data?.type==='RESTORE_DATA')rsd(e.data.data)});
+</script>
+</body>
+</html>

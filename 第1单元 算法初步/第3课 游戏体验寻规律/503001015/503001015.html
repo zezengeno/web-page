@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第3课 活动4：算法小行家</title>
+<style>
+body { background: linear-gradient(135deg, #e0f2fe, #bae6fd); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 40px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 20px; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #0284c7, #0369a1); color: white; transition: all 0.3s ease; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(2,132,199,0.35); }
+.btn-small { padding: 8px 16px; border-radius: 8px; font-weight: bold; background: white; border: 2px solid #0284c7; color: #0284c7; cursor: pointer; transition: 0.2s; }
+.btn-small:hover { background: #e0f2fe; }
+.container { max-width: 1200px; margin: 0 auto; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; background: #0284c7; }
+.toast.error { background: #EF4444; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(2,132,199,0.4); } 50% { box-shadow: 0 0 0 15px rgba(2,132,199,0); } }
+.pulse { animation: pulse 2s infinite; }
+.tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; overflow-x: auto; }
+.tab { padding: 10px 20px; border-radius: 8px 8px 0 0; cursor: pointer; font-weight: bold; color: #888; transition: 0.3s; }
+.tab.active { color: #0284c7; border-bottom: 3px solid #0284c7; }
+.tab.completed { color: #10B981; }
+.hint-box { background: #f0f9ff; border-left: 4px solid #0284c7; padding: 16px; border-radius: 0 8px 8px 0; margin-bottom: 24px; font-weight: 500; color: #0369a1; display: flex; align-items: center; gap: 12px; }
+.jug-container { display: flex; justify-content: space-around; align-items: flex-end; height: 260px; background: rgba(255,255,255,0.5); border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+.jug { position: relative; border: 4px solid #94a3b8; border-top: none; border-radius: 0 0 16px 16px; background: rgba(255,255,255,0.8); overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
+.jug-water { width: 100%; background: linear-gradient(180deg, #38bdf8, #0ea5e9); transition: height 0.4s ease; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 24px; text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+.jug-label { position: absolute; top: -30px; font-weight: bold; color: #475569; width: 100%; text-align: center; }
+.ctrl-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; background: #f8fafc; padding: 16px; border-radius: 12px; }
+.table-ui { width: 100%; border-collapse: collapse; margin: 20px 0; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+.table-ui th, .table-ui td { padding: 16px; text-align: left; border-bottom: 1px solid #eee; }
+.table-ui th { background: #e0f2fe; color: #0284c7; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.quiz-opt { padding: 12px 24px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { border-color: #0284c7; background: #e0f2fe; }
+.quiz-opt.selected { border-color: #0284c7; background: #0284c7; color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.bubble-slot { display: inline-block; min-width: 60px; text-align: center; border-bottom: 2px dashed #0284c7; color: #0284c7; cursor: pointer; padding: 0 8px; font-weight: bold; position: relative; }
+.bubble-menu { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); background: white; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); padding: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 10; min-width: 100px; }
+.bubble-item { padding: 8px; border-radius: 8px; cursor: pointer; transition: 0.2s; text-align: center; }
+.bubble-item:hover { background: #e0f2fe; color: #0284c7; }
+.drag-item { background: white; padding: 12px; border-radius: 8px; border: 2px solid #cbd5e1; cursor: grab; font-weight: bold; margin-bottom: 8px; }
+.drop-zone { background: #f8fafc; border: 2px dashed #94a3b8; border-radius: 12px; min-height: 100px; padding: 16px; margin-bottom: 16px; transition: 0.2s; }
+.drop-zone.hover { background: #e0f2fe; border-color: #0284c7; }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+
+<div class="container">
+  <div class="card" style="text-align: center; padding: 24px;">
+    <h1 style="margin: 0; color: #0369a1; font-size: 28px;">🚰 算法小行家 —— 解决量水问题</h1>
+    <p style="color: #666; margin-top: 8px;">古罗马量水谜题：如何用5升和3升的壶量出4升水？像汉诺塔一样写出步骤吧！</p>
+  </div>
+
+  <div class="tabs" id="tabContainer">
+    <div class="tab active" onclick="navTo(1)">阶段一：动手探索</div>
+    <div class="tab" onclick="navTo(2)">阶段二：发现规律</div>
+    <div class="tab" onclick="navTo(3)">阶段三：归纳验证</div>
+    <div class="tab" onclick="navTo(4)">阶段四：迁移应用</div>
+  </div>
+
+  <div class="hint-box" id="globalHint">
+    <span style="font-size: 24px;">🎯</span> <span id="hintText">提示：先熟悉操作，把3L壶装满水试试。</span>
+  </div>
+
+  <div id="phase1" class="card">
+    <div class="flex-between" style="margin-bottom: 20px;">
+      <h2 style="margin:0; color: #0284c7;" id="rTitle">第1轮：倒水初学</h2>
+      <button class="btn-small" onclick="resetJugs()">🔁 重置水壶</button>
+    </div>
+
+    <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+      <div style="flex: 2; min-width: 300px;">
+        <div class="jug-container">
+          <div style="position: relative; margin-top: 30px;">
+            <div class="jug-label">5升壶</div>
+            <div class="jug" style="width: 120px; height: 200px;">
+              <div class="jug-water" id="w5" style="height: 0%;">0L</div>
+            </div>
+          </div>
+          <div style="position: relative; margin-top: 80px;">
+            <div class="jug-label">3升壶</div>
+            <div class="jug" style="width: 90px; height: 120px;">
+              <div class="jug-water" id="w3" style="height: 0%;">0L</div>
+            </div>
+          </div>
+        </div>
+        <div class="ctrl-panel">
+          <button class="btn-small" onclick="act('f5')">装满 5升壶</button>
+          <button class="btn-small" onclick="act('f3')">装满 3升壶</button>
+          <button class="btn-small" onclick="act('e5')">倒空 5升壶</button>
+          <button class="btn-small" onclick="act('e3')">倒空 3升壶</button>
+          <button class="btn-small" onclick="act('p53')">5升 倒入 3升</button>
+          <button class="btn-small" onclick="act('p35')">3升 倒入 5升</button>
+        </div>
+      </div>
+      
+      <div style="flex: 1; background: #f8fafc; padding: 16px; border-radius: 12px; min-width: 200px;" id="logBox">
+        <h3 style="margin-top:0;">📝 操作记录</h3>
+        <ul id="jLog" style="padding-left: 20px; color: #475569; font-size: 14px;"></ul>
+      </div>
+
+      <div id="sortBox" class="hidden" style="flex: 1; background: #f8fafc; padding: 16px; border-radius: 12px; min-width: 250px;">
+        <h3 style="margin-top:0;">🧩 步骤排序</h3>
+        <p style="font-size: 14px;">把成功得到4升水的步骤排序：</p>
+        <div id="szone" class="drop-zone" style="min-height: 300px;"></div>
+      </div>
+    </div>
+
+    <div class="text-center" style="margin-top: 30px;">
+      <button class="btn-primary hidden" id="nRBtn" onclick="nextR()">进入下一轮</button>
+      <button class="btn-primary hidden" id="toP2Btn" onclick="unlockPhase(2)">进入发现规律</button>
+    </div>
+  </div>
+
+  <div id="phase2" class="card hidden">
+    <h2 style="color: #0284c7;">🔬 对比算法描述</h2>
+    <table class="table-ui">
+      <tr><th>特点</th><th>汉诺塔</th><th>量水问题</th></tr>
+      <tr><td>初始状态</td><td>3个环在柱1</td><td>两个壶都是空的</td></tr>
+      <tr><td>目标状态</td><td>3个环到柱3</td><td>某个壶里有4升水</td></tr>
+      <tr><td>每一步操作</td><td>移动一个圆环</td><td>装满、倒空、互相倒</td></tr>
+    </table>
+    
+    <div style="margin-top: 30px; font-size: 18px; line-height: 2.5;">
+      📌 <b>归纳：</b>描述一个算法，需要明确 <span class="bubble-slot" id="b1" onclick="openB('b1',['输入','输出','步骤'],'输入')">选择</span> 、 <span class="bubble-slot" id="b2" onclick="openB('b2',['处理过程','只有结果'],'处理过程')">选择</span> 和 <span class="bubble-slot" id="b3" onclick="openB('b3',['最终状态','中间状态','输出'],'输出')">选择</span>。
+    </div>
+
+    <div id="tCard" class="hidden" style="background: #f0fdfa; border: 2px solid #5eead4; padding: 20px; border-radius: 16px; margin-top: 20px;">
+      <h3 style="margin-top:0; color: #0f766e;">💡 老师点睛</h3>
+      <p style="margin:0;">算法是明确的、可执行的步骤序列。只要把步骤写清楚（输入什么，怎么处理，输出什么），别人就能照着做出来。</p>
+      <div class="text-center" style="margin-top: 20px;"><button class="btn-primary pulse" onclick="unlockPhase(3)">进入归纳验证</button></div>
+    </div>
+  </div>
+
+  <div id="phase3" class="card hidden">
+    <h2 style="color: #0284c7;">✅ 拖拽归类</h2>
+    <p>将左侧选项拖入右侧对应的算法基本结构框中：</p>
+    <div style="display: flex; gap: 20px;">
+      <div style="flex: 1;">
+        <div class="drag-item" draggable="true" data-type="I" id="i1">5升壶和3升壶，无限水</div>
+        <div class="drag-item" draggable="true" data-type="P" id="i2">装满5升壶，倒到3升壶，倒空3升壶...</div>
+        <div class="drag-item" draggable="true" data-type="O" id="i3">得到4升水</div>
+      </div>
+      <div style="flex: 1;">
+        <div class="drop-zone" data-accept="I"><b>输入 (Input)</b></div>
+        <div class="drop-zone" data-accept="P"><b>处理 (Processing)</b></div>
+        <div class="drop-zone" data-accept="O"><b>输出 (Output)</b></div>
+      </div>
+    </div>
+    <div id="p3Win" class="hidden text-center" style="margin-top: 20px;"><button class="btn-primary pulse" onclick="unlockPhase(4)">进入迁移应用</button></div>
+  </div>
+
+  <div id="phase4" class="card hidden">
+    <h2 style="color: #0284c7;">🚀 挑战新场景：洗手液调配</h2>
+    <div style="background: #f0f9ff; padding: 20px; border-radius: 16px; margin-bottom: 24px;">
+      <p style="margin:0;">🧴 <b>情境：</b>你有7升和4升的瓶子，想要刚好得到2升消毒液。</p>
+    </div>
+
+    <div class="quiz-block" id="q1">
+      <p style="font-weight: bold;">1. 第一步应该做什么？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" onclick="ans(1,0,1)">A. 装满7升瓶</div><div class="quiz-opt" onclick="ans(1,1,0)">B. 装满4升瓶</div><div class="quiz-opt" onclick="ans(1,2,0)">C. 倒空7升瓶</div>
+      </div>
+    </div>
+    <div class="quiz-block hidden" id="q2">
+      <p style="font-weight: bold;">2. 下列哪一项是算法必须具备的？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" onclick="ans(2,0,0)">A. 必须有计算机</div><div class="quiz-opt" onclick="ans(2,1,1)">B. 步骤明确、可执行</div><div class="quiz-opt" onclick="ans(2,2,0)">C. 步骤必须最少</div>
+      </div>
+    </div>
+    <div class="quiz-block hidden" id="q3">
+      <p style="font-weight: bold;">3. 量水问题的解法与汉诺塔解法的共同点是？</p>
+      <div class="quiz-option-group">
+        <div class="quiz-opt" onclick="ans(3,0,0)">A. 都用了递归</div><div class="quiz-opt" onclick="ans(3,1,1)">B. 都用明确的步骤描述解决方案</div><div class="quiz-opt" onclick="ans(3,2,0)">C. 都需要三个容器</div>
+      </div>
+    </div>
+
+    <div id="finalA" class="hidden text-center" style="background: #e0f2fe; padding: 30px; border-radius: 20px; margin-top: 30px;">
+      <h2 style="margin: 0 0 10px 0; color: #0369a1;">🎯 恭喜你成为算法小行家！</h2>
+      <p style="color: #075985; font-size: 18px; margin: 0;">你明白了：算法就是解决问题的清晰步骤。只要找到规律，就能写出算法！</p>
+    </div>
+  </div>
+</div>
+
+<script>
+let ast=Date.now(), il=[], cp=1, cr=1, fR=new Set();
+let j5=0, j3=0, logC=0;
+let qS=[0,0,0];
+
+function showT(m,t='success'){
+  let el=document.getElementById('toast');
+  el.textContent=m; el.className='toast '+t; el.style.display='block'; el.style.animation='fadeIn 0.3s forwards';
+  setTimeout(()=>el.style.display='none',2500);
+}
+function navTo(p){
+  if(p>cp && !fR.has(p-1)){ showT('请先完成当前任务！','error'); return; }
+  document.querySelectorAll('.tab').forEach((t,i)=>t.className='tab'+(i+1===p?' active':(i+1<cp||fR.has(i+1)?' completed':'')));
+  document.querySelectorAll('.card:not(.hint-box)').forEach(c=>c.classList.add('hidden'));
+  document.getElementById('phase'+p).classList.remove('hidden'); cp=p;
+  let h=document.getElementById('hintText');
+  if(p===1) h.textContent = cr===1?'试着把3L壶装满':'目标：得到4L水';
+  if(p===2) h.textContent = '总结描述算法的三个关键要素';
+  if(p===3) h.textContent = '拖拽卡片，分类算法结构';
+}
+function unlockPhase(p){ fR.add(cp); navTo(p); }
+
+function updateJugs(){
+  let w5=document.getElementById('w5'), w3=document.getElementById('w3');
+  w5.style.height = (j5/5*100)+'%'; w5.textContent = j5?j5+'L':'';
+  w3.style.height = (j3/3*100)+'%'; w3.textContent = j3?j3+'L':'';
+  if(cr===1 && j3===3){
+    showT('🎉 3L壶满了！'); document.getElementById('nRBtn').classList.remove('hidden'); document.getElementById('nRBtn').classList.add('pulse');
+  }
+  if(cr===2 && (j5===4 || j3===4)){
+    showT('🏆 成功得到4L水！'); document.getElementById('nRBtn').classList.remove('hidden'); document.getElementById('nRBtn').classList.add('pulse');
+  }
+}
+function addLog(t){
+  logC++; let ul=document.getElementById('jLog');
+  let li=document.createElement('li'); li.textContent=logC+'. '+t; ul.appendChild(li);
+}
+function act(a){
+  if(cr===3) return;
+  if(a==='f5'){ j5=5; addLog('装满5L壶'); }
+  if(a==='f3'){ j3=3; addLog('装满3L壶'); }
+  if(a==='e5'){ j5=0; addLog('倒空5L壶'); }
+  if(a==='e3'){ j3=0; addLog('倒空3L壶'); }
+  if(a==='p53'){ let v=Math.min(j5, 3-j3); j5-=v; j3+=v; addLog('5L倒向3L'); }
+  if(a==='p35'){ let v=Math.min(j3, 5-j5); j3-=v; j5+=v; addLog('3L倒向5L'); }
+  updateJugs();
+}
+function resetJugs(){ j5=0; j3=0; logC=0; document.getElementById('jLog').innerHTML=''; updateJugs(); }
+
+function nextR(){
+  document.getElementById('nRBtn').classList.add('hidden'); document.getElementById('nRBtn').classList.remove('pulse');
+  cr++; resetJugs();
+  if(cr===2){ document.getElementById('rTitle').textContent='第2轮：智取4升'; document.getElementById('hintText').textContent='目标：想办法得到4L水'; }
+  if(cr===3){
+    document.getElementById('rTitle').textContent='第3轮：步骤工程师'; document.getElementById('hintText').textContent='拖拽步骤，排成刚刚成功的序列';
+    document.querySelector('.ctrl-panel').classList.add('hidden');
+    document.getElementById('sortBox').classList.remove('hidden');
+    initSort();
+  }
+}
+
+let dItem=null;
+function initSort(){
+  let steps = ['装满5L壶','5L倒向3L','倒空3L壶','5L倒向3L','装满5L壶','5L倒向3L'];
+  let sz=document.getElementById('szone');
+  steps.forEach((s,i)=>{
+    let d=document.createElement('div'); d.className='drag-item'; d.draggable=true; d.textContent=s; d.dataset.idx=i;
+    d.ondragstart=(e)=>{ dItem=e.target; e.target.style.opacity='0.5'; };
+    d.ondragend=(e)=>{ e.target.style.opacity='1'; };
+    sz.appendChild(d);
+  });
+  sz.ondragover=e=>{ e.preventDefault(); };
+  sz.ondrop=e=>{
+    e.preventDefault(); if(e.target!==sz && e.target.className==='drag-item') sz.insertBefore(dItem, e.target); else sz.appendChild(dItem);
+    checkSort();
+  };
+}
+function checkSort(){
+  let seq = Array.from(document.getElementById('szone').children).map(c=>c.textContent).join(',');
+  if(seq==='装满5L壶,5L倒向3L,倒空3L壶,5L倒向3L,装满5L壶,5L倒向3L'){
+    showT('✅ 排序正确！最优解！'); document.getElementById('toP2Btn').classList.remove('hidden'); document.getElementById('toP2Btn').classList.add('pulse');
+  }
+}
+
+function openB(id, opts, cAns){
+  let el=document.getElementById(id); if(document.getElementById('bb_'+id)) return;
+  let m=document.createElement('div'); m.id='bb_'+id; m.className='bubble-menu';
+  opts.forEach(o=>{
+    let d=document.createElement('div'); d.className='bubble-item'; d.textContent=o;
+    d.onclick=(e)=>{
+      e.stopPropagation(); m.remove();
+      if(o===cAns){
+        el.textContent=o; el.style.color='#10B981'; el.style.borderColor='#10B981'; showT('✅ 正确！');
+        if(document.getElementById('b1').textContent==='输入'&&document.getElementById('b2').textContent==='处理过程'&&document.getElementById('b3').textContent==='输出') document.getElementById('tCard').classList.remove('hidden');
+      } else showT('❌ 不太对哦', 'error');
+    }; m.appendChild(d);
+  }); el.appendChild(m);
+}
+document.addEventListener('click', e=>{ document.querySelectorAll('.bubble-menu').forEach(m=>{ if(!m.parentElement.contains(e.target)) m.remove(); }); });
+
+// Phase 3 Drag Drop
+document.querySelectorAll('#phase3 .drag-item').forEach(i=>{
+  i.ondragstart=e=>{ dItem=e.target; setTimeout(()=>e.target.style.opacity='0.5',0); };
+  i.ondragend=e=>{ e.target.style.opacity='1'; dItem=null; };
+});
+let p3C=0;
+document.querySelectorAll('#phase3 .drop-zone').forEach(z=>{
+  z.ondragover=e=>{ e.preventDefault(); z.classList.add('hover'); };
+  z.ondragleave=e=>{ z.classList.remove('hover'); };
+  z.ondrop=e=>{
+    e.preventDefault(); z.classList.remove('hover');
+    if(dItem.dataset.type === z.dataset.accept){
+      z.appendChild(dItem); showT('✅ 归类正确！'); p3C++;
+      if(p3C===3) document.getElementById('p3Win').classList.remove('hidden');
+    } else showT('❌ 放错位置了', 'error');
+  };
+});
+
+function ans(q, opt, isC){
+  let c=document.getElementById('q'+q).querySelector('.quiz-option-group');
+  Array.from(c.children).forEach(el=>el.className='quiz-opt');
+  c.children[opt].classList.add(isC?'correct':'wrong');
+  if(isC){
+    showT('✅ 正确！'); qS[q-1]=1;
+    if(q<3) document.getElementById('q'+(q+1)).classList.remove('hidden');
+    if(qS[0]&&qS[1]&&qS[2]) document.getElementById('finalA').classList.remove('hidden');
+  } else showT('❌ 再想想', 'error');
+}
+function collectPageData(){ return { timeSpentSeconds: Math.floor((Date.now()-ast)/1000), simulationData:{ activityType:'quiz_challenge', status:qS[2]?'completed':'in_progress' } }; }
+window.addEventListener('message',e=>{ if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*'); });
+</script>
+</body>
+</html>

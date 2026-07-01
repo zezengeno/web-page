@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第14课 算法效率比一比 - π的奇幻之旅·算法挑战赛</title>
+<style>
+:root { --primary: #9b59b6; --primary-light: #f5eef8; --primary-dark: #8e44ad; --text-dark: #2c3e50; --bg: #fdfafb; }
+body { background: linear-gradient(135deg, #f5eef8, #e8daef); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: var(--text-dark); }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 32px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 24px; }
+.container { max-width: 1200px; margin: 0 auto; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+
+h1 { color: var(--primary-dark); font-size: 28px; margin: 0 0 8px 0; }
+h2 { font-size: 20px; color: var(--text-dark); margin-top: 0; }
+.header-area { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; }
+
+.tabs { display: flex; gap: 12px; background: rgba(255,255,255,0.5); padding: 8px; border-radius: 16px; }
+.tab { padding: 12px 24px; border-radius: 12px; font-weight: bold; cursor: pointer; background: white; color: #94a3b8; transition: all 0.3s; }
+.tab.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(155,89,182,0.3); }
+.tab.locked { background: #e2e8f0; color: #94a3b8; cursor: not-allowed; }
+.tab.done { border: 2px solid var(--primary); color: var(--primary); }
+
+.hint-box { background: #fef3c7; border-left: 6px solid #f59e0b; padding: 16px 24px; border-radius: 12px; font-size: 18px; font-weight: bold; color: #b45309; margin-bottom: 24px; display: flex; align-items: center; gap: 12px; }
+
+.btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(155,89,182,0.35); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-secondary { display: inline-block; padding: 12px 28px; border-radius: 14px; font-weight: 600; font-size: 16px; cursor: pointer; background: white; color: var(--primary); border: 2px solid var(--primary); transition: all 0.3s ease; }
+.btn-secondary:hover { background: var(--primary-light); }
+
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+
+.round-nav { display: flex; gap: 12px; margin-bottom: 20px; }
+.round-btn { padding: 8px 16px; border-radius: 8px; border: 2px solid var(--primary); background: white; color: var(--primary); cursor: pointer; font-weight: bold; transition: 0.3s; }
+.round-btn.active { background: var(--primary); color: white; }
+.round-btn.done { background: var(--primary-light); }
+
+.algo-box { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; padding: 24px; text-align: center; }
+.pi-display { font-family: monospace; font-size: 32px; font-weight: bold; color: var(--primary); background: white; padding: 12px; border-radius: 8px; border: 1px solid #cbd5e1; margin: 16px 0; min-height: 48px; letter-spacing: 2px;}
+.real-pi { font-family: monospace; font-size: 16px; color: #94a3b8; margin-bottom: 16px; }
+
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; }
+.quiz-opt { padding: 12px 24px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+
+/* Connection Match UI */
+.match-container { display: flex; justify-content: space-between; position: relative; padding: 20px 40px; margin-top: 24px; }
+.match-col { display: flex; flex-direction: column; gap: 24px; z-index: 2; width: 40%; }
+.match-item { padding: 16px; background: white; border: 2px solid #cbd5e1; border-radius: 12px; font-weight: bold; cursor: pointer; transition: 0.2s; position: relative; text-align: center; }
+.match-item:hover { border-color: var(--primary); box-shadow: 0 4px 12px rgba(155,89,182,0.2); }
+.match-item.active { border-color: var(--primary); background: var(--primary); color: white; }
+.match-item.connected { border-color: #10b981; background: #d1fae5; color: #065f46; cursor: default; }
+#svgCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(155,89,182,0.4); } 50% { box-shadow: 0 0 0 15px rgba(155,89,182,0); } }
+.anim-fade { animation: fadeIn 0.5s ease; }
+.anim-shake { animation: shake 0.4s ease; }
+.pulse-btn { animation: pulse 2s infinite; }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+
+<div class="container">
+  <div class="header-area">
+    <div>
+      <h1>🥧 第14课 π的奇幻之旅·算法挑战赛</h1>
+      <h2>不同算法在收敛速度上有巨大差异</h2>
+    </div>
+    <div class="tabs" id="phaseTabs">
+      <div class="tab active" onclick="goPhase(1)">1. 动手探索</div>
+      <div class="tab locked" onclick="goPhase(2)" id="tab2">2. 发现规律</div>
+      <div class="tab locked" onclick="goPhase(3)" id="tab3">3. 归纳验证</div>
+      <div class="tab locked" onclick="goPhase(4)" id="tab4">4. 迁移应用</div>
+    </div>
+  </div>
+
+  <div class="hint-box" id="globalHint">💡 点击运行，看看算法A的效率。</div>
+
+  <div id="phase1" class="phase-container">
+    <div class="card anim-fade">
+      <div class="round-nav">
+        <button class="round-btn active" onclick="goRound(1)">🥧 运行算法A</button>
+        <button class="round-btn locked" onclick="goRound(2)" id="rb2">🔬 运行算法B</button>
+        <button class="round-btn locked" onclick="goRound(3)" id="rb3">⚡ 精度挑战</button>
+        <button class="round-btn locked" onclick="goRound(4)" id="rb4">📋 推荐算法</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="algo-box">
+          <h3 style="margin-top:0;">算法A: 莱布尼茨级数</h3>
+          <p style="color:#64748b; font-size:14px;">简单，但收敛很慢</p>
+          <div class="real-pi">目标: 3.1415926535...</div>
+          <div class="pi-display" id="piA">?.????</div>
+          <div style="margin: 16px 0; font-weight:bold;">循环次数: <span id="loopA" style="color:var(--primary);">0</span></div>
+          <button class="btn-primary" id="btnA" onclick="runA()">▶️ 运行算法A</button>
+        </div>
+        
+        <div class="algo-box" style="opacity:0.5; pointer-events:none;" id="boxB">
+          <h3 style="margin-top:0;">算法B: 马青公式</h3>
+          <p style="color:#64748b; font-size:14px;">复杂，但收敛极快</p>
+          <div class="real-pi">目标: 3.1415926535...</div>
+          <div class="pi-display" id="piB">?.????</div>
+          <div style="margin: 16px 0; font-weight:bold;">循环次数: <span id="loopB" style="color:var(--primary);">0</span></div>
+          <button class="btn-primary" id="btnB" onclick="runB()">▶️ 运行算法B</button>
+        </div>
+      </div>
+      
+      <div class="text-center hidden" id="r4Panel" style="margin-top:24px; padding:20px; background:#fefce8; border-radius:12px; border:2px dashed #eab308;">
+        <h3>如果需要立刻得到高精度结果，推荐哪种算法？</h3>
+        <div class="quiz-option-group">
+          <div class="quiz-opt" onclick="chooseAlgo('A')">推荐算法A</div>
+          <div class="quiz-opt" onclick="chooseAlgo('B')">推荐算法B</div>
+        </div>
+      </div>
+
+      <div class="flex-center" style="margin-top:24px;">
+        <button id="p1NextBtn" class="btn-primary hidden pulse-btn" onclick="nextRoundOrPhase()">进入下一轮 ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase2" class="phase-container hidden">
+    <div class="card anim-fade">
+      <h3>🔍 通过实验我发现</h3>
+      <table class="table-box" style="width:100%; border-collapse:collapse; margin-bottom:24px; text-align:center;">
+        <tr style="background:#f1f5f9;"><th>对比项目</th><th>算法A（莱布尼茨）</th><th>算法B（马青公式）</th></tr>
+        <tr><td>达标所需循环次数</td><td>约 10万 次</td><td>约 10 次</td></tr>
+        <tr><td>运行耗时</td><td>长</td><td>短</td></tr>
+        <tr><td>谁更高效？</td><td>❌</td><td>✅</td></tr>
+      </table>
+
+      <div style="margin-top: 24px;">
+        <p>1. 算法A需要循环约多少次才能达到3.1415的精度？</p>
+        <div class="quiz-option-group" id="q2_1">
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_1', false)">10次</div>
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_1', false)">100次</div>
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_1', true)">10万次</div>
+        </div>
+      </div>
+      <div style="margin-top: 24px;">
+        <p>2. 算法B只需要循环多少次就能达到很高精度？</p>
+        <div class="quiz-option-group" id="q2_2">
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_2', true)">10次</div>
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_2', false)">1000次</div>
+        </div>
+      </div>
+      <div style="margin-top: 24px;">
+        <p>3. 因此，哪种算法效率更高？</p>
+        <div class="quiz-option-group" id="q2_3">
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_3', false)">算法A</div>
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_3', true)">算法B</div>
+        </div>
+      </div>
+
+      <div id="p2Teacher" class="hint-box hidden" style="margin-top: 24px;">
+        💡 教材原话：算法2所需计算时间更短、计算结果更精确，效率更高。收敛速度也是衡量算法效率的重要指标。
+      </div>
+      <div class="flex-center" style="margin-top:32px;">
+        <button id="p2NextBtn" class="btn-primary hidden pulse-btn" onclick="goPhase(3)">进入下一阶段 ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase3" class="phase-container hidden">
+    <div class="card anim-fade">
+      <h3>📋 将算法与其特点正确连线（先点击左侧，再点击右侧）</h3>
+      
+      <div class="match-container">
+        <svg id="svgCanvas"></svg>
+        <div class="match-col" id="colLeft">
+          <div class="match-item" data-id="A" onclick="clickMatch(this, 'left')">算法A（莱布尼茨）</div>
+          <div class="match-item" data-id="B" onclick="clickMatch(this, 'left')">算法B（马青公式）</div>
+        </div>
+        <div class="match-col" id="colRight">
+          <div class="match-item" data-ans="A" onclick="clickMatch(this, 'right')">收敛慢，需要很多次循环</div>
+          <div class="match-item" data-ans="B" onclick="clickMatch(this, 'right')">每多循环一次，精度大幅提升</div>
+          <div class="match-item" data-ans="A" onclick="clickMatch(this, 'right')">适合教学演示，公式简单</div>
+          <div class="match-item" data-ans="B" onclick="clickMatch(this, 'right')">实际计算π时效率更高</div>
+        </div>
+      </div>
+
+      <div class="flex-center" style="margin-top:32px;">
+        <button id="p3NextBtn" class="btn-primary hidden pulse-btn" onclick="goPhase(4)">进入下一阶段 ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase4" class="phase-container hidden">
+    <div class="card anim-fade">
+      <h3>🏥 医院核酸检测优化问题</h3>
+      <p>医院对1000人进行核酸检测：<br>
+         方案A(逐个检测)：每人测一次，需1000次。<br>
+         方案B(混合检测)：10人一组混检，阴性全过，阳性再复查（假设感染率极低）。
+      </p>
+      
+      <div class="grid-2">
+        <div>
+          <p>1. 方案A需要多少次检测？</p>
+          <div class="quiz-option-group" id="q4_1">
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_1', true)">1000次</div>
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_1', false)">10次</div>
+          </div>
+        </div>
+        <div>
+          <p>2. 方案B（混合检测）哪种效率更高？</p>
+          <div class="quiz-option-group" id="q4_2">
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_2', false)">方案A</div>
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_2', true)">方案B</div>
+          </div>
+        </div>
+        <div>
+          <p>3. 这个例子说明了什么？</p>
+          <div class="quiz-option-group" id="q4_3">
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_3', true)">选择合适算法能大幅提升效率</div>
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_3', false)">算法效率不重要</div>
+          </div>
+        </div>
+        <div>
+          <p>4. 类似于圆周率计算，哪种算法是高效代表？</p>
+          <div class="quiz-option-group" id="q4_4">
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_4', false)">莱布尼茨级数</div>
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_4', true)">马青公式</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="finalAward" class="hint-box hidden" style="margin-top: 32px; background: #fdf4ff; border-color: #d946ef; color: #86198f; display: none;">
+        🎉 恭喜完成所有活动！<br>
+        1. 核心概念：算法是解决问题的有序步骤，不同算法效率不同。<br>
+        2. 比较维度：步骤数、运算耗时、数据量、收敛速度。<br>
+        3. π算法启示：算法B比算法A高效得多！好算法能改变世界！
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let cp=1, cr=1; let foundRounds = new Set([1]); let ast = Date.now(), il = [];
+function li(a,t,v){ il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v}); }
+function showToast(msg, isErr=false){
+  let t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block'; t.style.background = isErr?'#ef4444':'#10b981';
+  t.style.animation = isErr?'shake 0.4s':'fadeIn 0.3s';
+  setTimeout(()=>t.style.display='none', 2500);
+}
+function setHint(msg){ document.getElementById('globalHint').innerHTML = '💡 ' + msg; }
+
+// --- Phase 1 ---
+function goRound(r){
+  if(document.getElementById('rb'+r).classList.contains('locked')) return;
+  cr = r; foundRounds.add(r); li('switch_round', r, '');
+  document.querySelectorAll('.round-btn').forEach((b,i)=>b.className='round-btn '+(i+1===r?'active':(foundRounds.has(i+1)?'done':'locked')));
+  document.getElementById('p1NextBtn').classList.add('hidden');
+  document.getElementById('r4Panel').classList.add('hidden');
+  document.getElementById('boxB').style.opacity = r>1 ? '1' : '0.5';
+  document.getElementById('boxB').style.pointerEvents = r>1 ? 'auto' : 'none';
+  
+  if(r===1) setHint('点击运行，观察算法A（莱布尼茨）的速度。');
+  if(r===2) setHint('解锁算法B！点击运行看看它有多快。');
+  if(r===3){ setHint('多次点击算法B，看看精度提升有多夸张！'); document.getElementById('btnB').innerText = '⏩ 增加10次循环'; }
+  if(r===4) setHint('了解了效率差异，给出你的专业推荐吧。');
+}
+
+let loopA = 0;
+function runA(){
+  li('action','runA','');
+  let btn = document.getElementById('btnA'); btn.disabled=true;
+  let timer = setInterval(()=>{
+    loopA += 100; document.getElementById('loopA').innerText = loopA;
+    if(loopA>=1000){
+      clearInterval(timer); btn.disabled=false;
+      document.getElementById('piA').innerText = '3.14059...';
+      document.getElementById('piA').style.color = '#eab308';
+      showToast('✅ 算法A跑完了！精度一般。');
+      if(cr===1){
+        setHint('1000次循环才算到这？去试试算法B吧！');
+        document.getElementById('rb2').classList.remove('locked'); foundRounds.add(2);
+        document.getElementById('p1NextBtn').classList.remove('hidden');
+      }
+    }
+  }, 100);
+}
+
+let loopB = 0;
+function runB(){
+  li('action','runB','');
+  if(cr===2){
+    loopB = 10; document.getElementById('loopB').innerText = loopB;
+    document.getElementById('piB').innerText = '3.14159265...';
+    document.getElementById('piB').style.color = '#10b981';
+    showToast('✅ 算法B瞬间完成！精度极高。');
+    setHint('只用了10次就这么准！去精度挑战看看。');
+    document.getElementById('rb3').classList.remove('locked'); foundRounds.add(3);
+    document.getElementById('p1NextBtn').classList.remove('hidden');
+  } else if(cr===3){
+    loopB += 10; document.getElementById('loopB').innerText = loopB;
+    if(loopB>=30){
+      document.getElementById('piB').innerText = '3.141592653589793...';
+      showToast('✅ 算法B精度已满！');
+      setHint('收敛速度太快了！进入推荐环节。');
+      document.getElementById('rb4').classList.remove('locked'); foundRounds.add(4);
+      document.getElementById('p1NextBtn').classList.remove('hidden');
+      document.getElementById('r4Panel').classList.remove('hidden');
+    }
+  }
+}
+
+function chooseAlgo(ans){
+  li('choose_algo', ans, ans==='B');
+  if(ans==='B'){
+    showToast('✅ 推荐正确！效率至上。');
+    setHint('完美的判断！进入下一阶段去总结规律。');
+    document.getElementById('tab2').classList.remove('locked');
+    document.getElementById('p1NextBtn').classList.remove('hidden');
+    document.getElementById('p1NextBtn').innerText = '进入下一阶段 ➔';
+  }else{
+    showToast('❌ 提示：需要最快得到高精度结果', true);
+  }
+}
+
+function nextRoundOrPhase(){ if(cr<4) goRound(cr+1); else goPhase(2); }
+
+// --- Phase 2 & 4 Quiz ---
+function selOpt(el, gid, isCorr){
+  if(document.getElementById(gid).dataset.done) return;
+  li('select_quiz', gid, isCorr);
+  document.querySelectorAll('#'+gid+' .quiz-opt').forEach(n=>n.className='quiz-opt');
+  if(isCorr){ el.className='quiz-opt correct'; document.getElementById(gid).dataset.done='1'; showToast('✅ 正确！'); }
+  else{ el.className='quiz-opt wrong anim-shake'; showToast('❌ 再想想', true); }
+  
+  if(gid.startsWith('q2') && ['q2_1','q2_2','q2_3'].every(id=>document.getElementById(id).dataset.done)){
+    document.getElementById('p2Teacher').classList.remove('hidden');
+    document.getElementById('p2NextBtn').classList.remove('hidden');
+    document.getElementById('tab3').classList.remove('locked');
+    setHint('总结得很到位！去完成连线题吧。');
+  }
+  if(gid.startsWith('q4') && ['q4_1','q4_2','q4_3','q4_4'].every(id=>document.getElementById(id).dataset.done)){
+    document.getElementById('finalAward').style.display='block';
+    document.getElementById('tab4').classList.add('done');
+    setHint('太棒了，所有挑战完成！'); li('complete_all','','');
+  }
+}
+
+// --- Phase 3 Match ---
+let activeLeft = null;
+let matchPairs = [];
+function clickMatch(el, side){
+  if(el.classList.contains('connected')) return;
+  if(side==='left'){
+    document.querySelectorAll('#colLeft .match-item').forEach(n=>n.classList.remove('active'));
+    el.classList.add('active'); activeLeft = el;
+    li('match_select_left', el.dataset.id, '');
+  }else if(side==='right' && activeLeft){
+    li('match_try', activeLeft.dataset.id + '->' + el.dataset.ans, activeLeft.dataset.id===el.dataset.ans);
+    if(activeLeft.dataset.id === el.dataset.ans){
+      showToast('✅ 连线正确！');
+      el.classList.add('connected');
+      drawLine(activeLeft, el);
+      if(document.querySelectorAll('#colRight .match-item.connected').length === 4){
+        activeLeft.classList.remove('active'); activeLeft=null;
+        setHint('连线全部正确！进入最后一关吧。');
+        document.getElementById('p3NextBtn').classList.remove('hidden');
+        document.getElementById('tab4').classList.remove('locked');
+      }
+    }else{
+      showToast('❌ 特点匹配错误', true); el.classList.add('anim-shake');
+      setTimeout(()=>el.classList.remove('anim-shake'), 400);
+    }
+  }else{ showToast('❌ 请先选择左侧的算法', true); }
+}
+
+function drawLine(el1, el2){
+  let svg = document.getElementById('svgCanvas');
+  let rect1 = el1.getBoundingClientRect(); let rect2 = el2.getBoundingClientRect();
+  let svgRect = svg.getBoundingClientRect();
+  let x1 = rect1.right - svgRect.left; let y1 = rect1.top + rect1.height/2 - svgRect.top;
+  let x2 = rect2.left - svgRect.left; let y2 = rect2.top + rect2.height/2 - svgRect.top;
+  
+  let line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+  line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+  line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+  line.setAttribute('stroke', '#10b981'); line.setAttribute('stroke-width', '3');
+  line.setAttribute('stroke-dasharray', '5,5');
+  svg.appendChild(line);
+}
+
+function goPhase(p){
+  if(document.getElementById('tab'+p).classList.contains('locked')) return;
+  cp=p; li('switch_phase', p, '');
+  document.querySelectorAll('.phase-container').forEach(n=>n.classList.add('hidden'));
+  document.getElementById('phase'+p).classList.remove('hidden');
+  document.querySelectorAll('.tab').forEach((t,i)=>t.className='tab '+(i+1===p?'active':(t.classList.contains('locked')?'locked':'done')));
+  if(p===1) goRound(1);
+  if(p===2) setHint('看看数据，总结收敛速度规律。');
+  if(p===3) setHint('点击左侧算法，再点击右侧对应的特点。');
+  if(p===4) setHint('核酸检测也有算法效率问题，快来看看。');
+}
+
+function collectPageData(){
+  let isDone = document.getElementById('finalAward').style.display==='block';
+  return {
+    timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+    simulationData: {
+      activityType: 'algorithm_efficiency_4', status: isDone ? 'completed' : 'in_progress',
+      interactions: il, finalState: { cp, cr, foundRounds: Array.from(foundRounds) },
+      tasks: [ {taskName:'完成算法对比', isPassed:foundRounds.size>=4}, {taskName:'完成连线', isPassed:document.getElementById('p3NextBtn').classList.contains('hidden')===false}, {taskName:'通过终极测试', isPassed:isDone} ]
+    }
+  };
+}
+function rsd(d){ if(!d) return; let s = d.simulationData?.finalState || d; if(s.foundRounds) foundRounds = new Set(s.foundRounds); if(s.cp) goPhase(s.cp); }
+window.addEventListener('message', e => {
+  if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+  if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

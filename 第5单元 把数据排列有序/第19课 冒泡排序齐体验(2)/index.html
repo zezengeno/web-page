@@ -1,0 +1,268 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第19课 冒泡排序齐体验(2) - 全流程互动大课件</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;color:#162033;background:#f5f7fb}
+body{overflow:hidden}
+button{font-family:inherit}
+.app{height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#eff6ff 0%,#f0fdfa 30%,#fff7ed 55%,#f0fdfa 80%,#eff6ff 100%);position:relative}
+
+.topbar{position:relative;height:92px;display:grid;grid-template-columns:310px 1fr auto;gap:18px;align-items:center;padding:12px 18px;background:rgba(255,255,255,.94);box-shadow:0 12px 30px rgba(15,23,42,.07);z-index:20}
+.topbar::after{content:'';position:absolute;bottom:-3px;left:0;right:0;height:3px;background:linear-gradient(90deg,#1E88E5,#FB8C00,#43A047,#FDD835,#1E88E5);background-size:200% 100%;animation:gradientMove 4s linear infinite;z-index:21}
+@keyframes gradientMove{0%{background-position:0% 0%}100%{background-position:200% 0%}}
+
+.brand h1{margin:0;font-size:20px;line-height:1.2;color:#102033}
+.brand p{margin:6px 0 0;font-size:12px;color:#64748b}
+.progress{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;align-items:center}
+.node{min-height:58px;border:0;border-radius:14px;background:#eef4f8;color:#475569;padding:7px 5px;cursor:pointer;box-shadow:inset 0 0 0 1px #d7e2ec;transition:all .3s cubic-bezier(.25,.8,.25,1)}
+.node:hover{transform:translateY(-2px);background:#e2eff8;box-shadow:0 8px 16px rgba(15,23,42,.05)}
+.node b{display:block;font-size:17px;line-height:1}
+.node span{display:block;margin-top:5px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.active{background:#1E88E5;color:white;box-shadow:0 12px 22px rgba(30,136,229,.24)}
+.node.done{background:#43A047;color:white;box-shadow:0 12px 22px rgba(67,160,71,.2)}
+
+.tools{display:flex;gap:10px;justify-content:flex-end;align-items:center;white-space:nowrap}
+.tool-btn{height:42px;border:1px solid #dbe5ef;background:white;color:#334155;border-radius:13px;padding:0 18px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .25s}
+.tool-btn:hover{border-color:#1E88E5;color:#1E88E5;transform:translateY(-2px);box-shadow:0 6px 12px rgba(30,136,229,.15)}
+.mode-btn{min-width:120px}
+
+.stage-viewport{position:relative;flex:1;min-height:0;padding:18px 72px 62px;overflow:hidden;z-index:10}
+.stage{display:none;height:100%}
+.stage.active{display:block}
+.rich-layout{position:relative;height:100%;overflow:hidden;background:rgba(255,255,255,.92);border:1px solid rgba(148,163,184,.28);border-radius:26px;box-shadow:0 28px 76px rgba(15,23,42,.13)}
+.rich-layout::before{content:'💻';position:absolute;top:20px;left:24px;font-size:24px;opacity:0.6;animation:floatObj 3s ease-in-out infinite alternate}
+.rich-layout::after{content:'🔄';position:absolute;bottom:30px;right:30px;font-size:32px;opacity:0.4;animation:floatObj 4s ease-in-out infinite alternate-reverse}
+@keyframes floatObj{from{transform:translateY(0)}to{transform:translateY(-15px)}}
+
+.stage-page{display:none;height:100%;padding:30px 34px;overflow-y:auto;overflow-x:hidden}
+.stage-page.active{display:block}
+.stage-page.active>*{animation:springUp 0.65s cubic-bezier(0.175,0.885,0.32,1.275) both}
+.stage-page.active>:nth-child(1){animation-delay:0.05s}
+.stage-page.active>:nth-child(2){animation-delay:0.15s}
+.stage-page.active>:nth-child(3){animation-delay:0.25s}
+.stage-page.active>:nth-child(4){animation-delay:0.35s}
+@keyframes springUp{0%{opacity:0;transform:translateY(30px) scale(0.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+
+.scroll-mode .stage-viewport{overflow:auto;padding-bottom:28px}
+.scroll-mode .stage{height:auto;display:block;margin-bottom:30px}
+.scroll-mode .rich-layout{height:auto;overflow:visible}
+.scroll-mode .stage-page{display:block;min-height:70vh;height:auto;border-bottom:1px solid #e5edf5}
+.scroll-mode .pager{display:none}
+
+.page-center{display:flex;flex-direction:column;justify-content:center;min-height:100%}
+.scroll-mode .page-center{min-height:70vh}
+
+.eyebrow{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:#eff6ff;color:#1e40af;padding:7px 12px;font-size:13px;font-weight:900}
+h2{font-size:38px;line-height:1.2;margin:16px 0 30px;color:#101827;letter-spacing:0;font-weight:900}
+h3{font-size:23px;margin:0 0 10px;color:#142033}
+p,ul,li{font-size:max(16px,1.05vw);line-height:1.74;color:#334155}
+.hero-grid,.two-col{display:grid;grid-template-columns:1.05fr .95fr;gap:24px;align-items:stretch}
+.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.four-col{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.quad-grid{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:24px}
+.quad-grid .card{min-height:160px;display:flex;flex-direction:column;justify-content:center}
+
+.explain-layout{display:flex;flex-direction:column;height:100%;gap:30px}
+.explain-top{text-align:center}
+.explain-top h2{margin-bottom:16px}
+.explain-top .conclusion{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,#eff6ff,#dbeafe);border-radius:999px;font-weight:900;color:#1e40af;font-size:20px;margin:0 0 30px 0;border:2px solid #93c5fd;box-shadow:0 10px 25px rgba(59,130,246,.15)}
+.theme-orange .explain-top .conclusion{background:linear-gradient(135deg,#fff7ed,#fed7aa);color:#9a3412;border-color:#fdba74;box-shadow:0 10px 25px rgba(251,140,0,.15)}
+.theme-green .explain-top .conclusion{background:linear-gradient(135deg,#f0fdfa,#ccfbf1);color:#0f766e;border-color:#5eead4;box-shadow:0 10px 25px rgba(67,160,71,.15)}
+.explain-body{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;flex:1}
+.explain-media{display:flex;align-items:center;justify-content:center;height:100%}
+.explain-media .img-placeholder{width:100%;height:auto;min-height:280px}
+
+.card{background:white;border:1px solid #e2e8f0;border-radius:18px;padding:20px;box-shadow:0 12px 30px rgba(15,23,42,.06);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+.card:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 20px 40px rgba(15,23,42,.1)}
+.accent-blue{border-left:5px solid #1E88E5}.accent-orange{border-left:5px solid #FB8C00}.accent-green{border-left:5px solid #43A047}
+.hl-blue{color:#2563eb;font-weight:bold;padding:0 4px}.hl-orange{color:#c2410c;font-weight:bold;padding:0 4px}.hl-green{color:#0f766e;font-weight:bold;padding:0 4px}
+.theme-blue h2{color:#2563eb}.theme-orange h2{color:#c2410c}.theme-green h2{color:#0f766e}
+
+.def-box{display:flex;align-items:stretch;border-radius:18px;overflow:hidden;background:#eff6ff;margin-bottom:30px;box-shadow:0 12px 30px rgba(30,136,229,.12);border:2px solid #1E88E5;transition:transform .3s}
+.def-box:hover{transform:scale(1.01)}
+.def-term{background:linear-gradient(135deg,#1E88E5,#1565C0);color:white;padding:24px 36px;font-size:36px;font-weight:900;display:flex;align-items:center;justify-content:center;min-width:220px;text-align:center;letter-spacing:2px}
+.def-desc{padding:24px 36px;font-size:22px;line-height:1.6;color:#1e40af;display:flex;align-items:center;font-weight:bold;flex:1}
+.theme-blue .def-box{border-color:#1E88E5;background:#eff6ff}.theme-blue .def-term{background:linear-gradient(135deg,#1E88E5,#1565C0)}.theme-blue .def-desc{color:#1e40af}
+.theme-orange .def-box{border-color:#FB8C00;background:#fff7ed}.theme-orange .def-term{background:linear-gradient(135deg,#FB8C00,#c2410c)}.theme-orange .def-desc{color:#7c2d12}
+.theme-green .def-box{border-color:#43A047;background:#f0fdfa}.theme-green .def-term{background:linear-gradient(135deg,#43A047,#2E7D32)}.theme-green .def-desc{color:#115e59}
+
+.discovery{background:#fffbeb;border:2px dashed #f59e0b}
+.img-placeholder{width:100%;min-height:270px;border-radius:22px;background:linear-gradient(135deg,#f8fbff,#e8f5ff);border:2px dashed #93c5fd;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;color:#1e3a8a;transition:transform .3s}
+.img-placeholder:hover{transform:scale(1.02);box-shadow:0 15px 35px rgba(30,136,229,.15)}
+.img-placeholder .icon{font-size:60px;animation:floatObj 3s ease-in-out infinite alternate}
+.img-placeholder code{display:block;margin-top:10px;white-space:normal;color:#475569}
+
+.intro-slide{height:100%;display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:stretch;background:#edf3f8;border-radius:24px;padding:18px;overflow:hidden}
+.intro-letter{background:#fff;border:1px solid #cfe0f3;border-radius:16px;padding:22px;box-shadow:0 8px 18px rgba(15,23,42,.06)}
+.intro-letter h2{font-size:28px;margin:0 0 30px;color:#2563eb}
+.letter-badge{background:#eff6ff;border-radius:12px;padding:14px 16px;color:#1e40af;font-weight:900;margin-bottom:18px}
+
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.bad{border-left:5px solid #ef4444}.good{border-left:5px solid #22c55e}
+
+.quiz{display:grid;gap:12px;margin-top:14px}
+.choice{border:2px solid #dbe5ef;background:white;border-radius:15px;padding:14px 18px;text-align:left;font-size:16px;line-height:1.45;cursor:pointer;color:#334155;transition:all .3s cubic-bezier(.25,.8,.25,1);font-weight:bold}
+.choice:hover{border-color:#1E88E5;transform:translateX(8px);box-shadow:0 8px 20px rgba(30,136,229,.15)}
+.choice.correct{background:#ecfdf5;border-color:#22c55e;color:#14532d;transform:scale(1.02)}
+.choice.wrong{background:#fef2f2;border-color:#ef4444;color:#991b1b;animation:shake 0.4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+.bar-race{display:flex;flex-direction:column;gap:18px;width:100%;max-width:700px}
+.bar-track{display:flex;align-items:center;gap:14px}
+.bar-label{width:120px;font-weight:900;font-size:16px;text-align:right;flex-shrink:0}
+.bar-fill-wrap{flex:1;height:38px;background:#f1f5f9;border-radius:19px;overflow:hidden}
+.bar-fill{height:100%;border-radius:19px;display:flex;align-items:center;justify-content:flex-end;padding-right:14px;color:white;font-weight:900;font-size:15px}
+.bar-fill.one-round{background:linear-gradient(90deg,#1E88E5,#1565C0);width:35%}
+.bar-fill.full{background:linear-gradient(90deg,#43A047,#2E7D32);width:100%}
+
+.flowline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0}
+.chain-step{background:white;border:1px solid #e2e8f0;border-radius:16px;padding:14px 18px;font-weight:900;color:#102033;box-shadow:0 6px 12px rgba(15,23,42,.04);transition:transform .2s}
+.chain-step:hover{transform:translateY(-3px);border-color:#93c5fd}
+.arrow{font-weight:900;color:#1E88E5;font-size:20px}
+
+.data-table{width:100%;border-collapse:collapse;margin:10px 0}
+.data-table th,.data-table td{border:2px solid #dbe5ef;padding:14px 16px;text-align:center;font-size:16px}
+.data-table th{background:#f8fafc;font-weight:900;color:#102033}
+.data-table td{background:white;color:#334155}
+.data-table .highlight{background:#f0fdf4;font-weight:bold;color:#166534}
+
+.code-block{background:#1e293b;color:#e2e8f0;padding:24px;border-radius:16px;font-family:"Consolas","Courier New",monospace;font-size:16px;line-height:1.8;overflow-x:auto}
+.code-block .kw{color:#93c5fd}.code-block .fn{color:#fbbf24}.code-block .op{color:#fb7185}.code-block .num{color:#a78bfa}.code-block .cm{color:#64748b}
+
+.activity-shell{height:100%;background:white;border:1px solid #dbe5ef;border-radius:26px;overflow:hidden;box-shadow:0 28px 76px rgba(15,23,42,.13);display:flex;flex-direction:column}
+.activity-brief{min-height:116px;padding:14px 18px;background:#102033;color:white;display:grid;grid-template-columns:1.1fr 1fr 168px;gap:16px;align-items:center}
+.activity-brief h2{font-size:22px;margin:0 0 8px;color:white}
+.activity-brief p{font-size:14px;line-height:1.5;color:#dbeafe;margin:0}
+.brief-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px;color:white}
+.brief-card b{display:block;margin-bottom:4px}
+.activity-actions{display:flex;flex-direction:column;gap:8px}
+.activity-actions button{border:0;border-radius:12px;background:white;color:#102033;padding:10px 12px;font-weight:900;cursor:pointer;white-space:nowrap;transition:.2s}
+.activity-actions button:hover{background:#1E88E5;color:white}
+iframe{border:0;width:100%;flex:1;background:white}
+
+.side-nav{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:78px;border:0;border-radius:17px;background:#102033;color:white;font-size:28px;cursor:pointer;z-index:30;box-shadow:0 14px 30px rgba(15,23,42,.23);display:flex;align-items:center;justify-content:center;transition:.2s}
+.side-nav:hover{background:#1E88E5;transform:translateY(-50%) scale(1.1)}
+.side-nav.left{left:14px}.side-nav.right{right:14px}
+.pager{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);height:42px;background:rgba(255,255,255,.95);border:1px solid #dbe5ef;border-radius:999px;display:flex;align-items:center;gap:11px;padding:0 15px;z-index:60;box-shadow:0 10px 30px rgba(15,23,42,.12)}
+.page-btn{width:32px;height:32px;border:0;border-radius:999px;background:#f1f5f9;cursor:pointer;white-space:nowrap;font-weight:900}
+.dots{display:flex;gap:7px}.dot{width:12px;height:12px;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:.3s;border:0;padding:0}.dot.seen{background:#22c55e}.dot.current{width:30px;background:#1E88E5}
+.toast{position:fixed;top:104px;left:50%;transform:translateX(-50%);background:#111827;color:white;padding:12px 24px;border-radius:999px;z-index:70;display:none;box-shadow:0 14px 42px rgba(15,23,42,.28);font-weight:800;font-size:16px;animation:springUp .4s}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:80}
+.music-spectrum{position:fixed;bottom:0;left:0;right:0;height:35px;display:flex;gap:4px;padding:0 5%;align-items:flex-end;z-index:5;pointer-events:none;opacity:0.25}
+.s-bar{flex:1;background:linear-gradient(to top,#1E88E5,#1565C0);border-radius:4px 4px 0 0;min-height:4px;animation:spectrum 1.2s ease-in-out infinite alternate}
+.s-bar:nth-child(2n){animation-delay:0.2s;animation-duration:0.9s}.s-bar:nth-child(3n){animation-delay:0.5s;animation-duration:1.1s;background:linear-gradient(to top,#43A047,#2E7D32)}.s-bar:nth-child(5n){animation-delay:0.8s;animation-duration:0.7s}.s-bar:nth-child(7n){animation-delay:0.1s;animation-duration:1.3s;background:linear-gradient(to top,#FB8C00,#fb7185)}@keyframes spectrum{0%{height:4px}100%{height:100%}}
+.k-map{display:flex;flex-direction:column;align-items:center;gap:18px;padding:30px;background:linear-gradient(to bottom,#eff6ff,#f0fdfa);border-radius:24px;border:1px solid #93c5fd}
+.k-root{background:#1e293b;color:white;padding:16px 36px;border-radius:14px;font-size:22px;font-weight:900;box-shadow:0 10px 25px rgba(15,23,42,.15);z-index:2;position:relative}
+.k-branches{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;width:100%;position:relative}
+.k-branches::before{content:"";position:absolute;top:-28px;left:12.5%;right:12.5%;height:2px;background:#cbd5e1;z-index:1}
+.k-branch{background:white;border-top:6px solid;border-radius:16px;padding:20px 16px;box-shadow:0 10px 20px rgba(15,23,42,.06);text-align:center;position:relative;transition:.3s}
+.k-branch:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(15,23,42,.1)}
+.k-branch::before{content:"";position:absolute;top:-28px;left:50%;width:2px;height:22px;background:#cbd5e1;transform:translateX(-50%)}
+.k-branch b{display:block;font-size:20px;margin-bottom:8px}
+.k-branch.blue{border-color:#1E88E5}.k-branch.orange{border-color:#FB8C00}.k-branch.green{border-color:#43A047}
+.hw-list{display:flex;flex-direction:column;gap:18px}
+.hw-item{display:flex;gap:20px;align-items:stretch;background:white;border:1px solid #e2e8f0;border-radius:20px;padding:20px;box-shadow:0 10px 25px rgba(15,23,42,.04);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+.hw-item:hover{transform:translateY(-6px) scale(1.01);border-color:#cbd5e1;box-shadow:0 20px 40px rgba(15,23,42,.08)}
+.hw-level{display:flex;flex-direction:column;align-items:center;justify-content:center;width:80px;border-radius:14px;font-weight:900;color:white;font-size:15px;line-height:1.4;flex-shrink:0}
+.hw-level.l1{background:linear-gradient(135deg,#34d399,#10b981)}.hw-level.l2{background:linear-gradient(135deg,#fbbf24,#f59e0b)}.hw-level.l3{background:linear-gradient(135deg,#f87171,#ef4444)}
+.hw-content{display:flex;align-items:center}.hw-content p{margin:0;font-size:18px}.hw-content strong{color:#0f172a;font-size:20px;display:inline-block;margin-bottom:6px}
+
+@media(max-width:1100px){.topbar{grid-template-columns:1fr}.progress{grid-template-columns:repeat(3,1fr)}.stage-viewport{padding:12px 12px 76px}.hero-grid,.two-col,.three-col,.four-col,.quad-grid,.compare,.activity-brief,.intro-slide,.k-branches,.explain-body{grid-template-columns:1fr}.k-branches::before,.k-branch::before{display:none}.side-nav{display:none}body{overflow:auto}.app{height:auto;min-height:100vh}.stage-viewport{min-height:780px}.activity-shell{height:780px}h2{font-size:30px}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<header class="topbar"><div class="brand"><h1>第19课 冒泡排序齐体验(2)</h1><p>五年级 · 第五单元 把数据排列有序 · 40分钟全流程互动课</p></div><nav class="progress" id="progress"></nav><div class="tools"><button class="tool-btn" onclick="moveStage(-1)">← 环节</button><button class="tool-btn mode-btn" id="modeBtn" onclick="toggleMode()">📖 幻灯片</button><button class="tool-btn" onclick="moveStage(1)">环节 →</button></div></header>
+<button class="side-nav left" onclick="sideMove(-1)">‹</button>
+<main class="stage-viewport" id="viewport">
+
+<!-- 环节1：情景导入 -->
+<section class="stage theme-blue active" data-title="情景导入" data-icon="🎬" data-kind="native"><div class="rich-layout">
+<article class="stage-page active"><div class="intro-slide"><aside class="intro-letter"><h2>🫧 环节一：多轮冒险开始了！</h2><div class="letter-badge">📋 上次学了什么？这次挑战什么？</div><p>第18课学会了<strong>相邻比较+条件交换</strong>——最大值像泡泡一样浮到最后。</p><p>但一轮就能排好所有数吗？<strong>[3,2,1]→一轮后[2,1,3]</strong>……还没完全有序！</p><p>今天挑战：<strong>多轮缩小范围</strong>，让所有数全部归位！还要揭开<b>程序代码</b>的秘密！</p></aside><div style="background:#fff;border-radius:16px;display:flex;align-items:center;justify-content:center"><div class="img-placeholder" data-src="assets/img_stage1_hero.png" style="min-height:420px"><div class="icon">🫧</div><b>img_stage1_hero.png</b><code>数字气泡池：6个气泡[7,5,9,3,6,8]乱序漂浮</code></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">上节课回顾 → 本课目标</span><h2 style="text-align:center">从一轮到多轮——冒泡排序的进阶之路</h2><div class="quad-grid"><div class="card accent-blue"><h3>📖 上节学会了</h3><p>相邻比较规则<br>条件交换（左>右换）<br>一轮结束最大值归位</p></div><div class="card accent-orange"><h3>🔄 本节学什么</h3><p>多轮缩小范围<br>轮次与比较次数关系<br>总比较次数公式</p></div><div class="card accent-green"><h3>💻 本节学什么</h3><p>程序代码怎么实现<br>外层/内层循环作用<br>range边界条件</p></div><div class="card accent-blue" style="background:#eff6ff;border:2px solid #1E88E5"><h3>🏆 终极目标</h3><p>独立完成完整冒泡排序<br>理解循环嵌套逻辑<br>成为排序工程师！</p></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">一轮 vs 多轮</span><h2 style="text-align:center">一轮只是开始，多轮才能全序</h2><div class="bar-race" style="margin:0 auto"><div class="bar-track"><span class="bar-label">只做一轮</span><div class="bar-fill-wrap"><div class="bar-fill one-round">完成20%</div></div><span style="font-weight:900;color:#1E88E5;font-size:14px;min-width:60px">未完</span></div><div class="bar-track"><span class="bar-label">全流程</span><div class="bar-fill-wrap"><div class="bar-fill full">5轮全部完成</div></div><span style="font-weight:900;color:#22c55e;font-size:14px;min-width:60px">有序</span></div></div><p style="text-align:center;margin-top:36px;font-size:22px;font-weight:900;color:#2563eb">6个数：5轮×逐轮递减 = 5+4+3+2+1 = <span style="font-size:34px;color:#1E88E5">15次</span>比较！</p></article>
+<article class="stage-page page-center"><span class="eyebrow">先埋一个定义</span><h2>多轮冒泡 = 一轮归位→缩小范围→重复N-1轮</h2><div class="def-box"><div class="def-term">多轮冒泡</div><div class="def-desc">每完成一轮，最大值归位到最后→下一轮比较范围缩小1个位置→重复操作N-1轮直到全部有序。总比较次数=N×(N-1)÷2。</div></div><div class="two-col" style="align-items:center"><p style="font-size:20px;font-weight:bold;line-height:1.8">今天要探究四个问题：<br>① 一轮操作再巩固——最大值怎么浮？<br>② 多轮如何缩小范围逐轮递减？<br>③ 程序代码怎么实现循环嵌套？<br>④ 独立完成完整冒泡排序全流程？</p><div class="card discovery"><h3>🫧 课堂追问</h3><p>6个数最少需要几轮才能排好序？</p><div class="quiz" data-answer="c"><button class="choice" data-v="a">A. 6轮</button><button class="choice" data-v="b">B. 4轮</button><button class="choice" data-v="c">C. 5轮（N-1轮）</button></div></div></div></article>
+</div></section>
+
+<!-- 环节2：活动一 -->
+<section class="stage" data-title="活动一" data-icon="🔍" data-kind="activity"><div class="activity-shell"><div class="activity-brief"><div><h2>🔍 活动一：气泡探险家——找到最大的气泡</h2><p>认知任务：理解相邻比较规则，把最大的数交换到最后。6个气泡[7,5,9,3,6,8]→找最大值9并归位。</p></div><div class="brief-card"><b>进入活动时想</b>相邻比较怎么比？最大数如何浮到最后？</div><div class="activity-actions"><button onclick="markActivityDone(1)">标记活动完成</button><button onclick="askIframe()">收集活动进度</button></div></div><iframe data-src="活动一：第19课 冒泡排序齐体验 - 气泡探险家.html" title="气泡探险家"></iframe></div></section>
+
+<!-- 环节3：讲解一 -->
+<section class="stage theme-blue" data-title="讲解一" data-icon="📖" data-kind="native"><div class="rich-layout">
+<article class="stage-page active page-center"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">活动一证据回收</span><h2>6个数第一轮5次比较，最大值9浮到最后！</h2><p class="conclusion">冒泡排序一轮：从左到右依次比较相邻两数，左>右交换，最大值最终归位。</p></div><div class="explain-body"><div><p style="font-size:18px;line-height:1.8;margin-bottom:20px">活动一中[7,5,9,3,6,8]第一轮完整过程：</p><p style="font-size:18px;line-height:1.8">① (7,5)→7>5→交换→[<b>5,7</b>,9,3,6,8]<br>② (7,9)→7<9→不换→[5,<b>7,9</b>,3,6,8]<br>③ (9,3)→9>3→交换→[5,7,<b>3,9</b>,6,8]<br>④ (9,6)→9>6→交换→[5,7,3,<b>6,9</b>,8]<br>⑤ (9,8)→9>8→交换→[5,7,3,6,<b>8,9</b>]</p><p style="font-size:18px;line-height:1.8;margin-top:16px;font-weight:bold;color:#2563eb">9成功归位到第6位！比较次数=6-1=5次。</p></div><div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage3_bubble.png"><div class="icon">🫧</div><b>img_stage3_bubble.png</b><code>冒泡排序一轮动画帧：9号气泡逐步向右浮到最后</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">一轮三要素</span><h2>冒泡排序一轮的完整步骤</h2><div class="def-box"><div class="def-term">一轮冒泡</div><div class="def-desc">从第1个数开始，依次比较相邻元素。如果左边大于右边（升序），交换位置。一轮结束后，最大值到达序列末尾。</div></div><table class="data-table" style="margin-top:20px"><thead><tr><th>要素</th><th>内容</th><th>示例</th></tr></thead><tbody><tr><td>比较方向</td><td>从左到右</td><td>索引0→1→2→3→4→5</td></tr><tr><td>比较对象</td><td>相邻两数</td><td>a[0]和a[1], a[1]和a[2]...</td></tr><tr><td>交换条件</td><td>左>右（升序）</td><td>7>5换；7<9不换</td></tr><tr><td>一轮结果</td><td>最大值归位最后</td><td>9到达索引5位置</td></tr></tbody></table></article>
+<article class="stage-page page-center"><span class="eyebrow">易错辨析</span><h2>关于一轮比较，这些容易搞错！</h2><div class="compare"><div class="card bad"><h3>❌ 比较跳着比</h3><p style="color:#1e40af;font-weight:bold">修正：必须相邻比较，不能跳过中间的数。比较是连续的一对一对进行。</p></div><div class="card bad"><h3>❌ 每次比较都交换</h3><p style="color:#1e40af;font-weight:bold">修正：只有左>右才交换！(5,9)比较时5<9就不换。</p></div><div class="card bad"><h3>❌ 一轮就完成全部排序</h3><p style="color:#1e40af;font-weight:bold">修正：反例[3,2,1]→一轮后[2,1,3]，还没完全有序！</p></div><div class="card good"><h3>✅ 正确规则</h3><p>从前往后连续比相邻两个，左>右交换。N个数第一轮比较N-1次，最大值归位末尾。</p></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">互动测验</span><h2>检验一下：一轮归位</h2><div class="two-col" style="align-items:start"><div><div class="quiz" data-answer="a"><p style="font-weight:900;margin-bottom:8px">1. [7,5,9,3,6,8]第一对(7,5)需要？</p><button class="choice" data-v="a">A. 需要交换</button><button class="choice" data-v="b">B. 不需要交换</button><button class="choice" data-v="c">C. 跳过</button><button class="choice" data-v="d">D. 随机</button></div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">2. 6个数第一轮比较几次？</p><button class="choice" data-v="a">A. 6次</button><button class="choice" data-v="b">B. 5次（N-1）</button><button class="choice" data-v="c">C. 4次</button><button class="choice" data-v="d">D. 3次</button></div></div><div><div class="quiz" data-answer="c"><p style="font-weight:900;margin-bottom:8px">3. 第一轮后哪个数在最后？</p><button class="choice" data-v="a">A. 3</button><button class="choice" data-v="b">B. 6</button><button class="choice" data-v="c">C. 9</button><button class="choice" data-v="d">D. 7</button></div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">4. 一轮够不够？[3,2,1]一轮后？</p><button class="choice" data-v="a">A. 够了，全序</button><button class="choice" data-v="b">B. 不够，还需多轮</button><button class="choice" data-v="c">C. 不确定</button><button class="choice" data-v="d">D. 不能比</button></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">过渡引导</span><h2>从一轮到多轮——战场逐轮缩小</h2><div class="two-col" style="align-items:center"><p style="font-size:22px;font-weight:bold;line-height:1.8">一轮归位已掌握！但全部排好还需多轮。每轮范围怎么缩小？比较次数如何递减？去活动二化身<strong>排序指挥官</strong>，指挥多轮作战！</p><div class="card discovery" style="text-align:center"><div class="icon" style="font-size:48px">🎯</div><h3>下一站：活动二</h3><p>缩小战场——多轮排序挑战！</p></div></div></article>
+</div></section>
+
+<!-- 环节4：活动二 -->
+<section class="stage" data-title="活动二" data-icon="🔄" data-kind="activity"><div class="activity-shell"><div class="activity-brief"><div><h2>🔄 活动二：缩小战场——多轮排序挑战</h2><p>认知任务：理解多轮比较中范围递减的规律，掌握每轮比较次数与轮次的关系。在第一轮基础上完成剩余4轮。</p></div><div class="brief-card"><b>活动中要抓</b>每轮范围怎么变？比较次数递减规律？总共几轮几次？</div><div class="activity-actions"><button onclick="markActivityDone(3)">标记活动完成</button><button onclick="askIframe()">收集活动进度</button></div></div><iframe data-src="活动二：第19课 冒泡排序齐体验 - 缩小战场.html" title="缩小战场"></iframe></div></section>
+
+<!-- 环节5：讲解二 -->
+<section class="stage theme-orange" data-title="讲解二" data-icon="📖" data-kind="native"><div class="rich-layout">
+<article class="stage-page active page-center"><div class="explain-layout"><div class="explain-top"><span class="eyebrow" style="background:#fff7ed;color:#c2410c">活动二证据回收</span><h2>每轮归位一个最大值，比较范围逐轮缩小！</h2><p class="conclusion">N个数需N-1轮。第i轮比较N-i次。比较次数逐轮递减：5→4→3→2→1次。</p></div><div class="explain-body"><div><p style="font-size:18px;line-height:1.8;margin-bottom:20px">活动二中[5,7,3,6,8,9]的多轮过程：</p><p style="font-size:18px;line-height:1.8">第2轮（5个数）：4次比较→8归位第5位<br>第3轮（4个数）：3次比较→7归位第4位<br>第4轮（3个数）：2次比较→6归位第3位<br>第5轮（2个数）：1次比较→5归位第2位</p><p style="font-size:18px;line-height:1.8;margin-top:16px;font-weight:bold;color:#c2410c">总计：5轮，5+4+3+2+1=15次比较！</p></div><div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage5_rounds.png"><div class="icon">📊</div><b>img_stage5_rounds.png</b><code>多轮缩小可视化：5排数组，每排末尾高亮已归位</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow" style="background:#fff7ed;color:#c2410c">定义深化</span><h2>轮次递减公式</h2><div class="def-box"><div class="def-term">多轮递减</div><div class="def-desc">第i轮（i从1开始）参与比较的有(N-i+1)个数，需要比较(N-i)次。总比较次数=N×(N-1)÷2。6个数→5轮→15次。</div></div><div class="flowline" style="justify-content:center;background:white;padding:24px;border-radius:18px;border:2px solid #fed7aa;margin-top:20px"><span class="chain-step" style="background:#fff7ed">第1轮：比5次</span><span class="arrow">→</span><span class="chain-step">第2轮：比4次</span><span class="arrow">→</span><span class="chain-step">第3轮：比3次</span><span class="arrow">→</span><span class="chain-step">第4轮：比2次</span><span class="arrow">→</span><span class="chain-step">第5轮：比1次</span></div></article>
+<article class="stage-page page-center"><span class="eyebrow" style="background:#fff7ed;color:#c2410c">逐轮追踪表</span><h2>以 [7,5,9,3,6,8] 为例（从小到大）</h2><table class="data-table"><thead><tr><th>轮次</th><th>参与个数</th><th>比较次数</th><th>归位数</th><th>截止位置</th></tr></thead><tbody><tr><td>第1轮</td><td>6个</td><td>5次</td><td>9</td><td>第6位</td></tr><tr><td>第2轮</td><td>5个</td><td>4次</td><td>8</td><td>第5位</td></tr><tr><td>第3轮</td><td>4个</td><td>3次</td><td>7</td><td>第4位</td></tr><tr><td>第4轮</td><td>3个</td><td>2次</td><td>6</td><td>第3位</td></tr><tr><td>第5轮</td><td>2个</td><td>1次</td><td>5</td><td>第2位</td></tr></tbody></table><p style="text-align:center;margin-top:20px;font-size:18px;font-weight:bold;color:#c2410c">规律：N个数需N-1轮，总比较=N×(N-1)÷2</p></article>
+<article class="stage-page page-center"><span class="eyebrow" style="background:#fff7ed;color:#c2410c">易错辨析</span><h2>关于多轮递减，这些容易混淆！</h2><div class="compare"><div class="card bad"><h3>❌ 每轮比较次数都相同</h3><p style="color:#c2410c;font-weight:bold">修正：逐轮递减！第1轮5次→第2轮4次→...→第5轮1次。</p></div><div class="card bad"><h3>❌ 6个数需要6轮</h3><p style="color:#c2410c;font-weight:bold">修正：N个数只需N-1轮。最后一轮剩2个数，比1次即可。</p></div><div class="card bad"><h3>❌ 总比较次数=N×N</h3><p style="color:#c2410c;font-weight:bold">修正：公式是N×(N-1)÷2。6×5÷2=15，不是6×6=36。</p></div><div class="card good"><h3>✅ 正确规律</h3><p>N个数：N-1轮。第i轮比N-i次。总计N×(N-1)÷2次。</p></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow" style="background:#fff7ed;color:#c2410c">互动测验</span><h2>检验一下：多轮递减</h2><div class="two-col" style="align-items:start"><div><div class="quiz" data-answer="c"><p style="font-weight:900;margin-bottom:8px">1. 6个数需几轮冒泡排序？</p><button class="choice" data-v="a">A. 6轮</button><button class="choice" data-v="b">B. 4轮</button><button class="choice" data-v="c">C. 5轮</button><button class="choice" data-v="d">D. 3轮</button></div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">2. 第3轮（剩4个数）比较几次？</p><button class="choice" data-v="a">A. 4次</button><button class="choice" data-v="b">B. 3次</button><button class="choice" data-v="c">C. 2次</button><button class="choice" data-v="d">D. 1次</button></div></div><div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">3. 6个数总比较次数？</p><button class="choice" data-v="a">A. 6+5+4+3+2=20</button><button class="choice" data-v="b">B. 5+4+3+2+1=15</button><button class="choice" data-v="c">C. 6×5=30</button><button class="choice" data-v="d">D. 6×6=36</button></div><div class="quiz" data-answer="a"><p style="font-weight:900;margin-bottom:8px">4. 如果10个数，需要几轮？</p><button class="choice" data-v="a">A. 9轮</button><button class="choice" data-v="b">B. 10轮</button><button class="choice" data-v="c">C. 8轮</button><button class="choice" data-v="d">D. 5轮</button></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow" style="background:#fff7ed;color:#c2410c">过渡引导</span><h2>从操作规律到程序代码</h2><div class="two-col" style="align-items:center"><p style="font-size:22px;font-weight:bold;line-height:1.8">多轮递减规律已掌握！但程序代码怎么实现这些操作？外层循环和内层循环各管什么？去活动三当一名<strong>代码小侦探</strong>，揭开循环嵌套的秘密！</p><div class="card discovery" style="text-align:center"><div class="icon" style="font-size:48px">💻</div><h3>下一站：活动三</h3><p>代码小侦探——程序逻辑配对！</p></div></div></article>
+</div></section>
+
+<!-- 环节6：活动三 -->
+<section class="stage" data-title="活动三" data-icon="💻" data-kind="activity"><div class="activity-shell"><div class="activity-brief"><div><h2>💻 活动三：代码小侦探——程序逻辑配对</h2><p>认知任务：理解冒泡排序程序的结构，掌握外层循环控制轮数、内层循环控制比较次数的对应关系，认识range(n-i-1)的含义。</p></div><div class="brief-card"><b>活动中要抓</b>外层循环管什么？内层循环管什么？range为什么减i？</div><div class="activity-actions"><button onclick="markActivityDone(5)">标记活动完成</button><button onclick="askIframe()">收集活动进度</button></div></div><iframe data-src="活动三：第19课 冒泡排序齐体验 - 代码小侦探.html" title="代码小侦探"></iframe></div></section>
+
+<!-- 环节7：讲解三 -->
+<section class="stage theme-blue" data-title="讲解三" data-icon="📖" data-kind="native"><div class="rich-layout">
+<article class="stage-page active page-center"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">活动三证据回收</span><h2>程序是算法的翻译官！外层控制轮数，内层控制比较</h2><p class="conclusion">外层：for i in range(n-1)控制N-1轮。内层：for j in range(n-i-1)控制每轮比较次数（逐轮递减）。</p></div><div class="explain-body"><div><p style="font-size:18px;line-height:1.8;margin-bottom:20px">活动三中你解密的程序结构：</p><div class="code-block" style="margin-bottom:16px"><span class="cm"># 冒泡排序Python代码</span><br>data = [7, 5, 9, 3, 6, 8]<br><span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="fn">len</span>(data)-1):<br>&nbsp;&nbsp;<span class="kw">for</span> j <span class="kw">in</span> <span class="fn">range</span>(<span class="fn">len</span>(data)-i-1):<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">if</span> data[j] <span class="op">&gt;</span> data[j+1]:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;data[j], data[j+1] = data[j+1], data[j]</div></div><div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage7_code.png"><div class="icon">⌨️</div><b>img_stage7_code.png</b><code>代码结构拆解图：Python冒泡排序分行标注</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">代码行映射表</span><h2>程序每行代码对应算法哪一步？</h2><div class="def-box"><div class="def-term">循环嵌套</div><div class="def-desc">外层循环（for i）：控制排序轮数，共N-1轮。内层循环（for j）：控制每轮相邻比较的次数，范围逐轮缩小（range(n-i-1)）。</div></div><table class="data-table" style="margin-top:20px"><thead><tr><th>行号</th><th>代码</th><th>算法对应</th><th>作用</th></tr></thead><tbody><tr><td>2</td><td style="font-family:monospace;font-size:14px">for i in range(n-1):</td><td>控制轮数</td><td>i从0到n-2，共n-1轮</td></tr><tr><td>3</td><td style="font-family:monospace;font-size:14px">for j in range(n-i-1):</td><td>控制每轮比较次数</td><td>j从0到n-i-2，逐轮递减</td></tr><tr><td>4</td><td style="font-family:monospace;font-size:14px">if data[j] > data[j+1]:</td><td>相邻比较判断</td><td>左边>右边？</td></tr><tr><td>5</td><td style="font-family:monospace;font-size:14px">data[j],data[j+1]=data[j+1],data[j]</td><td>交换位置</td><td>Python简便交换</td></tr></tbody></table></article>
+<article class="stage-page page-center"><span class="eyebrow">关键理解</span><h2>为什么 range 里要减 i？</h2><table class="data-table"><thead><tr><th>i值</th><th>对应轮次</th><th>range(n-i-1)</th><th>含义</th><th>比较次数</th></tr></thead><tbody><tr><td>i=0</td><td>第1轮</td><td>range(5)</td><td>全范围(0~4)</td><td>5次</td></tr><tr><td>i=1</td><td>第2轮</td><td>range(4)</td><td>范围缩小1</td><td>4次</td></tr><tr><td>i=2</td><td>第3轮</td><td>range(3)</td><td>范围缩小2</td><td>3次</td></tr><tr><td>i=3</td><td>第4轮</td><td>range(2)</td><td>范围缩小3</td><td>2次</td></tr><tr><td>i=4</td><td>第5轮</td><td>range(1)</td><td>范围缩小4</td><td>1次</td></tr></tbody></table><p style="text-align:center;margin-top:20px;font-size:18px;font-weight:bold;color:#2563eb">规律：i每增加1，比较范围就缩小1——因为每轮固定一个数在末尾！</p></article>
+<article class="stage-page page-center"><span class="eyebrow">易错辨析</span><h2>关于程序实现，这些容易出错！</h2><div class="compare"><div class="card bad"><h3>❌ 外层写range(n)不是range(n-1)</h3><p style="color:#1e40af;font-weight:bold">修正：N个数只需N-1轮！多一轮浪费且可能越界。</p></div><div class="card bad"><h3>❌ 内层写range(n-1)忘记减i</h3><p style="color:#1e40af;font-weight:bold">修正：不写-i会导致每轮都从头比到尾，已归位的也参与比较。</p></div><div class="card bad"><h3>❌ 交换时直接a=b;b=a</h3><p style="color:#1e40af;font-weight:bold">修正：需用临时变量或Python的a,b=b,a同时交换。</p></div><div class="card good"><h3>✅ 正确写法</h3><p>外层range(n-1)，内层range(n-i-1)，判断左>右后交换。</p></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">互动测验</span><h2>检验一下：程序循环嵌套</h2><div class="two-col" style="align-items:start"><div><div class="quiz" data-answer="a"><p style="font-weight:900;margin-bottom:8px">1. 外层循环for i in range(n-1)控制？</p><button class="choice" data-v="a">A. 排序轮数</button><button class="choice" data-v="b">B. 比较次数</button><button class="choice" data-v="c">C. 交换操作</button><button class="choice" data-v="d">D. 输出结果</button></div><div class="quiz" data-answer="c"><p style="font-weight:900;margin-bottom:8px">2. range(n-i-1)中-i代表什么？</p><button class="choice" data-v="a">A. Python语法要求</button><button class="choice" data-v="b">B. 程序员写错了</button><button class="choice" data-v="c">C. 已归位的数不用再比</button><button class="choice" data-v="d">D. 让程序更快</button></div></div><div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">3. i=2时，range(n-i-1)中n=6？</p><button class="choice" data-v="a">A. range(5)</button><button class="choice" data-v="b">B. range(3)</button><button class="choice" data-v="c">C. range(4)</button><button class="choice" data-v="d">D. range(2)</button></div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">4. 10个数外层循环范围是？</p><button class="choice" data-v="a">A. range(10)</button><button class="choice" data-v="b">B. range(9)</button><button class="choice" data-v="c">C. range(8)</button><button class="choice" data-v="d">D. range(11)</button></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">过渡引导</span><h2>从代码理解到综合实战</h2><div class="two-col" style="align-items:center"><p style="font-size:22px;font-weight:bold;line-height:1.8">程序逻辑已掌握！现在把所有知识融会贯通——去活动四当一名<strong>排序工程师</strong>，面对全新数据独立完成完整的冒泡排序全流程！</p><div class="card discovery" style="text-align:center"><div class="icon" style="font-size:48px">🏆</div><h3>下一站：活动四</h3><p>排序工程师——综合闯关挑战！</p></div></div></article>
+</div></section>
+
+<!-- 环节8：活动四 -->
+<section class="stage" data-title="活动四" data-icon="🏆" data-kind="activity"><div class="activity-shell"><div class="activity-brief"><div><h2>🏆 活动四：排序工程师——综合闯关挑战</h2><p>认知任务：面对新数据[8,3,11,5,2,9]，独立完成完整的冒泡排序全过程，并回答综合问题验证理解。</p></div><div class="brief-card"><b>活动中要抓</b>能否独立完成？每一步是否正确？总比较次数对不对？</div><div class="activity-actions"><button onclick="markActivityDone(7)">标记活动完成</button><button onclick="askIframe()">收集活动进度</button></div></div><iframe data-src="活动四：第19课 冒泡排序齐体验 - 排序工程师.html" title="排序工程师"></iframe></div></section>
+
+<!-- 环节9：讲解四 -->
+<section class="stage theme-green" data-title="讲解四" data-icon="📖" data-kind="native"><div class="rich-layout">
+<article class="stage-page active page-center"><div class="explain-layout"><div class="explain-top"><span class="eyebrow" style="background:#f0fdfa;color:#0f766e">活动四证据回收</span><h2>一轮操作→多轮递减→程序实现 = 冒泡排序完整体系！</h2><p class="conclusion">冒泡排序全流程 = 相邻比较+条件交换+最大归位+多轮递减+循环嵌套。</p></div><div class="explain-body"><div><p style="font-size:18px;line-height:1.8;margin-bottom:20px">活动四中你独立完成了[8,3,11,5,2,9]的排序：</p><p style="font-size:18px;line-height:1.8;font-weight:bold;color:#0f766e">第1轮5次→11归位→[3,8,5,2,9,<b>11</b>]<br>第2轮4次→9归位→[3,5,2,8,<b>9,11</b>]<br>第3轮3次→8归位→[3,2,5,<b>8,9,11</b>]<br>第4轮2次→5归位→[2,3,<b>5,8,9,11</b>]<br>第5轮1次→3归位→[<b>2,3,5,8,9,11</b>]</p><p style="font-size:18px;line-height:1.8;margin-top:16px">总共5轮，15次比较，完美！</p></div><div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage9_full.png"><div class="icon">🫧</div><b>img_stage9_full.png</b><code>冒泡排序完整流程图：一轮→多轮→程序，三合一</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow" style="background:#f0fdfa;color:#0f766e">完整算法伪代码</span><h2>冒泡排序完整结构一览</h2><table class="data-table"><thead><tr><th>步骤</th><th>伪代码</th><th>说明</th></tr></thead><tbody><tr><td>1. 外层循环</td><td style="font-family:monospace;font-size:14px">for i in range(len(data)-1):</td><td>控制轮数N-1</td></tr><tr><td>2. 内层循环</td><td style="font-family:monospace;font-size:14px">  for j in range(len(data)-i-1):</td><td>每轮比较次数递减</td></tr><tr><td>3. 比较判断</td><td style="font-family:monospace;font-size:14px">    if data[j] > data[j+1]:</td><td>左>右？</td></tr><tr><td>4. 交换</td><td style="font-family:monospace;font-size:14px">      data[j],data[j+1]=data[j+1],data[j]</td><td>交换相邻位置</td></tr></tbody></table></article>
+<article class="stage-page page-center"><span class="eyebrow" style="background:#f0fdfa;color:#0f766e">数据规模对比</span><h2>不同数据量对应多少轮、多少次？</h2><table class="data-table"><thead><tr><th>数据个数</th><th>需要轮数</th><th>总比较次数</th><th>公式</th></tr></thead><tbody><tr><td>5个数</td><td>4轮</td><td>10次</td><td>5×4÷2</td></tr><tr><td>6个数</td><td>5轮</td><td>15次</td><td>6×5÷2</td></tr><tr><td>8个数</td><td>7轮</td><td>28次</td><td>8×7÷2</td></tr><tr><td>10个数</td><td>9轮</td><td>45次</td><td>10×9÷2</td></tr></tbody></table><p style="text-align:center;margin-top:20px;font-size:18px;font-weight:bold;color:#0f766e">公式：N个数→N-1轮，总比较=N×(N-1)÷2</p></article>
+<article class="stage-page page-center"><span class="eyebrow" style="background:#f0fdfa;color:#0f766e">过渡到总结</span><h2>冒泡排序全貌——从操作到代码的完美拼图</h2><div class="two-col" style="align-items:center"><div class="card discovery" style="text-align:center"><div class="icon" style="font-size:48px">🎯</div><p style="font-size:20px;font-weight:bold">冒泡排序告诉我们：好的算法既有清晰的操作步骤，又有优雅的程序实现。理解算法与代码的对应关系，就是编程思维的核心！</p></div><p style="font-size:22px;font-weight:bold;line-height:1.8;color:#0f766e">一轮归位→多轮递减→循环嵌套。三个层次环环相扣，构成了冒泡排序从操作到代码的完整知识体系！</p></div></article>
+</div></section>
+
+<!-- 环节10：总结 -->
+<section class="stage theme-blue" data-title="总结拓展" data-icon="📚" data-kind="native"><div class="rich-layout">
+<article class="stage-page active page-center"><span class="eyebrow">核心概括</span><h2 style="text-align:center">冒泡排序(2)：多轮递减+循环嵌套，全流程掌握</h2><div class="def-box"><div class="def-term">冒泡排序</div><div class="def-desc">相邻比较→条件交换→最大归位→多轮递减→循环嵌套。N个数需N-1轮，总比较N×(N-1)÷2次。程序中外层控制轮数，内层控制比较，range(n-i-1)逐轮缩小。</div></div><div class="two-col" style="align-items:center;margin-top:20px"><div><p style="font-size:20px;font-weight:bold">通过四个活动掌握了：</p><ul style="font-size:19px;font-weight:bold;padding-left:20px"><li style="color:#2563eb;margin-bottom:12px">一轮归位：相邻比较→最大值浮到最后</li><li style="color:#c2410c;margin-bottom:12px">多轮递减：每轮范围缩小1，比较次数5→4→3→2→1</li><li style="color:#2563eb;margin-bottom:12px">程序实现：外层range(n-1)，内层range(n-i-1)</li><li style="color:#0f766e">数据公式：N×(N-1)÷2，任意规模通用</li></ul></div><div class="img-placeholder" data-src="assets/img_stage10_summary.png" style="min-height:300px"><div class="icon">🧾</div><b>img_stage10_summary.png</b><code>全课知识地图：四色分支汇聚</code></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">知识脉络梳理</span><h2 style="text-align:center">冒泡排序进阶知识全景图</h2><div class="k-map"><div class="k-root">🫧 冒泡排序进阶 = 一轮归位→多轮递减→程序实现→循环嵌套</div><div style="width:2px;height:24px;background:#cbd5e1;position:relative;z-index:1"></div><div class="k-branches"><div class="k-branch blue"><b class="hl-blue">1. 一轮归位</b><p>相邻比较<br>最大值浮到最后</p></div><div class="k-branch orange"><b class="hl-orange">2. 多轮递减</b><p>N-1轮完成<br>比较逐轮减1</p></div><div class="k-branch blue"><b class="hl-blue">3. 程序实现</b><p>外层控制轮数<br>Python i in range</p></div><div class="k-branch green"><b class="hl-green">4. 循环嵌套</b><p>内层range(n-i-1)<br>逐轮缩小范围</p></div></div><div style="width:2px;height:24px;background:#cbd5e1;position:relative;z-index:1;margin-top:20px"></div><div class="k-root" style="background:linear-gradient(135deg,#1E88E5,#1565C0)">✨ 核心公式：N个数→N-1轮，总比较=N×(N-1)÷2次</div></div></article>
+<article class="stage-page page-center"><div style="max-width:900px;margin:0 auto;width:100%"><span class="eyebrow">课后作业</span><h2 style="text-align:center">冒泡排序进阶：课后挑战</h2><div class="hw-list"><div class="hw-item"><div class="hw-level l1">⭐<br>基础</div><div class="hw-content"><p><strong>逐轮追踪：</strong>用冒泡排序将[9,4,7,2,6,1]从小到大排好，写出<b class="hl-blue">每一轮的比较步骤和归位结果</b>。</p></div></div><div class="hw-item"><div class="hw-level l2">⭐⭐<br>进阶</div><div class="hw-content"><p><strong>代码翻译：</strong>读懂Python冒泡排序程序，说明<b class="hl-orange">外层循环和内层循环各自的作用</b>，解释<b class="hl-orange">range(n-i-1)中-i的含义</b>。</p></div></div><div class="hw-item"><div class="hw-level l3">⭐⭐⭐<br>挑战</div><div class="hw-content"><p><strong>公式应用：</strong>用冒泡排序排12个数，<b class="hl-green">需要多少轮？共比较多少次</b>？如果改成20个数呢？写出通用公式并计算。</p></div></div></div><button class="tool-btn" style="height:60px;background:linear-gradient(135deg,#1E88E5,#1565C0);color:white;border:0;margin-top:40px;width:100%;font-size:22px;border-radius:18px;box-shadow:0 12px 24px rgba(30,136,229,.3)" onclick="celebrate()">🫧 完成本课通关 🫧</button></div></article>
+</div></section></main>
+<button class="side-nav right" onclick="sideMove(1)">›</button>
+<div class="music-spectrum"><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div></div>
+<div class="pager" id="pager"></div><div class="toast" id="toast"></div><canvas class="confetti" id="confetti"></canvas></div>
+<script>const stageMeta=[["🎬","导入"],["🔍","活动一"],["📖","讲解一"],["🔄","活动二"],["📖","讲解二"],["💻","活动三"],["📖","讲解三"],["🏆","活动四"],["📖","讲解四"],["📚","总结"]];let stageIndex=0,pageIndex=0,mode="slide";const completed=new Set();function buildProgress(){document.getElementById("progress").innerHTML=stageMeta.map((m,i)=>`<button class="node ${i===stageIndex?"active":""} ${completed.has(i)?"done":""}" onclick="goStage(${i})"><b>${m[0]}</b><span>${m[1]}</span></button>`).join("")}function stages(){return Array.from(document.querySelectorAll(".stage"))}function currentStage(){return stages()[stageIndex]}function pages(){return Array.from(currentStage().querySelectorAll(".stage-page"))}function render(){stages().forEach((s,i)=>{s.classList.toggle("active",i===stageIndex);s.hidden=i!==stageIndex;s.style.display=i===stageIndex?"block":"none"});if(currentStage().dataset.kind==="activity")loadIframe();updatePages();updatePager();buildProgress();bindQuizzes();checkImages()}function goStage(i){completed.add(stageIndex);stageIndex=Math.max(0,Math.min(stages().length-1,i));pageIndex=0;render();toast("进入："+currentStage().dataset.title)}function moveStage(delta){goStage(stageIndex+delta)}function sideMove(delta){if(mode==="scroll"){document.getElementById("viewport").scrollBy({top:delta*440,behavior:"smooth"});return}const ps=pages();if(ps.length){const next=pageIndex+delta;if(next>=0&&next<ps.length){setPage(next);return}}moveStage(delta)}function setPage(i){const ps=pages();if(!ps.length)return;pageIndex=Math.max(0,Math.min(ps.length-1,i));updatePages();updatePager()}function updatePages(){const ps=pages();if(!ps.length)return;if(pageIndex>=ps.length)pageIndex=ps.length-1;if(pageIndex<0)pageIndex=0;ps.forEach((p,i)=>{const show=mode==="scroll"||i===pageIndex;p.classList.toggle("active",show);p.hidden=!show;p.style.display=show?"block":"none"})}function updatePager(){const pager=document.getElementById("pager"),ps=pages();if(mode==="scroll"||!ps.length){pager.style.display="none";return}pager.style.display="flex";const dots=ps.map((_,i)=>{let cls="dot";if(i===pageIndex)cls="dot current";else if(i<pageIndex)cls="dot seen";return`<button class="${cls}" onclick="setPage(${i})"></button>`}).join("");pager.innerHTML=`<button class="page-btn" onclick="setPage(${pageIndex-1})">◀</button>${dots}<button class="page-btn" onclick="setPage(${pageIndex+1})">▶</button>`}function bindQuizzes(){document.querySelectorAll(".quiz").forEach(q=>{const ans=q.dataset.answer;q.querySelectorAll(".choice").forEach(b=>{if(b.dataset.v===ans){b.classList.add("correct");b.style.pointerEvents="none"}else{b.classList.add("wrong");b.style.pointerEvents="none"}})})}function loadIframe(){const s=currentStage();const ifr=s.querySelector("iframe");if(ifr&&!ifr.src&&ifr.dataset.src){ifr.src=ifr.dataset.src;toast("正在加载活动……")}}function markActivityDone(idx){completed.add(idx);goStage(idx+1);toast("✅ 活动完成！进入讲解环节")}function askIframe(){toast("活动进行中，请在iframe内操作")}function toggleMode(){mode=mode==="slide"?"scroll":"slide";document.getElementById("modeBtn").textContent=mode==="slide"?"📖 幻灯片":"📜 滚屏";document.getElementById("app").classList.toggle("scroll-mode",mode==="scroll");updatePager();updatePages();toast(mode==="scroll"?"已切换为滚屏模式":"已切换为幻灯片模式")}function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._tid);t._tid=setTimeout(()=>{t.style.display="none"},2000)}function celebrate(){const c=document.getElementById("confetti"),ctx=c.getContext("2d");c.width=window.innerWidth;c.height=window.innerHeight;let particles=[],frame=0;for(let i=0;i<180;i++){particles.push({x:Math.random()*c.width,y:Math.random()*c.height*-0.5,r:Math.random()*6+2,color:["#1E88E5","#FB8C00","#43A047","#FDD835","#fb7185","#a78bfa"][i%6],vy:Math.random()*5+2,vx:Math.random()*3-1.5,w:Math.random()*0.05+0.02})}function draw(){ctx.clearRect(0,0,c.width,c.height);particles.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=p.color;ctx.fill();p.y+=p.vy;p.x+=p.vx;p.vy+=0.06;p.r=Math.max(0.3,p.r-p.w);if(p.y>c.height+20)p.y=-20,p.x=Math.random()*c.width,p.r=Math.random()*6+2});frame++;if(frame<180)requestAnimationFrame(draw)}draw();toast("🎉 恭喜完成第19课！多轮冒泡排序已通关！")}function checkImages(){
+  document.querySelectorAll('.img-placeholder').forEach(box=>{
+    if(box.dataset.checked)return;
+    box.dataset.checked='1';
+    const src=box.dataset.src;
+    if(!src)return;
+    const img=new Image();
+    img.onload=()=>{
+      box.style.aspectRatio=img.naturalWidth/img.naturalHeight;
+      box.style.minHeight='0';
+      box.style.padding='0';
+      box.innerHTML='<img src="'+src+'" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:18px;display:block">';
+    };
+    img.onerror=()=>{console.log('图片未找到',src)};
+    img.src=src;
+  });
+}
+document.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")sideMove(-1);if(e.key==="ArrowRight")sideMove(1);if(e.key==="Home")goStage(0);if(e.key==="End")goStage(stages().length-1)});render()</script>
+</body>
+</html>

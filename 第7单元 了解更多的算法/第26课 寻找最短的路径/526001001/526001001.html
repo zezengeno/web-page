@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>路径大挑战：枚举法的困境</title>
+<style>
+  :root { --primary: #FF8C42; --primary-light: #FFF3E0; --primary-dark: #E67E22; --bg: #FFFaf5; --text: #333; }
+  body { background: linear-gradient(135deg, var(--bg), #FFE8D6); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; color: var(--text); line-height: 1.6; user-select: none; }
+  .container { max-width: 1000px; margin: 0 auto; }
+  .card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(255,140,66,0.1); border: 1px solid rgba(255,140,66,0.2); margin-bottom: 20px; }
+  
+  .header { text-align: center; margin-bottom: 30px; }
+  .header h1 { color: var(--primary-dark); font-size: 28px; margin: 0 0 10px 0; }
+  .header p { color: #666; margin: 0; }
+  
+  .tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .tab { padding: 10px 20px; border-radius: 20px; background: #eee; color: #888; font-weight: bold; cursor: pointer; transition: 0.3s; border: 2px solid transparent; }
+  .tab.active { background: var(--primary-light); color: var(--primary-dark); border-color: var(--primary); }
+  .tab.completed { background: #E8F5E9; color: #2E7D32; border-color: #4CAF50; }
+  
+  .hint-box { background: var(--primary-light); border-left: 4px solid var(--primary); padding: 12px 20px; border-radius: 0 12px 12px 0; font-weight: bold; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;}
+  
+  .phase { display: none; animation: fadeIn 0.5s; }
+  .phase.active { display: block; }
+  
+  .btn-primary { display: inline-block; padding: 12px 28px; border-radius: 14px; font-weight: bold; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; transition: all 0.3s; }
+  .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(255,140,66,0.4); }
+  .btn-primary:disabled { background: #ccc; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn-secondary { background: white; color: var(--primary); border: 2px solid var(--primary); padding: 8px 20px; border-radius: 12px; cursor: pointer; font-weight: bold; transition: 0.3s;}
+  .btn-secondary:hover { background: var(--primary-light); }
+
+  /* Map Styles */
+  .map-container { position: relative; width: 400px; height: 400px; margin: 0 auto 30px; background: #fafafa; border-radius: 16px; border: 2px dashed #ddd; overflow: hidden; transition: 0.5s; }
+  .map-container.large { width: 450px; height: 450px; }
+  .map-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+  .edge { stroke: #ddd; stroke-width: 6; stroke-linecap: round; transition: 0.3s; cursor: pointer; pointer-events: auto; }
+  .edge:hover { stroke: #FFCC80; stroke-width: 8; }
+  .edge.selected { stroke: var(--primary); stroke-width: 8; }
+  .edge-label { fill: #888; font-size: 14px; font-weight: bold; user-select: none; }
+  
+  .node { position: absolute; width: 46px; height: 46px; background: white; border: 3px solid #ccc; border-radius: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; transition: 0.3s; z-index: 10; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+  .node:hover { border-color: var(--primary); transform: translate(-50%, -50%) scale(1.1); }
+  .node.start { border-color: #4CAF50; background: #E8F5E9; }
+  .node.end { border-color: #F44336; background: #FFEBEE; }
+  .node-name { position: absolute; top: 50px; font-size: 12px; color: #555; white-space: nowrap; font-weight: bold; background: rgba(255,255,255,0.8); padding: 2px 6px; border-radius: 4px;}
+  
+  /* Quiz Styles */
+  .quiz-group { margin-bottom: 20px; background: #fdfdfd; padding: 15px; border-radius: 12px; border: 1px solid #eee; }
+  .quiz-title { font-weight: bold; margin-bottom: 10px; }
+  .quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+  .quiz-opt { padding: 10px 15px; border: 2px solid #ddd; border-radius: 10px; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 10px;}
+  .quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+  .quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+  .quiz-opt.correct { border-color: #4CAF50; background: #4CAF50; color: white; }
+  .quiz-opt.wrong { border-color: #F44336; background: #F44336; color: white; }
+
+  /* Interactive Elements */
+  .bubble-trigger { display: inline-block; min-width: 60px; border-bottom: 2px dashed var(--primary); color: var(--primary); cursor: pointer; text-align: center; padding: 0 10px; font-weight: bold;}
+  .bubble-menu { position: absolute; background: white; border: 2px solid var(--primary); border-radius: 12px; padding: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index: 100; display: none; flex-direction: column; gap: 5px; animation: scaleIn 0.2s; }
+  .bubble-item { padding: 8px 15px; border-radius: 8px; cursor: pointer; background: #f9f9f9; }
+  .bubble-item:hover { background: var(--primary-light); color: var(--primary-dark); }
+  
+  .intruder-card { padding: 15px; border: 2px solid #ddd; border-radius: 12px; cursor: pointer; text-align: center; transition: 0.3s; background: white; font-weight: bold; }
+  .intruder-card:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+  .intruder-card.found { background: #4CAF50; color: white; border-color: #4CAF50; animation: pulse 1s infinite; }
+  .intruder-card.wrong { background: #F44336; color: white; border-color: #F44336; animation: shake 0.5s; }
+
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 12px 24px; border-radius: 30px; font-size: 16px; z-index: 9999; display: none; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+  .hidden { display: none !important; }
+  .flex-center { display: flex; justify-content: center; gap: 15px; margin-top: 20px;}
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-5px); } 40%,80% { transform: translateX(5px); } }
+  @keyframes scaleIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(76, 175, 80, 0); } 100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); } }
+  @keyframes pulseBtn { 0% { box-shadow: 0 0 0 0 rgba(255, 140, 66, 0.6); } 70% { box-shadow: 0 0 0 15px rgba(255, 140, 66, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 140, 66, 0); } }
+  .pulse-btn { animation: pulseBtn 2s infinite !important; }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast">提示信息</div>
+
+<div class="container">
+  <div class="header">
+    <h1>🗺️ 第26课 活动1：路径大挑战：枚举法的困境</h1>
+    <p>目标：体验寻找所有的路线，发现当地图变大时，路线数量会爆炸！</p>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <div class="tab active" onclick="if(cp>=1) goPhase(1)">阶段一：动手探索</div>
+    <div class="tab" onclick="if(cp>=2) goPhase(2)">阶段二：发现规律</div>
+    <div class="tab" onclick="if(cp>=3) goPhase(3)">阶段三：归纳验证</div>
+    <div class="tab" onclick="if(cp>=4) goPhase(4)">阶段四：迁移应用</div>
+  </div>
+
+  <!-- Phase 1 -->
+  <div id="phase1" class="phase active">
+    <div class="hint-box">
+      <span id="p1-hint">🎯 任务1：观察地图，点击任意3个地点了解位置。</span>
+      <div id="p1-stats" class="hidden">已找路线：<strong style="color:var(--primary);font-size:20px" id="pathCount">0/6</strong> 条</div>
+    </div>
+    
+    <div class="card">
+      <div id="map" class="map-container">
+        <svg class="map-svg" id="map-svg"></svg>
+        <div id="nodes-container"></div>
+      </div>
+      
+      <div class="flex-center">
+        <button class="btn-primary hidden" id="btn-submit-path" onclick="submitCurrentPath()">提交当前路线</button>
+        <button class="btn-primary hidden" id="btn-next-round" onclick="nextRound()">进入下一挑战</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 2 -->
+  <div id="phase2" class="phase">
+    <div class="hint-box">🎯 任务：对比数据，找出规律，完成填空。</div>
+    <div class="card">
+      <table style="width:100%; border-collapse: collapse; margin-bottom: 20px; text-align: center;">
+        <tr style="background:var(--primary-light); border-bottom:2px solid var(--primary);">
+          <th style="padding:10px;">对比维度</th><th>2x2网格(9个点)</th><th>3x3网格(16个点)</th><th>4x4网格(25个点)</th>
+        </tr>
+        <tr><td style="padding:10px;border-bottom:1px solid #eee;">路径数量</td><td style="border-bottom:1px solid #eee;">6条</td><td style="border-bottom:1px solid #eee;color:red;font-weight:bold;">20条</td><td style="border-bottom:1px solid #eee;color:red;font-weight:bold;">70条</td></tr>
+        <tr><td style="padding:10px;border-bottom:1px solid #eee;">耗时估计</td><td style="border-bottom:1px solid #eee;">约1分钟</td><td style="border-bottom:1px solid #eee;">约5分钟</td><td style="border-bottom:1px solid #eee;">约20分钟</td></tr>
+      </table>
+      
+      <div id="p2-q1" class="quiz-group">
+        <div class="quiz-title">1. 当地图上的地点增加时，路径的数量会？</div>
+        <div class="quiz-opts">
+          <div class="quiz-opt" onclick="selP2(1, 'A', this)">A. 保持不变</div>
+          <div class="quiz-opt" onclick="selP2(1, 'B', this)">B. 缓慢增加</div>
+          <div class="quiz-opt" onclick="selP2(1, 'C', this, true)">C. 迅速增加（指数增长）</div>
+        </div>
+      </div>
+      <div id="p2-q2" class="quiz-group hidden">
+        <div class="quiz-title">2. 用枚举法找最短路径，最大的问题是？</div>
+        <div class="quiz-opts">
+          <div class="quiz-opt" onclick="selP2(2, 'A', this)">A. 计算不够准确</div>
+          <div class="quiz-opt" onclick="selP2(2, 'B', this, true)">B. 容易遗漏路径且耗时</div>
+          <div class="quiz-opt" onclick="selP2(2, 'C', this)">C. 只能用于小地图</div>
+        </div>
+      </div>
+      <div id="p2-q3" class="quiz-group hidden">
+        <div class="quiz-title">3. 我们需要一种怎样的方法？</div>
+        <div class="quiz-opts">
+          <div class="quiz-opt" onclick="selP2(3, 'A', this)">A. 更复杂的方法</div>
+          <div class="quiz-opt" onclick="selP2(3, 'B', this, true)">B. 更聪明、不遗漏的方法</div>
+        </div>
+      </div>
+      <div class="flex-center"><button class="btn-primary hidden" id="btn-p2-next" onclick="completePhase(2)">验证规律</button></div>
+    </div>
+  </div>
+
+  <!-- Phase 3 -->
+  <div id="phase3" class="phase">
+    <div class="hint-box">🎯 任务：完成气泡填空，并排除错误说法。</div>
+    <div class="card">
+      <div class="quiz-group">
+        <div class="quiz-title">1. 气泡填空</div>
+        <p style="font-size: 18px;">用枚举法找最短路径时，随着地点增加，路径数量会 <span class="bubble-trigger" id="bubble1" onclick="showBubble(1, event)">[点击选择]</span>。</p>
+        <p style="font-size: 18px;" id="q3-2-wrap" class="hidden">枚举法在地图有 <span class="bubble-trigger" id="bubble2" onclick="showBubble(2, event)">[点击选择]</span> 个地点时仍然可行，但再多就很困难了。</p>
+      </div>
+      
+      <div id="q3-3-wrap" class="quiz-group hidden">
+        <div class="quiz-title">2. 排除入侵者：下面哪个【不是】枚举法的问题？请点击它！</div>
+        <div class="grid-4">
+          <div class="intruder-card" onclick="checkIntruder(this, false)">很耗费时间</div>
+          <div class="intruder-card" onclick="checkIntruder(this, false)">容易遗漏路径</div>
+          <div class="intruder-card" onclick="checkIntruder(this, true)">一定能找到最优解</div>
+          <div class="intruder-card" onclick="checkIntruder(this, false)">地图越大越难操作</div>
+        </div>
+      </div>
+      <div class="flex-center"><button class="btn-primary hidden" id="btn-p3-next" onclick="completePhase(3)">前往实际应用</button></div>
+    </div>
+  </div>
+
+  <!-- Phase 4 -->
+  <div id="phase4" class="phase">
+    <div class="hint-box">🎯 任务：解决秋游路线规划问题！</div>
+    <div class="card">
+      <div style="background:#FFF9C4; padding:15px; border-radius:12px; margin-bottom:20px;">
+        <strong>🏞️ 场景：秋游路线规划</strong><br>
+        如果地图扩大到4x4网格（25个点），有上坡下坡导致时间不同。只有30分钟准备时间...
+      </div>
+      <div class="quiz-group">
+        <div class="quiz-title">1. 用枚举法找4x4的最短路径会怎样？</div>
+        <div class="quiz-opts">
+          <div class="quiz-opt" onclick="selP4(1, 'A', this)">A. 依然很快</div>
+          <div class="quiz-opt" onclick="selP4(1, 'B', this, true)">B. 非常耗时，路径达70条，容易遗漏</div>
+        </div>
+      </div>
+      <div id="p4-q2" class="quiz-group hidden">
+        <div class="quiz-title">2. 哪种情况最适合用枚举法？</div>
+        <div class="quiz-opts">
+          <div class="quiz-opt" onclick="selP4(2, 'A', this)">A. 北京到广州火车路线</div>
+          <div class="quiz-opt" onclick="selP4(2, 'B', this, true)">B. 教室到操场只有2条路可选</div>
+          <div class="quiz-opt" onclick="selP4(2, 'C', this)">C. 送100个快递的最优路线</div>
+        </div>
+      </div>
+      <div id="p4-q3" class="quiz-group hidden">
+        <div class="quiz-title">3. 枚举法的核心问题是？</div>
+        <div class="quiz-opts">
+          <div class="quiz-opt" onclick="selP4(3, 'A', this, true)">A. 地点增多时路径爆炸，易漏</div>
+          <div class="quiz-opt" onclick="selP4(3, 'B', this)">B. 只能用于步行</div>
+        </div>
+      </div>
+      <div class="flex-center"><button class="btn-primary hidden" id="btn-p4-next" onclick="completeActivity()">完成活动</button></div>
+    </div>
+  </div>
+
+  <div id="finalAward" class="card hidden" style="text-align: center; background: linear-gradient(135deg, #FFD54F, #FFB300); color: #fff;">
+    <h2 style="font-size:32px; margin:0 0 10px 0;">🎉 恭喜通关！</h2>
+    <p style="font-size: 18px;">💡 枚举法的局限：路径数量爆炸，耗时且易漏。<br>下一步：我们将学习把大问题拆成小问题的"问题分解法"！</p>
+  </div>
+</div>
+
+<!-- Bubble Menus -->
+<div id="menu1" class="bubble-menu">
+  <div class="bubble-item" onclick="selectBubble(1, '减少', false)">减少</div>
+  <div class="bubble-item" onclick="selectBubble(1, '迅速增加', true)">迅速增加</div>
+  <div class="bubble-item" onclick="selectBubble(1, '保持不变', false)">保持不变</div>
+</div>
+<div id="menu2" class="bubble-menu">
+  <div class="bubble-item" onclick="selectBubble(2, '4', false)">4</div>
+  <div class="bubble-item" onclick="selectBubble(2, '9', true)">9 (2x2网格)</div>
+  <div class="bubble-item" onclick="selectBubble(2, '25', false)">25</div>
+</div>
+
+<script>
+// Data Tracking & State
+let ast = Date.now(), il = [];
+let cp = 1, cr = 1, foundRounds = new Set([1]);
+let mapData = {
+  nodes: [
+    {id:'A', r:0, c:0, emoji:'🏠', name:'家'}, {id:'B', r:0, c:1, emoji:'📚', name:'书店'}, {id:'C', r:0, c:2, emoji:'🎮', name:'游戏厅'},
+    {id:'D', r:1, c:0, emoji:'🏪', name:'便利店'}, {id:'E', r:1, c:1, emoji:'🏛️', name:'博物馆'}, {id:'F', r:1, c:2, emoji:'☕', name:'咖啡馆'},
+    {id:'G', r:2, c:0, emoji:'🌳', name:'公园'}, {id:'H', r:2, c:1, emoji:'🏥', name:'医院'}, {id:'I', r:2, c:2, emoji:'🏫', name:'学校'}
+  ],
+  edges: [
+    {id:'e1', from:'A', to:'B', val:3}, {id:'e2', from:'B', to:'C', val:2},
+    {id:'e3', from:'A', to:'D', val:2}, {id:'e4', from:'B', to:'E', val:1}, {id:'e5', from:'C', to:'F', val:2},
+    {id:'e6', from:'D', to:'E', val:3}, {id:'e7', from:'E', to:'F', val:2},
+    {id:'e8', from:'D', to:'G', val:3}, {id:'e9', from:'E', to:'H', val:1}, {id:'e10', from:'F', to:'I', val:1},
+    {id:'e11', from:'G', to:'H', val:3}, {id:'e12', from:'H', to:'I', val:3}
+  ]
+};
+
+let clickedNodes = new Set();
+let currentPathEdges = [];
+let foundPaths = new Set();
+let p2Ans = {}, p4Ans = {};
+let p3State = { b1:false, b2:false, intruder:false };
+
+function li(action, target, value) {
+  il.push({ timestamp: Math.floor((Date.now() - ast)/1000), action, target, value });
+}
+
+function showToast(msg, isErr=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block'; t.style.background = isErr ? '#F44336' : '#4CAF50';
+  t.style.animation = isErr ? 'shake 0.5s' : 'fadeIn 0.3s';
+  setTimeout(() => t.style.display='none', 2500);
+}
+
+function goPhase(p) {
+  cp = p;
+  document.querySelectorAll('.phase').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach((el, i) => {
+    el.classList.remove('active');
+    if(i+1 < p) el.classList.add('completed');
+  });
+  document.getElementById('phase'+p).classList.add('active');
+  document.querySelectorAll('.tab')[p-1].classList.add('active');
+  li('switch_phase', p, null);
+}
+
+function completePhase(p) {
+  li('complete_phase', p, null);
+  showToast('✅ 阶段完成，解锁下一阶段！');
+  goPhase(p+1);
+}
+
+// Rendering Map
+function renderMap(gridSize) {
+  const container = document.getElementById('nodes-container');
+  const svg = document.getElementById('map-svg');
+  container.innerHTML = ''; svg.innerHTML = '';
+  
+  let w = gridSize === 2 ? 400 : 450;
+  document.getElementById('map').className = `map-container ${gridSize===3?'large':''}`;
+  let step = w / (gridSize);
+  let offset = step / 2;
+
+  // Render edges
+  mapData.edges.forEach(e => {
+    let n1 = mapData.nodes.find(n=>n.id===e.from), n2 = mapData.nodes.find(n=>n.id===e.to);
+    let x1 = offset + n1.c*step, y1 = offset + n1.r*step, x2 = offset + n2.c*step, y2 = offset + n2.r*step;
+    
+    let line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', x1); line.setAttribute('y1', y1); line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+    line.setAttribute('class', 'edge'); line.id = 'edge-'+e.id;
+    if(cr===2) line.onclick = () => handleEdgeClick(e.id);
+    svg.appendChild(line);
+
+    let text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', (x1+x2)/2); text.setAttribute('y', (y1+y2)/2 - 5);
+    text.setAttribute('class', 'edge-label'); text.setAttribute('text-anchor', 'middle');
+    text.textContent = e.val;
+    svg.appendChild(text);
+  });
+
+  // Render nodes
+  mapData.nodes.forEach(n => {
+    let x = offset + n.c*step, y = offset + n.r*step;
+    let d = document.createElement('div');
+    d.className = `node ${n.id==='A'?'start':''} ${n.id==='I'?'end':''}`;
+    d.style.left = x+'px'; d.style.top = y+'px';
+    d.innerHTML = `${n.emoji}<div class="node-name">${n.id} ${n.name}</div>`;
+    d.onclick = () => handleNodeClick(n.id);
+    container.appendChild(d);
+  });
+}
+
+// Phase 1 Logic
+function handleNodeClick(id) {
+  if(cr !== 1) return;
+  clickedNodes.add(id);
+  let n = mapData.nodes.find(x=>x.id===id);
+  showToast(`📍 这是 ${n.name} (${n.id}点)`);
+  li('click_node', id, null);
+  if(clickedNodes.size >= 3) {
+    document.getElementById('btn-next-round').classList.remove('hidden');
+    document.getElementById('btn-next-round').classList.add('pulse-btn');
+    document.getElementById('p1-hint').innerHTML = '✅ 很好！你已熟悉地图。<br>点击"进入下一挑战"';
+  }
+}
+
+function handleEdgeClick(eid) {
+  if(cr !== 2) return;
+  let edgeEl = document.getElementById('edge-'+eid);
+  let edgeData = mapData.edges.find(e=>e.id===eid);
+  
+  if(currentPathEdges.includes(eid)) {
+    // 允许撤销最后一个
+    if(currentPathEdges[currentPathEdges.length-1] === eid) {
+      currentPathEdges.pop();
+      edgeEl.classList.remove('selected');
+      updateSubmitBtn();
+    } else showToast('请从最后一步撤销', true);
+    return;
+  }
+
+  // 验证连通性
+  let lastNode = currentPathEdges.length === 0 ? 'A' : mapData.edges.find(e=>e.id===currentPathEdges[currentPathEdges.length-1]).to;
+  if(edgeData.from !== lastNode) {
+    showToast(`⛔ 路线必须连贯！当前在点 ${lastNode}，只能向右或向下。`, true);
+    return;
+  }
+
+  currentPathEdges.push(eid);
+  edgeEl.classList.add('selected');
+  li('click_edge', eid, null);
+  updateSubmitBtn();
+}
+
+function updateSubmitBtn() {
+  let lastNode = currentPathEdges.length > 0 ? mapData.edges.find(e=>e.id===currentPathEdges[currentPathEdges.length-1]).to : 'A';
+  let btn = document.getElementById('btn-submit-path');
+  if(lastNode === 'I') {
+    btn.classList.remove('hidden');
+    btn.classList.add('pulse-btn');
+    showToast('🎉 到达学校！请点击提交路线。');
+  } else {
+    btn.classList.add('hidden');
+    btn.classList.remove('pulse-btn');
+  }
+}
+
+function submitCurrentPath() {
+  let pathStr = currentPathEdges.join('-');
+  if(foundPaths.has(pathStr)) {
+    showToast('⚠️ 这条路线你已经找过了，试试别的！', true);
+  } else {
+    foundPaths.add(pathStr);
+    let time = currentPathEdges.reduce((sum, eid) => sum + mapData.edges.find(e=>e.id===eid).val, 0);
+    showToast(`✅ 发现新路线！用时 ${time} 分钟`);
+    document.getElementById('pathCount').textContent = `${foundPaths.size}/6`;
+    li('find_path', pathStr, time);
+  }
+  
+  // 重置画布
+  currentPathEdges = [];
+  document.querySelectorAll('.edge').forEach(el => el.classList.remove('selected'));
+  document.getElementById('btn-submit-path').classList.add('hidden');
+
+  if(foundPaths.size >= 4) {
+    document.getElementById('p1-hint').innerHTML = '✅ 你太棒了！手动找路线是不是很累？<br>点击"进入下一挑战"';
+    document.getElementById('btn-next-round').classList.remove('hidden');
+    document.getElementById('btn-next-round').classList.add('pulse-btn');
+  }
+}
+
+function nextRound() {
+  cr++;
+  document.getElementById('btn-next-round').classList.add('hidden');
+  document.getElementById('btn-next-round').classList.remove('pulse-btn');
+  
+  if(cr === 2) {
+    document.getElementById('p1-hint').textContent = '🎯 任务2：点击道路连线，找出从家(A)到学校(I)的路线！找到4条即可过关。';
+    document.getElementById('p1-stats').classList.remove('hidden');
+    renderMap(2);
+  } else if(cr === 3) {
+    document.getElementById('p1-hint').textContent = '😱 任务3：地图变成了 3x3 (16个点)！路线数量激增！';
+    document.getElementById('p1-stats').classList.add('hidden');
+    // Mock 3x3 render by adding fake nodes text to show explosion
+    document.getElementById('map').innerHTML = '<div style="padding:150px 20px;text-align:center;font-size:24px;font-weight:bold;color:#F44336;line-height:1.5;">地图扩大到 16个点！<br>有 20 条路径！<br>点越来越多，路径数会爆炸💥！</div>';
+    setTimeout(() => {
+      document.getElementById('btn-next-round').textContent = "发现困难，下一步";
+      document.getElementById('btn-next-round').classList.remove('hidden');
+      document.getElementById('btn-next-round').classList.add('pulse-btn');
+    }, 2000);
+  } else if(cr === 4) {
+    document.getElementById('map').innerHTML = `
+      <div style="padding:50px 20px; text-align:center;">
+        <h3>枚举法（列出所有路线）的问题是？</h3>
+        <div class="quiz-opt" onclick="this.classList.add('wrong'); showToast('不对哦，电脑算得很准', true)">A. 计算不准</div>
+        <div class="quiz-opt" style="margin-top:10px" onclick="this.classList.add('correct'); showToast('答对！准备进入下一阶段'); setTimeout(()=>completePhase(1), 1500)">B. 路线太多，非常耗时且容易遗漏</div>
+      </div>
+    `;
+  }
+}
+
+// Phase 2 Logic
+function selP2(q, ans, el, isCorrect=false) {
+  let group = document.getElementById('p2-q'+q);
+  group.querySelectorAll('.quiz-opt').forEach(o => {o.classList.remove('selected', 'wrong', 'correct')});
+  el.classList.add(isCorrect ? 'correct' : 'wrong');
+  if(!isCorrect) { showToast('再想想看哦~', true); return; }
+  
+  p2Ans[q] = ans;
+  li('p2_ans', q, ans);
+  showToast('✅ 正确！');
+  
+  if(q < 3) {
+    document.getElementById('p2-q'+(q+1)).classList.remove('hidden');
+  } else {
+    document.getElementById('btn-p2-next').classList.remove('hidden');
+    document.getElementById('btn-p2-next').classList.add('pulse-btn');
+  }
+}
+
+// Phase 3 Logic
+let activeBubbleId = null;
+function showBubble(id, e) {
+  document.querySelectorAll('.bubble-menu').forEach(m => m.style.display='none');
+  let menu = document.getElementById('menu'+id);
+  menu.style.display = 'flex';
+  menu.style.left = e.pageX - 30 + 'px';
+  menu.style.top = e.pageY + 20 + 'px';
+  activeBubbleId = id;
+}
+function selectBubble(id, text, isCorrect) {
+  document.getElementById('menu'+id).style.display='none';
+  if(!isCorrect) { showToast('好像不太对，再试试？', true); return; }
+  
+  let trigger = document.getElementById('bubble'+id);
+  trigger.textContent = text; trigger.style.color = '#4CAF50'; trigger.style.borderBottom = 'none';
+  showToast('✅ 填空正确！');
+  li('p3_bubble', id, text);
+  p3State['b'+id] = true;
+  
+  if(id === 1) document.getElementById('q3-2-wrap').classList.remove('hidden');
+  if(id === 2) document.getElementById('q3-3-wrap').classList.remove('hidden');
+  checkP3Done();
+}
+document.addEventListener('click', e => { if(!e.target.classList.contains('bubble-trigger')) document.querySelectorAll('.bubble-menu').forEach(m => m.style.display='none'); });
+
+function checkIntruder(el, isTarget) {
+  if(p3State.intruder) return;
+  if(isTarget) {
+    el.classList.add('found');
+    el.innerHTML = '✅ 这是优点，不是问题！<br>(被你揪出来了)';
+    p3State.intruder = true;
+    showToast('🎉 成功找出入侵者！');
+    li('p3_intruder', 'correct', null);
+    checkP3Done();
+  } else {
+    el.classList.add('wrong');
+    setTimeout(() => el.classList.remove('wrong'), 500);
+    showToast('这是枚举法存在的问题哦', true);
+  }
+}
+function checkP3Done() {
+  if(p3State.b1 && p3State.b2 && p3State.intruder) {
+    document.getElementById('btn-p3-next').classList.remove('hidden');
+    document.getElementById('btn-p3-next').classList.add('pulse-btn');
+  }
+}
+
+// Phase 4 Logic
+function selP4(q, ans, el, isCorrect=false) {
+  let group = document.getElementById('p4-q'+q);
+  group.querySelectorAll('.quiz-opt').forEach(o => {o.classList.remove('selected', 'wrong', 'correct')});
+  el.classList.add(isCorrect ? 'correct' : 'wrong');
+  if(!isCorrect) { showToast('再想想哦~', true); return; }
+  
+  p4Ans[q] = ans;
+  li('p4_ans', q, ans);
+  showToast('✅ 正确！');
+  
+  if(q < 3) {
+    document.getElementById('p4-q'+(q+1)).classList.remove('hidden');
+  } else {
+    document.getElementById('btn-p4-next').classList.remove('hidden');
+    document.getElementById('btn-p4-next').classList.add('pulse-btn');
+  }
+}
+
+function completeActivity() {
+  document.getElementById('finalAward').classList.remove('hidden');
+  document.getElementById('btn-p4-next').classList.add('hidden');
+  li('activity_complete', null, null);
+  window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+}
+
+// Data API
+function collectPageData() {
+  return {
+    timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+    simulationData: {
+      activityType: 'problem_decomposition_intro',
+      status: document.getElementById('finalAward').classList.contains('hidden') ? 'in_progress' : 'completed',
+      interactions: il,
+      finalState: { cp, cr, p2Ans, p3State, p4Ans }
+    }
+  };
+}
+
+function rsd(d) {
+  if(!d) return;
+  let s = d.simulationData?.finalState || d;
+  if(s.cp) goPhase(s.cp);
+  // Simpler restore for static demo, normally would rehydrate full UI
+}
+
+window.addEventListener('message', e => {
+  if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData() }, '*');
+  if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+
+// Init
+renderMap(2);
+</script>
+</body>
+</html>

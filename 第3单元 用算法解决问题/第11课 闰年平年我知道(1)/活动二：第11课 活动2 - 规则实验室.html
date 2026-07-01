@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第11课 活动2 - 规则实验室</title>
+<style>
+:root { --primary: #2B5B84; --primary-light: #E0E7FF; --bg-grad1: #F0F4F8; --bg-grad2: #E1E7EE; }
+body { background: linear-gradient(135deg, var(--bg-grad1), var(--bg-grad2)); min-height: 100vh; font-family: sans-serif; margin: 0; padding: 20px; line-height: 1.6; }
+.container { max-width: 1000px; margin: 0 auto; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 30px; box-shadow: 0 8px 30px rgba(0,0,0,0.08); }
+.header { text-align: center; margin-bottom: 30px; color: var(--primary); }
+.tabs { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; }
+.tab { padding: 10px 24px; border-radius: 30px; background: #f0f0f0; color: #666; font-weight: bold; transition: 0.3s; }
+.tab.active { background: var(--primary); color: white; }
+.tab.completed { background: #10B981; color: white; }
+.hint-box { background: var(--primary-light); border-left: 4px solid var(--primary); padding: 15px; border-radius: 8px; margin-bottom: 20px; font-weight: bold; color: var(--primary); }
+.btn-primary { padding: 12px 28px; border-radius: 12px; font-weight: 600; border: none; cursor: pointer; background: var(--primary); color: white; transition: 0.3s; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(43,91,132,0.4); }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; background: rgba(0,0,0,0.8); color: white; font-weight: bold; z-index: 999; display: none; }
+.switch-group { display: flex; gap: 20px; margin: 20px 0; justify-content: center; }
+.switch-btn { padding: 10px 20px; border: 2px solid #CBD5E1; border-radius: 30px; cursor: pointer; font-weight: bold; transition: 0.3s; background: white; color: #64748B; }
+.switch-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+.result-light { font-size: 24px; padding: 20px; border-radius: 16px; text-align: center; font-weight: bold; background: #F1F5F9; border: 2px dashed #CBD5E1; margin: 20px 0; }
+.result-light.leap { background: #D1FAE5; color: #065F46; border-color: #10B981; }
+.result-light.normal { background: #FEE2E2; color: #991B1B; border-color: #EF4444; }
+.bubble-select { display: inline-block; padding: 2px 10px; border-bottom: 2px dashed var(--primary); color: var(--primary); font-weight: bold; cursor: pointer; position: relative; }
+.bubble-menu { position: absolute; top: 120%; left: 0; background: white; border: 1px solid #ddd; border-radius: 8px; display: flex; flex-direction: column; z-index: 10; }
+.bubble-opt { padding: 8px 16px; cursor: pointer; white-space: nowrap; }
+.bubble-opt:hover { background: var(--primary-light); }
+.intruder-row { display: flex; gap: 10px; margin-bottom: 15px; align-items: center; justify-content: center; }
+.intruder-item { padding: 10px 20px; background: white; border: 2px solid #E2E8F0; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+.intruder-item:hover { border-color: var(--primary); }
+.intruder-item.correct { background: #10B981; color: white; border-color: #10B981; }
+.intruder-item.wrong { background: #EF4444; color: white; border-color: #EF4444; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(43,91,132,0.4); } 50% { box-shadow: 0 0 0 15px rgba(43,91,132,0); } }
+.pulse-btn { animation: pulse 2s infinite; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; display: block; margin-bottom: 10px; font-weight: bold; }
+.quiz-opt.correct { background: #10B981 !important; color: white; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white; }
+</style>
+</head>
+<body>
+<div class="toast" id="toast">提示信息</div>
+<div class="container">
+    <div class="header"><h1>🔬 规则实验室——闰年判断规则大挑战</h1></div>
+    <div class="tabs" id="tabs">
+        <div class="tab active">1. 动手探索</div><div class="tab">2. 发现规律</div><div class="tab">3. 归纳验证</div><div class="tab">4. 迁移应用</div>
+    </div>
+    <div class="hint-box" id="global-hint">🔍 请根据任务提示，打开或关闭规则开关，测试年份判断结果。</div>
+    
+    <div class="card" id="stage-content">
+        <div id="stage1">
+            <h3 id="s1-task">任务：规则1.0 - 只开启“被4整除”开关，判断1900年</h3>
+            <div class="switch-group">
+                <div class="switch-btn" id="sw1" onclick="toggleSw('sw1')">被4整除</div>
+                <div class="switch-btn" id="sw2" onclick="toggleSw('sw2')">百年不闰</div>
+                <div class="switch-btn" id="sw3" onclick="toggleSw('sw3')">四百年又闰</div>
+            </div>
+            <div style="text-align:center; margin:20px 0;">
+                <label>输入测试年份：</label>
+                <input type="number" id="test-year" value="1900" style="padding:10px; font-size:18px; width:100px; border-radius:8px; border:2px solid #ccc;">
+                <button class="btn-primary" onclick="testYear()">执行判断</button>
+            </div>
+            <div id="res-light" class="result-light">等待判断...</div>
+            <button class="btn-primary hidden pulse-btn" id="s1-next" style="width:100%;">进入发现规律</button>
+        </div>
+
+        <div id="stage2" class="hidden">
+            <h3>归纳填空</h3>
+            <div style="line-height: 2.5; font-size: 18px;">
+                1. 只用“能被4整除”判断时，<span class="bubble-select" data-ans="1900" data-opts="1900,2000,2024">【点击选择】</span> 年被误判为闰年。<br>
+                2. 加上“百年不闰”后，<span class="bubble-select" data-ans="2000" data-opts="1900,2000,2024">【点击选择】</span> 年被误判为平年。<br>
+                3. 完整规则是：能被 <span class="bubble-select" data-ans="4" data-opts="2,4,100">【点击选择】</span> 整除且不能被100整除，或者能被 <span class="bubble-select" data-ans="400" data-opts="100,400">【点击选择】</span> 整除。
+            </div>
+            <button class="btn-primary hidden pulse-btn" id="s2-next" onclick="goStage(3)" style="margin-top:20px;">进入归纳验证</button>
+        </div>
+
+        <div id="stage3" class="hidden">
+            <h3>排除入侵者</h3>
+            <p>找出每组中与其它3个不同类的“入侵者”（平年/闰年属性不同）：</p>
+            <div class="intruder-row">
+                组1：<div class="intruder-item" data-a="0">2008</div><div class="intruder-item" data-a="0">2012</div><div class="intruder-item" data-a="1">1900</div><div class="intruder-item" data-a="0">2020</div>
+            </div>
+            <div class="intruder-row">
+                组2：<div class="intruder-item" data-a="0">2100</div><div class="intruder-item" data-a="0">2200</div><div class="intruder-item" data-a="0">2300</div><div class="intruder-item" data-a="1">2400</div>
+            </div>
+            <button class="btn-primary hidden pulse-btn" id="s3-next" onclick="goStage(4)" style="margin-top:20px;">进入迁移应用</button>
+        </div>
+
+        <div id="stage4" class="hidden">
+            <h3>历史档案馆</h3>
+            <div id="quiz-q1">
+                <p>1. 1896年是闰年吗？判断依据是：</p>
+                <button class="quiz-opt" onclick="ans(this, 1, 1)">A. 能被4整除，且不是整百年份 → 闰年</button>
+                <button class="quiz-opt" onclick="ans(this, 0, 1)">B. 能被100整除 → 平年</button>
+            </div>
+            <div id="quiz-q2" class="hidden">
+                <p>2. 请用完整规则判断：2400年是什么年？</p>
+                <button class="quiz-opt" onclick="ans(this, 0, 2)">A. 平年，因为能被100整除</button>
+                <button class="quiz-opt" onclick="ans(this, 1, 2)">B. 闰年，因为能被400整除</button>
+            </div>
+            <div id="finalAward" class="hidden" style="background:#D1FAE5; padding:20px; border-radius:12px; text-align:center; color:#065F46;">
+                <h2>🎉 规则掌握认证！</h2><p>你已成为“闰年判断专家”！</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id), $$ = sel => document.querySelectorAll(sel);
+const toast = msg => { let t = $('toast'); t.innerText=msg; t.style.display='block'; setTimeout(()=>t.style.display='none', 2000); }
+const setHint = msg => $('global-hint').innerText = `🔍 ${msg}`;
+let stage = 1, s1step = 1;
+
+function toggleSw(id) { $(id).classList.toggle('active'); }
+function testYear() {
+    let y = parseInt($('test-year').value);
+    let s1 = $('sw1').classList.contains('active'), s2 = $('sw2').classList.contains('active'), s3 = $('sw3').classList.contains('active');
+    
+    let isLeap = false;
+    if(s1 && !s2 && !s3) isLeap = (y%4===0);
+    else if(s1 && s2 && !s3) isLeap = (y%4===0 && y%100!==0);
+    else if(s1 && s2 && s3) isLeap = (y%4===0 && y%100!==0) || y%400===0;
+    else { toast('❌ 请按照规则正常叠加开关'); return; }
+
+    let el = $('res-light');
+    el.className = 'result-light ' + (isLeap ? 'leap' : 'normal');
+    el.innerText = y + (isLeap ? ' 是闰年' : ' 是平年');
+
+    if(s1step === 1 && y === 1900 && isLeap) {
+        toast('发现异常！1900本该是平年。'); s1step = 2; $('s1-task').innerText = '任务：打开“百年不闰”，再判断1900和2000';
+    } else if(s1step === 2 && y === 2000 && !isLeap) {
+        toast('发现异常！2000本该是闰年。'); s1step = 3; $('s1-task').innerText = '任务：打开“四百年又闰”，判断2000';
+    } else if(s1step === 3 && y === 2000 && isLeap) {
+        toast('✅ 规则完美！'); $('s1-next').classList.remove('hidden'); $('s1-next').onclick = () => goStage(2);
+    }
+}
+
+let s2correct = 0;
+document.addEventListener('click', e => { let m = document.querySelector('.bubble-menu'); if(m && !e.target.classList.contains('bubble-select')) m.remove(); });
+$$('.bubble-select').forEach(span => {
+    span.onclick = function(e) {
+        e.stopPropagation();
+        let old = document.querySelector('.bubble-menu'); if(old) old.remove();
+        let menu = document.createElement('div'); menu.className = 'bubble-menu';
+        this.dataset.opts.split(',').forEach(opt => {
+            let d = document.createElement('div'); d.className = 'bubble-opt'; d.innerText = opt;
+            d.onclick = () => {
+                this.innerText = opt;
+                if(opt === this.dataset.ans) { this.style.color='#10B981'; toast('✅'); s2correct++; if(s2correct>=3) $('s2-next').classList.remove('hidden'); }
+                else { this.style.color='#EF4444'; toast('❌'); }
+                menu.remove();
+            }; menu.appendChild(d);
+        }); this.appendChild(menu);
+    };
+});
+
+let s3c = 0;
+$$('.intruder-item').forEach(el => {
+    el.onclick = () => {
+        let p = el.parentElement;
+        p.querySelectorAll('.intruder-item').forEach(c => c.classList.remove('wrong','correct'));
+        if(el.dataset.a === '1') { el.classList.add('correct'); toast('✅ 找对了！'); s3c++; if(s3c>=2) $('s3-next').classList.remove('hidden'); }
+        else { el.classList.add('wrong'); toast('❌ 找错了，这个不是入侵者。'); }
+    }
+});
+
+function ans(el, correct, q) {
+    el.parentElement.querySelectorAll('.quiz-opt').forEach(b => b.classList.remove('wrong','correct'));
+    if(correct) { el.classList.add('correct'); toast('✅'); if(q===1) $('quiz-q2').classList.remove('hidden'); if(q===2) $('finalAward').classList.remove('hidden'); }
+    else { el.classList.add('wrong'); toast('❌'); }
+}
+
+function goStage(n) {
+    stage = n;
+    $$('.tab').forEach((t,i) => { t.className='tab'; if(i<n-1)t.classList.add('completed'); if(i===n-1)t.classList.add('active'); });
+    $$('#stage-content > div').forEach((d,i) => d.className = i===n-1 ? '' : 'hidden');
+    if(n===2) setHint('填空归纳你的发现'); if(n===3) setHint('找出与众不同的年份'); if(n===4) setHint('答题通关');
+}
+window.addEventListener('message', e => {
+    if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: { status: !$('finalAward').classList.contains('hidden')?'completed':'in_progress' }, html: document.documentElement.outerHTML }, '*');
+});
+</script>
+</body>
+</html>

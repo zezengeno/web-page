@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智能家电维修员：修复热水壶的“循环大脑”</title>
+<style>
+body {
+background: linear-gradient(135deg, #eff6ff, #dbeafe);
+min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+margin: 0; padding: 20px; line-height: 1.6; color: #1e3a8a;
+}
+.card {
+background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);
+border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+border: 1px solid rgba(255,255,255,0.6); max-width: 1200px; margin: 0 auto;
+}
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { font-size: 28px; background: linear-gradient(135deg, #2563eb, #1e40af); -webkit-background-clip: text; color: transparent; margin: 0 0 10px 0; }
+.tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
+.phase-item {
+padding: 10px 20px; border-radius: 20px; font-weight: bold; cursor: pointer;
+background: #e2e8f0; color: #64748b; transition: all 0.3s ease; display: flex; align-items: center; gap: 6px;
+}
+.phase-item.unlocked { background: #bfdbfe; color: #1d4ed8; }
+.phase-item.active { background: #2563eb; color: white; box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+.phase-item.completed { background: #10b981; color: white; }
+.phase-item.locked { cursor: not-allowed; }
+.phase-item.always-unlocked { background: #8b5cf6; color: white; }
+.phase-item.always-unlocked.active { background: #6d28d9; }
+.content-section { display: none; animation: fadeIn 0.4s ease; }
+.content-section.active { display: block; }
+.hint-box {
+background: #eff6ff; border-left: 6px solid #3b82f6; padding: 16px; border-radius: 12px;
+margin-bottom: 24px; font-weight: bold; display: flex; align-items: center; gap: 10px;
+}
+.btn-primary {
+display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 32px;
+border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer;
+background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; transition: all 0.3s ease;
+}
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(37,99,235,0.35); }
+.btn-primary:disabled { background: #cbd5e1; cursor: not-allowed; transform: none; box-shadow: none; }
+.quiz-option-group { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+.quiz-opt {
+padding: 14px 20px; border: 2px solid #e2e8f0; border-radius: 14px;
+background: white; cursor: pointer; transition: 0.3s; font-weight: 600; display: flex; align-items: center; gap: 10px;
+}
+.quiz-opt:hover { border-color: #bfdbfe; background: #eff6ff; }
+.quiz-opt.selected { border-color: #2563eb; background: #2563eb; color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.toast {
+position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px;
+z-index: 9999; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(37,99,235,0.6); } 50% { box-shadow: 0 0 0 15px rgba(37,99,235,0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes scalePop { from { transform: scale(0); } 80% { transform: scale(1.2); } to { transform: scale(1); } }
+@keyframes boil { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.pulse-btn { animation: pulse 2s infinite; }
+.success-overlay {
+position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+background: rgba(255, 255, 255, 0.9); z-index: 9000;
+display: flex; flex-direction: column; align-items: center; justify-content: center;
+animation: fadeIn 0.3s; backdrop-filter: blur(5px);
+}
+.success-icon { font-size: 100px; margin-bottom: 20px; animation: scalePop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.success-text { font-size: 28px; font-weight: bold; color: #2563eb; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.action-bar { display: flex; justify-content: flex-end; align-items: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #e2e8f0; }
+.kettle-sim {
+background: #f8fafc; border-radius: 20px; padding: 20px; position: relative;
+display: flex; align-items: center; justify-content: center; min-height: 400px; border: 2px solid #e2e8f0; margin-bottom: 20px;
+}
+.kettle { width: 160px; height: 200px; background: rgba(255,255,255,0.5); border: 4px solid #94a3b8; border-radius: 20px 20px 10px 10px; position: relative; overflow: hidden; }
+.water { position: absolute; bottom: 0; width: 100%; height: 60%; background: #60a5fa; transition: height 0.5s, background 0.5s; opacity: 0.7; }
+.water.boiling { animation: boil 0.2s infinite; background: #93c5fd; }
+.heater { position: absolute; bottom: 0; width: 100%; height: 20px; background: #64748b; transition: 0.3s; cursor: pointer; }
+.heater.active { background: #ef4444; box-shadow: 0 -5px 15px #ef4444; }
+.sensor { position: absolute; top: 40px; right: 10px; font-size: 24px; cursor: pointer; }
+.chip { position: absolute; bottom: -50px; left: calc(50% - 20px); font-size: 30px; cursor: pointer; transition: 0.3s; }
+.temp-display { position: absolute; top: -40px; background: #1e293b; color: white; padding: 4px 12px; border-radius: 8px; font-family: monospace; font-size: 18px; }
+.flowchart-container { background: white; border-radius: 16px; padding: 20px; border: 2px dashed #94a3b8; min-height: 400px; display: flex; flex-direction: column; gap: 20px; align-items: center; position: relative; }
+.blocks-panel { display: flex; gap: 10px; justify-content: center; width: 100%; z-index: 10; }
+.drag-block { padding: 8px 16px; background: #eff6ff; border: 2px solid #3b82f6; border-radius: 8px; text-align: center; cursor: grab; font-size: 14px; font-weight: bold; }
+.fc-canvas { position: relative; width: 360px; height: 420px; margin: 0 auto; }
+.fc-node { position: absolute; padding: 10px 20px; background: white; border: 2px solid #64748b; border-radius: 8px; z-index: 2; font-weight: bold; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; text-align: center; }
+.fc-drop { position: absolute; min-width: 100px; min-height: 40px; border: 2px dashed #3b82f6; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: #eff6ff; transform: translate(-50%, -50%); z-index: 3; font-weight: bold; }
+.diamond { width: 80px; height: 80px; }
+.repair-scene { position: relative; text-align: center; margin: 20px 0; background: #f8fafc; padding: 30px; border-radius: 20px; border: 2px solid #e2e8f0; }
+.error-spot { position: absolute; width: 30px; height: 30px; border-radius: 50%; background: rgba(239, 68, 68, 0.2); border: 2px dashed #ef4444; cursor: pointer; animation: pulse 2s infinite; }
+.error-spot.fixed { background: #10b981; border: none; animation: none; color: white; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.knowledge-panel { background: #fdf4ff; border: 2px solid #d946ef; border-radius: 20px; padding: 30px; }
+@media (max-width: 768px) {
+.grid-2 { grid-template-columns: 1fr; }
+.flowchart-container { width: 100%; overflow-x: auto; }
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+<div class="header">
+<h1>智能家电维修员：修复热水壶的“循环大脑”</h1>
+<p>认识条件判断，修复残缺的流程图</p>
+</div>
+
+<div class="tabs" id="tabsContainer"></div>
+<div id="hintBox" class="hint-box"></div>
+
+<div id="phase1" class="content-section">
+<div class="grid-2">
+<div>
+<div style="background:white; padding:20px; border-radius:16px; border:1px solid #e5e7eb; margin-bottom:20px;">
+<h3 style="margin-top:0; color:#1d4ed8;">故障现象</h3>
+<p>客人送来一个热水壶，说它会一直加热，不会自动断电。点击【启动】，观察问题。再点击部件了解功能。</p>
+<button id="btnStartKettle" class="btn-primary" style="margin-top:10px;">⚡ 启动热水壶</button>
+</div>
+<div id="kettleUI" class="kettle-sim">
+<div class="temp-display"><span id="tempVal">20</span>℃</div>
+<div class="kettle">
+<div class="water" id="kWater"></div>
+<div class="heater" id="kHeater" title="加热盘"></div>
+<div class="sensor" id="kSensor" title="温度传感器">🌡️</div>
+</div>
+<div class="chip" id="kChip" title="控制芯片">🧠</div>
+</div>
+</div>
+<div>
+<div id="flowchartUI" class="flowchart-container">
+<div class="blocks-panel">
+<div class="drag-block" draggable="true" id="db-diamond" data-type="diamond">水温≥100℃?</div>
+<div class="drag-block" draggable="true" id="db-yes" data-type="text">停止加热</div>
+<div class="drag-block" draggable="true" id="db-no" data-type="text">继续加热</div>
+</div>
+<div class="fc-canvas">
+<svg style="position:absolute; width:100%; height:100%; z-index:1; pointer-events:none;">
+<defs>
+<marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+<path d="M0,0 L0,10 L9,5 z" fill="#64748b" />
+</marker>
+</defs>
+<line x1="180" y1="40" x2="180" y2="80" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="180" y1="120" x2="180" y2="180" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M140,220 L90,220 L90,300" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<text x="110" y="210" fill="#166534" font-weight="bold">是</text>
+<path d="M220,220 L270,220 L270,300" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<text x="240" y="210" fill="#b45309" font-weight="bold">否</text>
+<path d="M90,340 L90,390 L330,390 L330,100 L240,100" stroke="#64748b" stroke-width="2" fill="none" stroke-dasharray="5,5" marker-end="url(#arrow)"/>
+<line x1="270" y1="340" x2="270" y2="390" stroke="#64748b" stroke-width="2"/>
+</svg>
+<div class="fc-node" style="top:20px; left:180px; border-radius:20px;">开始</div>
+<div class="fc-node" style="top:100px; left:180px;">获取水温</div>
+<div class="fc-drop diamond" id="drop-cond" data-accept="diamond" style="top:220px; left:180px; transform:translate(-50%, -50%) rotate(45deg);"></div>
+<div class="fc-drop" id="drop-yes" data-accept="text" style="top:320px; left:90px; width:90px; font-size:12px;"></div>
+<div class="fc-drop" id="drop-no" data-accept="text" style="top:320px; left:270px; width:90px; font-size:12px;"></div>
+</div>
+</div>
+</div>
+</div>
+<div class="action-bar">
+<button id="btnNext1" class="btn-primary" style="display:none;" onclick="reqNextPhase(1)">✓ 本关完成，进入下一阶段</button>
+</div>
+</div>
+
+<div id="phase2" class="content-section">
+<h3>阶段二：发现规律</h3>
+<p>根据刚才的修复过程，回答以下问题：</p>
+<div id="qGroup2">
+<p>1. 修复后的热水壶，它的工作流程是一个（ ）</p>
+<div class="quiz-option-group" data-qid="q2_1">
+<div class="quiz-opt" data-val="A">A. 顺序结构</div>
+<div class="quiz-opt" data-val="B">B. 循环结构</div>
+<div class="quiz-opt" data-val="C">C. 无法判断</div>
+</div>
+<p>2. 在热水壶的流程图中，负责“问问题”和“做决定”的图形是（ ）</p>
+<div class="quiz-option-group" data-qid="q2_2">
+<div class="quiz-opt" data-val="A">A. 圆角矩形（起止框）</div>
+<div class="quiz-opt" data-val="B">B. 矩形（处理框）</div>
+<div class="quiz-opt" data-val="C">C. 菱形（判断框）</div>
+</div>
+</div>
+<div class="action-bar">
+<button id="btnNext2" class="btn-primary" onclick="reqNextPhase(2)">✓ 本关完成，进入下一阶段</button>
+</div>
+</div>
+
+<div id="phase3" class="content-section">
+<h3>阶段三：归纳验证（纠错找茬）</h3>
+<p>下面是一个描述‘电梯自动关门’的流程图，但有三处逻辑错误。请<strong>点击红色的脉冲点</strong>来修复它：</p>
+<div class="repair-scene">
+<div style="display:inline-block; text-align:left; font-family:monospace; font-size:16px; position:relative; background:white; padding: 20px; border:2px solid #cbd5e1; border-radius:12px;">
+<div>1. [开始]</div>
+<div>&nbsp;&nbsp;↓</div>
+<div id="err1-text">2. [矩形] 检测门是否开着</div>
+<div>&nbsp;&nbsp;↓</div>
+<div>3. [菱形] 门开着吗？</div>
+<div>&nbsp;&nbsp;├── 是: 关门</div>
+<div>&nbsp;&nbsp;└── 否: 等待5秒</div>
+<div id="err1" class="error-spot" style="top:40px; right:-15px;"></div>
+<div id="err2" class="error-spot" style="top:125px; left:80px;" title="缺少返回箭头"></div>
+<div id="err3" class="error-spot" style="top:150px; right:-15px;" title="逻辑错误"></div>
+</div>
+<p style="margin-top:20px; color:#64748b;">修复进度：<span id="fixCount">0</span>/3</p>
+</div>
+<div class="action-bar">
+<button id="btnNext3" class="btn-primary" onclick="reqNextPhase(3)" style="display:none;">✓ 本关完成，进入下一阶段</button>
+</div>
+</div>
+
+<div id="phase4" class="content-section">
+<h3>阶段四：迁移应用</h3>
+<div style="background:#f8fafc;padding:20px;border-radius:12px;margin-bottom:20px; border: 1px solid #e2e8f0;">
+<strong>场景：自动感应皂液器</strong><br>
+1. 红外传感器<strong>反复检测</strong>手是否靠近。<br>
+2. <strong>如果</strong>感应到手，就控制电机<strong>挤出一次</strong>皂液。<br>
+3. 挤出后，继续<strong>等待并检测</strong>下一次伸手。
+</div>
+<div id="qGroup4">
+<p>1. 在这个系统中，循环反复执行的操作是什么？</p>
+<div class="quiz-option-group" data-qid="q4_1">
+<div class="quiz-opt" data-val="A">A. 挤出皂液</div>
+<div class="quiz-opt" data-val="B">B. 检测是否有手靠近</div>
+<div class="quiz-opt" data-val="C">C. 补充皂液</div>
+<div class="quiz-opt" data-val="D">D. 亮起指示灯</div>
+</div>
+<p>2. 系统结束“等待”状态，执行“挤出皂液”的条件是什么？</p>
+<div class="quiz-option-group" data-qid="q4_2">
+<div class="quiz-opt" data-val="A">A. 时间到了10秒</div>
+<div class="quiz-opt" data-val="B">B. 皂液用完了</div>
+<div class="quiz-opt" data-val="C">C. 检测到手靠近</div>
+<div class="quiz-opt" data-val="D">D. 按下按钮</div>
+</div>
+</div>
+<div class="action-bar">
+<button id="btnNext4" class="btn-primary" onclick="reqNextPhase(4)">✓ 提交答案，完成挑战</button>
+</div>
+</div>
+
+<div id="phase5" class="content-section">
+<div class="knowledge-panel text-center">
+<div style="font-size: 80px; margin-bottom: 20px;">🧠</div>
+<h2 style="color: #a21caf; margin-top:0;">恭喜通关！核心知识回顾</h2>
+<ul style="text-align: left; font-size: 18px; line-height: 2; color: #701a75; max-width: 600px; margin: 0 auto;">
+<li><strong>循环 = 重复 + 条件。</strong> 没有条件的重复是“死循环”，有了条件的重复才是“智能循环”。</li>
+<li><strong>流程图的“眼睛”：</strong> 菱形判断框是循环结构的“眼睛”，它帮我们观察条件是否达成。</li>
+<li><strong>工程师思维：</strong> 很多智能设备（手机充电、冰箱控温）内部都藏着一个忙碌的“循环大脑”。</li>
+</ul>
+<button class="btn-primary" style="margin-top: 40px; background: linear-gradient(135deg, #d946ef, #a21caf);" onclick="resetAll()">🔄 重新体验</button>
+</div>
+</div>
+
+</div>
+
+<div id="toast" class="toast"></div>
+<div id="successOverlay" class="success-overlay" style="display:none;">
+<div class="success-icon">🔧</div>
+<div class="success-text">修复成功！</div>
+</div>
+
+<script>
+const phases = [
+{ id: 1, name: '一. 动手探索' }, { id: 2, name: '二. 发现规律' },
+{ id: 3, name: '三. 归纳验证' }, { id: 4, name: '四. 迁移应用' },
+{ id: 5, name: '📚 知识讲堂', special: true }
+];
+
+let cp = 1;
+let unlockedPhases = new Set([1]); let completedPhases = new Set();
+let ast = Date.now(); let il = []; let errorCounts = {};
+const ansMap = { q2_1: 'B', q2_2: 'C', q4_1: 'B', q4_2: 'C' };
+let userAns = {};
+
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function showToast(msg, type = 'info') {
+const t = document.getElementById('toast'); t.textContent = msg;
+t.style.background = type === 'error' ? '#EF4444' : type === 'success' ? '#10B981' : '#3B82F6';
+t.style.display = 'block'; t.style.animation = 'fadeIn 0.3s';
+setTimeout(() => { t.style.display = 'none'; }, 3000);
+}
+function showSuccess(cb) {
+const o = document.getElementById('successOverlay'); o.style.display = 'flex';
+setTimeout(() => { o.style.display = 'none'; if(cb) cb(); }, 1500);
+}
+function trackError(key, hintMsg) {
+errorCounts[key] = (errorCounts[key] || 0) + 1;
+if(errorCounts[key] >= 5) { setTimeout(() => showToast(hintMsg, 'info'), 500); errorCounts[key] = 0; }
+}
+
+function updateTabs() {
+const c = document.getElementById('tabsContainer'); c.innerHTML = '';
+phases.forEach(p => {
+const d = document.createElement('div');
+d.className = `phase-item ${p.special ? 'always-unlocked' : ''}`;
+if (unlockedPhases.has(p.id) || p.special) d.classList.add('unlocked');
+if (completedPhases.has(p.id)) d.classList.add('completed');
+if (cp === p.id) d.classList.add('active');
+if (!unlockedPhases.has(p.id) && !p.special) d.classList.add('locked');
+d.textContent = (completedPhases.has(p.id) && !p.special ? '✓ ' : '') + p.name;
+d.onclick = () => {
+if (p.special || unlockedPhases.has(p.id)) goPhase(p.id);
+else { showToast('🔒 请先完成当前阶段任务', 'error'); d.style.animation = 'shake 0.4s'; setTimeout(()=>d.style.animation='', 400); }
+};
+c.appendChild(d);
+});
+}
+
+function goPhase(pId) {
+document.querySelectorAll('.content-section').forEach(el => el.classList.remove('active'));
+document.getElementById('phase' + pId).classList.add('active');
+cp = pId; li('change_phase', 'phase_' + pId, ''); updateTabs(); updateHint();
+}
+
+function updateHint() {
+const hb = document.getElementById('hintBox');
+if (cp === 1) { hb.innerHTML = '💡 提示：点击左侧启动按钮观察故障。然后将上方部件拖入右侧流程图中进行修复。'; }
+else if (cp === 2) { hb.innerHTML = '💡 提示：根据刚刚修复流程图的经验回答问题。菱形框的作用是什么？'; }
+else if (cp === 3) { hb.innerHTML = '💡 提示：点击红色的圈圈，修复错误。注意：判断后应该是闭合循环，而不是一直等待。'; }
+else if (cp === 4) { hb.innerHTML = '💡 提示：仔细阅读皂液器的工作原理，找出“重复动作”和“触发条件”。'; }
+else if (cp === 5) { hb.innerHTML = '💡 提示：重点复习循环的两个核心要素！'; }
+}
+
+// Kettle Sim Logic
+let temp = 20; let simTimer = null;
+const tv = document.getElementById('tempVal');
+const kw = document.getElementById('kWater');
+const kh = document.getElementById('kHeater');
+
+document.getElementById('btnStartKettle').onclick = () => {
+li('btn_click', 'start_kettle', '');
+document.getElementById('btnStartKettle').disabled = true;
+kh.classList.add('active');
+clearInterval(simTimer);
+simTimer = setInterval(() => {
+temp += 5; tv.textContent = temp;
+if(temp >= 100) kw.classList.add('boiling');
+if(temp > 105) {
+clearInterval(simTimer); kw.style.height = '40%';
+showToast('警报！水温过高，加热器未停止！判断大脑失灵！', 'error');
+}
+}, 300);
+};
+
+['kSensor', 'kChip', 'kHeater'].forEach(id => {
+document.getElementById(id).onclick = () => {
+li('click_part', id, '');
+if(id==='kSensor') showToast('🌡️ 温度传感器：负责感知水温并传递数据。', 'info');
+if(id==='kChip') showToast('🧠 控制芯片：系统的“大脑”，负责比较数据下达指令。', 'info');
+if(id==='kHeater') showToast('🔥 加热盘：系统的“手脚”，执行加热命令。', 'info');
+};
+});
+
+// Drag and Drop Flowchart
+let dragged = null;
+document.querySelectorAll('.drag-block').forEach(db => {
+db.addEventListener('dragstart', (e) => { dragged = e.target; e.dataTransfer.setData('text', e.target.id); });
+});
+document.querySelectorAll('.fc-drop').forEach(dz => {
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.style.borderColor = '#2563eb'; });
+dz.addEventListener('dragleave', e => { dz.style.borderColor = '#3b82f6'; });
+dz.addEventListener('drop', e => {
+e.preventDefault(); dz.style.borderColor = '#3b82f6';
+if(dragged && dz.dataset.accept === dragged.dataset.type && dz.children.length === 0) {
+dragged.style.margin = '0'; dragged.style.border = 'none'; dragged.style.background = 'transparent';
+if(dz.classList.contains('diamond')) { dragged.style.transform = 'translate(-50%,-50%) rotate(-45deg)'; dragged.style.position = 'absolute'; dragged.style.top='50%'; dragged.style.left='50%'; dragged.style.fontSize = '12px'; }
+dz.appendChild(dragged); li('drag_drop', dragged.id, dz.id);
+checkP1Complete();
+} else {
+showToast('❌ 放错位置啦！注意形状和内容的匹配。', 'warning');
+trackError('fc_drag', '💡 提示：菱形框放条件（水温≥100），矩形框放动作（是/否）。');
+}
+});
+});
+
+function checkP1Complete() {
+const d = document.getElementById('drop-cond').children.length;
+const y = document.getElementById('drop-yes').children.length;
+const n = document.getElementById('drop-no').children.length;
+if(d>0 && y>0 && n>0) {
+if(document.getElementById('drop-yes').children[0].id === 'db-yes' && document.getElementById('drop-no').children[0].id === 'db-no') {
+document.getElementById('btnNext1').style.display = 'inline-block';
+document.getElementById('btnNext1').classList.add('pulse-btn');
+showSuccess();
+} else {
+showToast('❌ “是”和“否”对应的动作好像反了哦！', 'error');
+trackError('fc_logic', '💡 提示：大于100度（是）就停止加热，反之继续。');
+}
+}
+}
+
+// Phase 2 & 4 Quizzes
+document.querySelectorAll('.quiz-opt').forEach(opt => {
+opt.onclick = function() {
+const group = this.parentElement; const qid = group.dataset.qid; const val = this.dataset.val;
+group.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('selected', 'correct', 'wrong'));
+this.classList.add('selected'); userAns[qid] = val; li('select_option', qid, val);
+checkPhaseReady(cp);
+};
+});
+
+// Phase 3 Repair
+let fixedCount = 0;
+document.querySelectorAll('.error-spot').forEach(spot => {
+spot.onclick = function() {
+if(this.classList.contains('fixed')) return;
+this.classList.add('fixed'); this.textContent = '✅';
+li('click_fix', this.id, '');
+if(this.id === 'err1') document.getElementById('err1-text').textContent = '2. [矩形] 检测门是否关着？';
+fixedCount++; document.getElementById('fixCount').textContent = fixedCount;
+if(fixedCount === 3) {
+document.getElementById('btnNext3').style.display = 'inline-block';
+showSuccess(() => { checkPhaseReady(3); });
+} else { showToast(`修复成功！还剩 ${3-fixedCount} 处`, 'success'); }
+};
+});
+
+function checkPhaseReady(phase) {
+let ready = false;
+if(phase === 1) ready = document.getElementById('btnNext1').style.display === 'inline-block';
+if(phase === 2) ready = userAns.q2_1 && userAns.q2_2;
+if(phase === 3) ready = fixedCount === 3;
+if(phase === 4) ready = userAns.q4_1 && userAns.q4_2;
+const btn = document.getElementById('btnNext' + phase);
+if(btn) ready ? btn.classList.add('pulse-btn') : btn.classList.remove('pulse-btn');
+return ready;
+}
+
+function reqNextPhase(phase) {
+if(phase === 1 && !checkPhaseReady(1)) { showToast('请先拼好正确的流程图！', 'error'); return; }
+if(phase === 2 && (!userAns.q2_1 || !userAns.q2_2)) { showToast('请回答所有问题！', 'error'); return; }
+if(phase === 3 && fixedCount < 3) { showToast('请找出所有3处错误！', 'error'); return; }
+if(phase === 4 && (!userAns.q4_1 || !userAns.q4_2)) { showToast('请回答所有问题！', 'error'); return; }
+
+let allCorrect = true;
+if(phase === 2 || phase === 4) {
+const prefix = phase === 2 ? 'q2_' : 'q4_';
+if(userAns[prefix+'1'] !== ansMap[prefix+'1'] || userAns[prefix+'2'] !== ansMap[prefix+'2']) {
+showToast('答案有误，请检查修正后再提交！', 'error');
+document.querySelectorAll(`[data-qid^="${prefix}"] .quiz-opt.selected`).forEach(el => {
+const qid = el.parentElement.dataset.qid;
+if(el.dataset.val !== ansMap[qid]) {
+el.classList.add('wrong'); el.classList.remove('selected'); userAns[qid] = null;
+trackError('p'+phase, '💡 提示：想想判断框的作用是什么？循环的条件是什么？');
+} else { el.classList.add('correct'); }
+});
+allCorrect = false; checkPhaseReady(phase);
+}
+}
+if(!allCorrect) return;
+
+li('complete_phase', phase, ''); completedPhases.add(phase);
+document.getElementById('btnNext' + phase).classList.remove('pulse-btn');
+showSuccess(() => {
+if(phase < 4) { unlockedPhases.add(phase + 1); goPhase(phase + 1); }
+else { showToast('🌟 全部挑战成功！', 'success'); setTimeout(() => goPhase(5), 3000); }
+});
+}
+
+function collectPageData() {
+const isDone = completedPhases.has(4);
+return {
+timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+simulationData: { activityType: 'repair_flowchart', status: isDone ? 'completed' : 'in_progress', interactions: il, finalState: { currentPhase: cp, unlocked: Array.from(unlockedPhases), ans: userAns, fixed: fixedCount }, tasks: [ { taskName: '完成流程图修复', isPassed: checkPhaseReady(1) }, { taskName: '完成找茬任务', isPassed: completedPhases.has(3) }, { taskName: '应用场景分析', isPassed: isDone } ], highlights: [ { label: '当前阶段', value: `Phase ${cp}`, type: 'info' } ] }, competencies: [{ name: '计算思维', tags: ['算法逻辑', '流程图表示'] }]
+};
+}
+
+function rsd(d) {
+if(!d) return; let s = d.simulationData?.finalState || d;
+if(s.unlocked) unlockedPhases = new Set(s.unlocked);
+if(s.ans) {
+userAns = s.ans;
+Object.keys(userAns).forEach(k => {
+const el = document.querySelector(`[data-qid="${k}"] .quiz-opt[data-val="${userAns[k]}"]`);
+if(el) el.classList.add('selected', userAns[k]===ansMap[k]?'correct':'wrong');
+});
+}
+if(s.currentPhase) goPhase(s.currentPhase);
+checkPhaseReady(cp);
+}
+
+function resetAll() { location.reload(); }
+
+updateTabs(); updateHint();
+window.addEventListener('message', function(e) {
+if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

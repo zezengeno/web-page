@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第26课 寻找最短的路径 - 全流程互动大课件</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;color:#162033;background:#f5f7fb}
+body{overflow:hidden}
+button{font-family:inherit}
+.app{height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#fff8ef 0%,#eefcf8 35%,#edf4ff 70%,#fffaf2 100%);position:relative}
+.topbar{position:relative;height:92px;display:grid;grid-template-columns:310px 1fr auto;gap:18px;align-items:center;padding:12px 18px;background:rgba(255,255,255,.94);box-shadow:0 12px 30px rgba(15,23,42,.07);z-index:20}
+.topbar::after{content:"";position:absolute;bottom:-3px;left:0;right:0;height:3px;background:linear-gradient(90deg,#ef5d5d,#f59e0b,#14b8a6,#6366f1,#ef5d5d);background-size:200% 100%;animation:gradientMove 4s linear infinite;z-index:21}
+@keyframes gradientMove{0%{background-position:0 0}100%{background-position:200% 0}}
+.brand h1{margin:0;font-size:20px;line-height:1.2;color:#102033}
+.brand p{margin:6px 0 0;font-size:12px;color:#64748b}
+.progress{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;align-items:center}
+.node{min-height:58px;border:0;border-radius:14px;background:#eef4f8;color:#475569;padding:7px 5px;cursor:pointer;box-shadow:inset 0 0 0 1px #d7e2ec;transition:all .3s cubic-bezier(.25,.8,.25,1)}
+.node:hover{transform:translateY(-2px);background:#e2eff8;box-shadow:0 8px 16px rgba(15,23,42,.05)}
+.node b{display:block;font-size:17px;line-height:1}
+.node span{display:block;margin-top:5px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.active{background:#ef5d5d;color:#fff;box-shadow:0 12px 22px rgba(239,93,93,.24)}
+.node.done{background:#1fae74;color:#fff;box-shadow:0 12px 22px rgba(31,174,116,.2)}
+.tools{display:flex;gap:10px;justify-content:flex-end;align-items:center;white-space:nowrap}
+.tool-btn{height:42px;border:1px solid #dbe5ef;background:#fff;color:#334155;border-radius:13px;padding:0 18px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .25s}
+.tool-btn:hover{border-color:#ef5d5d;color:#ef5d5d;transform:translateY(-2px);box-shadow:0 6px 12px rgba(239,93,93,.15)}
+.mode-btn{min-width:120px}
+.stage-viewport{position:relative;flex:1;min-height:0;padding:18px 72px 62px;overflow:hidden;z-index:10}
+.stage{display:none;height:100%}
+.stage.active{display:block}
+.rich-layout{position:relative;height:100%;overflow:hidden;background:rgba(255,255,255,.92);border:1px solid rgba(148,163,184,.28);border-radius:26px;box-shadow:0 28px 76px rgba(15,23,42,.13)}
+.rich-layout::before{content:"✨";position:absolute;top:20px;left:24px;font-size:24px;opacity:.6;animation:floatObj 3s ease-in-out infinite alternate;z-index:1}
+.rich-layout::after{content:"🌿";position:absolute;bottom:30px;right:30px;font-size:30px;opacity:.4;animation:floatObj 4s ease-in-out infinite alternate-reverse;z-index:1}
+@keyframes floatObj{from{transform:translateY(0)}to{transform:translateY(-15px)}}
+.stage-page{display:none;height:100%;padding:30px 34px;overflow:hidden;position:relative;z-index:2}
+.stage-page.active{display:block}
+.stage-page.active>*{animation:springUp .65s cubic-bezier(.175,.885,.32,1.275) both}
+.stage-page.active>*:nth-child(1){animation-delay:.05s}
+.stage-page.active>*:nth-child(2){animation-delay:.15s}
+.stage-page.active>*:nth-child(3){animation-delay:.25s}
+.stage-page.active>*:nth-child(4){animation-delay:.35s}
+@keyframes springUp{0%{opacity:0;transform:translateY(30px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.scroll-mode .stage-viewport{overflow:auto;padding-bottom:28px}
+.scroll-mode .stage{height:auto;display:block;margin-bottom:30px}
+.scroll-mode .rich-layout{height:auto;overflow:visible}
+.scroll-mode .stage-page{display:block;min-height:70vh;height:auto;overflow:visible;border-bottom:1px solid #e5edf5}
+.scroll-mode .pager{display:none}
+.page-center{display:flex;flex-direction:column;justify-content:center;min-height:100%}
+.scroll-mode .page-center{min-height:70vh}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:#fff0f0;color:#b42323;padding:7px 12px;font-size:13px;font-weight:900;width:max-content}
+h2{font-size:38px;line-height:1.2;margin:16px 0 30px;color:#101827;font-weight:900;letter-spacing:0}
+h3{font-size:23px;margin:0 0 10px;color:#142033}
+p,ul,li{font-size:max(16px,1.01vw);line-height:1.7;color:#334155}
+.two-col{display:grid;grid-template-columns:1.04fr .96fr;gap:24px;align-items:stretch}
+.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.four-col{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:20px;box-shadow:0 12px 30px rgba(15,23,42,.06);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+.card:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 20px 40px rgba(15,23,42,.1)}
+.accent-red{border-left:5px solid #ef5d5d}.accent-teal{border-left:5px solid #14b8a6}.accent-amber{border-left:5px solid #f59e0b}.accent-indigo{border-left:5px solid #6366f1}.accent-green{border-left:5px solid #22c55e}
+.hl-red{color:#ef5d5d;font-weight:bold;padding:0 4px}.hl-teal{color:#14b8a6;font-weight:bold;padding:0 4px}.hl-amber{color:#f59e0b;font-weight:bold;padding:0 4px}.hl-indigo{color:#6366f1;font-weight:bold;padding:0 4px}.hl-green{color:#16a34a;font-weight:bold;padding:0 4px}
+.theme-red h2{color:#ef5d5d}.theme-teal h2{color:#14b8a6}.theme-amber h2{color:#d97706}.theme-indigo h2{color:#6366f1}.theme-green h2{color:#16a34a}
+.teacher-note{background:#f8fafc;border:1px solid #dbe5ef;border-radius:18px;padding:18px}
+.discovery{background:#fffbeb;border:2px dashed #f59e0b}
+.img-placeholder{width:100%;min-height:270px;border-radius:22px;background:linear-gradient(135deg,#f8fbff,#e8f5ff);border:2px dashed #93c5fd;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;overflow:hidden;color:#1e3a8a;transition:transform .3s}
+.img-placeholder:hover{transform:scale(1.02);box-shadow:0 15px 35px rgba(59,130,246,.15)}
+.img-placeholder .icon{font-size:60px;animation:floatObj 3s ease-in-out infinite alternate}
+.img-placeholder code{display:block;margin-top:10px;white-space:normal;color:#475569}
+.intro-slide{height:100%;display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:stretch;background:#edf3f8;border-radius:24px;padding:18px;overflow:hidden}
+.intro-letter{background:#fff;border:1px solid #cfe0f3;border-radius:16px;padding:22px;box-shadow:0 8px 18px rgba(15,23,42,.06)}
+.intro-letter h2{font-size:28px;margin:0 0 30px;color:#0f3fae}
+.letter-badge{background:#eef5ff;border-radius:12px;padding:14px 16px;color:#0f3fae;font-weight:900;margin-bottom:18px}
+.intro-cases{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:16px;height:100%;min-height:0}
+.intro-card{background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 18px rgba(15,23,42,.06);border:1px solid #e5eef8;height:100%;position:relative;overflow:hidden;transition:all .3s}
+.intro-card:hover{transform:translateY(-4px);box-shadow:0 15px 25px rgba(15,23,42,.1)}
+.intro-img-placeholder{width:100%;flex:1;min-height:0;border-radius:12px;background:linear-gradient(135deg,#fff7ed,#e0f2fe);border:1px dashed #bfdbfe;display:flex;align-items:center;justify-content:center;font-size:44px}
+.speech-bubble{position:relative;border:0;background:#eef6ff;color:#0f4bd4;border-radius:12px;padding:12px 14px;min-height:44px;font-size:14px;font-weight:900;line-height:1.3;cursor:pointer;transition:.22s;text-align:left}
+.speech-bubble::before{content:"";position:absolute;top:-8px;left:20px;border-width:0 8px 8px 8px;border-style:solid;border-color:transparent transparent #eef6ff transparent}
+.speech-bubble:hover{transform:translateY(-2px);background:#e2efff;box-shadow:0 8px 16px rgba(37,99,235,.14)}
+.keyword-pill{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.5);border-radius:999px;padding:12px 28px;color:#fff;font-size:22px;font-weight:900;box-shadow:0 15px 35px rgba(15,23,42,.3);opacity:0;pointer-events:none;transition:all .4s cubic-bezier(.34,1.56,.64,1)}
+.intro-card.revealed .keyword-pill{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.intro-card.revealed .intro-img-placeholder,.intro-card.revealed .speech-bubble{filter:blur(3px) opacity(.6)}
+.keyword-a{background:linear-gradient(135deg,#f97316,#ea580c)}.keyword-b{background:linear-gradient(135deg,#14b8a6,#0d9488)}.keyword-c{background:linear-gradient(135deg,#6366f1,#4f46e5)}.keyword-d{background:linear-gradient(135deg,#22c55e,#16a34a)}
+.explain-layout{display:flex;flex-direction:column;height:100%;gap:30px}
+.explain-top{text-align:center}
+.explain-top h2{margin-bottom:16px}
+.explain-top .conclusion{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,#f0f4ff,#e0e7ff);border-radius:999px;font-weight:900;color:#3730a3;font-size:20px;margin:0 0 30px;border:2px solid #c7d2fe;box-shadow:0 10px 25px rgba(99,102,241,.15)}
+.theme-red .explain-top .conclusion{background:linear-gradient(135deg,#fff0f0,#ffe4e6);color:#be123c;border-color:#fecdd3}
+.theme-teal .explain-top .conclusion{background:linear-gradient(135deg,#f0fdfa,#ccfbf1);color:#0f766e;border-color:#99f6e4}
+.theme-amber .explain-top .conclusion{background:linear-gradient(135deg,#fffbeb,#fef3c7);color:#b45309;border-color:#fde68a}
+.theme-green .explain-top .conclusion{background:linear-gradient(135deg,#f0fdf4,#dcfce7);color:#15803d;border-color:#bbf7d0}
+.explain-body{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:flex-start;flex:1}
+.explain-media{display:flex;align-items:flex-start;justify-content:center;height:auto;padding-top:0}
+.explain-media .img-placeholder{min-height:0;max-height:320px}
+.flowline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0}
+.chain-step{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px 18px;font-weight:900;color:#102033;box-shadow:0 6px 12px rgba(15,23,42,.04);transition:transform .2s}
+.chain-step:hover{transform:translateY(-3px);border-color:#93c5fd}
+.arrow{font-weight:900;color:#ef5d5d;font-size:20px}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:8px 12px;font-size:14px;font-weight:900}
+.pill-red{background:#fee2e2;color:#b91c1c}.pill-teal{background:#ccfbf1;color:#0f766e}.pill-blue{background:#dbeafe;color:#1d4ed8}.pill-amber{background:#ffedd5;color:#c2410c}.pill-green{background:#dcfce7;color:#15803d}.pill-indigo{background:#e0e7ff;color:#4338ca}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.bad{border-left:5px solid #ef4444}.good{border-left:5px solid #22c55e}
+.quiz{display:grid;gap:12px;margin-top:14px}
+.choice{border:2px solid #dbe5ef;background:#fff;border-radius:15px;padding:14px 18px;text-align:left;font-size:16px;line-height:1.45;cursor:pointer;color:#334155;transition:all .3s cubic-bezier(.25,.8,.25,1);font-weight:bold}
+.choice:hover{border-color:#ef5d5d;transform:translateX(8px);box-shadow:0 8px 20px rgba(239,93,93,.15)}
+.choice.correct{background:#ecfdf5;border-color:#22c55e;color:#14532d;transform:scale(1.02)}
+.choice.wrong{background:#fef2f2;border-color:#ef4444;color:#991b1b;animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.mini-table{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:180px 1fr;gap:14px;align-items:stretch}
+.row b{background:#f1f5f9;border-radius:14px;padding:14px;color:#102033;text-align:center;font-size:18px}
+.row span{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;color:#334155;box-shadow:0 4px 10px rgba(15,23,42,.03)}
+.def-stack{display:flex;flex-direction:column;gap:18px}
+.def-banner{display:flex;align-items:center;gap:14px;padding:18px 22px;border-radius:20px;color:#fff;font-size:30px;font-weight:900;box-shadow:0 14px 28px rgba(15,23,42,.12)}
+.def-banner .icon{font-size:34px}
+.theme-indigo .def-banner{background:linear-gradient(135deg,#6366f1,#8b5cf6)}
+.theme-teal .def-banner{background:linear-gradient(135deg,#14b8a6,#0ea5e9)}
+.theme-green .def-banner{background:linear-gradient(135deg,#22c55e,#16a34a)}
+.theme-red .def-banner{background:linear-gradient(135deg,#ef5d5d,#f97316)}
+.def-meaning{background:#fff;border-left:6px solid #22c55e;border-radius:18px;padding:18px 22px;border-top:1px solid #dcfce7;border-right:1px solid #dcfce7;border-bottom:1px solid #dcfce7;box-shadow:0 10px 24px rgba(34,197,94,.08)}
+.def-examples{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.def-examples .card{min-height:150px}
+.def-flow{display:grid;grid-template-columns:1fr 60px 1fr 60px 1fr;gap:10px;align-items:center}
+.flow-box{background:#fff;border:1px solid #dbe5ef;border-radius:16px;padding:16px 14px;text-align:center;box-shadow:0 10px 20px rgba(15,23,42,.05)}
+.flow-box b{display:block;font-size:18px;margin-bottom:6px}
+.flow-arrow{text-align:center;font-size:26px;font-weight:900;color:#ef5d5d}
+.def-stack.compact{gap:12px;transform:scale(.92);transform-origin:top center}
+.def-stack.compact .def-banner{padding:14px 18px;font-size:26px}
+.def-stack.compact .def-banner .icon{font-size:28px}
+.def-stack.compact .def-meaning{padding:14px 18px;font-size:18px;line-height:1.55}
+.def-stack.compact .def-examples{gap:10px}
+.def-stack.compact .def-examples .card{min-height:118px;padding:14px}
+.def-stack.compact .def-examples h3{font-size:20px;margin-bottom:6px}
+.def-stack.compact .def-examples p{font-size:15px;line-height:1.55}
+.def-stack.compact .flow-box{padding:12px 10px}
+.def-stack.compact .flow-box b{font-size:16px;margin-bottom:4px}
+.def-stack.compact .flow-box p{font-size:14px;line-height:1.45}
+.def-stack.compact .flow-arrow{font-size:22px}
+.activity-shell{height:100%;background:#fff;border:1px solid #dbe5ef;border-radius:26px;overflow:hidden;box-shadow:0 28px 76px rgba(15,23,42,.13);display:flex;flex-direction:column}
+.activity-brief{min-height:116px;padding:14px 18px;background:#102033;color:#fff;display:grid;grid-template-columns:1.1fr 1fr 168px;gap:16px;align-items:center}
+.activity-brief h2{font-size:22px;margin:0 0 8px;color:#fff}
+.activity-brief p{font-size:14px;line-height:1.5;color:#dbeafe;margin:0}
+.brief-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px;color:#fff}
+.brief-card b{display:block;margin-bottom:4px}
+.activity-actions{display:flex;flex-direction:column;gap:8px}
+.activity-actions button{border:0;border-radius:12px;background:#fff;color:#102033;padding:10px 12px;font-weight:900;cursor:pointer;white-space:nowrap;transition:.2s}
+.activity-actions button:hover{background:#ef5d5d;color:#fff}
+iframe{border:0;width:100%;flex:1;background:#fff}
+.side-nav{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:78px;border:0;border-radius:17px;background:#102033;color:#fff;font-size:28px;cursor:pointer;z-index:30;box-shadow:0 14px 30px rgba(15,23,42,.23);display:flex;align-items:center;justify-content:center;transition:.2s}
+.side-nav:hover{background:#ef5d5d;transform:translateY(-50%) scale(1.1)}
+.side-nav.left{left:14px}.side-nav.right{right:14px}
+.pager{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);height:42px;background:rgba(255,255,255,.95);border:1px solid #dbe5ef;border-radius:999px;display:flex;align-items:center;gap:11px;padding:0 15px;z-index:60;box-shadow:0 10px 30px rgba(15,23,42,.12);pointer-events:auto}
+.page-btn{width:32px;height:32px;border:0;border-radius:999px;background:#f1f5f9;cursor:pointer;white-space:nowrap;font-weight:900}
+.dots{display:flex;gap:7px}.dot{width:12px;height:12px;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:.3s;border:0;padding:0}.dot.seen{background:#22c55e}.dot.current{width:30px;background:#ef5d5d}
+.toast{position:fixed;top:104px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 24px;border-radius:999px;z-index:70;display:none;box-shadow:0 14px 42px rgba(15,23,42,.28);font-weight:800;font-size:16px;animation:springUp .4s}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:80}
+.music-spectrum{position:fixed;bottom:0;left:0;right:0;height:35px;display:flex;gap:4px;padding:0 5%;align-items:flex-end;z-index:5;pointer-events:none;opacity:.25}
+.s-bar{flex:1;background:linear-gradient(to top,#a78bfa,#34d399);border-radius:4px 4px 0 0;min-height:4px;animation:spectrum 1.2s ease-in-out infinite alternate}
+.s-bar:nth-child(2n){animation-delay:.2s;animation-duration:.9s}.s-bar:nth-child(3n){animation-delay:.5s;animation-duration:1.1s;background:linear-gradient(to top,#60a5fa,#f472b6)}.s-bar:nth-child(5n){animation-delay:.8s;animation-duration:.7s}.s-bar:nth-child(7n){animation-delay:.1s;animation-duration:1.3s;background:linear-gradient(to top,#fbbf24,#fb7185)}
+@keyframes spectrum{0%{height:4px}100%{height:100%}}
+.k-map{display:flex;flex-direction:column;align-items:center;gap:18px;padding:28px;background:linear-gradient(to bottom,#f8fafc,#eff6ff);border-radius:24px;border:1px solid #dbeafe}
+.k-root{background:#1e293b;color:#fff;padding:16px 36px;border-radius:14px;font-size:22px;font-weight:900;box-shadow:0 10px 25px rgba(15,23,42,.15);position:relative;text-align:center}
+.k-branches{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;width:100%}
+.k-branch{background:#fff;border-top:6px solid;border-radius:16px;padding:18px 14px;box-shadow:0 10px 20px rgba(15,23,42,.06);text-align:center;transition:.3s}
+.k-branch:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(15,23,42,.1)}
+.k-branch b{display:block;font-size:19px;margin-bottom:8px}.k-branch p{font-size:15px;margin:0}
+.k-branch.red{border-color:#ef5d5d}.k-branch.teal{border-color:#14b8a6}.k-branch.amber{border-color:#f59e0b}.k-branch.indigo{border-color:#6366f1}.k-branch.green{border-color:#22c55e}
+.hw-list{display:grid;gap:18px}
+.hw-item{display:grid;grid-template-columns:110px 1fr;gap:18px;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:16px;box-shadow:0 10px 20px rgba(15,23,42,.06)}
+.hw-level{border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;color:#fff;min-height:92px}.l1{background:#14b8a6}.l2{background:#f59e0b}.l3{background:#ef5d5d}
+.hw-content p{margin:0}
+@media (max-width:1100px){
+  .topbar{grid-template-columns:1fr;height:auto}
+  .progress{grid-template-columns:repeat(5,1fr)}
+  .tools{justify-content:flex-start}
+  .stage-viewport{padding:14px 54px 62px}
+  .two-col,.explain-body,.intro-slide,.def-flow{grid-template-columns:1fr}
+  .three-col,.compare,.def-examples,.k-branches,.four-col{grid-template-columns:1fr}
+  .activity-brief{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>第26课 寻找最短的路径</h1>
+      <p>第7单元 了解更多的算法 · 全流程互动大课件</p>
+    </div>
+    <nav class="progress" id="progress" aria-label="课件环节导航"></nav>
+    <div class="tools">
+      <button class="tool-btn" onclick="moveStage(-1)">← 环节</button>
+      <button class="tool-btn mode-btn" id="modeBtn" onclick="toggleMode()">📖 幻灯片</button>
+      <button class="tool-btn" onclick="moveStage(1)">环节 →</button>
+    </div>
+  </header>
+
+  <button class="side-nav left" onclick="sideMove(-1)">‹</button>
+  <main class="stage-viewport" id="viewport">
+    <section class="stage theme-amber" data-title="导入" data-icon="🎬" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active">
+          <div class="intro-slide">
+            <div class="intro-letter">
+              <div class="letter-badge">最短路径开场</div>
+              <h2>从家到学校，哪条路最省时？路线一多，靠一条条试还来得及吗？</h2>
+              <p>小地图里，我们也许还能把所有路线列出来；但地图一变大，路线数就会迅速增加。这时，真正厉害的不是更拼命去试，而是找到一种<span class="hl-amber">更聪明的计算办法</span>。</p>
+              <p><b class="hl-amber">本课挑战：</b>从“会找几条路”走到“会逐点算出最优路线”。</p>
+            </div>
+            <div class="img-placeholder" data-src="assets/img_stage1_route.png" style="min-height:100%">
+              <div class="icon">🗺️</div>
+              <b>img_stage1_route.png</b>
+              <code>家到学校的网格地图，多个地点和时间标记，孩子在思考哪条路更快</code>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page">
+          <div class="intro-slide">
+            <div class="intro-letter">
+              <div class="letter-badge">点击四个情境</div>
+              <h2>先别急着列路线，先看这节课真正要抓住的四个关键词</h2>
+              <p>先不急着背定义，先通过问题把今天这节课真正的核心词点亮出来。每点亮一个词，都是在帮我们搭建后面的理解台阶。</p>
+              <p class="teacher-note"><b>观察提示：</b>这些关键词不是并列摆着的，它们会组成一条完整的学习路线。</p>
+            </div>
+            <div class="intro-cases">
+
+              <div class="intro-card" data-keyword="枚举">
+                <div class="intro-img-placeholder">📝</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">为什么小地图还能靠一条条列路线，大地图却越来越麻烦？</button>
+                <span class="keyword-pill keyword-a">枚举</span>
+              </div>
+              <div class="intro-card" data-keyword="局部">
+                <div class="intro-img-placeholder">📍</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">为什么不先盯终点，而是先算中间每个点的最短时间？</button>
+                <span class="keyword-pill keyword-b">局部</span>
+              </div>
+              <div class="intro-card" data-keyword="比较">
+                <div class="intro-img-placeholder">⚖️</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">为什么每到一个岔路口，都要比较两种来路的总时间？</button>
+                <span class="keyword-pill keyword-c">比较</span>
+              </div>
+              <div class="intro-card" data-keyword="最优">
+                <div class="intro-img-placeholder">🏁</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">为什么一圈圈算下去，最后终点的答案会自己出现？</button>
+                <span class="keyword-pill keyword-d">最优</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">本课路线</span>
+          <h2>这一课不是只会找一条路，而是完整经历一次“先枚举、再分解、再比较、再递推”</h2>
+          <div class="four-col">
+            <div class="card accent-amber"><h3>1 先试一试</h3><p>用枚举法感受小地图找最短路。</p></div><div class="card accent-green"><h3>2 看见困难</h3><p>地图一变大，路线数量迅速增加。</p></div><div class="card accent-indigo"><h3>3 逐点计算</h3><p>先算每个点的最短用时。</p></div><div class="card accent-teal"><h3>4 递推到终点</h3><p>比较来路，最后自然得到全局最优。</p></div>
+          </div>
+          <div class="flowline" style="margin-top:24px;justify-content:center">
+            <span class="pill pill-amber">先体验</span>
+            <span class="arrow">→</span>
+            <span class="pill pill-green">再命名</span>
+            <span class="arrow">→</span>
+            <span class="pill pill-indigo">后理解</span>
+            <span class="arrow">→</span>
+            <span class="pill pill-teal">会迁移</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动一" data-icon="🔍" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>活动一：路径大挑战-枚举法的困境</h2>
+            <p>任务：在小地图中尝试枚举多条路线，并感受地图变大后路径数量的快速增长。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>活动中要抓：枚举法什么时候还好用？什么时候会越来越慢、越来越容易漏？</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(1)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动一：路径大挑战-枚举法的困境.html" title="活动一：路径大挑战-枚举法的困境"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-amber" data-title="讲解一" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动一回收</span>
+              <h2>枚举法不是没用，只是地图一大，它就会越来越吃力</h2>
+              <div class="conclusion">发现旧办法的边界，正是学习新算法的起点。</div>
+            </div>
+            <div class="explain-body">
+              <div>
+              <div class="card accent-amber"><h3>为什么活动一一开始还挺顺，后来就累了？</h3><p>在2×2的小网格里，路线数不多，我们还能一条条列出来、再把总时间加一加。可是地图一旦变大，路线数会像滚雪球一样增加，人工枚举就会越来越慢，还容易遗漏。</p></div>
+            </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage3_enum.png">
+                  <div class="icon">📈</div>
+                  <b>img_stage3_enum.png</b>
+                  <code>小网格路径枚举与大网格路径爆炸对比图，清晰课堂风</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动一回收</span>
+          <h2>枚举法不是没用，只是地图一大，它就会越来越吃力</h2>
+          <div class="def-stack">
+            <div class="def-banner"><span class="icon">📝</span><span>枚举法</span></div>
+            <div class="def-meaning">枚举法是把所有可能情况逐个列出来，再从中挑出答案。在最短路径问题中，它可以帮助我们理解问题，但当规模变大时，效率会迅速下降。</div>
+            <div class="def-examples"><div class="card"><h3>小地图优势</h3><p>路线少，列举和比较都还可行。</p></div><div class="card"><h3>规模变大</h3><p>路线数量增加，手工枚举会越来越费时。</p></div><div class="card"><h3>容易遗漏</h3><p>只要少算一条路线，最终答案就可能出错。</p></div></div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动一回收</span>
+          <h2>枚举法最大的问题，不是“不会”，而是“越大越不划算”</h2>
+          <div class="compare">
+            <div class="card good"><h3>适合枚举时</h3><p>当地图规模很小，枚举有助于看清题目和验证结果。</p></div>
+            <div class="card bad"><h3>不适合枚举时</h3><p>当地点和路线变多，枚举既慢又容易漏，难以作为稳定算法。</p></div>
+          </div>
+          <p class="teacher-note" style="margin-top:20px">真正高效的算法，应该尽量做到<span class="hl-amber">少算、稳算、不漏算</span>。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动一回收</span>
+          <h2>活动一其实在帮我们完成一个重要转弯</h2>
+          <div class="flowline" style="justify-content:center"><span class="chain-step">先列路线</span><span class="arrow">→</span><span class="chain-step">发现路线太多</span><span class="arrow">→</span><span class="chain-step">意识到效率问题</span><span class="arrow">→</span><span class="chain-step">开始寻找新方法</span></div>
+          <p class="teacher-note" style="margin-top:24px">会意识到“旧方法不够好”，本身就是算法学习的重要一步。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动一回收</span>
+          <h2>小判断：下面哪一句最适合形容枚举法？</h2>
+          <div class="quiz" data-answer="b"><button class="choice" data-v="a" type="button">枚举法永远是找最短路最好的办法。</button><button class="choice" data-v="b" type="button">枚举法在小规模时有帮助，但规模一大就容易变慢和遗漏。</button><button class="choice" data-v="c" type="button">枚举法完全没有价值。</button></div>
+          <p class="teacher-note" style="margin-top:22px">接下来，我们就要换一种思路：不再先盯所有路线，而是先看每个点。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动二" data-icon="🧪" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>活动二：局部探路者-逐点计算</h2>
+            <p>任务：从起点开始，为中间各个地点填入最短用时，体验“先算局部”。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>活动中要抓：为什么不急着算终点？中间点算清楚后，会给后面的点带来什么帮助？</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(3)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动二：局部探路者-逐点计算.html" title="活动二：局部探路者-逐点计算"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-green" data-title="讲解二" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动二回收</span>
+              <h2>全局问题太大时，先算每个点的最短用时会更稳</h2>
+              <div class="conclusion">先算局部，不是绕远路，而是在铺通往终点的台阶。</div>
+            </div>
+            <div class="explain-body">
+              <div>
+              <div class="card accent-green"><h3>为什么活动二里，大家都在给中间点填数字？</h3><p>因为与其直接问“终点最短是多少”，不如先问“到B点最短是多少”“到E点最短是多少”。当这些<span class="hl-green">局部问题</span>都解决后，终点答案就会顺着它们自然长出来。</p></div>
+            </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage5_local.png">
+                  <div class="icon">📍</div>
+                  <b>img_stage5_local.png</b>
+                  <code>从起点向外逐点填写最短用时的网格教学图</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动二回收</span>
+          <h2>全局问题太大时，先算每个点的最短用时会更稳</h2>
+          <div class="def-stack">
+            <div class="def-banner"><span class="icon">🧩</span><span>问题分解</span></div>
+            <div class="def-meaning">寻找最短路径时，可以把“到终点的最短路”这个大问题，拆成“到每个中间点的最短用时”这些局部问题，再逐步扩展到终点。</div>
+            <div class="def-examples"><div class="card"><h3>起点</h3><p>起点的最短用时就是0。</p></div><div class="card"><h3>邻近点</h3><p>先算离起点最近的几个点。</p></div><div class="card"><h3>中间点</h3><p>有了前面结果，后面的点就能接着算出来。</p></div></div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动二回收</span>
+          <h2>为什么“先算点”比“先算终点”更靠谱？</h2>
+          <div class="compare">
+            <div class="card good"><h3>逐点推进</h3><p>每一步都建立在已经算清的结果上，计算顺序清楚，也更不容易漏。</p></div>
+            <div class="card bad"><h3>直接盯终点</h3><p>会忍不住重新回头查很多路径，思路容易乱成一团。</p></div>
+          </div>
+          <p class="teacher-note" style="margin-top:20px">动态规划常见的力量，就在于把一个大问题拆成很多<span class="hl-green">相互支撑的小问题</span>。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动二回收</span>
+          <h2>逐点计算时，可以按这个顺序走</h2>
+          <div class="flowline" style="justify-content:center"><span class="chain-step">起点记0</span><span class="arrow">→</span><span class="chain-step">算第一圈邻点</span><span class="arrow">→</span><span class="chain-step">再算下一圈点</span><span class="arrow">→</span><span class="chain-step">直到终点出现</span></div>
+          <p class="teacher-note" style="margin-top:24px">顺序一清楚，很多看似复杂的路径题就会变得很有条理。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动二回收</span>
+          <h2>小判断：下面哪一句最像“全局问题转局部问题”？</h2>
+          <div class="quiz" data-answer="c"><button class="choice" data-v="a" type="button">直接把所有路线都写出来。</button><button class="choice" data-v="b" type="button">先猜终点最短时间是多少。</button><button class="choice" data-v="c" type="button">先算从起点到每个中间点的最短用时，再逐步推到终点。</button></div>
+          <p class="teacher-note" style="margin-top:22px">有了局部思路，下一步就要在每个岔路口学会做出正确比较。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动三" data-icon="🧩" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>活动三：岔路口决策-选最小值</h2>
+            <p>任务：在每个岔路口比较两种来路的总时间，练习“选较小值”的递推思路。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>活动中要抓：到底比较的是节点时间、边时间，还是两者相加后的总和？</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(5)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动三：岔路口决策-选最小值 (2).html" title="活动三：岔路口决策-选最小值"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-indigo" data-title="讲解三" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动三回收</span>
+              <h2>每个岔路口都在做同一件事：比较两条来路的总时间</h2>
+              <div class="conclusion">递推不是背公式，而是把“谁更短”这件事稳定地重复出来。</div>
+            </div>
+            <div class="explain-body">
+              <div>
+              <div class="card accent-indigo"><h3>活动三最关键的动作是什么？</h3><p>不是看哪个点名字好记，也不是看哪条边数字小，而是完整比较两种来路的<span class="hl-indigo">总时间</span>：上方节点时间加上边时间，和左方节点时间加上边时间，谁小就选谁。</p></div>
+            </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage7_min.png">
+                  <div class="icon">⚖️</div>
+                  <b>img_stage7_min.png</b>
+                  <code>上方来路和左方来路比较总时间的递推信息图</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动三回收</span>
+          <h2>每个岔路口都在做同一件事：比较两条来路的总时间</h2>
+          <div class="def-stack">
+            <div class="def-banner"><span class="icon">🔀</span><span>递推比较</span></div>
+            <div class="def-meaning">到某个点的最短用时，通常来自两个方向：上方或左方。分别算出两条来路的总时间，再选择较小值，就是递推的核心思路。</div>
+            <div class="def-examples"><div class="card"><h3>上方来路</h3><p>上方点时间 + 上方到当前点的边时间</p></div><div class="card"><h3>左方来路</h3><p>左方点时间 + 左方到当前点的边时间</p></div><div class="card"><h3>最终选择</h3><p>谁的总时间更小，就把谁写进当前点</p></div></div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动三回收</span>
+          <h2>学生最容易错在哪儿？</h2>
+          <div class="compare">
+            <div class="card good"><h3>正确比较</h3><p>比较的是“已有最短时间 + 新边时间”的完整总和。</p></div>
+            <div class="card bad"><h3>错误比较</h3><p>只看边上数字大小，或者只看前一个点的时间，都会导致判断失真。</p></div>
+          </div>
+          <p class="teacher-note" style="margin-top:20px">递推的精髓，在于每次比较都要带着<span class="hl-indigo">完整上下文</span>。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动三回收</span>
+          <h2>在任何一个岔路口，都能沿着这个小流程做</h2>
+          <div class="flowline" style="justify-content:center"><span class="chain-step">找两条来路</span><span class="arrow">→</span><span class="chain-step">分别算总和</span><span class="arrow">→</span><span class="chain-step">选较小值</span><span class="arrow">→</span><span class="chain-step">写入当前点</span></div>
+          <p class="teacher-note" style="margin-top:24px">这个局部动作会不断重复，直到整张图的数字都被算出来。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动三回收</span>
+          <h2>小判断：为什么“边最短”不一定等于“总路最短”？</h2>
+          <div class="quiz" data-answer="a"><button class="choice" data-v="a" type="button">因为前面走到这个点所花的时间也必须一起算进去。</button><button class="choice" data-v="b" type="button">因为边越短，往往图就越复杂。</button><button class="choice" data-v="c" type="button">因为终点总会自动更短。</button></div>
+          <p class="teacher-note" style="margin-top:22px">掌握比较后，我们最后要把这套方法真正带进生活应用场景。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动四" data-icon="🏆" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>活动四：导航规划师-综合应用</h2>
+            <p>任务：把最短路径算法迁移到新地图和真实导航场景中，完成综合规划。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>活动中要抓：面对新地图时，怎样沿着同样的算法主线重新计算？</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(7)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动四：导航规划师-综合应用 (2).html" title="活动四：导航规划师-综合应用"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-teal" data-title="讲解四" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动四回收</span>
+              <h2>路径规划算法真正厉害的地方，是它能把“最优路线”服务于现实决策</h2>
+              <div class="conclusion">从网格到导航，算法核心没变，只是场景更真实了。</div>
+            </div>
+            <div class="explain-body">
+              <div>
+              <div class="card accent-teal"><h3>为什么活动四让我们换地图、换任务？</h3><p>因为算法学到最后，不能只会做教材里的那一张图。真正的价值在于：遇到新的配送图、导航图、规划图时，我们依旧知道该从哪里开始算。</p></div>
+            </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage9_nav.png">
+                  <div class="icon">🚚</div>
+                  <b>img_stage9_nav.png</b>
+                  <code>导航系统与配送车辆路径规划场景，科技卡通风</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动四回收</span>
+          <h2>路径规划算法真正厉害的地方，是它能把“最优路线”服务于现实决策</h2>
+          <div class="def-stack">
+            <div class="def-banner"><span class="icon">🧭</span><span>路径规划</span></div>
+            <div class="def-meaning">路径规划算法会在多个可行路线中寻找更优方案，帮助导航、物流、电力网络等场景更快、更省、更稳地完成任务。</div>
+            <div class="def-examples"><div class="card"><h3>导航系统</h3><p>为出行者提供更省时的路线建议。</p></div><div class="card"><h3>物流配送</h3><p>减少送货时间与运输成本。</p></div><div class="card"><h3>网络布局</h3><p>帮助设计更合理的连接方式。</p></div></div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动四回收</span>
+          <h2>为什么真实世界更需要算法，而不是更需要枚举？</h2>
+          <div class="compare">
+            <div class="card good"><h3>算法思维</h3><p>面对大量地点和复杂路网，必须靠稳定规则逐步计算，才能及时给出结果。</p></div>
+            <div class="card bad"><h3>人工穷举</h3><p>路线一多就很难靠人一条条试完，也无法保证不遗漏最优答案。</p></div>
+          </div>
+          <p class="teacher-note" style="margin-top:20px">现实应用看重的不只是对不对，还包括<span class="hl-teal">够不够快、够不够稳</span>。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动四回收</span>
+          <h2>把最短路径方法迁移到新地图，可以沿着这4步走</h2>
+          <div class="flowline" style="justify-content:center"><span class="chain-step">明确方向限制</span><span class="arrow">→</span><span class="chain-step">逐点算局部最短</span><span class="arrow">→</span><span class="chain-step">岔路口选较小值</span><span class="arrow">→</span><span class="chain-step">终点得到最优解</span></div>
+          <p class="teacher-note" style="margin-top:24px">无论地图换成什么名字，本质仍然是同一种递推思路。</p>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">活动四回收</span>
+          <h2>小判断：下面哪个场景最适合用路径规划算法帮助决策？</h2>
+          <div class="quiz" data-answer="b"><button class="choice" data-v="a" type="button">背诵一首古诗。</button><button class="choice" data-v="b" type="button">给快递员设计从仓库到多个送货点的最优路线。</button><button class="choice" data-v="c" type="button">给一篇作文取标题。</button></div>
+          <p class="teacher-note" style="margin-top:22px">到这里，我们已经从“会找一条路”升级成“会用算法找更优路线”。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage theme-indigo" data-title="总结" data-icon="📚" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active page-center">
+          <span class="eyebrow">核心概括</span>
+          <h2 style="text-align:center">寻找最短的路径：先发现枚举的边界，再用局部递推走向全局最优</h2>
+          <div class="two-col" style="align-items:flex-start">
+            <div>
+              <div class="def-stack">
+                <div class="def-banner"><span class="icon">🎯</span><span>本课核心</span></div>
+                <div class="def-meaning">寻找最短的路径：先发现枚举的边界，再用局部递推走向全局最优</div>
+              </div>
+              <ul style="font-weight:900"><li><b class="hl-amber">先试枚举：</b>看清旧办法的优势与边界。</li><li><b class="hl-green">拆成局部：</b>先算每个点的最短用时。</li><li><b class="hl-indigo">比较来路：</b>上方和左方取较小值。</li><li><b class="hl-teal">递推到终点：</b>局部算清，全局答案自然出现。</li></ul>
+            </div>
+            <div class="img-placeholder" data-src="assets/img_summary_path.png" style="min-height:330px">
+              <div class="icon">🏁</div>
+              <b>img_summary_path.png</b>
+              <code>枚举、局部、比较、递推、应用组成的知识海报</code>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">知识脉络图</span>
+          <h2 style="text-align:center">从情境体验，到完整算法理解</h2>
+          <div class="k-map">
+            <div class="k-root">🎯 最短路径算法像一位冷静的导航员：不急着试遍所有路，而是先把每个路口算清楚</div>
+            <div class="k-branches"><div class="k-branch amber"><b>1 枚举尝试</b><p>先知道旧办法怎么做</p></div><div class="k-branch green"><b>2 问题分解</b><p>把终点问题拆成中间点问题</p></div><div class="k-branch indigo"><b>3 递推比较</b><p>两种来路谁更短就选谁</p></div><div class="k-branch teal"><b>4 逐点扩展</b><p>从起点一圈圈推到终点</p></div><div class="k-branch red"><b>5 现实应用</b><p>导航、物流、电网都离不开它</p></div></div>
+            <div class="k-root" style="background:linear-gradient(135deg,#14b8a6,#6366f1)">✨ 算法的进步，常常来自把“全都试一遍”改成“只算最关键的部分”</div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <div style="max-width:900px;margin:0 auto;width:100%">
+            <span class="eyebrow">课后作业</span>
+            <h2 style="text-align:center">由浅到深三项挑战</h2>
+            <div class="hw-list"><div class="hw-item">
+                <div class="hw-level l1">⭐<br>基础</div>
+                <div class="hw-content"><p><strong>说一说：</strong>用自己的话解释，为什么地图一大，枚举法就会变麻烦。</p></div>
+              </div><div class="hw-item">
+                <div class="hw-level l2">⭐⭐<br>进阶</div>
+                <div class="hw-content"><p><strong>算一算：</strong>画一个更小的网格图，尝试给中间点填入最短用时。</p></div>
+              </div><div class="hw-item">
+                <div class="hw-level l3">⭐⭐⭐<br>挑战</div>
+                <div class="hw-content"><p><strong>想一想：</strong>举一个生活中的导航或配送场景，说明路径规划算法能帮什么忙。</p></div>
+              </div></div>
+            <button class="tool-btn" style="height:60px;background:linear-gradient(135deg,#ef5d5d,#dc2626);color:#fff;border:0;margin-top:32px;width:100%;font-size:22px;border-radius:18px;box-shadow:0 12px 24px rgba(239,93,93,.3)" onclick="celebrate()">✨ 完成本课通关 ✨</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <button class="side-nav right" onclick="sideMove(1)">›</button>
+  <div class="music-spectrum">
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+  </div>
+  <div class="pager" id="pager"></div>
+  <div class="toast" id="toast"></div>
+  <canvas class="confetti" id="confetti"></canvas>
+</div>
+
+<script>
+const stageMeta=[['🎬','导入'],['🔍','活动一'],['📖','讲解一'],['🧪','活动二'],['📖','讲解二'],['🧩','活动三'],['📖','讲解三'],['🏆','活动四'],['📖','讲解四'],['📚','总结']];
+let stageIndex=0;
+let pageIndex=0;
+let mode='slide';
+const completed=new Set();
+function buildProgress(){
+  const box=document.getElementById('progress');
+  box.innerHTML=stageMeta.map((m,i)=>`<button class="node ${i===stageIndex?'active':''} ${completed.has(i)?'done':''}" onclick="goStage(${i})"><b>${m[0]}</b><span>${m[1]}</span></button>`).join('');
+}
+function stages(){return Array.from(document.querySelectorAll('.stage'))}
+function currentStage(){return stages()[stageIndex]}
+function pages(){return Array.from(currentStage().querySelectorAll('.stage-page'))}
+function render(){
+  stages().forEach((s,i)=>{
+    const show=i===stageIndex;
+    s.classList.toggle('active',show);
+    s.hidden=!show;
+    s.style.display=show?'block':'none';
+  });
+  if(currentStage().dataset.kind==='activity') loadIframe();
+  updatePages();
+  updatePager();
+  buildProgress();
+  bindQuizzes();
+  checkImages();
+}
+function goStage(i){
+  completed.add(stageIndex);
+  stageIndex=Math.max(0,Math.min(stages().length-1,i));
+  pageIndex=0;
+  render();
+  toast('进入：'+currentStage().dataset.title);
+}
+function moveStage(delta){goStage(stageIndex+delta)}
+function sideMove(delta){
+  if(mode==='scroll'){
+    document.getElementById('viewport').scrollBy({top:delta*440,behavior:'smooth'});
+    return;
+  }
+  const ps=pages();
+  if(ps.length){
+    const next=pageIndex+delta;
+    if(next>=0&&next<ps.length){setPage(next);return;}
+  }
+  moveStage(delta);
+}
+function setPage(i){
+  const ps=pages();
+  if(!ps.length)return;
+  pageIndex=Math.max(0,Math.min(ps.length-1,i));
+  updatePages();
+  updatePager();
+}
+function updatePages(){
+  const ps=pages();
+  if(!ps.length)return;
+  if(pageIndex>=ps.length)pageIndex=ps.length-1;
+  if(pageIndex<0)pageIndex=0;
+  ps.forEach((p,i)=>{
+    const show=mode==='scroll'||i===pageIndex;
+    p.classList.toggle('active',show);
+    p.hidden=!show;
+    p.style.display=show?'block':'none';
+    p.setAttribute('aria-hidden',show?'false':'true');
+  });
+}
+function updatePager(){
+  const pager=document.getElementById('pager');
+  const ps=pages();
+  if(mode==='scroll'||!ps.length){pager.style.display='none';return;}
+  pager.style.display='flex';
+  pager.innerHTML=`<button class="page-btn" type="button" onclick="sideMove(-1)">‹</button><span>${pageIndex+1}/${ps.length}</span><div class="dots">${ps.map((_,i)=>`<button class="dot ${i<pageIndex?'seen':''} ${i===pageIndex?'current':''}" type="button" onclick="setPage(${i})" aria-label="第${i+1}页"></button>`).join('')}</div><button class="page-btn" type="button" onclick="sideMove(1)">›</button>`;
+}
+function toggleMode(){
+  mode=mode==='slide'?'scroll':'slide';
+  document.getElementById('app').classList.toggle('scroll-mode',mode==='scroll');
+  document.getElementById('modeBtn').textContent=mode==='slide'?'📖 幻灯片':'📜 长滚动';
+  updatePages();
+  updatePager();
+  toast(mode==='slide'?'已切换到幻灯片模式':'已切换到长滚动模式');
+}
+function loadIframe(){
+  const iframe=currentStage().querySelector('iframe');
+  if(iframe&&!iframe.src)iframe.src=iframe.dataset.src;
+}
+function askIframe(){
+  const iframe=currentStage().querySelector('iframe');
+  if(iframe&&iframe.contentWindow){
+    iframe.contentWindow.postMessage({type:'REQUEST_SUBMISSION'},'*');
+    toast('已向活动页请求进度');
+  }
+}
+function markActivityDone(index){
+  completed.add(index);
+  buildProgress();
+  toast('活动证据已记录，返回主线继续提炼');
+}
+function revealIntroKeyword(btn){
+  const card=btn.closest('.intro-card');
+  if(!card)return;
+  card.classList.add('revealed');
+  toast('点亮关键词：'+card.dataset.keyword);
+}
+function bindQuizzes(){
+  document.querySelectorAll('.quiz').forEach(q=>{
+    q.querySelectorAll('.choice').forEach(btn=>{
+      if(btn.dataset.bound)return;
+      btn.dataset.bound='1';
+      btn.addEventListener('click',()=>{
+        const ok=btn.dataset.v===q.dataset.answer;
+        btn.classList.add(ok?'correct':'wrong');
+        toast(ok?'判断正确：抓住了决策树这页重点':'再想想：这一步是在问什么、分什么、得到什么');
+      });
+    });
+  });
+}
+function checkImages(){document.querySelectorAll('.img-placeholder').forEach(box=>{if(box.dataset.checked)return;box.dataset.checked='1';const src=box.dataset.src;if(!src)return;const img=new Image();img.onload=()=>{box.style.aspectRatio=img.naturalWidth/img.naturalHeight;box.style.minHeight='0';box.style.padding='0';box.innerHTML='<img src="'+src+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:18px;display:block">'};img.onerror=()=>{console.log('pic not found:',src)};img.src=src})}
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight')sideMove(1);
+  if(e.key==='ArrowLeft')sideMove(-1);
+});
+render();
+</script>
+</body>
+</html>

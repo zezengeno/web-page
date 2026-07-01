@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动2：算法侦探社：推荐与识别</title>
+<style>
+:root {
+--primary: #F5A623;
+--primary-light: #FFF4E5;
+--bg-color: #FFFAF0;
+--text-main: #333333;
+--text-secondary: #666666;
+}
+body {
+background: linear-gradient(135deg, var(--bg-color), #FFEDD5);
+min-height: 100vh;
+font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+margin: 0; padding: 20px; line-height: 1.6; color: var(--text-main); user-select: none;
+}
+.container { max-width: 1200px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { color: var(--primary); margin: 0; font-size: 28px; }
+.tabs { display: flex; justify-content: center; gap: 12px; margin-bottom: 24px; }
+.tab { padding: 12px 24px; border-radius: 20px; font-weight: 600; cursor: pointer; background: white; border: 2px solid #E2E8F0; color: #94A3B8; transition: all 0.3s; }
+.tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+.tab.completed { border-color: #10B981; color: #10B981; }
+.tab.completed.active { background: #10B981; color: white; }
+.hint-box { background: #FFFBEB; border-left: 4px solid var(--primary); padding: 16px 20px; border-radius: 12px; margin-bottom: 24px; font-weight: bold; display: flex; align-items: center; gap: 12px; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 24px; }
+.btn-primary { display: inline-block; padding: 12px 28px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: var(--primary); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(245, 166, 35, 0.4); }
+.btn-primary.pulse { animation: pulse 2s infinite; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; background: rgba(0,0,0,0.8); }
+.hidden { display: none !important; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.work-room { border: 2px solid #E2E8F0; border-radius: 16px; padding: 20px; background: #FAFAFA; text-align: center; }
+.work-room h3 { color: var(--primary); margin-top: 0; }
+.screen { height: 120px; background: #000; border-radius: 8px; margin-bottom: 16px; display: flex; align-items: center; justify-content: center; color: #0F0; font-family: monospace; font-size: 18px; position: relative; overflow: hidden; }
+.slider-group { margin: 16px 0; text-align: left; }
+.slider-group label { display: block; font-weight: bold; margin-bottom: 8px; font-size: 14px; }
+input[type=range] { width: 100%; accent-color: var(--primary); }
+.result-box { background: white; border: 1px solid #E2E8F0; padding: 12px; border-radius: 8px; min-height: 40px; font-weight: bold; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 16px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; animation: shake 0.5s; }
+.comparison-table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+.comparison-table th, .comparison-table td { border: 1px solid #E2E8F0; padding: 12px; text-align: left; }
+.comparison-table th { background: #FFF4E5; color: var(--primary); }
+.match-container { display: flex; justify-content: space-between; position: relative; max-width: 600px; margin: 0 auto; }
+.match-col { display: flex; flex-direction: column; gap: 20px; width: 45%; }
+.match-item { padding: 16px; border: 2px solid #E2E8F0; border-radius: 12px; text-align: center; cursor: pointer; background: white; font-weight: bold; transition: 0.3s; }
+.match-item.active { border-color: var(--primary); background: var(--primary-light); box-shadow: 0 0 10px rgba(245,166,35,0.3); transform: scale(1.05); }
+.match-item.matched { border-color: #10B981; background: #E6FFFA; color: #059669; pointer-events: none; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(245,166,35,0.4); } 50% { box-shadow: 0 0 0 15px rgba(245,166,35,0); } }
+@keyframes scan { 0% { top: 0; } 100% { top: 100%; } }
+.scan-line { position: absolute; width: 100%; height: 2px; background: rgba(0, 255, 0, 0.7); box-shadow: 0 0 10px #0F0; animation: scan 2s linear infinite; display: none; }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+<div class="header">
+<h1>算法侦探社：谁是卧底？</h1>
+</div>
+<div class="tabs">
+<div class="tab active" id="tab1">1. 动手探索</div>
+<div class="tab" id="tab2">2. 发现规律</div>
+<div class="tab" id="tab3">3. 归纳验证</div>
+<div class="tab" id="tab4">4. 迁移应用</div>
+</div>
+<div class="hint-box" id="hintBox"><span>💡</span><div id="hintText"></div></div>
+<div id="phase1" class="phase-content card">
+<div style="text-align:center; margin-bottom:20px;">
+<span id="roundIndicator" style="background:var(--primary); color:white; padding:4px 12px; border-radius:12px; font-weight:bold;">第1轮：初探工作间</span>
+</div>
+<div class="grid-2">
+<div class="work-room" id="roomA">
+<h3>识别部 (人脸打卡机)</h3>
+<div class="screen" id="screenA">
+<div class="scan-line" id="scanA"></div>
+<span id="screenTextA">等待人脸...</span>
+</div>
+<div class="slider-group hidden" id="sliderGroupA">
+<label>相似度要求 (阈值): <span id="valA">80%</span></label>
+<input type="range" id="rangeA" min="50" max="99" value="80" oninput="updateA()">
+</div>
+<div class="result-box" id="resA">结果：--</div>
+<button class="btn-primary" style="margin-top:12px; padding:8px 16px;" id="btnA" onclick="runA()">放入测试照片</button>
+</div>
+<div class="work-room" id="roomB">
+<h3>推荐部 (视频App)</h3>
+<div class="screen" id="screenB" style="color:#0FF;">
+<span id="screenTextB">等待用户...</span>
+</div>
+<div class="slider-group hidden" id="sliderGroupB">
+<label>科幻片偏好权重: <span id="valB">20%</span></label>
+<input type="range" id="rangeB" min="0" max="100" value="20" oninput="updateB()">
+</div>
+<div class="result-box" id="resB">推荐结果：--</div>
+<button class="btn-primary" style="margin-top:12px; padding:8px 16px;" id="btnB" onclick="runB()">模拟用户浏览</button>
+</div>
+</div>
+<div style="text-align:center; margin-top:24px;">
+<button id="nextRoundBtn" class="btn-primary hidden" onclick="nextRound()">进入下一轮任务</button>
+<button id="nextPhase1Btn" class="btn-primary hidden" onclick="nextPhase()">进入发现规律</button>
+</div>
+</div>
+<div id="phase2" class="phase-content card hidden">
+<table class="comparison-table">
+<tr><th>对比维度</th><th>识别算法</th><th>推荐算法</th></tr>
+<tr><td><b>核心任务</b></td><td>判断“你是你”</td><td>猜测“你喜欢什么”</td></tr>
+<tr><td><b>工作依据</b></td><td>比对生物特征</td><td>分析历史行为</td></tr>
+</table>
+<div style="margin: 20px 0; padding: 20px; background: #FAFAFA; border-radius: 12px;">
+<p>典型场景填空 1：识别算法的典型场景是 <span id="p2_q1" style="display:inline-block; border-bottom: 2px solid var(--primary); width: 100px; text-align:center;">______</span></p>
+<div class="quiz-option-group">
+<div class="quiz-opt" onclick="checkP2(1, '刷脸支付', this, true)">A. 刷脸支付</div>
+<div class="quiz-opt" onclick="checkP2(1, '朋友点赞', this, false)">B. 朋友点赞</div>
+</div>
+<p>典型场景填空 2：推荐算法的典型场景是 <span id="p2_q2" style="display:inline-block; border-bottom: 2px solid var(--primary); width: 100px; text-align:center;">______</span></p>
+<div class="quiz-option-group">
+<div class="quiz-opt" onclick="checkP2(2, '计算器', this, false)">A. 计算器</div>
+<div class="quiz-opt" onclick="checkP2(2, '短视频', this, true)">B. 短视频</div>
+</div>
+</div>
+<div id="teacherNote" class="hidden" style="background: var(--primary-light); padding: 16px; border-radius: 12px; border-left: 4px solid var(--primary); margin-bottom: 20px;">
+<strong>👩‍🏫 老师点睛：</strong>识别算法像严格的“门卫”，只认特征不认人；推荐算法像了解你的“导购”，根据喜好推荐商品。
+</div>
+<div style="text-align:center;">
+<button id="nextPhase2Btn" class="btn-primary hidden" onclick="nextPhase()">进入归纳验证</button>
+</div>
+</div>
+<div id="phase3" class="phase-content card hidden">
+<p style="text-align:center; color: var(--text-secondary); margin-bottom: 20px;">点击左侧的场景描述，再点击右侧对应的算法名称进行连线匹配。</p>
+<div class="match-container">
+<div class="match-col" id="matchLeft">
+<div class="match-item" data-type="L" data-target="recommend">根据购物历史推荐纸巾</div>
+<div class="match-item" data-type="L" data-target="recognize">通过比对指纹解锁手机</div>
+<div class="match-item" data-type="L" data-target="path">导航规划最快路线</div>
+</div>
+<div class="match-col" id="matchRight">
+<div class="match-item" data-type="R" data-id="recognize">识别算法</div>
+<div class="match-item" data-type="R" data-id="recommend">推荐算法</div>
+<div class="match-item" data-type="R" data-id="path">路径规划算法</div>
+</div>
+</div>
+<div style="text-align:center; margin-top:24px;">
+<button id="nextPhase3Btn" class="btn-primary hidden" onclick="nextPhase()">进入迁移应用</button>
+</div>
+</div>
+<div id="phase4" class="phase-content card hidden">
+<h3 style="text-align:center;">智能冰箱的智慧</h3>
+<div style="background: #FAFAFA; padding: 16px; border-radius: 12px; margin-bottom: 20px;">
+智能冰箱可以：1) 通过摄像头识别冰箱里的食材；2) 根据家人的饮食习惯推荐下周的菜谱。
+</div>
+<div class="q-block" style="margin-bottom: 20px;">
+<p>1. 冰箱识别出“这是一个西红柿”，主要应用了什么？</p>
+<div class="quiz-option-group">
+<div class="quiz-opt" onclick="checkP4(1, this, false)">A. 路径规划</div>
+<div class="quiz-opt" onclick="checkP4(1, this, true)">B. 图像识别</div>
+<div class="quiz-opt" onclick="checkP4(1, this, false)">C. 语音合成</div>
+</div>
+</div>
+<div class="q-block" style="margin-bottom: 20px;">
+<p>2. 冰箱推荐“少油少盐的健康菜谱”，主要应用了什么？</p>
+<div class="quiz-option-group">
+<div class="quiz-opt" onclick="checkP4(2, this, true)">A. 推荐算法</div>
+<div class="quiz-opt" onclick="checkP4(2, this, false)">B. 路径规划</div>
+<div class="quiz-opt" onclick="checkP4(2, this, false)">C. 加密算法</div>
+</div>
+</div>
+<div class="q-block" style="margin-bottom: 20px;">
+<p>3. 如果冰箱误将“红苹果”识别为“红灯笼”，可能是哪里出了问题？</p>
+<div class="quiz-option-group">
+<div class="quiz-opt" onclick="checkP4(3, this, false)">A. 推荐算法出错</div>
+<div class="quiz-opt" onclick="checkP4(3, this, true)">B. 图像识别特征库不准</div>
+<div class="quiz-opt" onclick="checkP4(3, this, false)">C. 网络断了</div>
+</div>
+</div>
+<div style="text-align:center; margin-top:24px;">
+<button id="finishBtn" class="btn-primary hidden" onclick="finishActivity()">完成活动</button>
+</div>
+</div>
+</div>
+<script>
+let ast = Date.now(), il = [];
+let cp = 1, cr = 1, errCount = 0;
+let runA_done = false, runB_done = false;
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function showToast(msg, isErr = false) {
+let t = document.getElementById('toast');
+t.textContent = msg; t.style.display = 'block'; t.style.background = isErr ? 'rgba(239, 68, 68, 0.9)' : 'rgba(16, 185, 129, 0.9)';
+setTimeout(() => t.style.display = 'none', 2000);
+}
+function setHint(text) { document.getElementById('hintText').innerHTML = text; }
+
+function initPhase1() {
+runA_done = false; runB_done = false;
+document.getElementById('nextRoundBtn').classList.add('hidden');
+document.getElementById('nextRoundBtn').classList.remove('pulse');
+document.getElementById('roundIndicator').textContent = `第${cr}轮`;
+document.getElementById('resA').textContent = "结果：--";
+document.getElementById('resB').textContent = "推荐结果：--";
+document.getElementById('screenTextA').textContent = "等待...";
+document.getElementById('screenTextB').textContent = "等待...";
+if(cr === 1) {
+setHint("分别点击两个部门的按钮，观察基础流程。");
+} else if(cr === 2) {
+setHint("尝试调整滑块改变参数，再点击按钮看看结果变化。");
+document.getElementById('sliderGroupA').classList.remove('hidden');
+document.getElementById('sliderGroupB').classList.remove('hidden');
+} else if(cr === 3) {
+setHint("应对挑战：放入戴墨镜的照片，或让新用户浏览。");
+document.getElementById('btnA').textContent = "放入戴墨镜照片";
+document.getElementById('btnB').textContent = "新用户(看过小猪佩奇)";
+} else if(cr === 4) {
+setHint("故障修复：打卡机总是认错人，App总是推荐舞蹈。请通过调滑块修复！(打卡机调高阈值，App调低舞蹈权重)");
+document.getElementById('btnA').textContent = "测试打卡机";
+document.getElementById('btnB').textContent = "测试推荐列表";
+document.getElementById('rangeA').value = 50; updateA();
+document.querySelector('#sliderGroupB label').innerHTML = `舞蹈偏好权重: <span id="valB">80%</span>`;
+document.getElementById('rangeB').value = 80; updateB();
+}
+}
+
+function runA() {
+let s = document.getElementById('screenA');
+let scan = document.getElementById('scanA');
+let txt = document.getElementById('screenTextA');
+let res = document.getElementById('resA');
+scan.style.display = 'block'; txt.textContent = "提取面部特征...";
+setTimeout(() => {
+scan.style.display = 'none';
+if(cr === 1) { txt.textContent = "比对成功: 95%"; res.textContent = "结果：✅ 验证通过，门已开"; }
+else if(cr === 2) {
+let val = parseInt(document.getElementById('rangeA').value);
+txt.textContent = `计算相似度: 85%`;
+if(val <= 85) res.textContent = "结果：✅ 验证通过"; else res.textContent = "结果：❌ 验证失败，拒识";
+} else if(cr === 3) {
+txt.textContent = "特征不足!"; res.textContent = "结果：❌ 无法识别，请摘下墨镜";
+} else if(cr === 4) {
+let val = parseInt(document.getElementById('rangeA').value);
+if(val < 90) { txt.textContent = "相似度 85%"; res.textContent = "结果：❌ 又认错人了！(请调高阈值)"; errCount++; }
+else { txt.textContent = "相似度未达标"; res.textContent = "结果：✅ 成功拦截陌生人！"; runA_done = true; checkR4(); }
+}
+runA_done = true; checkRound();
+}, 1000);
+li('run_A', cr, document.getElementById('rangeA').value);
+}
+
+function runB() {
+let txt = document.getElementById('screenTextB');
+let res = document.getElementById('resB');
+txt.textContent = "分析用户标签...";
+setTimeout(() => {
+if(cr === 1) { txt.textContent = "偏好：喜剧"; res.textContent = "推荐结果：📺 《搞笑大本营》"; }
+else if(cr === 2) {
+let val = parseInt(document.getElementById('rangeB').value);
+if(val > 50) { txt.textContent = "高权重!"; res.textContent = "推荐结果：🚀 《流浪地球》等科幻片"; }
+else { txt.textContent = "低权重"; res.textContent = "推荐结果：生活vlog，无科幻片"; }
+} else if(cr === 3) {
+txt.textContent = "历史：仅动画"; res.textContent = "推荐结果：基于协同过滤-> 推荐《汪汪队》";
+} else if(cr === 4) {
+let val = parseInt(document.getElementById('rangeB').value);
+if(val > 30) { txt.textContent = "舞蹈权重高"; res.textContent = "推荐结果：❌ 依然是舞蹈视频！(请调低)"; errCount++; }
+else { txt.textContent = "更新画像"; res.textContent = "推荐结果：✅ 推荐了其他感兴趣的内容！"; runB_done = true; checkR4(); }
+}
+runB_done = true; checkRound();
+}, 1000);
+li('run_B', cr, document.getElementById('rangeB').value);
+}
+
+function updateA() { document.getElementById('valA').textContent = document.getElementById('rangeA').value + '%'; }
+function updateB() { document.getElementById('valB').textContent = document.getElementById('rangeB').value + '%'; }
+
+function checkRound() {
+if(cr < 4 && runA_done && runB_done) {
+let btn = document.getElementById('nextRoundBtn');
+btn.classList.remove('hidden'); btn.classList.add('pulse');
+}
+}
+function checkR4() {
+if(runA_done && runB_done && document.getElementById('resA').textContent.includes('✅') && document.getElementById('resB').textContent.includes('✅')) {
+let btn = document.getElementById('nextPhase1Btn');
+btn.classList.remove('hidden'); btn.classList.add('pulse');
+}
+}
+function nextRound() { cr++; initPhase1(); }
+function nextPhase() {
+if (cp < 4) {
+document.getElementById('tab' + cp).classList.add('completed', 'active');
+document.getElementById(`phase${cp}`).classList.add('hidden');
+cp++;
+document.getElementById('tab' + cp).classList.add('active');
+document.getElementById(`phase${cp}`).classList.remove('hidden');
+li('change_phase', cp, '');
+if(cp === 2) setHint("填空总结识别和推荐的典型应用场景。");
+if(cp === 3) setHint("点击左侧卡片，再点击右侧对应的算法，完成连线匹配。");
+if(cp === 4) setHint("完成3道迁移应用题。");
+}
+}
+
+let p2Score = 0;
+function checkP2(q, ans, el, isCorrect) {
+let group = el.parentElement;
+Array.from(group.children).forEach(c => c.classList.remove('correct', 'wrong', 'selected'));
+li('p2_answer', ans, isCorrect);
+if(isCorrect) {
+el.classList.add('correct'); document.getElementById('p2_q'+q).textContent = ans;
+if(!group.dataset.passed) { group.dataset.passed = "true"; p2Score++; }
+showToast("✔️ 答对了！");
+if(p2Score === 2) {
+document.getElementById('teacherNote').classList.remove('hidden');
+document.getElementById('nextPhase2Btn').classList.remove('hidden'); document.getElementById('nextPhase2Btn').classList.add('pulse');
+}
+} else { el.classList.add('wrong'); showToast("❌ 再想想", true); }
+}
+
+let selectedMatch = null;
+let matchScore = 0;
+document.querySelectorAll('.match-item').forEach(item => {
+item.onclick = function() {
+if(this.classList.contains('matched')) return;
+if(this.dataset.type === 'L') {
+document.querySelectorAll('.match-item[data-type="L"]').forEach(i => i.classList.remove('active'));
+this.classList.add('active'); selectedMatch = this;
+li('select_match_L', this.textContent, '');
+} else if(this.dataset.type === 'R' && selectedMatch) {
+if(selectedMatch.dataset.target === this.dataset.id) {
+this.classList.add('matched'); selectedMatch.classList.add('matched');
+this.classList.remove('active'); selectedMatch.classList.remove('active');
+selectedMatch.innerHTML += " ➜ " + this.textContent;
+selectedMatch = null; matchScore++; showToast("✔️ 匹配成功！");
+li('match_success', this.textContent, '');
+if(matchScore === 3) {
+document.getElementById('nextPhase3Btn').classList.remove('hidden'); document.getElementById('nextPhase3Btn').classList.add('pulse');
+}
+} else {
+this.classList.add('wrong'); setTimeout(() => this.classList.remove('wrong'), 500);
+showToast("❌ 不匹配，再试试看", true); li('match_fail', this.textContent, '');
+}
+}
+}
+});
+
+let p4Score = 0;
+function checkP4(q, el, isCorrect) {
+let group = el.parentElement; Array.from(group.children).forEach(c => c.classList.remove('correct', 'wrong', 'selected'));
+li('p4_answer_q'+q, el.textContent, isCorrect);
+if(isCorrect) {
+el.classList.add('correct'); showToast("✔️ 答对啦！");
+if(!group.dataset.passed) { group.dataset.passed = "true"; p4Score++; }
+} else { el.classList.add('wrong'); showToast("❌ 再仔细想想", true); }
+if(p4Score === 3) { document.getElementById('finishBtn').classList.remove('hidden'); document.getElementById('finishBtn').classList.add('pulse'); }
+}
+function finishActivity() { showToast("🎉 恭喜完成！"); document.getElementById('tab4').classList.add('completed'); cp = 5; li('finish', '', ''); }
+function collectPageData() {
+return { timeSpentSeconds: Math.floor((Date.now()-ast)/1000), simulationData: { activityType: 'quiz_challenge', status: cp >= 5 ? 'completed' : 'in_progress', interactions: il, finalState: { currentPhase: cp, currentRound: cr }, tasks: [{taskName:'探索', isPassed:cp>1}, {taskName:'应用', isPassed:cp>=5}] }, competencies: [{ name: '计算思维', tags: ['算法认知'] }] };
+}
+function rsd(d) {
+if(!d) return; let s = d.simulationData?.finalState || d;
+if(s.currentPhase && s.currentPhase>1) {
+for(let i=1;i<s.currentPhase;i++){ if(i<4){document.getElementById('tab'+i).classList.add('completed');document.getElementById('phase'+i).classList.add('hidden');} }
+cp = Math.min(s.currentPhase, 4); document.getElementById('tab'+cp).classList.add('active'); document.getElementById('phase'+cp).classList.remove('hidden');
+}
+}
+window.addEventListener('message', e => {
+if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+initPhase1();
+</script>
+</body>
+</html>

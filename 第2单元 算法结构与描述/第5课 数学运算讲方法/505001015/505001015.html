@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动4：阅读积分王 —— 签到积分大挑战</title>
+<style>
+body { background: linear-gradient(135deg, #8E44AD, #F1C40F); min-height: 100vh; font-family: 'PingFang SC', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); border: 1px solid rgba(255,255,255,0.2); margin-bottom: 20px; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #9B59B6, #8E44AD); color: white; transition: 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(142,68,173,0.4); }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; background: rgba(0,0,0,0.8); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes scalePop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(142,68,173,0.6); } 50% { box-shadow: 0 0 0 15px rgba(142,68,173,0); } }
+.success-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.9); z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: fadeIn 0.3s; }
+.success-icon { font-size: 100px; margin-bottom: 20px; animation: scalePop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.success-title { font-size: 32px; color: #8E44AD; font-weight: bold; }
+.container { max-width: 1000px; margin: 0 auto; }
+.tabs { display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 10px; }
+.tab { padding: 12px 20px; border-radius: 12px; font-weight: bold; background: rgba(255,255,255,0.5); cursor: pointer; transition: 0.3s; white-space: nowrap; }
+.tab.active { background: white; color: #8E44AD; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border: 2px solid #8E44AD; }
+.tab.locked { background: rgba(200,200,200,0.3); color: #999; cursor: not-allowed; }
+.tab.completed { background: #E8DAEF; color: #6C3483; }
+.hint-box { background: #F9E79F; color: #7D6608; padding: 15px 20px; border-radius: 12px; margin-bottom: 20px; font-weight: bold; border-left: 6px solid #F1C40F; font-size: 18px; }
+.pulse { animation: pulse 2s infinite; }
+.shake { animation: shake 0.5s; }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 10px 0; }
+.quiz-opt { padding: 12px 24px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt.selected { border-color: #8E44AD; background: #8E44AD; color: white; }
+.quiz-opt.correct { background: #27AE60 !important; color: white !important; border-color: #27AE60 !important; }
+.quiz-opt.wrong { background: #E74C3C !important; color: white !important; border-color: #E74C3C !important; }
+.calendar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 20px 0; }
+.day-box { background: #EBDEF0; border: 2px solid #C39BD3; border-radius: 8px; padding: 15px; text-align: center; cursor: pointer; transition: 0.3s; }
+.day-box:hover { background: #D2B4DE; }
+.day-box.signed { background: #F1C40F; border-color: #D4AC0D; color: #7D6608; font-weight: bold; pointer-events: none; }
+.score-board { font-size: 24px; font-weight: bold; color: #8E44AD; text-align: center; margin: 20px 0; background: #F4ECF7; padding: 15px; border-radius: 12px; }
+.slider-container { margin: 20px 0; padding: 20px; background: #FEF9E7; border-radius: 12px; text-align: center; border: 2px solid #F1C40F; }
+input[type=range] { width: 80%; margin: 10px 0; cursor: pointer; }
+.flow-logic { display: flex; align-items: center; justify-content: space-around; background: white; padding: 15px; border-radius: 8px; margin-top: 15px; border: 1px solid #DDD; }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+<div class="success-overlay hidden" id="successOverlay">
+    <div class="success-icon">🏆</div>
+    <div class="success-title" id="successText">挑战成功！</div>
+</div>
+
+<div class="container">
+    <h1 style="color:white; text-align:center; text-shadow:0 2px 4px rgba(0,0,0,0.5);">🏆 阅读积分王 —— 签到积分大挑战</h1>
+    
+    <div class="tabs" id="tabs">
+        <div class="tab active" data-phase="1">1. 动手探索</div>
+        <div class="tab locked" data-phase="2">2. 发现规律</div>
+        <div class="tab locked" data-phase="3">3. 归纳验证</div>
+        <div class="tab locked" data-phase="4">4. 迁移应用</div>
+        <div class="tab" style="background:#E74C3C;color:white;" data-phase="5">📚 知识讲堂</div>
+    </div>
+
+    <div class="hint-box" id="hintBox"></div>
+
+    <div class="card" id="phase1">
+        <h2>模拟签到：连续点击前4天，观察积分变化</h2>
+        <div class="calendar" id="calendar"></div>
+        <div class="score-board">
+            签到天数(n): <span id="nVal">0</span> | 本次得分(m): <span id="mVal">0</span> | 累计总分(s): <span id="sVal">0</span>
+        </div>
+        <div id="formulaBox" class="hidden" style="background:#FDEBD0; padding:20px; border-radius:12px;">
+            <h3>发现公式：</h3>
+            <p>每次得分为：1, 4, 7, 10... (每次多3分)。所以第 n 次得分为： <strong>m = 3×n - 2</strong></p>
+            <p>总积分(等差数列求和)： <strong>s = n × (1 + m) ÷ 2</strong></p>
+            <button class="btn-primary" id="btnP1Done">太棒了，进入下一阶段</button>
+        </div>
+    </div>
+
+    <div class="card hidden" id="phase2">
+        <h2>归纳总结规律</h2>
+        <div style="font-size:18px; line-height:2.5;">
+            解决这个复杂的积分问题，我们需要：<br>
+            <div class="quiz-option-group" id="q2_1">
+                <div class="quiz-opt" data-val="A">A. 仅用一个公式</div>
+                <div class="quiz-opt" data-val="B" data-correct="true">B. 两个顺序步骤</div>
+                <div class="quiz-opt" data-val="C">C. 一个死循环</div>
+            </div>
+            <br>
+            并且必须要按顺序：<br>
+            <div class="quiz-option-group" id="q2_2">
+                <div class="quiz-opt" data-val="A">先求总分，再求单次分</div>
+                <div class="quiz-opt" data-val="B" data-correct="true">先求单次分，再求总分</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card hidden" id="phase3">
+        <h2>🎚️ 逻辑滑块验证：计算第15天的积分</h2>
+        <div class="slider-container">
+            <h3>拖动滑块，设置天数 n</h3>
+            <input type="range" id="nSlider" min="1" max="15" value="1">
+            <div style="font-size:24px; font-weight:bold; margin:10px 0;">当前天数 n = <span id="sliderN">1</span></div>
+            
+            <div class="flow-logic">
+                <div>① 输入 n = <span id="logN">1</span></div>
+                <div style="color:#999;">→</div>
+                <div>② m = 3×n-2 = <span id="logM">1</span></div>
+                <div style="color:#999;">→</div>
+                <div>③ s = n×(1+m)÷2 = <span id="logS">1</span></div>
+            </div>
+            
+            <div style="margin-top:20px;">
+                当 n=15 时，总积分(s)是多少？
+                <div class="quiz-option-group" id="q3">
+                    <div class="quiz-opt" data-val="A">43</div>
+                    <div class="quiz-opt" data-val="B">300</div>
+                    <div class="quiz-opt" data-val="C" data-correct="true">330</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card hidden" id="phase4">
+        <h2>🏃 运动会积分（迁移应用）</h2>
+        <p>第1名得5分，第2名得8分，第3名得11分……（名次为n，每次差3分）。公式：m = 5+(n-1)×3</p>
+        
+        <div style="margin-bottom:20px;">
+            <div style="font-weight:bold;">1. 第10名的积分是多少？ ( 5 + 9×3 )</div>
+            <div class="quiz-option-group" id="q4_1">
+                <div class="quiz-opt" data-val="A">25</div>
+                <div class="quiz-opt" data-val="B" data-correct="true">32</div>
+            </div>
+        </div>
+        
+        <div style="margin-bottom:20px;">
+            <div style="font-weight:bold;">2. 算法步骤顺序正确的是？</div>
+            <div class="quiz-option-group" id="q4_2">
+                <div class="quiz-opt" data-val="A" data-correct="true">先求第10名积分，再求总分</div>
+                <div class="quiz-opt" data-val="B">没有先后顺序要求</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card hidden" id="phase5">
+        <h2>🎉 综合应用满分通过！</h2>
+        <div style="background:#F4ECF7; padding:20px; border-radius:12px; border-left:5px solid #8E44AD;">
+            <h3>全课终极总结</h3>
+            <ul style="font-size:18px; line-height:2;">
+                <li><strong>什么是算法：</strong> 是按顺序执行计算步骤解决问题的方法。</li>
+                <li><strong>顺序结构：</strong> “一步一步按顺序做”，这是最基本、最符合人类逻辑的控制结构。</li>
+                <li><strong>核心三部曲：</strong> 输入条件 → 顺序处理（计算，可能有多个依赖步骤） → 输出结果。</li>
+                <li>我们在生活、数学和计算机中，都在广泛使用算法！</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="flex-center" style="margin-top:20px; padding-bottom:40px;">
+        <button class="btn-primary" id="nextPhaseBtn">✓ 本关完成，进入下一阶段</button>
+    </div>
+</div>
+
+<script>
+let cp = 1, ast = Date.now(), il = [], errCount = {};
+let phaseStatus = { 1: false, 2: false, 3: false, 4: false, 5: true };
+let clickCount = 0; let totalScore = 0;
+
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function showToast(msg, type = 'info') {
+    const t = document.getElementById('toast'); t.innerHTML = msg; t.style.display = 'block';
+    t.style.background = type === 'error' ? 'rgba(231,76,60,0.9)' : (type === 'success' ? 'rgba(39,174,96,0.9)' : 'rgba(0,0,0,0.8)');
+    setTimeout(() => { t.style.display = 'none'; }, 2500);
+}
+function showSuccess(msg) {
+    const ov = document.getElementById('successOverlay'); document.getElementById('successText').innerText = msg;
+    ov.classList.remove('hidden'); setTimeout(() => { ov.classList.add('hidden'); }, 1500);
+}
+function updateHint() {
+    const hints = {
+        1: clickCount < 4 ? `🧪 请按顺序点击前4天的方块完成签到（还差 ${4-clickCount} 天）。` : "✅ 规律发现：请阅读下方公式说明，然后点击进入下一阶段。",
+        2: "💡 提示：要想求出这种递增的积分，是只用一个公式，还是需要分步？",
+        3: "🎚️ 提示：把滑块拉到 15，观察下方公式算出的 s，然后选出正确答案。",
+        4: "💡 提示：运动会的积分模式和签到一模一样，按相同的顺序结构来思考。",
+        5: "📚 本课核心知识已总结，请仔细阅读！"
+    };
+    document.getElementById('hintBox').innerHTML = hints[cp] || "";
+}
+
+const cal = document.getElementById('calendar');
+for(let i=1; i<=10; i++) {
+    let d = document.createElement('div');
+    d.className = 'day-box'; d.innerText = `第${i}天`;
+    d.addEventListener('click', function() {
+        if(i !== clickCount + 1) { showToast('❌ 请按顺序连续签到！', 'error'); return; }
+        clickCount++;
+        let m = 3 * clickCount - 2;
+        totalScore += m;
+        this.classList.add('signed');
+        this.innerText = `得 ${m}分`;
+        document.getElementById('nVal').innerText = clickCount;
+        document.getElementById('mVal').innerText = m;
+        document.getElementById('sVal').innerText = totalScore;
+        li('sign_in', `day${i}`, m);
+        
+        if(clickCount === 4) {
+            showSuccess('收集完成！发现规律！');
+            document.getElementById('formulaBox').classList.remove('hidden');
+        }
+        updateHint();
+    });
+    cal.appendChild(d);
+}
+
+document.getElementById('btnP1Done').addEventListener('click', function() {
+    phaseStatus[1] = true; checkPhaseComplete(); goPhase(2);
+});
+
+document.getElementById('nSlider').addEventListener('input', function() {
+    let n = parseInt(this.value);
+    document.getElementById('sliderN').innerText = n;
+    document.getElementById('logN').innerText = n;
+    let m = 3 * n - 2;
+    document.getElementById('logM').innerText = m;
+    let s = n * (1 + m) / 2;
+    document.getElementById('logS').innerText = s;
+});
+
+document.querySelectorAll('.quiz-opt').forEach(opt => {
+    opt.addEventListener('click', function() {
+        let parent = this.parentElement;
+        parent.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('selected', 'correct', 'wrong'));
+        this.classList.add('selected');
+        let isC = this.dataset.correct === 'true';
+        if(isC) { this.classList.add('correct'); showToast('✅ 答对了！', 'success'); }
+        else {
+            this.classList.add('wrong'); this.classList.add('shake');
+            setTimeout(() => this.classList.remove('shake'), 500);
+            errCount[parent.id] = (errCount[parent.id] || 0) + 1;
+            if(errCount[parent.id] >= 5) showToast('💡 提示：先算每次的分数，才能算出总分。把滑块拉到最后看答案。', 'error');
+            else showToast('❌ 选错了，请思考后再选', 'error');
+        }
+        li('quiz', parent.id, this.dataset.val);
+        checkPhaseComplete();
+    });
+});
+
+function checkPhaseComplete() {
+    let btn = document.getElementById('nextPhaseBtn'); btn.classList.remove('pulse');
+    if(cp===1 && phaseStatus[1]) { btn.classList.add('pulse'); document.querySelector('.tab[data-phase="2"]').classList.remove('locked'); }
+    if(cp===2 && document.querySelector('#q2_1 .correct') && document.querySelector('#q2_2 .correct')) { phaseStatus[2] = true; btn.classList.add('pulse'); document.querySelector('.tab[data-phase="3"]').classList.remove('locked'); }
+    if(cp===3 && document.querySelector('#q3 .correct')) { phaseStatus[3] = true; btn.classList.add('pulse'); document.querySelector('.tab[data-phase="4"]').classList.remove('locked'); }
+    if(cp===4 && document.querySelector('#q4_1 .correct') && document.querySelector('#q4_2 .correct')) {
+        phaseStatus[4] = true; btn.classList.add('pulse'); btn.innerText = "进入知识讲堂";
+        setTimeout(() => { if(cp===4) goPhase(5); }, 3000);
+    }
+}
+
+function goPhase(p) {
+    if(p < 5 && document.querySelector(`.tab[data-phase="${p}"]`).classList.contains('locked')) { showToast('🔒 请先完成前置任务！', 'error'); return; }
+    document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(`phase${p}`).classList.remove('hidden');
+    document.querySelector(`.tab[data-phase="${p}"]`).classList.add('active');
+    if(cp>0 && phaseStatus[cp]) document.querySelector(`.tab[data-phase="${cp}"]`).classList.add('completed');
+    cp = p; updateHint(); li('change_phase', 'nav', p);
+    let btn = document.getElementById('nextPhaseBtn'); btn.classList.remove('pulse');
+    if(p===5) btn.classList.add('hidden'); else btn.classList.remove('hidden');
+    checkPhaseComplete();
+}
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', function() { goPhase(parseInt(this.dataset.phase)); }));
+document.getElementById('nextPhaseBtn').addEventListener('click', () => { if(cp < 5) goPhase(cp + 1); });
+
+function collectPageData() { return { timeSpentSeconds: Math.floor((Date.now() - ast) / 1000), simulationData: { status: phaseStatus[4]?'completed':'in_progress', finalState: { currentPhase: cp, phases: phaseStatus } } }; }
+function rsd(d) { if(d && d.simulationData) { let s = d.simulationData.finalState; if(s.phases) phaseStatus = s.phases; if(s.currentPhase) goPhase(s.currentPhase); } }
+window.addEventListener('message', function(e) {
+    if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+    if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+
+updateHint();
+</script>
+</body>
+</html>

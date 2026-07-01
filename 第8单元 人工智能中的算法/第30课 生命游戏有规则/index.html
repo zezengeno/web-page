@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第30课 生命游戏有规则 - 全流程互动大课件</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;color:#162033;background:#f5f7fb}
+body{overflow:hidden}
+button{font-family:inherit}
+.app{height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#fff7ed 0%,#eefbf7 36%,#eef4ff 70%,#fff8f0 100%);position:relative}
+.topbar{position:relative;height:92px;display:grid;grid-template-columns:310px 1fr auto;gap:18px;align-items:center;padding:12px 18px;background:rgba(255,255,255,.94);box-shadow:0 12px 30px rgba(15,23,42,.07);z-index:20}
+.topbar::after{content:'';position:absolute;bottom:-3px;left:0;right:0;height:3px;background:linear-gradient(90deg,#ef5d5d,#f59e0b,#14b8a6,#6366f1,#ef5d5d);background-size:200% 100%;animation:gradientMove 4s linear infinite;z-index:21}
+@keyframes gradientMove{0%{background-position:0% 0%}100%{background-position:200% 0%}}
+.brand h1{margin:0;font-size:20px;line-height:1.2;color:#102033}
+.brand p{margin:6px 0 0;font-size:12px;color:#64748b}
+.progress{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;align-items:center}
+.node{min-height:58px;border:0;border-radius:14px;background:#eef4f8;color:#475569;padding:7px 5px;cursor:pointer;box-shadow:inset 0 0 0 1px #d7e2ec;transition:all .3s cubic-bezier(.25,.8,.25,1)}
+.node:hover{transform:translateY(-2px);background:#e2eff8;box-shadow:0 8px 16px rgba(15,23,42,.05)}
+.node b{display:block;font-size:17px;line-height:1}
+.node span{display:block;margin-top:5px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.active{background:#ef5d5d;color:white;box-shadow:0 12px 22px rgba(239,93,93,.24)}
+.node.done{background:#1fae74;color:white;box-shadow:0 12px 22px rgba(31,174,116,.2)}
+.tools{display:flex;gap:10px;justify-content:flex-end;align-items:center;white-space:nowrap}
+.tool-btn{height:42px;border:1px solid #dbe5ef;background:white;color:#334155;border-radius:13px;padding:0 18px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .25s}
+.tool-btn:hover{border-color:#ef5d5d;color:#ef5d5d;transform:translateY(-2px);box-shadow:0 6px 12px rgba(239,93,93,.15)}
+.mode-btn{min-width:120px}
+.stage-viewport{position:relative;flex:1;min-height:0;padding:18px 72px 62px;overflow:hidden;z-index:10}
+.stage{display:none;height:100%}
+.stage.active{display:block}
+.rich-layout{position:relative;height:100%;overflow:hidden;background:rgba(255,255,255,.92);border:1px solid rgba(148,163,184,.28);border-radius:26px;box-shadow:0 28px 76px rgba(15,23,42,.13)}
+.rich-layout::before{content:'✨';position:absolute;top:20px;left:24px;font-size:24px;opacity:.6;animation:floatObj 3s ease-in-out infinite alternate;z-index:1}
+.rich-layout::after{content:'💡';position:absolute;bottom:30px;right:30px;font-size:32px;opacity:.4;animation:floatObj 4s ease-in-out infinite alternate-reverse;z-index:1}
+@keyframes floatObj{from{transform:translateY(0)}to{transform:translateY(-15px)}}
+.stage-page{display:none;height:100%;padding:30px 34px;overflow-y:auto;overflow-x:hidden;position:relative;z-index:2}
+.stage-page.active{display:block}
+.stage-page.active > *{animation:springUp .65s cubic-bezier(.175,.885,.32,1.275) both}
+.stage-page.active > *:nth-child(1){animation-delay:.05s}
+.stage-page.active > *:nth-child(2){animation-delay:.15s}
+.stage-page.active > *:nth-child(3){animation-delay:.25s}
+.stage-page.active > *:nth-child(4){animation-delay:.35s}
+@keyframes springUp{0%{opacity:0;transform:translateY(30px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.scroll-mode .stage-viewport{overflow:auto;padding-bottom:28px}
+.scroll-mode .stage{height:auto;display:block;margin-bottom:30px}
+.scroll-mode .rich-layout{height:auto;overflow:visible}
+.scroll-mode .stage-page{display:block;min-height:70vh;height:auto;border-bottom:1px solid #e5edf5}
+.scroll-mode .pager{display:none}
+.page-center{display:flex;flex-direction:column;justify-content:center;min-height:100%}
+.scroll-mode .page-center{min-height:70vh}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:#fff0f0;color:#b42323;padding:7px 12px;font-size:13px;font-weight:900;width:max-content}
+h2{font-size:38px;line-height:1.2;margin:16px 0 30px;color:#101827;letter-spacing:0;font-weight:900}
+h3{font-size:23px;margin:0 0 10px;color:#142033}
+p,ul,li{font-size:max(16px,1.05vw);line-height:1.74;color:#334155}
+.hero-grid,.two-col{display:grid;grid-template-columns:1.05fr .95fr;gap:24px;align-items:stretch}
+.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.four-col{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.quad-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px}
+.card{background:white;border:1px solid #e2e8f0;border-radius:18px;padding:20px;box-shadow:0 12px 30px rgba(15,23,42,.06);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+.card:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 20px 40px rgba(15,23,42,.1)}
+.card.tight{padding:16px}
+.accent-red{border-left:5px solid #ef5d5d}.accent-teal{border-left:5px solid #14b8a6}.accent-amber{border-left:5px solid #f59e0b}.accent-indigo{border-left:5px solid #6366f1}.accent-green{border-left:5px solid #22c55e}
+.hl-red{color:#ef5d5d;font-weight:bold;padding:0 4px}.hl-teal{color:#14b8a6;font-weight:bold;padding:0 4px}.hl-amber{color:#f59e0b;font-weight:bold;padding:0 4px}.hl-indigo{color:#6366f1;font-weight:bold;padding:0 4px}.hl-green{color:#16a34a;font-weight:bold;padding:0 4px}
+.theme-red h2{color:#ef5d5d}.theme-teal h2{color:#14b8a6}.theme-amber h2{color:#d97706}.theme-indigo h2{color:#6366f1}.theme-green h2{color:#16a34a}
+.def-box{display:flex;align-items:stretch;border-radius:18px;overflow:hidden;background:#f0fdf4;margin-bottom:30px;box-shadow:0 12px 30px rgba(34,197,94,.12);border:2px solid #22c55e;transition:transform .3s}
+.def-box:hover{transform:scale(1.01)}
+.def-term{background:linear-gradient(135deg,#22c55e,#16a34a);color:white;padding:24px 36px;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center;min-width:220px;text-align:center;letter-spacing:2px}
+.def-desc{padding:24px 36px;font-size:22px;line-height:1.6;color:#14532d;display:flex;align-items:center;font-weight:bold;flex:1}
+.theme-red .def-box{border-color:#ef5d5d;background:#fef2f2;box-shadow:0 12px 30px rgba(239,93,93,.12)}.theme-red .def-term{background:linear-gradient(135deg,#ef5d5d,#dc2626)}.theme-red .def-desc{color:#991b1b}
+.theme-teal .def-box{border-color:#14b8a6;background:#f0fdfa;box-shadow:0 12px 30px rgba(20,184,166,.12)}.theme-teal .def-term{background:linear-gradient(135deg,#14b8a6,#0d9488)}.theme-teal .def-desc{color:#115e59}
+.theme-amber .def-box{border-color:#f59e0b;background:#fffbeb;box-shadow:0 12px 30px rgba(245,158,11,.12)}.theme-amber .def-term{background:linear-gradient(135deg,#f59e0b,#d97706)}.theme-amber .def-desc{color:#92400e}
+.theme-indigo .def-box{border-color:#6366f1;background:#eef2ff;box-shadow:0 12px 30px rgba(99,102,241,.12)}.theme-indigo .def-term{background:linear-gradient(135deg,#6366f1,#4f46e5)}.theme-indigo .def-desc{color:#3730a3}
+.discovery{background:#fffbeb;border:2px dashed #f59e0b}
+.teacher-note{background:#f8fafc;border:1px solid #dbe5ef;border-radius:18px;padding:18px}
+.img-placeholder{width:100%;min-height:270px;border-radius:22px;background:linear-gradient(135deg,#f8fbff,#e8f5ff);border:2px dashed #93c5fd;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;overflow:hidden;color:#1e3a8a;transition:transform .3s}
+.img-placeholder:hover{transform:scale(1.02);box-shadow:0 15px 35px rgba(59,130,246,.15)}
+.img-placeholder .icon{font-size:60px;animation:floatObj 3s ease-in-out infinite alternate}
+.img-placeholder code{display:block;margin-top:10px;white-space:normal;color:#475569}
+.intro-slide{height:100%;display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:stretch;background:#edf3f8;border-radius:24px;padding:18px;overflow:hidden}
+.intro-letter{background:#fff;border:1px solid #cfe0f3;border-radius:16px;padding:22px;box-shadow:0 8px 18px rgba(15,23,42,.06)}
+.intro-letter h2{font-size:28px;margin:0 0 30px;color:#0f3fae}
+.letter-badge{background:#eef5ff;border-radius:12px;padding:14px 16px;color:#0f3fae;font-weight:900;margin-bottom:18px}
+.intro-cases{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:16px;height:100%;min-height:0}
+.intro-card{background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 18px rgba(15,23,42,.06);border:1px solid #e5eef8;height:100%;position:relative;overflow:hidden;transition:all .3s}
+.intro-card:hover{transform:translateY(-4px);box-shadow:0 15px 25px rgba(15,23,42,.1)}
+.intro-img-placeholder{width:100%;flex:1;min-height:0;border-radius:12px;background:linear-gradient(135deg,#fff7ed,#e0f2fe);border:1px dashed #bfdbfe;display:flex;align-items:center;justify-content:center;font-size:44px}
+.speech-bubble{position:relative;border:0;background:#eef6ff;color:#0f4bd4;border-radius:12px;padding:12px 14px;min-height:44px;font-size:14px;font-weight:900;line-height:1.3;cursor:pointer;transition:.22s;text-align:left}
+.speech-bubble::before{content:'';position:absolute;top:-8px;left:20px;border-width:0 8px 8px 8px;border-style:solid;border-color:transparent transparent #eef6ff transparent}
+.speech-bubble:hover{transform:translateY(-2px);background:#e2efff;box-shadow:0 8px 16px rgba(37,99,235,.14)}
+.keyword-pill{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.5);border-radius:999px;padding:12px 28px;color:#fff;font-size:22px;font-weight:900;box-shadow:0 15px 35px rgba(15,23,42,.3);opacity:0;pointer-events:none;transition:all .4s cubic-bezier(.34,1.56,.64,1)}
+.intro-card.revealed .keyword-pill{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.intro-card.revealed .intro-img-placeholder,.intro-card.revealed .speech-bubble{filter:blur(3px) opacity(.6)}
+.keyword-a{background:linear-gradient(135deg,#f97316,#ea580c)}.keyword-b{background:linear-gradient(135deg,#14b8a6,#0d9488)}.keyword-c{background:linear-gradient(135deg,#8b5cf6,#7c3aed)}.keyword-d{background:linear-gradient(135deg,#22c55e,#16a34a)}
+.explain-layout{display:flex;flex-direction:column;height:100%;gap:30px}
+.explain-top{text-align:center}
+.explain-top h2{margin-bottom:16px}
+.explain-top .conclusion{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,#f0f4ff,#e0e7ff);border-radius:999px;font-weight:900;color:#3730a3;font-size:20px;margin:0 0 30px 0;border:2px solid #c7d2fe;box-shadow:0 10px 25px rgba(99,102,241,.15)}
+.theme-red .explain-top .conclusion{background:linear-gradient(135deg,#fff0f0,#ffe4e6);color:#be123c;border-color:#fecdd3;box-shadow:0 10px 25px rgba(225,29,72,.15)}
+.theme-teal .explain-top .conclusion{background:linear-gradient(135deg,#f0fdfa,#ccfbf1);color:#0f766e;border-color:#99f6e4;box-shadow:0 10px 25px rgba(13,148,136,.15)}
+.theme-amber .explain-top .conclusion{background:linear-gradient(135deg,#fffbeb,#fef3c7);color:#b45309;border-color:#fde68a;box-shadow:0 10px 25px rgba(217,119,6,.15)}
+.theme-green .explain-top .conclusion{background:linear-gradient(135deg,#f0fdf4,#dcfce7);color:#15803d;border-color:#bbf7d0;box-shadow:0 10px 25px rgba(34,197,94,.15)}
+.explain-body{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:flex-start;flex:1}
+.explain-media{display:flex;align-items:flex-start;justify-content:center;height:auto;padding-top:0}
+.explain-media .img-placeholder{width:100%;height:auto;min-height:280px}
+.evidence-chain{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chain-step{background:white;border:1px solid #e2e8f0;border-radius:16px;padding:14px 18px;font-weight:900;color:#102033;box-shadow:0 6px 12px rgba(15,23,42,.04);transition:transform .2s}
+.chain-step:hover{transform:translateY(-3px);border-color:#93c5fd}
+.arrow{font-weight:900;color:#ef5d5d;font-size:20px}
+.flowline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:8px 12px;font-size:14px;font-weight:900}
+.pill-red{background:#fee2e2;color:#b91c1c}.pill-teal{background:#ccfbf1;color:#0f766e}.pill-blue{background:#dbeafe;color:#1d4ed8}.pill-amber{background:#ffedd5;color:#c2410c}.pill-green{background:#dcfce7;color:#15803d}.pill-indigo{background:#e0e7ff;color:#4338ca}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.bad{border-left:5px solid #ef4444}.good{border-left:5px solid #22c55e}
+.quiz{display:grid;gap:12px;margin-top:14px}
+.choice{border:2px solid #dbe5ef;background:white;border-radius:15px;padding:14px 18px;text-align:left;font-size:16px;line-height:1.45;cursor:pointer;color:#334155;transition:all .3s cubic-bezier(.25,.8,.25,1);font-weight:bold}
+.choice:hover{border-color:#ef5d5d;transform:translateX(8px);box-shadow:0 8px 20px rgba(239,93,93,.15)}
+.choice.correct{background:#ecfdf5;border-color:#22c55e;color:#14532d;transform:scale(1.02)}
+.choice.wrong{background:#fef2f2;border-color:#ef4444;color:#991b1b;animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.mini-table{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:180px 1fr;gap:14px;align-items:stretch}
+.row b{background:#f1f5f9;border-radius:14px;padding:14px;color:#102033;text-align:center;font-size:18px}
+.row span{background:white;border:1px solid #e2e8f0;border-radius:14px;padding:14px;color:#334155;box-shadow:0 4px 10px rgba(15,23,42,.03)}
+.grid-demo{display:grid;grid-template-columns:repeat(3,70px);grid-template-rows:repeat(3,70px);gap:8px;justify-content:center;margin:16px auto}
+.cell{border-radius:16px;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-weight:900;color:#475569;border:2px solid #cbd5e1}
+.cell.on{background:linear-gradient(135deg,#fde68a,#f59e0b);color:#78350f;border-color:#f59e0b;box-shadow:0 10px 20px rgba(245,158,11,.22)}
+.cell.center{background:linear-gradient(135deg,#c4b5fd,#6366f1);color:white;border-color:#6366f1}
+.cell.mark-red{background:#fee2e2;color:#b91c1c;border-color:#fca5a5}.cell.mark-blue{background:#dbeafe;color:#1d4ed8;border-color:#93c5fd}
+.activity-shell{height:100%;background:white;border:1px solid #dbe5ef;border-radius:26px;overflow:hidden;box-shadow:0 28px 76px rgba(15,23,42,.13);display:flex;flex-direction:column}
+.activity-brief{min-height:116px;padding:14px 18px;background:#102033;color:white;display:grid;grid-template-columns:1.1fr 1fr 168px;gap:16px;align-items:center}
+.activity-brief h2{font-size:22px;margin:0 0 8px;color:white}
+.activity-brief p{font-size:14px;line-height:1.5;color:#dbeafe;margin:0}
+.brief-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px;color:white}
+.brief-card b{display:block;margin-bottom:4px}
+.activity-actions{display:flex;flex-direction:column;gap:8px}
+.activity-actions button{border:0;border-radius:12px;background:white;color:#102033;padding:10px 12px;font-weight:900;cursor:pointer;white-space:nowrap;transition:.2s}
+.activity-actions button:hover{background:#ef5d5d;color:white}
+iframe{border:0;width:100%;flex:1;background:white}
+.side-nav{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:78px;border:0;border-radius:17px;background:#102033;color:white;font-size:28px;cursor:pointer;z-index:30;box-shadow:0 14px 30px rgba(15,23,42,.23);display:flex;align-items:center;justify-content:center;transition:.2s}
+.side-nav:hover{background:#ef5d5d;transform:translateY(-50%) scale(1.1)}
+.side-nav.left{left:14px}.side-nav.right{right:14px}
+.pager{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);height:42px;background:rgba(255,255,255,.95);border:1px solid #dbe5ef;border-radius:999px;display:flex;align-items:center;gap:11px;padding:0 15px;z-index:60;box-shadow:0 10px 30px rgba(15,23,42,.12);pointer-events:auto}
+.page-btn{width:32px;height:32px;border:0;border-radius:999px;background:#f1f5f9;cursor:pointer;white-space:nowrap;font-weight:900}
+.dots{display:flex;gap:7px}.dot{width:12px;height:12px;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:.3s;border:0;padding:0}.dot.seen{background:#22c55e}.dot.current{width:30px;background:#ef5d5d}
+.toast{position:fixed;top:104px;left:50%;transform:translateX(-50%);background:#111827;color:white;padding:12px 24px;border-radius:999px;z-index:70;display:none;box-shadow:0 14px 42px rgba(15,23,42,.28);font-weight:800;font-size:16px;animation:springUp .4s}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:80}
+.music-spectrum{position:fixed;bottom:0;left:0;right:0;height:35px;display:flex;gap:4px;padding:0 5%;align-items:flex-end;z-index:5;pointer-events:none;opacity:.25}
+.s-bar{flex:1;background:linear-gradient(to top,#a78bfa,#34d399);border-radius:4px 4px 0 0;min-height:4px;animation:spectrum 1.2s ease-in-out infinite alternate}
+.s-bar:nth-child(2n){animation-delay:.2s;animation-duration:.9s}.s-bar:nth-child(3n){animation-delay:.5s;animation-duration:1.1s;background:linear-gradient(to top,#60a5fa,#f472b6)}.s-bar:nth-child(5n){animation-delay:.8s;animation-duration:.7s}.s-bar:nth-child(7n){animation-delay:.1s;animation-duration:1.3s;background:linear-gradient(to top,#fbbf24,#fb7185)}
+@keyframes spectrum{0%{height:4px}100%{height:100%}}
+.k-map{display:flex;flex-direction:column;align-items:center;gap:18px;padding:30px;background:linear-gradient(to bottom,#f8fafc,#eff6ff);border-radius:24px;border:1px solid #dbeafe}
+.k-root{background:#1e293b;color:white;padding:16px 36px;border-radius:14px;font-size:22px;font-weight:900;box-shadow:0 10px 25px rgba(15,23,42,.15);z-index:2;position:relative;text-align:center}
+.k-branches{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;width:100%;position:relative}
+.k-branch{background:white;border-top:6px solid;border-radius:16px;padding:18px 14px;box-shadow:0 10px 20px rgba(15,23,42,.06);text-align:center;position:relative;transition:.3s}
+.k-branch:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(15,23,42,.1)}
+.k-branch b{display:block;font-size:19px;margin-bottom:8px}.k-branch p{font-size:15px;margin:0}
+.k-branch.red{border-color:#ef5d5d}.k-branch.teal{border-color:#14b8a6}.k-branch.amber{border-color:#f59e0b}.k-branch.indigo{border-color:#6366f1}.k-branch.green{border-color:#22c55e}
+.hw-list{display:grid;gap:18px}
+.hw-item{display:grid;grid-template-columns:110px 1fr;gap:18px;background:white;border:1px solid #e2e8f0;border-radius:20px;padding:16px;box-shadow:0 10px 20px rgba(15,23,42,.06)}
+.hw-level{border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;color:white;min-height:92px}.l1{background:#14b8a6}.l2{background:#f59e0b}.l3{background:#ef5d5d}
+.hw-content p{margin:0}
+@media (max-width:1100px){.topbar{grid-template-columns:1fr;height:auto}.progress{grid-template-columns:repeat(5,1fr)}.tools{justify-content:flex-start}.stage-viewport{padding:14px 54px 62px}.hero-grid,.two-col,.explain-body{grid-template-columns:1fr}.four-col,.k-branches{grid-template-columns:repeat(2,1fr)}.intro-slide{grid-template-columns:1fr}.activity-brief{grid-template-columns:1fr}.def-box{flex-direction:column}.def-term{min-width:0}.compare,.three-col{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>第30课 生命游戏有规则</h1>
+      <p>第8单元 人工智能中的算法 · 全流程互动大课件</p>
+    </div>
+    <nav class="progress" id="progress" aria-label="课件环节导航"></nav>
+    <div class="tools">
+      <button class="tool-btn" onclick="moveStage(-1)">← 环节</button>
+      <button class="tool-btn mode-btn" id="modeBtn" onclick="toggleMode()">📖 幻灯片</button>
+      <button class="tool-btn" onclick="moveStage(1)">环节 →</button>
+    </div>
+  </header>
+
+  <button class="side-nav left" onclick="sideMove(-1)">‹</button>
+  <main class="stage-viewport" id="viewport">
+    <section class="stage theme-indigo" data-title="导入" data-icon="🎬" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active">
+          <div class="intro-slide">
+            <div class="intro-letter">
+              <div class="letter-badge">灯泡小镇来信</div>
+              <h2>如果每盏灯只听周围灯泡的话，小镇会怎样变化？</h2>
+              <p>今天我们进入一个看起来像游戏、其实藏着算法思想的世界：每个格子只有“点亮”和“熄灭”两种状态，可是当同一套规则一代代重复作用，画面会变得很丰富。</p>
+              <p><b class="hl-indigo">本课挑战：</b>看懂生命游戏的规则，并解释为什么简单规则能生成复杂模式。</p>
+            </div>
+            <div class="img-placeholder" data-src="assets/img_stage1_town.png" style="min-height:100%">
+              <div class="icon">🏘️</div>
+              <b>img_stage1_town.png</b>
+              <code>灯泡小镇俯视图：整齐网格房屋，部分亮灯、部分暗灯，柔和马卡龙色，小学生信息科技课堂风格</code>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page">
+          <div class="intro-slide">
+            <div class="intro-letter">
+              <div class="letter-badge">点击四个观察入口</div>
+              <h2>先不急着算，先找出生命游戏的四个关键词</h2>
+              <p>请依次点击右侧四个情境语句。每个语句背后都有一个本课关键词，它们会组成今天的学习路线。</p>
+              <p class="teacher-note"><b>课堂提问：</b>如果只有“亮”和“灭”，为什么还能产生像生命一样的变化？</p>
+            </div>
+            <div class="intro-cases">
+              <div class="intro-card" data-keyword="构型">
+                <div class="intro-img-placeholder">🔲</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">游戏开始前，小镇里哪些灯先亮起来？</button>
+                <span class="keyword-pill keyword-a">构型</span>
+              </div>
+              <div class="intro-card" data-keyword="状态">
+                <div class="intro-img-placeholder">💡</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">每个小方块现在是点亮，还是熄灭？</button>
+                <span class="keyword-pill keyword-b">状态</span>
+              </div>
+              <div class="intro-card" data-keyword="规则">
+                <div class="intro-img-placeholder">⚖️</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">灯泡下一代的命运由什么决定？</button>
+                <span class="keyword-pill keyword-c">规则</span>
+              </div>
+              <div class="intro-card" data-keyword="演化">
+                <div class="intro-img-placeholder">🌱</div>
+                <button class="speech-bubble" onclick="revealIntroKeyword(this)">同一套规则不断重复，会出现什么图案？</button>
+                <span class="keyword-pill keyword-d">演化</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-page page-center">
+          <span class="eyebrow">本课路线</span>
+          <h2>四个活动不是四段零散游戏，而是一条完整探究链</h2>
+          <div class="four-col">
+            <div class="card accent-amber"><h3>1 建小镇</h3><p>认识网格、点亮/熄灭和初始构型。</p></div>
+            <div class="card accent-red"><h3>2 当裁判</h3><p>数8个邻居，判断灯泡生存或诞生。</p></div>
+            <div class="card accent-indigo"><h3>3 做预言</h3><p>把规则应用到整个构型，预测下一代。</p></div>
+            <div class="card accent-green"><h3>4 设计模式</h3><p>观察稳定、周期、消亡，理解生成式算法。</p></div>
+          </div>
+          <div class="flowline" style="margin-top:28px;justify-content:center">
+            <span class="chain-step">构型</span><span class="arrow">→</span>
+            <span class="chain-step">规则</span><span class="arrow">→</span>
+            <span class="chain-step">进化</span><span class="arrow">→</span>
+            <span class="chain-step">模式</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动一" data-icon="🔍" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>🔍 活动一：灯泡小镇·认识生命游戏</h2>
+            <p>任务：点击网格，搭建初始构型，认识生命游戏的场地和两种状态。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>哪些灯泡先亮？每个格子有几种状态？“初始构型”是什么意思？</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(1)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动一：1 思想导入 灯泡小镇·认识生命游戏.html" title="灯泡小镇·认识生命游戏"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-amber" data-title="讲解一" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active page-center">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动一成果回收</span>
+              <h2>你刚才点亮的灯泡，就是生命游戏的“初始构型”</h2>
+              <p class="conclusion">生命游戏先要有网格、状态和初始构型，规则才有东西可以作用。</p>
+            </div>
+            <div class="explain-body">
+              <div>
+                <p>在活动一中，你不是随便玩灯泡，而是在给小镇拍下“第0代照片”。哪些格子亮、哪些格子灭，就是游戏开始时的输入。</p>
+                <div class="flowline">
+                  <span class="pill pill-amber">平面网格</span>
+                  <span class="pill pill-teal">两种状态</span>
+                  <span class="pill pill-indigo">初始构型</span>
+                </div>
+              </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage3_grid_state.png">
+                  <div class="icon">🔲</div>
+                  <b>img_stage3_grid_state.png</b>
+                  <code>网格、点亮/熄灭、初始构型三要素示意图</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="stage-page page-center">
+          <span class="eyebrow">概念定义</span>
+          <h2>生命游戏的基本舞台：很多小方块组成的平面网格</h2>
+          <div class="def-box">
+            <div class="def-term">生命游戏</div>
+            <div class="def-desc">在一个平面网格中，每个小方块只有点亮或熄灭两种状态；游戏开始时设置的亮灭布局叫初始构型。</div>
+          </div>
+          <div class="three-col">
+            <div class="card accent-amber"><h3>网格</h3><p>像棋盘一样，把空间切成许多小方块。</p></div>
+            <div class="card accent-teal"><h3>状态</h3><p>每个方块此刻只能是点亮或熄灭。</p></div>
+            <div class="card accent-indigo"><h3>构型</h3><p>所有方块状态合在一起，形成一张整体图案。</p></div>
+          </div>
+        </article>
+        <article class="stage-page page-center">
+          <span class="eyebrow">讲解深化</span>
+          <h2>把生命游戏想成一张会变化的灯泡照片</h2>
+          <div class="explain-body">
+            <div class="card accent-amber discovery">
+              <h3>核心结论</h3>
+              <p>初始构型不是最终答案，而是算法的输入。输入不同，后面演化出来的图案也可能完全不同。</p>
+              <p>这就像同样的菜谱，换了食材会做出不同菜；同样的规则，换了初始构型会出现不同生命图案。</p>
+            </div>
+            <div class="grid-demo">
+              <div class="cell"></div><div class="cell on">亮</div><div class="cell"></div>
+              <div class="cell on">亮</div><div class="cell"></div><div class="cell on">亮</div>
+              <div class="cell"></div><div class="cell"></div><div class="cell on">亮</div>
+            </div>
+          </div>
+        </article>
+        <article class="stage-page page-center">
+          <span class="eyebrow">易错辨析</span>
+          <h2>5x5只是课堂示例，生命游戏的关键不是网格大小</h2>
+          <div class="compare">
+            <div class="card bad"><h3>误解一</h3><p>“活动里是5x5，所以生命游戏只能是5x5。”</p></div>
+            <div class="card good"><h3>正确理解</h3><p>生命游戏可以在更大的网格中进行，5x5只是便于课堂观察。</p></div>
+            <div class="card bad"><h3>误解二</h3><p>“点亮和熄灭只是颜色好看，没有意义。”</p></div>
+            <div class="card good"><h3>正确理解</h3><p>状态是规则判断的依据。当前是亮还是灭，会决定套用哪条规则。</p></div>
+          </div>
+        </article>
+        <article class="stage-page page-center">
+          <span class="eyebrow">互动测验</span>
+          <h2>哪些说法抓住了生命游戏的基本构成？</h2>
+          <div class="quiz" data-answer="b">
+            <button class="choice" data-v="a">A. 生命游戏必须每次都出现像动物一样的图案。</button>
+            <button class="choice" data-v="b">B. 生命游戏由平面网格、两种状态和初始构型开始。</button>
+            <button class="choice" data-v="c">C. 只要格子很多，就一定是生命游戏。</button>
+          </div>
+          <p class="teacher-note" style="margin-top:22px"><b>过渡：</b>舞台和演员都准备好了，接下来要问：灯泡下一代到底怎么变？</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动二" data-icon="🧪" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>🧪 活动二：生命裁判所·掌握演化规则</h2>
+            <p>任务：数中心灯泡周围的亮邻居，分别体验存活规则和繁殖规则。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>周围是8个邻居；点亮和熄灭要套不同规则；“刚好3个”非常关键。</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(3)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动二：2 结构学习1 生命裁判所·掌握演化规则.html" title="生命裁判所·掌握演化规则"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-red" data-title="讲解二" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active page-center">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动二成果回收</span>
+              <h2>生命裁判先数邻居，再看状态，最后套规则</h2>
+              <p class="conclusion">同一个亮邻居数量，对点亮格子和熄灭格子的意义可能完全不同。</p>
+            </div>
+            <div class="explain-body">
+              <div>
+                <p>活动二里的“裁判”不是凭感觉判决。每次判断，都要先确认中心格子的当前状态，再数它周围亮着的邻居有几个。</p>
+                <div class="flowline">
+                  <span class="chain-step">看中心状态</span><span class="arrow">→</span>
+                  <span class="chain-step">数8邻居</span><span class="arrow">→</span>
+                  <span class="chain-step">套对应规则</span>
+                </div>
+              </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage5_neighbors.png">
+                  <div class="icon">🧭</div>
+                  <b>img_stage5_neighbors.png</b>
+                  <code>3x3九宫格中心灯泡与周围8个邻居高亮示意图</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="stage-page page-center">
+          <span class="eyebrow">概念定义</span>
+          <h2>两条规则分别管“活着的灯”和“熄灭的灯”</h2>
+          <div class="def-box">
+            <div class="def-term">演化规则</div>
+            <div class="def-desc">点亮方块周围有2个或3个点亮方块，就继续点亮；熄灭方块周围刚好有3个点亮方块，才会被点亮。</div>
+          </div>
+          <div class="compare">
+            <div class="card accent-green"><h3>存活规则</h3><p>当前已经点亮：亮邻居是<b class="hl-green">2或3个</b>，继续点亮；太少或太多都会熄灭。</p></div>
+            <div class="card accent-red"><h3>繁殖规则</h3><p>当前是熄灭：亮邻居<b class="hl-red">刚好3个</b>，才会被点亮；多一个少一个都不行。</p></div>
+          </div>
+        </article>
+        <article class="stage-page page-center">
+          <span class="eyebrow">讲解深化</span>
+          <h2>牢记一句口诀：亮灯2或3继续亮，灭灯正好3才点亮</h2>
+          <div class="explain-body">
+            <div>
+              <div class="card accent-red discovery">
+                <h3>核心结论</h3>
+                <p>生命游戏最容易错的不是数字本身，而是忘记先看格子当前是点亮还是熄灭。</p>
+              </div>
+              <div class="mini-table">
+                <div class="row"><b>当前点亮</b><span>亮邻居2或3个 -> 继续点亮；0、1、4、5、6、7、8个 -> 熄灭。</span></div>
+                <div class="row"><b>当前熄灭</b><span>亮邻居刚好3个 -> 被点亮；其他数量 -> 保持熄灭。</span></div>
+              </div>
+            </div>
+            <div class="grid-demo">
+              <div class="cell on">亮</div><div class="cell"></div><div class="cell on">亮</div>
+              <div class="cell"></div><div class="cell center">中心</div><div class="cell"></div>
+              <div class="cell"></div><div class="cell on">亮</div><div class="cell"></div>
+            </div>
+          </div>
+        </article>
+        <article class="stage-page page-center">
+          <span class="eyebrow">易错辨析</span>
+          <h2>“周围”不是4个方向，而是米字形的8个邻居</h2>
+          <div class="compare">
+            <div class="card bad"><h3>只数上下左右</h3><p>漏掉四个对角线，会把3个邻居误数成1个或2个。</p></div>
+            <div class="card good"><h3>米字形全数</h3><p>上、下、左、右和四个斜角都算邻居，最多8个。</p></div>
+            <div class="card bad"><h3>把“刚好3”读成“至少3”</h3><p>熄灭格子周围有4个亮邻居，不会被点亮。</p></div>
+            <div class="card good"><h3>精准判断</h3><p>繁殖规则只认“恰好3个”，多一个少一个都保持熄灭。</p></div>
+          </div>
+        </article>
+        <article class="stage-page page-center">
+          <span class="eyebrow">互动测验</span>
+          <h2>一个熄灭格子周围有4个点亮邻居，下一代会怎样？</h2>
+          <div class="quiz" data-answer="c">
+            <button class="choice" data-v="a">A. 被点亮，因为邻居很多。</button>
+            <button class="choice" data-v="b">B. 继续点亮，因为4大于3。</button>
+            <button class="choice" data-v="c">C. 保持熄灭，因为熄灭格子必须刚好有3个亮邻居。</button>
+          </div>
+          <p class="teacher-note" style="margin-top:22px"><b>过渡：</b>会判断一个格子还不够。下一步，我们要把规则应用到整个构型。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动三" data-icon="🧩" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>🧩 活动三：演化预言家·预测生命变化</h2>
+            <p>任务：给定初始构型，逐格预测第一代演化结果，并验证自己的判断。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>每个格子都要判断；先临时标记，再一起更新；不要边算边改。</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(5)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动三：3 结构学习2 演化预言家·预测生命变化.html" title="演化预言家·预测生命变化"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-indigo" data-title="讲解三" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active page-center">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动三成果回收</span>
+              <h2>演化预言不是猜结果，而是给每个格子做一次小判决</h2>
+              <p class="conclusion">一次完整进化，要让所有格子同时根据上一代状态得到下一代。</p>
+            </div>
+            <div class="explain-body">
+              <div>
+                <p>活动三中你看到的橙色和蓝色标记，其实是“临时动态过程”。它们帮助我们先记录判断结果，最后再统一变成下一代。</p>
+                <div class="flowline">
+                  <span class="chain-step">数邻居</span><span class="arrow">→</span>
+                  <span class="chain-step">看状态</span><span class="arrow">→</span>
+                  <span class="chain-step">套规则</span><span class="arrow">→</span>
+                  <span class="chain-step">得下一代</span>
+                </div>
+              </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage7_evolution.png">
+                  <div class="icon">🔮</div>
+                  <b>img_stage7_evolution.png</b>
+                  <code>第0代到第1代同步演化流程图，标出即将熄灭与即将点亮</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="stage-page page-center">
+          <span class="eyebrow">概念定义</span>
+          <h2>一次进化：把同一套规则作用到当前构型，生成下一代构型</h2>
+          <div class="def-box">
+            <div class="def-term">一次进化</div>
+            <div class="def-desc">对当前构型中的每个格子同时应用演化规则，记录它下一代的状态，最终形成新的构型。</div>
+          </div>
+          <div class="three-col">
+            <div class="card accent-indigo"><h3>第0代</h3><p>当前看到的初始构型。</p></div>
+            <div class="card accent-amber"><h3>临时判断</h3><p>先标出即将熄灭或即将点亮。</p></div>
+            <div class="card accent-green"><h3>第1代</h3><p>所有判断一起生效，得到新构型。</p></div>
+          </div>
+        </article>
+        <article class="stage-page page-center">
+          <span class="eyebrow">讲解深化</span>
+          <h2>为什么不能边算边改？因为每个格子都要参考同一张上一代照片</h2>
+          <div class="explain-body">
+            <div class="card accent-indigo discovery">
+              <h3>核心结论</h3>
+              <p>如果你算完一个格子马上改掉它，后面的格子看到的就不是原来的构型，结果会被污染。</p>
+              <p>所以生命游戏要像全班同学听同一个口令：先全部判断，再一起改变。</p>
+            </div>
+            <div>
+              <div class="grid-demo">
+                <div class="cell on">亮</div><div class="cell on">亮</div><div class="cell"></div>
+                <div class="cell mark-red">灭</div><div class="cell center">判</div><div class="cell mark-blue">生</div>
+                <div class="cell"></div><div class="cell on">亮</div><div class="cell"></div>
+              </div>
+              <p style="text-align:center;font-weight:900;color:#4338ca">临时标记不是下一代，只是统一更新前的草稿。</p>
+            </div>
+          </div>
+        </article>
+        <article class="stage-page page-center">
+          <span class="eyebrow">易错辨析</span>
+          <h2>完整预测时，不只看亮着的格子，熄灭格子也可能诞生</h2>
+          <div class="compare">
+            <div class="card bad"><h3>只判断亮灯</h3><p>会漏掉“熄灭格子刚好3个邻居后被点亮”的情况。</p></div>
+            <div class="card good"><h3>所有格子都判断</h3><p>亮灯看能否存活，灭灯看能否诞生，两类都要算。</p></div>
+            <div class="card bad"><h3>只看中心格</h3><p>活动中为了学习先看中心，但完整构型不能只判一个。</p></div>
+            <div class="card good"><h3>逐格完成</h3><p>从左到右、从上到下做记录，避免漏格或重复。</p></div>
+          </div>
+        </article>
+        <article class="stage-page page-center">
+          <span class="eyebrow">互动测验</span>
+          <h2>预测下一代时，最可靠的步骤是哪一组？</h2>
+          <div class="quiz" data-answer="a">
+            <button class="choice" data-v="a">A. 数邻居 -> 看当前状态 -> 套对应规则 -> 统一更新。</button>
+            <button class="choice" data-v="b">B. 看到一个格子会变就马上改掉，再继续算。</button>
+            <button class="choice" data-v="c">C. 只判断亮着的格子，熄灭格子不用管。</button>
+          </div>
+          <p class="teacher-note" style="margin-top:22px"><b>过渡：</b>如果规则不只执行一次，而是一代又一代重复，会出现什么形态？</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage" data-title="活动四" data-icon="🏆" data-kind="activity">
+      <div class="activity-shell">
+        <div class="activity-brief">
+          <div>
+            <h2>🏆 活动四：模式设计师·创造稳定形态</h2>
+            <p>任务：设计初始构型，观察多代演化，探索稳定型、周期型和消亡型。</p>
+          </div>
+          <div class="brief-card"><b>活动中要抓</b>输入是初始构型，规则反复作用，输出不断变成下一代输入。</div>
+          <div class="activity-actions">
+            <button onclick="markActivityDone(7)">标记活动完成</button>
+            <button onclick="askIframe()">收集活动进度</button>
+          </div>
+        </div>
+        <iframe data-src="./活动四：4 综合应用 模式设计师·创造稳定形态.html" title="模式设计师·创造稳定形态"></iframe>
+      </div>
+    </section>
+
+    <section class="stage theme-green" data-title="讲解四" data-icon="📖" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active page-center">
+          <div class="explain-layout">
+            <div class="explain-top">
+              <span class="eyebrow">活动四成果回收</span>
+              <h2>模式设计师真正体验到的是：输入、规则、输出、再重复</h2>
+              <p class="conclusion">生命游戏不是一次判断结束，而是让新一代继续成为下一轮输入。</p>
+            </div>
+            <div class="explain-body">
+              <div>
+                <p>活动四里，你设计一个初始构型，点击播放后，计算机会一代一代套用同样的规则。于是有的图案稳定，有的循环，有的消亡。</p>
+                <div class="flowline">
+                  <span class="chain-step">输入：初始构型</span><span class="arrow">→</span>
+                  <span class="chain-step">规则：生存/繁殖</span><span class="arrow">→</span>
+                  <span class="chain-step">输出：新构型</span><span class="arrow">↺</span>
+                </div>
+              </div>
+              <div class="explain-media">
+                <div class="img-placeholder" data-src="assets/img_stage9_patterns.png">
+                  <div class="icon">🎨</div>
+                  <b>img_stage9_patterns.png</b>
+                  <code>稳定型、周期型、消亡型三种生命游戏模式对比</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="stage-page page-center">
+          <span class="eyebrow">概念定义</span>
+          <h2>生成式算法：用规则作用于输入，生成新的输出</h2>
+          <div class="def-box">
+            <div class="def-term">生成式算法</div>
+            <div class="def-desc">算法通过一定规则作用到输入，从而生成新的事物或结果；在生命游戏中，输出的新构型还可以继续参与下一轮演化。</div>
+          </div>
+          <div class="three-col">
+            <div class="card accent-amber"><h3>输入</h3><p>你设计的初始构型。</p></div>
+            <div class="card accent-red"><h3>规则</h3><p>存活规则和繁殖规则。</p></div>
+            <div class="card accent-green"><h3>输出</h3><p>新一代构型，以及继续演化后的模式。</p></div>
+          </div>
+        </article>
+        <article class="stage-page page-center">
+          <span class="eyebrow">讲解深化</span>
+          <h2>为什么PPT会问“为什么要用计算机”？因为重复计算又快又准</h2>
+          <div class="explain-body">
+            <div class="card accent-green discovery">
+              <h3>核心结论</h3>
+              <p>人工手算一两代可以，但网格变大、代数变多时，每一代都要对许多格子同时判断，计算机更适合执行这种重复规则。</p>
+              <p>这也是信息科技中的重要思想：把明确规则交给计算机，让它稳定、快速地重复执行。</p>
+            </div>
+            <div class="mini-table">
+              <div class="row"><b>稳定型</b><span>演化后图案不再变化，例如2x2方块。</span></div>
+              <div class="row"><b>周期型</b><span>几个图案循环出现，例如横竖交替的闪烁器。</span></div>
+              <div class="row"><b>消亡型</b><span>亮格越来越少，最后全部熄灭。</span></div>
+            </div>
+          </div>
+        </article>
+        <article class="stage-page page-center">
+          <span class="eyebrow">易错辨析</span>
+          <h2>复杂结果不一定来自复杂规则，也可能来自简单规则的反复作用</h2>
+          <div class="compare">
+            <div class="card bad"><h3>误解一</h3><p>“图案复杂，规则一定也很复杂。”</p></div>
+            <div class="card good"><h3>正确理解</h3><p>生命游戏只有两条核心规则，但重复多代后会出现复杂模式。</p></div>
+            <div class="card bad"><h3>误解二</h3><p>“全部熄灭说明实验失败。”</p></div>
+            <div class="card good"><h3>正确理解</h3><p>消亡型也是一种有效结果，它说明这个构型不容易延续。</p></div>
+          </div>
+        </article>
+        <article class="stage-page page-center">
+          <span class="eyebrow">拓展与测验</span>
+          <h2>兰顿蚂蚁也像生命游戏：简单规则走出复杂路径</h2>
+          <div class="two-col">
+            <div class="card accent-indigo">
+              <h3>课件拓展</h3>
+              <p>兰顿蚂蚁在黑白格子上移动：遇到黑格右转并改白，遇到白格左转并改黑，然后前进一步。规则很短，但长期运行会出现有趣路线。</p>
+            </div>
+            <div>
+              <div class="quiz" data-answer="b">
+                <button class="choice" data-v="a">A. 生成式算法一定需要很复杂的数学公式。</button>
+                <button class="choice" data-v="b">B. 明确规则反复作用，也可能生成复杂结果。</button>
+                <button class="choice" data-v="c">C. 只要图案漂亮，就不需要输入和规则。</button>
+              </div>
+            </div>
+          </div>
+          <p class="teacher-note" style="margin-top:22px"><b>过渡：</b>到这里，我们已经从灯泡小镇走到了生成式算法。下面用三页完成全课收束。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="stage theme-indigo" data-title="总结" data-icon="📚" data-kind="native">
+      <div class="rich-layout">
+        <article class="stage-page active page-center">
+          <span class="eyebrow">核心概括</span>
+          <h2 style="text-align:center">生命游戏：用简单规则观察复杂演化</h2>
+          <div class="two-col" style="align-items:flex-start">
+            <div>
+              <div class="def-box">
+                <div class="def-term">本课核心</div>
+                <div class="def-desc">初始构型是输入，两条演化规则不断作用，生成一代又一代的新构型。</div>
+              </div>
+              <ul style="font-weight:900">
+                <li><b class="hl-amber">构成：</b>平面网格、点亮/熄灭、初始构型。</li>
+                <li><b class="hl-red">规则：</b>点亮看2或3，熄灭看刚好3。</li>
+                <li><b class="hl-indigo">进化：</b>所有格子同时判断、统一更新。</li>
+                <li><b class="hl-green">模式：</b>稳定、周期、消亡和更复杂的图案。</li>
+              </ul>
+            </div>
+            <div class="img-placeholder" data-src="assets/img_summary_map.png" style="min-height:330px">
+              <div class="icon">🌌</div>
+              <b>img_summary_map.png</b>
+              <code>生命游戏核心概念总结图：构型、规则、演化、模式、生成式算法</code>
+            </div>
+          </div>
+        </article>
+        <article class="stage-page page-center">
+          <span class="eyebrow">知识脉络图</span>
+          <h2 style="text-align:center">从一盏灯，到一套生成式算法</h2>
+          <div class="k-map">
+            <div class="k-root">🎯 简单规则反复作用，生成复杂模式</div>
+            <div class="k-branches">
+              <div class="k-branch amber"><b class="hl-amber">1 构成</b><p>网格、状态、初始构型</p></div>
+              <div class="k-branch red"><b class="hl-red">2 规则</b><p>存活规则、繁殖规则</p></div>
+              <div class="k-branch indigo"><b class="hl-indigo">3 进化</b><p>逐格判断、同步更新</p></div>
+              <div class="k-branch green"><b class="hl-green">4 模式</b><p>稳定、周期、消亡</p></div>
+              <div class="k-branch teal"><b class="hl-teal">5 算法</b><p>输入 -> 规则 -> 输出</p></div>
+            </div>
+            <div class="k-root" style="background:linear-gradient(135deg,#14b8a6,#6366f1)">✨ 生命游戏让我们看见人工智能算法中的“规则生成”思想</div>
+          </div>
+        </article>
+        <article class="stage-page page-center">
+          <div style="max-width:900px;margin:0 auto;width:100%">
+            <span class="eyebrow">课后作业</span>
+            <h2 style="text-align:center">生命游戏观察员：由简到难三项挑战</h2>
+            <div class="hw-list">
+              <div class="hw-item">
+                <div class="hw-level l1">⭐<br>基础</div>
+                <div class="hw-content"><p><strong>复述规则：</strong>向家人解释生命游戏的两条核心规则，必须说清<b class="hl-red">点亮格子</b>和<b class="hl-red">熄灭格子</b>分别怎样变化。</p></div>
+              </div>
+              <div class="hw-item">
+                <div class="hw-level l2">⭐⭐<br>进阶</div>
+                <div class="hw-content"><p><strong>手动画一代：</strong>在方格纸上设计一个小构型，至少点亮3个格子，按<b class="hl-indigo">数邻居 -> 套规则 -> 统一更新</b>的方法画出下一代。</p></div>
+              </div>
+              <div class="hw-item">
+                <div class="hw-level l3">⭐⭐⭐<br>挑战</div>
+                <div class="hw-content"><p><strong>寻找模式：</strong>尝试设计一个能保持不变或循环变化的构型，记录它属于<b class="hl-green">稳定型</b>还是<b class="hl-green">周期型</b>，并说明理由。</p></div>
+              </div>
+            </div>
+            <button class="tool-btn" style="height:60px;background:linear-gradient(135deg,#ef5d5d,#dc2626);color:white;border:0;margin-top:32px;width:100%;font-size:22px;border-radius:18px;box-shadow:0 12px 24px rgba(239,93,93,.3)" onclick="celebrate()">✨ 完成本课通关 ✨</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+  <button class="side-nav right" onclick="sideMove(1)">›</button>
+
+  <div class="music-spectrum">
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+    <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+  </div>
+  <div class="pager" id="pager"></div>
+  <div class="toast" id="toast"></div>
+  <canvas class="confetti" id="confetti"></canvas>
+</div>
+
+<script>
+const stageMeta=[
+  ['🎬','导入'],['🔍','活动一'],['📖','讲解一'],['🧪','活动二'],['📖','讲解二'],['🧩','活动三'],['📖','讲解三'],['🏆','活动四'],['📖','讲解四'],['📚','总结']
+];
+let stageIndex=0;
+let pageIndex=0;
+let mode='slide';
+const completed=new Set();
+
+function buildProgress(){
+  const box=document.getElementById('progress');
+  box.innerHTML=stageMeta.map((m,i)=>`<button class="node ${i===stageIndex?'active':''} ${completed.has(i)?'done':''}" onclick="goStage(${i})"><b>${m[0]}</b><span>${m[1]}</span></button>`).join('');
+}
+function stages(){return Array.from(document.querySelectorAll('.stage'))}
+function currentStage(){return stages()[stageIndex]}
+function pages(){return Array.from(currentStage().querySelectorAll('.stage-page'))}
+function render(){
+  stages().forEach((s,i)=>{
+    const show=i===stageIndex;
+    s.classList.toggle('active',show);
+    s.hidden=!show;
+    s.style.display=show?'block':'none';
+  });
+  if(currentStage().dataset.kind==='activity') loadIframe();
+  updatePages();
+  updatePager();
+  buildProgress();
+  bindQuizzes();
+  checkImages();
+}
+function goStage(i){
+  completed.add(stageIndex);
+  stageIndex=Math.max(0,Math.min(stages().length-1,i));
+  pageIndex=0;
+  render();
+  toast('进入：'+currentStage().dataset.title);
+}
+function moveStage(delta){goStage(stageIndex+delta)}
+function sideMove(delta){
+  if(mode==='scroll'){
+    document.getElementById('viewport').scrollBy({top:delta*440,behavior:'smooth'});
+    return;
+  }
+  const ps=pages();
+  if(ps.length){
+    const next=pageIndex+delta;
+    if(next>=0&&next<ps.length){setPage(next);return;}
+  }
+  moveStage(delta);
+}
+function setPage(i){
+  const ps=pages();
+  if(!ps.length)return;
+  pageIndex=Math.max(0,Math.min(ps.length-1,i));
+  updatePages();
+  updatePager();
+}
+function updatePages(){
+  const ps=pages();
+  if(!ps.length)return;
+  if(pageIndex>=ps.length)pageIndex=ps.length-1;
+  if(pageIndex<0)pageIndex=0;
+  ps.forEach((p,i)=>{
+    const show=mode==='scroll'||i===pageIndex;
+    p.classList.toggle('active',show);
+    p.hidden=!show;
+    p.style.display=show?'block':'none';
+    p.setAttribute('aria-hidden',show?'false':'true');
+  });
+}
+function updatePager(){
+  const pager=document.getElementById('pager');
+  const ps=pages();
+  if(mode==='scroll'||!ps.length){pager.style.display='none';return;}
+  pager.style.display='flex';
+  pager.innerHTML=`<button class="page-btn" type="button" onclick="sideMove(-1)">‹</button><span>${pageIndex+1}/${ps.length}</span><div class="dots">${ps.map((_,i)=>`<button class="dot ${i<pageIndex?'seen':''} ${i===pageIndex?'current':''}" type="button" onclick="setPage(${i})" aria-label="第${i+1}页"></button>`).join('')}</div><button class="page-btn" type="button" onclick="sideMove(1)">›</button>`;
+}
+function toggleMode(){
+  mode=mode==='slide'?'scroll':'slide';
+  document.getElementById('app').classList.toggle('scroll-mode',mode==='scroll');
+  document.getElementById('modeBtn').textContent=mode==='slide'?'📖 幻灯片':'📜 长滚动';
+  updatePages();
+  updatePager();
+  toast(mode==='slide'?'已切换到幻灯片模式':'已切换到长滚动模式');
+}
+function loadIframe(){
+  const iframe=currentStage().querySelector('iframe');
+  if(iframe&&!iframe.src)iframe.src=iframe.dataset.src;
+}
+function askIframe(){
+  const iframe=currentStage().querySelector('iframe');
+  if(iframe&&iframe.contentWindow){
+    iframe.contentWindow.postMessage({type:'REQUEST_SUBMISSION'},'*');
+    toast('已向活动页请求进度');
+  }
+}
+function markActivityDone(index){
+  completed.add(index);
+  buildProgress();
+  toast('活动证据已记录，返回主线继续提炼');
+}
+function revealIntroKeyword(btn){
+  const card=btn.closest('.intro-card');
+  if(!card)return;
+  card.classList.add('revealed');
+  toast('点亮关键词：'+card.dataset.keyword);
+}
+function bindQuizzes(){
+  document.querySelectorAll('.quiz').forEach(q=>{
+    q.querySelectorAll('.choice').forEach(btn=>{
+      if(btn.dataset.bound)return;
+      btn.dataset.bound='1';
+      btn.addEventListener('click',()=>{
+        const ok=btn.dataset.v===q.dataset.answer;
+        btn.classList.add(ok?'correct':'wrong');
+        toast(ok?'判断正确：抓住了核心规则':'再想想：先看状态、再数邻居、再套规则');
+      });
+    });
+  });
+}
+function checkImages(){document.querySelectorAll('.img-placeholder').forEach(box=>{if(box.dataset.checked)return;box.dataset.checked='1';const src=box.dataset.src;if(!src)return;const img=new Image();img.onload=()=>{box.style.aspectRatio=img.naturalWidth/img.naturalHeight;box.style.minHeight='0';box.style.padding='0';box.innerHTML='<img src="'+src+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:18px;display:block">'};img.onerror=()=>{console.log('pic not found:',src)};img.src=src})}
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight')sideMove(1);
+  if(e.key==='ArrowLeft')sideMove(-1);
+});
+render();
+</script>
+</body>
+</html>

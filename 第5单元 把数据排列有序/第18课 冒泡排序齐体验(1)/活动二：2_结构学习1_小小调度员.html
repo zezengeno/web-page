@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2_结构学习1_小小调度员</title>
+<style>
+body{background:linear-gradient(135deg,#fff7ed,#ffedd5);min-height:100vh;font-family:'PingFang SC','Microsoft YaHei',sans-serif;margin:0;padding:20px;line-height:1.6;color:#333;cursor:default}
+.card{background:rgba(255,255,255,0.92);backdrop-filter:blur(10px);border-radius:24px;padding:30px;box-shadow:0 10px 40px rgba(0,0,0,0.06);border:1px solid rgba(0,0,0,0.04);margin-bottom:20px}
+.header{text-align:center;margin-bottom:20px}
+.header h1{color:#ea580c;margin:0 0 10px 0;font-size:28px}
+.nav-tabs{display:flex;justify-content:center;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.tab-btn{padding:10px 20px;border-radius:20px;border:none;background:#f3f4f6;color:#6b7280;font-weight:bold;cursor:pointer;transition:all .3s}
+.tab-btn.active{background:#ea580c;color:#fff;box-shadow:0 4px 12px rgba(234,88,12,0.3)}
+.tab-btn.disabled{opacity:0.5;cursor:not-allowed}
+.phase-content{display:none}
+.phase-content.active{display:block;animation:fadeIn .5s}
+.hint-box{background:#fefce8;border-left:4px solid #eab308;padding:12px 20px;border-radius:8px;margin-bottom:20px;font-weight:bold;color:#a16207}
+.btn-primary{display:inline-block;padding:12px 28px;border-radius:14px;font-weight:600;font-size:16px;border:none;cursor:pointer;background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;transition:all .3s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(234,88,12,0.3)}
+.toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);padding:14px 28px;border-radius:14px;color:#fff;font-weight:600;font-size:16px;z-index:999;display:none;box-shadow:0 4px 12px rgba(0,0,0,0.15)}
+.toast.success{background:#10b981}
+.toast.error{background:#ef4444}
+.flex-center{display:flex;align-items:center;justify-content:center;gap:15px;flex-wrap:wrap}
+.pulse{animation:pulse 2s infinite}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(234,88,12,0.4)}70%{box-shadow:0 0 0 10px rgba(234,88,12,0)}100%{box-shadow:0 0 0 0 rgba(234,88,12,0)}}
+.slot-container{display:flex;justify-content:center;gap:10px;margin:30px 0}
+.slot{width:60px;height:80px;background:#fff;border:2px solid #cbd5e1;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:bold;color:#ea580c;transition:all .3s}
+.slot.active{border-color:#3b82f6;background:#eff6ff}
+.slot.fixed{background:#f1f5f9;color:#94a3b8}
+.pair-btn{padding:8px 16px;border-radius:8px;border:2px solid #e2e8f0;background:#fff;cursor:pointer;font-weight:bold;transition:0.3s}
+.pair-btn:hover{border-color:#ea580c;color:#ea580c}
+.pair-btn.done-yes{background:#10b981;color:#fff;border-color:#10b981}
+.pair-btn.done-no{background:#64748b;color:#fff;border-color:#64748b}
+.quiz-group{margin:20px 0}
+.quiz-title{font-weight:bold;margin-bottom:10px}
+.quiz-options{display:flex;gap:10px;flex-wrap:wrap}
+.quiz-opt{padding:10px 20px;border:2px solid #e2e8f0;border-radius:12px;background:#fff;cursor:pointer;transition:all .3s;font-weight:bold}
+.quiz-opt.selected{border-color:#ea580c;background:#ea580c;color:#fff}
+.quiz-opt.correct{background:#10b981;border-color:#10b981;color:#fff}
+.quiz-opt.wrong{background:#ef4444;border-color:#ef4444;color:#fff}
+.stamp-area{background:#f8fafc;padding:20px;border-radius:12px;text-align:center;position:relative}
+.stamp-target{display:inline-block;padding:10px 20px;margin:10px;border:2px dashed #cbd5e1;border-radius:8px;cursor:crosshair;font-weight:bold;font-size:18px;background:#fff;position:relative}
+.stamp{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-15deg);font-size:32px;pointer-events:none;animation:scaleIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)}
+@keyframes scaleIn{from{transform:translate(-50%,-50%) scale(2) rotate(0);opacity:0}to{transform:translate(-50%,-50%) scale(1) rotate(-15deg);opacity:1}}
+.round-nav{display:flex;justify-content:center;gap:10px;margin-bottom:20px}
+.round-btn{padding:8px 16px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer}
+.round-btn.active{background:#ea580c;color:#fff;border-color:#ea580c}
+#cursor-stamp{position:fixed;pointer-events:none;font-size:24px;z-index:9999;display:none;transform:translate(-50%,-50%)}
+.action-dialog{display:none;background:#fff;padding:20px;border-radius:12px;box-shadow:0 10px 25px rgba(0,0,0,0.2);position:absolute;z-index:100;text-align:center;border:2px solid #ea580c}
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div id="cursor-stamp"></div>
+<div class="container" style="max-width:1000px;margin:0 auto">
+    <div class="header">
+        <h1>🚦 小小调度员</h1>
+        <p>掌握冒泡排序的核心：“何时交换、何时不动”</p>
+    </div>
+    
+    <div class="nav-tabs">
+        <button class="tab-btn active" data-target="phase1">探索：模拟调度</button>
+        <button class="tab-btn disabled" data-target="phase2">发现：总结规则</button>
+        <button class="tab-btn disabled" data-target="phase3">验证：工程质检</button>
+        <button class="tab-btn disabled" data-target="phase4">应用：图书整理</button>
+    </div>
+
+    <div class="hint-box" id="global-hint">💡 调度员，请点击下方的数值对，决定是否需要交换。</div>
+
+    <div id="phase1" class="phase-content active">
+        <div class="card">
+            <div class="round-nav">
+                <button class="round-btn active" data-r="1">1. 正确调度</button>
+                <button class="round-btn" data-r="2" disabled>2. 何时不动</button>
+                <button class="round-btn" data-r="3" disabled>3. 故障排查</button>
+                <button class="round-btn" data-r="4" disabled>4. 调度挑战</button>
+            </div>
+            
+            <div id="p1-desc" style="text-align:center;font-weight:bold;margin-bottom:20px">
+                规则：如果左边数字 > 右边数字，则交换；否则不交换。
+            </div>
+
+            <div class="slot-container" id="slots"></div>
+            
+            <div class="flex-center" id="pairs" style="margin-top:20px"></div>
+            
+            <div id="dialog" class="action-dialog">
+                <p style="margin:0 0 15px 0;font-weight:bold" id="d-txt">3 和 7，需要交换吗？</p>
+                <button class="btn-primary" style="padding:8px 16px" onclick="makeChoice(true)">交换</button>
+                <button class="btn-primary" style="padding:8px 16px;background:#64748b" onclick="makeChoice(false)">不交换</button>
+            </div>
+        </div>
+        <div class="flex-center"><button id="to-p2" class="btn-primary hidden">进入“发现规律”阶段 ➡️</button></div>
+    </div>
+
+    <div id="phase2" class="phase-content">
+        <div class="card">
+            <h3 style="margin-top:0">🔬 发现规律</h3>
+            <div class="quiz-group" id="q2-1">
+                <div class="quiz-title">1. 在从小到大排序的冒泡排序中，比较后需要交换的条件是：左边的数 ___ 右边的数。</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="1">A. 大于</div>
+                    <div class="quiz-opt" data-a="0">B. 小于</div>
+                    <div class="quiz-opt" data-a="0">C. 等于</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q2-2">
+                <div class="quiz-title">2. 如果左边的数是5，右边的数是5，应该____。</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="0">A. 交换</div>
+                    <div class="quiz-opt" data-a="1">B. 不交换</div>
+                </div>
+            </div>
+        </div>
+        <div class="flex-center"><button id="to-p3" class="btn-primary hidden">进入“归纳验证”阶段 ➡️</button></div>
+    </div>
+
+    <div id="phase3" class="phase-content">
+        <div class="card stamp-area">
+            <h3 style="margin-top:0">✅ 工程师盖章</h3>
+            <p>请点击下方需要交换的相邻对，盖上✅合格章；不需要交换的盖❌不合格章。</p>
+            <div style="margin-bottom:15px;font-size:20px;font-weight:bold;color:#333">数列：[6, 2, 9, 4, 7]</div>
+            
+            <div style="margin-bottom:15px">当前印章类型：
+                <label style="cursor:pointer;margin-right:10px"><input type="radio" name="stype" value="✅" checked> ✅ 需要交换</label>
+                <label style="cursor:pointer"><input type="radio" name="stype" value="❌"> ❌ 不需要交换</label>
+            </div>
+
+            <div class="stamp-target" data-v1="6" data-v2="2">位置1-2: (6, 2)</div>
+            <div class="stamp-target" data-v1="2" data-v2="9">位置2-3: (2, 9)</div>
+            <div class="stamp-target" data-v1="9" data-v2="4">位置3-4: (9, 4)</div>
+            <div class="stamp-target" data-v1="4" data-v2="7">位置4-5: (4, 7)</div>
+        </div>
+        <div class="flex-center"><button id="to-p4" class="btn-primary hidden" style="margin-top:20px">进入“迁移应用”阶段 ➡️</button></div>
+    </div>
+
+    <div id="phase4" class="phase-content">
+        <div class="card">
+            <h3 style="margin-top:0">📚 图书整理员</h3>
+            <p>图书号顺序：[103, 87, 115, 92, 108]</p>
+            <div class="quiz-group" id="q4-1">
+                <div class="quiz-title">1. 比较第一对(103, 87)，应该怎么做？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="1">A. 交换位置</div>
+                    <div class="quiz-opt" data-a="0">B. 不交换</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4-2">
+                <div class="quiz-title">2. 比较(115, 92)时，结果是？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="0">A. 115 < 92</div>
+                    <div class="quiz-opt" data-a="1">B. 115 > 92</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4-3">
+                <div class="quiz-title">3. 哪一对是**不需要**交换的？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="0">A. (103, 87)</div>
+                    <div class="quiz-opt" data-a="1">B. (87, 115)</div>
+                    <div class="quiz-opt" data-a="0">C. (115, 92)</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4-4">
+                <div class="quiz-title">4. 冒泡排序中，交换的条件是？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-a="0">A. 左边 < 右边</div>
+                    <div class="quiz-opt" data-a="1">B. 左边 > 右边</div>
+                </div>
+            </div>
+        </div>
+        <div class="card hidden" id="final-award" style="text-align:center;background:#fffbeb;border-color:#fcd34d">
+            <h2 style="color:#ea580c;margin:0 0 10px 0">🏆 调度员认证勋章！</h2>
+            <p>你已经掌握了冒泡排序的“交换法则”：左大右小，交换正好；左小右大，按兵不动！</p>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast=Date.now(),il=[];
+let cp=1,cr=1,foundRounds=new Set();
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v});}
+function collectPageData(){return{timeSpentSeconds:Math.floor((Date.now()-ast)/1000),simulationData:{activityType:'quiz_challenge',status:document.getElementById('final-award').classList.contains('hidden')?'in_progress':'completed',interactions:il,finalState:{currentPhase:cp,currentRound:cr,foundRounds:Array.from(foundRounds)}},competencies:[{name:'计算思维',tags:['规则执行']}]};}
+function rsd(d){if(!d)return;}
+window.addEventListener('message',e=>{if(e.data?.type==='REQUEST_SUBMISSION')window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');if(e.data?.type==='RESTORE_DATA')rsd(e.data.data);});
+function showToast(m,type='info'){let t=document.getElementById('toast');t.textContent=m;t.className='toast '+type;t.style.display='block';t.style.animation='fadeIn 0.3s ease';setTimeout(()=>{t.style.animation='fadeIn 0.3s ease reverse';setTimeout(()=>{t.style.display='none';},280)},2000);}
+function updateHint(m){document.getElementById('global-hint').innerHTML='💡 '+m;}
+
+let arrs=[
+    [3,7,2,9,1],
+    [2,5,8,3,6],
+    [5,1,8,4,2], 
+    [8,2,6,1,9]  
+];
+let curArr=[], curPair=-1;
+let pairsDone=0;
+
+function renderSlots(){
+    const sc=document.getElementById('slots');
+    sc.innerHTML='';
+    curArr.forEach((v)=>{
+        let d=document.createElement('div');
+        d.className='slot'; d.textContent=v;
+        sc.appendChild(d);
+    });
+}
+function renderPairs(){
+    const pc=document.getElementById('pairs');
+    pc.innerHTML='';
+    for(let i=0;i<4;i++){
+        let b=document.createElement('button');
+        b.className='pair-btn';
+        b.textContent=`比较位置 ${i+1}-${i+2}`;
+        b.onclick=(e)=>openDialog(i,e);
+        if(cr===3 && i===0){
+            b.textContent=`点击修复程序`;
+            b.onclick=()=>fixBug();
+        }
+        pc.appendChild(b);
+    }
+}
+function openDialog(i,e){
+    curPair=i;
+    let v1=curArr[i], v2=curArr[i+1];
+    document.getElementById('d-txt').textContent=`左边 ${v1} 和 右边 ${v2}，需要交换吗？`;
+    let d=document.getElementById('dialog');
+    d.style.display='block';
+    d.style.left=Math.min(e.pageX-100, window.innerWidth-220)+'px';
+    d.style.top=(e.pageY+20)+'px';
+}
+function makeChoice(wantSwap){
+    document.getElementById('dialog').style.display='none';
+    let v1=curArr[curPair], v2=curArr[curPair+1];
+    let shouldSwap = (v1>v2);
+    let btn=document.querySelectorAll('.pair-btn')[curPair];
+    
+    if(wantSwap===shouldSwap){
+        btn.classList.add(wantSwap?'done-yes':'done-no');
+        btn.disabled=true;
+        showToast('判断正确！','success');
+        if(wantSwap){
+            curArr[curPair]=v2; curArr[curPair+1]=v1;
+            renderSlots();
+        }
+        pairsDone++;
+        li('judge_pair_correct',cr,curPair);
+        checkRoundDone();
+    }else{
+        showToast('再想想！左边比右边大才需要交换哦。','error');
+        li('judge_pair_wrong',cr,curPair);
+    }
+}
+function fixBug(){
+    showToast('修复成功！现已按左大右小交换。','success');
+    curArr=[1,5,4,2,8]; 
+    renderSlots();
+    document.querySelectorAll('.pair-btn')[0].textContent='修复完成';
+    document.querySelectorAll('.pair-btn')[0].disabled=true;
+    document.querySelectorAll('.pair-btn')[0].classList.add('done-yes');
+    pairsDone=4; checkRoundDone();
+}
+function checkRoundDone(){
+    if(pairsDone>=4){
+        foundRounds.add(cr);
+        if(cr<4){
+            document.querySelector(`[data-r="${cr+1}"]`).disabled=false;
+            document.querySelector(`[data-r="${cr+1}"]`).click();
+            showToast('本轮完成，进入下一轮！','success');
+        }else{
+            document.getElementById('to-p2').classList.remove('hidden');
+            document.getElementById('to-p2').classList.add('pulse');
+            showToast('模拟调度挑战全部完成！','success');
+            updateHint('干得漂亮！去总结你的发现吧。');
+        }
+    }
+}
+
+document.querySelectorAll('.round-btn').forEach(btn=>{
+    btn.onclick=()=>{
+        document.querySelectorAll('.round-btn').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        cr=parseInt(btn.getAttribute('data-r'));
+        curArr=[...arrs[cr-1]];
+        pairsDone=0;
+        document.getElementById('dialog').style.display='none';
+        renderSlots();
+        renderPairs();
+        let desc=document.getElementById('p1-desc');
+        if(cr===1) desc.textContent="规则：如果左边数字 > 右边数字，则交换；否则不交换。";
+        if(cr===2) desc.textContent="仔细看，有些相邻的数不需要交换，找出它们！";
+        if(cr===3){ desc.textContent="糟糕！程序把小的数往后换了（变成了左<右换）。请点击修复！"; curArr=[5,1,8,4,2]; renderSlots(); }
+        if(cr===4){ desc.textContent="终极挑战：快速判断这4对是否需要交换！"; curArr=[Math.floor(Math.random()*10),Math.floor(Math.random()*10),Math.floor(Math.random()*10),Math.floor(Math.random()*10),Math.floor(Math.random()*10)]; renderSlots();}
+    };
+});
+document.querySelector('[data-r="1"]').click();
+
+function checkP2(){
+    if(document.querySelectorAll('#phase2 .quiz-opt.correct').length===2){
+        document.getElementById('to-p3').classList.remove('hidden');
+        document.getElementById('to-p3').classList.add('pulse');
+        updateHint('规律总结正确！准备工程质检。');
+    }
+}
+document.querySelectorAll('#phase2 .quiz-opt').forEach(opt=>{
+    opt.onclick=()=>{
+        let p=opt.parentElement;
+        p.querySelectorAll('.quiz-opt').forEach(o=>o.classList.remove('selected','correct','wrong'));
+        opt.classList.add('selected');
+        li('answer_q2',p.parentElement.id,opt.innerText);
+        if(opt.getAttribute('data-a')==='1'){
+            opt.classList.add('correct'); showToast('正确！','success');
+        }else{
+            opt.classList.add('wrong'); showToast('错误！','error');
+        }
+        checkP2();
+    };
+});
+
+let stampCount=0;
+document.querySelectorAll('.stamp-target').forEach(t=>{
+    t.onclick=(e)=>{
+        if(t.querySelector('.stamp')) return;
+        let v1=parseInt(t.getAttribute('data-v1'));
+        let v2=parseInt(t.getAttribute('data-v2'));
+        let isNeedSwap = v1>v2;
+        let stype = document.querySelector('input[name="stype"]:checked').value;
+        let isCorrect = (isNeedSwap && stype==='✅') || (!isNeedSwap && stype==='❌');
+        
+        if(isCorrect){
+            let s=document.createElement('div');
+            s.className='stamp'; s.textContent=stype;
+            t.appendChild(s);
+            showToast('判断正确！','success');
+            stampCount++;
+            li('stamp_correct',v1+'-'+v2,stype);
+            if(stampCount===4){
+                document.getElementById('to-p4').classList.remove('hidden');
+                document.getElementById('to-p4').classList.add('pulse');
+                updateHint('全部质检合格！去解决实际问题吧。');
+            }
+        }else{
+            showToast('再比较一下这两个数的大小！','error');
+            li('stamp_wrong',v1+'-'+v2,stype);
+        }
+    };
+});
+
+function checkP4(){
+    if(document.querySelectorAll('#phase4 .quiz-opt.correct').length===4){
+        document.getElementById('final-award').classList.remove('hidden');
+        updateHint('挑战完成！恭喜获得调度员认证勋章！');
+        showToast('恭喜通关！','success');
+        collectPageData();
+    }
+}
+document.querySelectorAll('#phase4 .quiz-opt').forEach(opt=>{
+    opt.onclick=()=>{
+        let p=opt.parentElement;
+        p.querySelectorAll('.quiz-opt').forEach(o=>o.classList.remove('selected','correct','wrong'));
+        opt.classList.add('selected');
+        if(opt.getAttribute('data-a')==='1'){
+            opt.classList.add('correct'); showToast('回答正确！','success');
+        }else{
+            opt.classList.add('wrong'); showToast('回答错误。','error');
+        }
+        checkP4();
+    };
+});
+
+function switchPhase(p){
+    cp=p;
+    document.querySelectorAll('.phase-content').forEach(c=>c.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.getElementById('phase'+p).classList.add('active');
+    document.querySelector(`[data-target="phase${p}"]`).classList.add('active');
+    document.querySelector(`[data-target="phase${p}"]`).classList.remove('disabled');
+    if(p===3) updateHint('选择印章，点击位置区域进行盖章判定。');
+    if(p===4) updateHint('运用交换规则解决图书整理问题。');
+    li('switch_phase',p,'');
+}
+document.getElementById('to-p2').onclick=()=>switchPhase(2);
+document.getElementById('to-p3').onclick=()=>switchPhase(3);
+document.getElementById('to-p4').onclick=()=>switchPhase(4);
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.onclick=()=>{if(!btn.classList.contains('disabled'))switchPhase(parseInt(btn.getAttribute('data-target').replace('phase','')));};
+});
+</script>
+</body>
+</html>

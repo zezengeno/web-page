@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>遍历小侦探——模拟计算机枚举</title>
+<style>
+:root {
+--primary: #F97316;
+--primary-light: #FFF7ED;
+--text: #1F2937;
+--bg: #FFF7ED;
+--card-bg: rgba(255, 255, 255, 0.95);
+}
+body {
+background: linear-gradient(135deg, var(--bg), #FFEDD5);
+min-height: 100vh;
+font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+margin: 0; padding: 20px; line-height: 1.6; color: var(--text);
+}
+.container { max-width: 1100px; margin: 0 auto; }
+header { text-align: center; margin-bottom: 24px; }
+h1 { color: var(--primary); font-size: 28px; margin: 0 0 8px 0; }
+.hint-box {
+background: #FEF3C7; color: #92400E; padding: 12px 20px;
+border-radius: 12px; font-weight: bold; margin-bottom: 20px;
+display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+}
+.tabs { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+.tab {
+padding: 12px 24px; background: white; border-radius: 12px;
+font-weight: 600; cursor: pointer; border: 2px solid transparent;
+transition: all 0.3s; color: #6B7280;
+}
+.tab.active { background: var(--primary); color: white !important; border-color: var(--primary); }
+.tab.locked { opacity: 0.5; cursor: not-allowed; background: #E5E7EB; }
+.tab.completed { border-color: var(--primary); color: var(--primary); }
+.phase-content { display: none; animation: fadeIn 0.4s ease; }
+.phase-content.active { display: block; }
+.card {
+background: var(--card-bg); backdrop-filter: blur(10px);
+border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+border: 1px solid rgba(0,0,0,0.05); margin-bottom: 24px;
+}
+.btn {
+display: inline-block; padding: 12px 24px; border-radius: 12px;
+font-weight: 600; font-size: 16px; border: none; cursor: pointer;
+transition: all 0.3s; text-align: center;
+}
+.btn-primary { background: linear-gradient(135deg, var(--primary), #EA580C); color: white; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(249,115,22,0.3); }
+.btn-primary:disabled { background: #9CA3AF; cursor: not-allowed; }
+.toast {
+position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+padding: 14px 28px; border-radius: 14px; color: white;
+font-weight: 600; font-size: 16px; z-index: 999; display: none;
+background: rgba(31, 41, 55, 0.9);
+}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+.mt-20 { margin-top: 20px; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(249,115,22,0.4); } 50% { box-shadow: 0 0 0 12px rgba(249,115,22,0); } }
+@keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+.pulse-btn { animation: pulse 2s infinite; }
+.round-nav { display: flex; gap: 8px; margin-bottom: 20px; }
+.round-btn { padding: 8px 16px; border-radius: 8px; background: #E5E7EB; font-weight: bold; color: #4B5563; cursor: pointer; border: none; }
+.round-btn.active { background: var(--primary); color: white; }
+
+/* Code & Flowchart Area */
+.sim-area { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; background: #1F2937; color: #E5E7EB; padding: 20px; border-radius: 16px; font-family: monospace; }
+.code-panel { font-size: 16px; line-height: 1.8; }
+.code-line { padding: 2px 8px; border-radius: 4px; transition: 0.3s; }
+.code-line.hl { background: rgba(249,115,22,0.4); border-left: 4px solid var(--primary); }
+.status-panel { background: #374151; padding: 16px; border-radius: 12px; }
+.val-box { font-size: 24px; font-weight: bold; color: #FCD34D; }
+.ctrl-bar { background: #F3F4F6; padding: 12px; border-radius: 12px; margin-top: 20px; display: flex; justify-content: center; gap: 16px; }
+
+/* Flowchart Hover */
+.fc-box { border: 2px solid #9CA3AF; padding: 12px; text-align: center; border-radius: 8px; margin-bottom: 16px; transition: 0.3s; }
+.fc-rhombus { transform: rotate(45deg); width: 60px; height: 60px; border: 2px solid #9CA3AF; margin: 20px auto; display: flex; align-items: center; justify-content: center; transition: 0.3s; }
+.fc-rhombus span { transform: rotate(-45deg); }
+.fc-hl { border-color: var(--primary) !important; background: rgba(249,115,22,0.1); color: var(--primary); font-weight: bold; }
+.code-hover { cursor: pointer; border-bottom: 1px dashed #9CA3AF; }
+.code-hover:hover { color: var(--primary); border-bottom-color: var(--primary); }
+
+.quiz-opt { padding: 12px 20px; border: 2px solid #E5E7EB; border-radius: 12px; cursor: pointer; font-weight: 600; margin-bottom: 12px; transition: 0.3s; }
+.quiz-opt:hover { border-color: var(--primary); }
+.quiz-opt.selected { background: var(--primary); color: white; border-color: var(--primary); }
+.quiz-opt.wrong { background: #EF4444; color: white; border-color: #EF4444; animation: shake 0.4s; }
+.quiz-opt.correct { background: #10B981; color: white; border-color: #10B981; }
+
+.match-container { display: flex; justify-content: space-between; gap: 40px; margin-top: 20px; }
+.match-col { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.match-item { padding: 12px; background: white; border: 2px solid #E5E7EB; border-radius: 12px; cursor: pointer; text-align: center; font-weight: bold; transition: 0.3s; }
+.match-item.selected { border-color: var(--primary); background: var(--primary-light); }
+.match-item.matched { border-color: #10B981; background: #D1FAE5; color: #065F46; }
+
+.maze-container { display: flex; flex-direction: column; gap: 8px; margin-top: 20px; }
+.maze-item { padding: 12px 20px; background: white; border: 2px solid #E5E7EB; border-radius: 8px; cursor: grab; font-weight: bold; font-family: monospace; display: flex; align-items: center; gap: 10px; }
+.maze-item:active { cursor: grabbing; }
+.maze-item.drag-over { border-top: 4px solid var(--primary); }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+<header>
+<h1>🟠 遍历小侦探——模拟计算机枚举</h1>
+<p>第21课 | 了解循环与条件判断</p>
+</header>
+<div class="hint-box" id="globalHint">💡 任务：请选择阶段一开始学习！</div>
+<div class="tabs" id="tabNav">
+<div class="tab active completed" data-phase="1" onclick="sp(1)">阶段一：动手探索</div>
+<div class="tab locked" data-phase="2" onclick="sp(2)">阶段二：发现规律</div>
+<div class="tab locked" data-phase="3" onclick="sp(3)">阶段三：归纳验证</div>
+<div class="tab locked" data-phase="4" onclick="sp(4)">阶段四：迁移应用</div>
+</div>
+<div id="phase1" class="phase-content active">
+<div class="card">
+<div class="round-nav" id="roundNav1">
+<button class="round-btn active" onclick="sr(1)">轮次1: 单步执行</button>
+<button class="round-btn locked" onclick="sr(2)" disabled>轮次2: 循环揭秘</button>
+<button class="round-btn locked" onclick="sr(3)" disabled>轮次3: 流程图对照</button>
+<button class="round-btn locked" onclick="sr(4)" disabled>轮次4: 我是小侦探</button>
+</div>
+<div class="sim-area">
+<div class="code-panel">
+<div id="l1" class="code-line hl">a = 35</div>
+<div id="l2" class="code-line">b = 0</div>
+<div id="l3" class="code-line">while True:</div>
+<div id="l4" class="code-line" style="padding-left:20px;">c = a*2 + b*4</div>
+<div id="l5" class="code-line" style="padding-left:20px;">if c == 94:</div>
+<div id="l6" class="code-line" style="padding-left:40px;">break</div>
+<div id="l7" class="code-line" style="padding-left:20px;">a = a - 1</div>
+<div id="l8" class="code-line" style="padding-left:20px;">b = b + 1</div>
+</div>
+<div class="status-panel">
+<p>🐔 鸡 (a) = <span id="vA" class="val-box">35</span></p>
+<p>🐰 兔 (b) = <span id="vB" class="val-box">0</span></p>
+<p>👣 脚 (c) = <span id="vC" class="val-box">?</span></p>
+<p style="margin-top:20px; font-weight:bold; color:#10B981;" id="vRes"></p>
+</div>
+</div>
+<div class="ctrl-bar" id="ctrl1">
+<button class="btn btn-primary" onclick="step()">下一步</button>
+</div>
+<div class="ctrl-bar hidden" id="ctrl2">
+<button class="btn btn-primary" onclick="autoRun()">自动运行</button>
+</div>
+
+<div id="r1_3_content" class="hidden mt-20" style="background:#F9FAFB; padding:20px; border-radius:12px; display:flex; gap:20px;">
+<div style="flex:1; font-family:monospace; font-size:16px;">
+<p>鼠标悬停在左侧代码上：</p>
+<div class="code-hover" onmouseover="hlFc('fcLoop')" onmouseout="unhlFc()">while True:</div><br>
+<div class="code-hover" onmouseover="hlFc('fcIf')" onmouseout="unhlFc()">if c == 94:</div><br>
+<div class="code-hover" onmouseover="hlFc('fcBreak')" onmouseout="unhlFc()">break</div>
+</div>
+<div style="flex:1;">
+<div class="fc-box" id="fcLoop" style="border-radius:20px;">循环开始 (Loop)</div>
+<div class="fc-rhombus" id="fcIf"><span>条件判断</span></div>
+<div class="fc-box" id="fcBreak">跳出循环 (End)</div>
+</div>
+</div>
+
+<div id="r1_4_content" class="hidden mt-20">
+<h3>🕵️ 预测下一步</h3>
+<p>如果当前鸡=30，兔=5。执行一次 `a=a-1; b=b+1` 后：</p>
+<div class="quiz-opt" onclick="cq4r(this, false)">A. 鸡=31，兔=4</div>
+<div class="quiz-opt" onclick="cq4r(this, true)">B. 鸡=29，兔=6</div>
+</div>
+
+<div class="text-center mt-20 hidden" id="r1_next_btn">
+<button class="btn btn-primary pulse-btn" id="r1NextBtnAction"></button>
+</div>
+</div>
+</div>
+<div id="phase2" class="phase-content">
+<div class="card">
+<h3>📊 发现规律</h3>
+<div style="margin-bottom: 24px;">
+<p>1. while True 的作用是_________。</p>
+<div class="quiz-opt" onclick="cq(this, false, 21)">A. 循环1次</div>
+<div class="quiz-opt" onclick="cq(this, true, 21)">B. 无限循环，直到遇到break</div>
+</div>
+<div style="margin-bottom: 24px;">
+<p>2. break 语句的作用是_________。</p>
+<div class="quiz-opt" onclick="cq(this, true, 22)">A. 立即结束循环</div>
+<div class="quiz-opt" onclick="cq(this, false, 22)">B. 暂停循环</div>
+</div>
+<div style="margin-bottom: 24px;">
+<p>3. 流程图中的菱形（◇）代表_________。</p>
+<div class="quiz-opt" onclick="cq(this, true, 23)">A. 判断/条件</div>
+<div class="quiz-opt" onclick="cq(this, false, 23)">B. 输入/输出</div>
+</div>
+<div id="p2Teacher" class="hidden" style="background:#FEF3C7; padding:20px; border-radius:12px; margin-top: 20px;">
+<p>💡 <strong>老师这样说：</strong></p>
+<p>“计算机用while循环来控制重复执行。如果对了就break跳出；如果不对就改变数量继续循环。”</p>
+<div class="text-center mt-20">
+<button class="btn btn-primary pulse-btn" onclick="unlockPhase(3)">进入归纳验证</button>
+</div>
+</div>
+</div>
+</div>
+<div id="phase3" class="phase-content">
+<div class="card">
+<h3>✅ 归纳验证</h3>
+<div style="margin-bottom: 40px;">
+<h4>任务1：流程图符号连线</h4>
+<div class="match-container">
+<div class="match-col" id="mLeft">
+<div class="match-item" data-val="L1" onclick="clkMatch(this, 'left')">椭圆形</div>
+<div class="match-item" data-val="L2" onclick="clkMatch(this, 'left')">矩形</div>
+<div class="match-item" data-val="L3" onclick="clkMatch(this, 'left')">菱形</div>
+</div>
+<div class="match-col" id="mRight">
+<div class="match-item" data-val="R1" onclick="clkMatch(this, 'right')">程序的开始/结束</div>
+<div class="match-item" data-val="R2" onclick="clkMatch(this, 'right')">处理/计算</div>
+<div class="match-item" data-val="R3" onclick="clkMatch(this, 'right')">判断条件</div>
+</div>
+</div>
+</div>
+<div style="margin-bottom: 30px;">
+<h4>任务2：逻辑迷宫（拖拽排序）</h4>
+<p>请将代码按正确顺序排列（拖拽交换）：</p>
+<div class="maze-container" id="mazeList">
+<div class="maze-item" draggable="true" data-id="1">1. c = a*2 + b*4</div>
+<div class="maze-item" draggable="true" data-id="2">2. a = a - 1</div>
+<div class="maze-item" draggable="true" data-id="3">3. while True:</div>
+<div class="maze-item" draggable="true" data-id="4">4. if c == 94:</div>
+<div class="maze-item" draggable="true" data-id="5">5. break</div>
+</div>
+<div class="text-center mt-20">
+<button class="btn btn-secondary" onclick="checkMaze()">验证顺序</button>
+</div>
+</div>
+<div id="p3Next" class="text-center hidden mt-20">
+<button class="btn btn-primary pulse-btn" onclick="unlockPhase(4)">进入迁移应用</button>
+</div>
+</div>
+</div>
+<div id="phase4" class="phase-content">
+<div class="card">
+<h3>🚀 迁移应用</h3>
+<div style="background:#F3F4F6; padding:20px; border-radius:12px; margin-bottom: 20px;">
+<p>🎮 <strong>游戏分数计算器</strong></p>
+<p>怪物=2分，宝箱=5分。共10次任务，总分32分。枚举法思路：</p>
+</div>
+<div id="q4_1">
+<p>1. 假设全部是找宝箱（10次），总分是多少？</p>
+<div class="quiz-opt" onclick="cq4(this, true, 1)">A. 10×5 = 50分</div>
+<div class="quiz-opt" onclick="cq4(this, false, 1)">B. 10×2 = 20分</div>
+</div>
+<div id="q4_2" class="hidden mt-20">
+<p>2. 每把1次宝箱换成1次打败怪物，分数减少几分？</p>
+<div class="quiz-opt" onclick="cq4(this, true, 2)">A. 减少3分</div>
+<div class="quiz-opt" onclick="cq4(this, false, 2)">B. 减少2分</div>
+</div>
+<div id="q4_3" class="hidden mt-20">
+<p>3. 最终结果：打败怪物几次？找宝箱几次？（50-32=18, 18÷3=6）</p>
+<div class="quiz-opt" onclick="cq4(this, true, 3)">A. 怪物6次，宝箱4次</div>
+<div class="quiz-opt" onclick="cq4(this, false, 3)">B. 怪物4次，宝箱6次</div>
+</div>
+<div id="finalAward" class="hidden" style="margin-top: 30px; background:linear-gradient(135deg, #FFF7ED, #FFEDD5); padding:30px; border-radius:16px; text-align:center;">
+<h2 style="color:#C2410C; margin:0 0 16px 0;">🎉 恭喜通关！活动3知识点回顾</h2>
+<ul style="text-align:left; display:inline-block; margin:0; padding-left:20px; font-weight:600; color:#9A3412; line-height:2;">
+<li>✅ 枚举法用循环结构（while True）来实现</li>
+<li>✅ 每次循环：计算 → 判断 → 更新</li>
+<li>✅ 找到答案后用break跳出循环</li>
+<li>✅ 流程图与代码一一对应</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<script>
+let ast=Date.now(),il=[],cp=1,cr=1,fr=new Set([1]);
+let simA=35, simB=0, simStep=1;
+let q2S={21:false,22:false,23:false};
+let mL=null, mPairs={'L1':'R1','L2':'R2','L3':'R3'}, mCnt=0, mazeOk=false;
+let q4S=1;
+
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v});}
+function st(msg){
+let t=document.getElementById('toast'); t.innerText=msg; t.style.display='block'; t.style.animation='fadeIn 0.3s';
+setTimeout(()=>{t.style.display='none';}, 2500);
+}
+function sh(msg){document.getElementById('globalHint').innerHTML='💡 提示：'+msg;}
+function sp(p){
+if(document.querySelector(`.tab[data-phase="${p}"]`).classList.contains('locked'))return;
+document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+document.querySelector(`.tab[data-phase="${p}"]`).classList.add('active');
+document.querySelectorAll('.phase-content').forEach(c=>c.classList.remove('active'));
+document.getElementById('phase'+p).classList.add('active');
+cp=p; li('switch_phase','phase'+p,'');
+if(p===1) sh('点击下一步，观察变量变化。');
+if(p===2) sh('回答问题，总结循环特点。');
+if(p===3) sh('完成连线和排序，验证理解。');
+if(p===4) sh('将枚举思想应用到新游戏中。');
+}
+function unlockPhase(p){
+let currentTab = document.querySelector(`.tab[data-phase="${cp}"]`);
+if(currentTab) currentTab.classList.add('completed');
+let t=document.querySelector(`.tab[data-phase="${p}"]`);
+if(t){t.classList.remove('locked'); t.classList.add('completed'); sp(p); st('🔓 成功解锁新阶段！'); li('unlock_phase','phase'+p,'');}
+}
+function sr(r){
+if(document.querySelector(`#roundNav1 .round-btn:nth-child(${r})`).disabled)return;
+document.querySelectorAll('#roundNav1 .round-btn').forEach(b=>b.classList.remove('active'));
+document.querySelector(`#roundNav1 .round-btn:nth-child(${r})`).classList.add('active');
+cr=r; fr.add(r); li('switch_round','round'+r,'');
+if(r===1){ resetSim(); document.getElementById('ctrl1').classList.remove('hidden'); document.getElementById('ctrl2').classList.add('hidden'); document.getElementById('r1_3_content').classList.add('hidden'); document.getElementById('r1_4_content').classList.add('hidden'); }
+if(r===2){ resetSim(); document.getElementById('ctrl1').classList.add('hidden'); document.getElementById('ctrl2').classList.remove('hidden'); document.getElementById('r1_3_content').classList.add('hidden'); document.getElementById('r1_4_content').classList.add('hidden'); }
+if(r===3){ document.getElementById('ctrl1').classList.add('hidden'); document.getElementById('ctrl2').classList.add('hidden'); document.getElementById('r1_3_content').classList.remove('hidden'); document.getElementById('r1_4_content').classList.add('hidden'); 
+document.getElementById('r1_next_btn').classList.remove('hidden');
+let btn=document.getElementById('r1NextBtnAction'); btn.innerText='进入我是小侦探'; btn.onclick=()=>ur(4);
+}
+if(r===4){ document.getElementById('r1_3_content').classList.add('hidden'); document.getElementById('r1_4_content').classList.remove('hidden'); document.getElementById('r1_next_btn').classList.add('hidden'); }
+}
+function ur(r){
+let b=document.querySelector(`#roundNav1 .round-btn:nth-child(${r})`);
+if(b){b.disabled=false; b.classList.remove('locked'); sr(r); st('🔓 解锁新轮次！');}
+}
+
+function hlLine(n){
+document.querySelectorAll('.code-line').forEach(l=>l.classList.remove('hl'));
+if(n>0) document.getElementById('l'+n).classList.add('hl');
+}
+function step(){
+li('step_sim',simStep,'');
+if(simStep===1){ hlLine(4); let c=simA*2+simB*4; document.getElementById('vC').innerText=c; simStep=2; }
+else if(simStep===2){ hlLine(5); simStep=3; }
+else if(simStep===3){
+if(simA*2+simB*4 === 94){ hlLine(6); document.getElementById('vRes').innerText='✅ 找到答案！鸡:'+simA+' 兔:'+simB; st('找到答案了！'); document.getElementById('r1_next_btn').classList.remove('hidden'); let btn=document.getElementById('r1NextBtnAction'); btn.innerText='进入循环揭秘'; btn.onclick=()=>ur(2); }
+else { hlLine(7); simA--; document.getElementById('vA').innerText=simA; simStep=4; }
+}
+else if(simStep===4){ hlLine(8); simB++; document.getElementById('vB').innerText=simB; simStep=1; hlLine(3); }
+}
+function resetSim(){ simA=35; simB=0; simStep=1; document.getElementById('vA').innerText='35'; document.getElementById('vB').innerText='0'; document.getElementById('vC').innerText='?'; document.getElementById('vRes').innerText=''; hlLine(3); document.getElementById('r1_next_btn').classList.add('hidden'); }
+function autoRun(){
+resetSim(); li('auto_run','','');
+let iv=setInterval(()=>{
+let c=simA*2+simB*4; document.getElementById('vC').innerText=c;
+if(c===94){ clearInterval(iv); hlLine(6); document.getElementById('vRes').innerText='✅ 瞬间找到答案！鸡:'+simA+' 兔:'+simB; document.getElementById('r1_next_btn').classList.remove('hidden'); let btn=document.getElementById('r1NextBtnAction'); btn.innerText='进入流程图对照'; btn.onclick=()=>ur(3); }
+else{ simA--; simB++; document.getElementById('vA').innerText=simA; document.getElementById('vB').innerText=simB; }
+},50);
+}
+function hlFc(id){ document.getElementById(id).classList.add('fc-hl'); li('hover_fc',id,''); }
+function unhlFc(){ document.querySelectorAll('.fc-box, .fc-rhombus').forEach(e=>e.classList.remove('fc-hl')); }
+function cq4r(el, isCorrect){
+let p=el.parentElement; p.querySelectorAll('.quiz-opt').forEach(o=>{o.classList.remove('selected','wrong','correct');});
+if(isCorrect){ el.classList.add('correct'); st('✅ 侦探判断正确！'); document.getElementById('r1_next_btn').classList.remove('hidden'); let btn=document.getElementById('r1NextBtnAction'); btn.innerText='完成探索，进入下一阶段'; btn.onclick=()=>unlockPhase(2); }
+else{ el.classList.add('wrong'); st('❌ 计算不对哦。'); }
+}
+
+function cq(el, isCorrect, qid){
+let p=el.parentElement; p.querySelectorAll('.quiz-opt').forEach(o=>{o.classList.remove('selected','wrong','correct');});
+el.classList.add('selected'); li('answer_quiz','q'+qid,isCorrect);
+if(isCorrect){
+el.classList.add('correct'); el.classList.remove('selected'); st('✅ 回答正确！'); q2S[qid]=true;
+if(q2S[21]&&q2S[22]&&q2S[23]) document.getElementById('p2Teacher').classList.remove('hidden');
+}else{ el.classList.add('wrong'); el.classList.remove('selected'); st('❌ 不太对哦，再想想'); }
+}
+
+function clkMatch(el, side){
+if(el.classList.contains('matched')) return;
+if(side==='left'){ document.querySelectorAll('#mLeft .match-item').forEach(i=>i.classList.remove('selected')); el.classList.add('selected'); mL=el; }
+else if(mL){
+let lval=mL.getAttribute('data-val'); let rval=el.getAttribute('data-val'); li('match',lval,rval);
+if(mPairs[lval]===rval){
+mL.classList.add('matched'); el.classList.add('matched'); mL.classList.remove('selected'); mL=null; mCnt++; st('✅ 配对成功！');
+if(mCnt>=3 && mazeOk) document.getElementById('p3Next').classList.remove('hidden');
+}else{ el.style.animation='shake 0.4s'; setTimeout(()=>el.style.animation='',400); st('❌ 不匹配，请重试！'); }
+}else{ st('💡 请先选择左侧的图形！'); }
+}
+
+// Drag & Drop
+let draggedItem=null;
+const list=document.getElementById('mazeList');
+list.addEventListener('dragstart',e=>{ draggedItem=e.target; e.target.style.opacity=0.5; });
+list.addEventListener('dragend',e=>{ e.target.style.opacity=''; document.querySelectorAll('.maze-item').forEach(i=>i.classList.remove('drag-over')); });
+list.addEventListener('dragover',e=>{ e.preventDefault(); let tgt=e.target.closest('.maze-item'); if(tgt&&tgt!==draggedItem) tgt.classList.add('drag-over'); });
+list.addEventListener('dragleave',e=>{ let tgt=e.target.closest('.maze-item'); if(tgt) tgt.classList.remove('drag-over'); });
+list.addEventListener('drop',e=>{
+e.preventDefault(); let tgt=e.target.closest('.maze-item');
+if(tgt&&tgt!==draggedItem){
+let all=[...list.children];
+let draggedIdx=all.indexOf(draggedItem); let tgtIdx=all.indexOf(tgt);
+if(draggedIdx<tgtIdx) tgt.after(draggedItem); else tgt.before(draggedItem);
+tgt.classList.remove('drag-over');
+}
+});
+function checkMaze(){
+let correctOrder=['3','1','4','5','2'];
+let currentOrder=[...list.children].map(i=>i.getAttribute('data-id'));
+if(correctOrder.join(',')===currentOrder.join(',')){ mazeOk=true; st('✅ 排序完全正确！'); li('maze_check','',true); if(mCnt>=3) document.getElementById('p3Next').classList.remove('hidden'); }
+else{ st('❌ 顺序不对哦，再看看代码执行顺序。'); li('maze_check','',false); }
+}
+
+function cq4(el, isCorrect, qid){
+let p=el.parentElement; p.querySelectorAll('.quiz-opt').forEach(o=>{o.classList.remove('selected','wrong','correct');});
+if(isCorrect){
+el.classList.add('correct'); st('✅ 回答正确！'); li('q4',qid,true);
+if(qid<3){q4S++; document.getElementById('q4_'+q4S).classList.remove('hidden');}
+else{
+    document.getElementById('finalAward').classList.remove('hidden');
+    let finalTab = document.querySelector('.tab[data-phase="4"]');
+    if(finalTab) finalTab.classList.add('completed');
+}
+}else{el.classList.add('wrong'); st('❌ 选错了，请重新选择。'); li('q4',qid,false);}
+}
+
+function collectPageData(){
+let isDone=!document.getElementById('finalAward').classList.contains('hidden');
+return{timeSpentSeconds:Math.floor((Date.now()-ast)/1000),simulationData:{activityType:'param_tune',status:isDone?'completed':'in_progress',interactions:il,finalState:{currentPhase:cp,currentRound:cr,foundRounds:Array.from(fr)},tasks:[{taskName:'完成模拟',isPassed:fr.size>=4},{taskName:'掌握循环',isPassed:q2S[21]},{taskName:'通关迁移',isPassed:isDone}]}};
+}
+function rsd(d){
+if(!d)return; let s=d.simulationData?.finalState||d;
+if(s.currentPhase) sp(s.currentPhase);
+if(s.currentRound){for(let i=1;i<=s.currentRound;i++)ur(i); sr(s.currentRound);}
+if(s.foundRounds) fr=new Set(s.foundRounds);
+}
+window.addEventListener('message', function(e){
+if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');
+if(e.data?.type==='RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

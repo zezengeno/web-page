@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>结构学习1：算法加工厂</title>
+<style>
+    :root { --primary: #2196F3; --primary-light: #BBDEFB; --text-color: #333; }
+    body {
+        background: linear-gradient(135deg, #E3F2FD, #FFFFFF);
+        min-height: 100vh; font-family: 'PingFang SC', sans-serif;
+        margin: 0; padding: 20px; color: var(--text-color); user-select: none;
+    }
+    .container { max-width: 1000px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 24px; }
+    h1 { color: var(--primary); font-size: 28px; margin: 0; }
+    .subtitle { color: #666; font-size: 16px; margin-top: 8px; }
+    
+    .tabs { display: flex; justify-content: center; gap: 12px; margin-bottom: 20px; }
+    .tab { padding: 10px 20px; border-radius: 20px; font-weight: bold; background: #fff; color: #ccc; border: 2px solid #ccc; transition: 0.3s; }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .tab.completed { background: #4CAF50; color: #fff; border-color: #4CAF50; cursor: pointer; }
+
+    .hint-box { background: #fff; border-left: 6px solid var(--primary); padding: 16px 20px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 20px; font-weight: bold; }
+    .toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; background: rgba(0,0,0,0.8); color: white; font-weight: bold; z-index: 999; display: none; }
+    .card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    .hidden { display: none !important; }
+    .btn { padding: 14px 24px; border-radius: 14px; font-size: 16px; font-weight: bold; border: none; cursor: pointer; color: white; background: var(--primary); transition: 0.3s; }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(33, 150, 243, 0.4); }
+
+    /* Factory Design */
+    .factory-area { display: flex; align-items: center; justify-content: space-between; background: #ECEFF1; padding: 40px 20px; border-radius: 16px; position: relative; margin: 30px 0; }
+    .pipe { height: 10px; background: #90A4AE; flex-grow: 1; margin: 0 -10px; z-index: 0; }
+    .machine { 
+        width: 140px; height: 140px; background: white; border: 4px solid #607D8B; border-radius: 20px; 
+        position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        box-shadow: 0 8px 16px rgba(0,0,0,0.1); cursor: pointer; transition: 0.3s;
+    }
+    .machine:hover { transform: scale(1.05); border-color: var(--primary); }
+    .machine-icon { font-size: 40px; margin-bottom: 10px; }
+    .machine-title { font-weight: bold; color: #546E7A; }
+    .tag-bubble { 
+        position: absolute; top: -45px; background: var(--primary); color: white; padding: 6px 12px; border-radius: 8px;
+        font-size: 14px; font-weight: bold; display: none; white-space: nowrap;
+    }
+    .tag-bubble::after { content:''; position:absolute; bottom:-6px; left:50%; transform:translateX(-50%); border-width:6px 6px 0; border-style:solid; border-color:var(--primary) transparent transparent transparent; }
+    .content-drop { position: absolute; top: -50px; font-size: 30px; opacity: 0; transition: all 1s ease; }
+
+    /* Quiz */
+    .quiz-option-group { display: flex; gap: 10px; margin-top: 10px; }
+    .quiz-opt { padding: 8px 16px; border: 2px solid #E2E8F0; border-radius: 12px; cursor: pointer; font-weight: bold; background: white; }
+    .quiz-opt.selected { background: var(--primary); color: white; border-color: var(--primary); }
+    .quiz-opt.wrong { background: #F44336; color: white; border-color: #F44336; }
+
+    /* Drag & Drop logic */
+    .magnet-zones { display: flex; gap: 20px; margin-top: 20px; }
+    .magnet-zone { flex: 1; border: 2px dashed #90A4AE; border-radius: 12px; min-height: 120px; padding: 10px; display: flex; flex-direction: column; align-items: center; background: #FAFAFA; }
+    .magnet-zone h4 { margin: 0 0 10px 0; color: #607D8B; }
+    .drag-items { display: flex; gap: 10px; margin-bottom: 20px; }
+    .drag-item { background: white; border: 2px solid var(--primary); padding: 8px 16px; border-radius: 20px; cursor: grab; font-weight: bold; }
+    
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(33, 150, 243, 0.4); } 70% { box-shadow: 0 0 0 15px rgba(33, 150, 243, 0); } 100% { box-shadow: 0 0 0 0 rgba(33, 150, 243, 0); } }
+    .pulse-btn { animation: pulse 2s infinite; }
+    .shake { animation: shake 0.4s; }
+    @keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<div class="container">
+    <header>
+        <h1>🏭 算法加工厂</h1>
+        <div class="subtitle">第二关：发现算法的三步曲</div>
+    </header>
+
+    <div class="tabs">
+        <div class="tab active" id="tab1">🔍 动手探索</div>
+        <div class="tab" id="tab2">🔬 发现规律</div>
+        <div class="tab" id="tab3">✅ 归纳验证</div>
+        <div class="tab" id="tab4">🚀 迁移应用</div>
+    </div>
+
+    <main>
+        <div class="hint-box" id="hintBox">💡 请点击【启动工厂】，观察机器运作，并点击所有透明舱门查看标签。</div>
+
+        <!-- Phase 1 -->
+        <section id="phase1" class="card">
+            <h3>第 <span id="crText">1</span>/2 轮：<span id="factoryName">烹饪加工厂</span></h3>
+            <button class="btn" onclick="startFactory()" id="startBtn">▶ 启动工厂</button>
+            
+            <div class="factory-area">
+                <div class="machine" onclick="revealTag(1)">
+                    <div class="tag-bubble" id="tag1"></div>
+                    <div class="content-drop" id="anim1"></div>
+                    <div class="machine-icon">📥</div>
+                    <div class="machine-title">第一舱</div>
+                </div>
+                <div class="pipe"></div>
+                <div class="machine" onclick="revealTag(2)">
+                    <div class="tag-bubble" id="tag2"></div>
+                    <div class="content-drop" id="anim2"></div>
+                    <div class="machine-icon">⚙️</div>
+                    <div class="machine-title">中间舱</div>
+                </div>
+                <div class="pipe"></div>
+                <div class="machine" onclick="revealTag(3)">
+                    <div class="tag-bubble" id="tag3"></div>
+                    <div class="content-drop" id="anim3"></div>
+                    <div class="machine-icon">📤</div>
+                    <div class="machine-title">右侧出口</div>
+                </div>
+            </div>
+            <button class="btn pulse-btn hidden" id="nextPhase1Btn" onclick="goPhase(2)" style="background:#4CAF50;">🎉 进入【发现规律】</button>
+        </section>
+
+        <!-- Phase 2 -->
+        <section id="phase2" class="card hidden">
+            <h3>🔬 发现规律：I-P-O 模型</h3>
+            <table width="100%" border="1" style="border-collapse:collapse; text-align:center; margin-bottom:20px; border-color:#ddd;">
+                <tr style="background:var(--primary-light);"><th>任务</th><th>第一阶段（起点）</th><th>第二阶段（核心）</th><th>第三阶段（终点）</th></tr>
+                <tr><td>炒菜</td><td>原材料</td><td>炒菜过程</td><td>一道菜肴</td></tr>
+                <tr><td>计算</td><td>136，92</td><td>计算过程</td><td>228</td></tr>
+            </table>
+            <p>无论是炒菜还是计算加法，算法的基本流程都可以总结为三个基本部分：</p>
+            <div>1. 第一阶段，提供解决问题所需的数据或材料，叫做：</div>
+            <div class="quiz-option-group" id="qg1">
+                <div class="quiz-opt" onclick="checkQuiz(1, this, true)">输入</div>
+                <div class="quiz-opt" onclick="checkQuiz(1, this, false)">起点</div>
+            </div>
+            <div>2. 第二阶段，按照步骤对数据进行加工计算，叫做：</div>
+            <div class="quiz-option-group" id="qg2">
+                <div class="quiz-opt" onclick="checkQuiz(2, this, false)">变化</div>
+                <div class="quiz-opt" onclick="checkQuiz(2, this, true)">处理</div>
+            </div>
+            <div>3. 第三阶段，得出最终的结果，叫做：</div>
+            <div class="quiz-option-group" id="qg3">
+                <div class="quiz-opt" onclick="checkQuiz(3, this, true)">输出</div>
+                <div class="quiz-opt" onclick="checkQuiz(3, this, false)">终点</div>
+            </div>
+            
+            <div id="teacherCard2" class="hidden" style="margin-top:20px; background:#FFF8E1; padding:15px; border-left:4px solid #FFC107; border-radius:8px;">
+                <strong>👨‍🏫 老师点睛：</strong>“输入(Input)、处理(Process)、输出(Output)，构成了算法的骨架。这也是所有计算机程序运行的基本流程！”
+            </div>
+            <button class="btn pulse-btn hidden" id="nextPhase2Btn" onclick="goPhase(3)" style="background:#4CAF50; margin-top:15px;">进入【归纳验证】</button>
+        </section>
+
+        <!-- Phase 3 -->
+        <section id="phase3" class="card hidden">
+            <h3>✅ 榨汁机案例鉴定</h3>
+            <p>以“用榨汁机榨苹果汁”为例，请将词条拖入对应的框内。</p>
+            <div class="drag-items" id="sourceItems">
+                <div class="drag-item" draggable="true" id="item1" ondragstart="drag(event)">🍎 洗净的苹果块</div>
+                <div class="drag-item" draggable="true" id="item2" ondragstart="drag(event)">🌪️ 刀片高速旋转打碎果肉</div>
+                <div class="drag-item" draggable="true" id="item3" ondragstart="drag(event)">🧃 一杯苹果汁</div>
+            </div>
+            <div class="magnet-zones">
+                <div class="magnet-zone" ondrop="drop(event, 'item1', 'input')" ondragover="allowDrop(event)"><h4>📥 输 入</h4></div>
+                <div class="magnet-zone" ondrop="drop(event, 'item2', 'process')" ondragover="allowDrop(event)"><h4>⚙️ 处 理</h4></div>
+                <div class="magnet-zone" ondrop="drop(event, 'item3', 'output')" ondragover="allowDrop(event)"><h4>📤 输 出</h4></div>
+            </div>
+            <button class="btn pulse-btn hidden" id="nextPhase3Btn" onclick="goPhase(4)" style="background:#4CAF50; margin-top:20px;">进入【迁移应用】</button>
+        </section>
+
+        <!-- Phase 4 -->
+        <section id="phase4" class="card hidden">
+            <h3>🚀 场景应用：自动售货机买饮料</h3>
+            <div style="margin-bottom: 20px;">
+                <p>1. 投入硬币并按下饮料编号，属于算法流程的哪一部分？</p>
+                <div class="quiz-option-group" style="justify-content:flex-start;">
+                    <div class="quiz-opt" onclick="checkFinal(1, this, 'A')">A. 输入</div>
+                    <div class="quiz-opt" onclick="checkFinal(1, this, 'B')">B. 处理</div>
+                    <div class="quiz-opt" onclick="checkFinal(1, this, 'C')">C. 输出</div>
+                </div>
+            </div>
+            <div>
+                <p>2. 机器核对金额是否足够，并控制机械臂抓取饮料，属于哪一部分？</p>
+                <div class="quiz-option-group" style="justify-content:flex-start;">
+                    <div class="quiz-opt" onclick="checkFinal(2, this, 'A')">A. 输入</div>
+                    <div class="quiz-opt" onclick="checkFinal(2, this, 'B')">B. 处理</div>
+                    <div class="quiz-opt" onclick="checkFinal(2, this, 'C')">C. 输出</div>
+                </div>
+            </div>
+            <div id="finalAward" class="hidden" style="margin-top:20px; background:#E8F5E9; border:2px dashed #4CAF50; padding:20px; border-radius:12px; text-align:center;">
+                <h2 style="color:#2E7D32; margin:0 0 10px 0;">🎉 恭喜通关！</h2>
+                <p style="margin:0;">万物皆可 I-P-O！记住算法三步曲：<strong>输入(Input) → 处理(Process) → 输出(Output)</strong>。</p>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    let ast = Date.now(), il = [];
+    let cp = 1, cr = 1;
+    let foundRounds = new Set();
+    let revealedTags = new Set();
+
+    function li(a, t, v){ il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+    function showToast(msg) {
+        let t = document.getElementById('toast');
+        t.innerText = msg; t.style.display = 'block';
+        setTimeout(() => { t.style.display = 'none'; }, 2000);
+    }
+    function updateHint(msg) { document.getElementById('hintBox').innerHTML = '💡 ' + msg; }
+
+    function collectPageData(){
+        let isDone = !document.getElementById('finalAward').classList.contains('hidden');
+        return {
+            timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+            simulationData: {
+                activityType: 'quiz_challenge', status: isDone ? 'completed' : 'in_progress', interactions: il,
+                finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) },
+                tasks: [ { taskName: '探索工厂', isPassed: foundRounds.size>=2 }, { taskName: '通过迁移应用', isPassed: isDone } ]
+            }
+        };
+    }
+    function rsd(d){
+        if(!d) return; let s = d.simulationData?.finalState || d;
+        if(s.currentPhase) { for(let i=1;i<s.currentPhase;i++) goPhase(i+1, true); }
+        if(s.foundRounds) foundRounds = new Set(s.foundRounds);
+    }
+    window.addEventListener('message', function(e){
+        if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+        if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+    });
+
+    function goPhase(n, auto=false) {
+        document.getElementById('phase'+cp).classList.add('hidden');
+        document.getElementById('tab'+cp).classList.remove('active');
+        document.getElementById('tab'+cp).classList.add('completed');
+        cp = n;
+        document.getElementById('phase'+cp).classList.remove('hidden');
+        document.getElementById('tab'+cp).classList.add('active');
+        if(cp===2) updateHint("根据工厂的运转，选出正确的流程名词。");
+        if(cp===3) updateHint("拖拽词条到对应的分类框内，完成分类！");
+        if(cp===4) updateHint("运用IPO模型分析售货机吧！");
+        if(!auto) li('change_phase', 'phase'+n, '');
+    }
+
+    /* Phase 1 Logic */
+    const factoryData = {
+        1: { name: "烹饪加工厂", anims: ["🍅🥚", "🍳🔄", "🥘"], tags: ["原材料", "炒菜过程", "一道菜"] },
+        2: { name: "算术加工厂", anims: ["136,92", "➕⚙️", "228"], tags: ["提供的数字", "计算过程", "计算结果"] }
+    };
+
+    function startFactory() {
+        let btn = document.getElementById('startBtn');
+        btn.disabled = true; btn.innerText = "运转中...";
+        li('start_factory', 'round_'+cr, '');
+        
+        let d = factoryData[cr];
+        document.getElementById('anim1').innerText = d.anims[0];
+        document.getElementById('anim2').innerText = d.anims[1];
+        document.getElementById('anim3').innerText = d.anims[2];
+
+        // Animate
+        setTimeout(()=>{ document.getElementById('anim1').style.opacity=1; document.getElementById('anim1').style.top='20px'; }, 500);
+        setTimeout(()=>{ document.getElementById('anim2').style.opacity=1; document.getElementById('anim2').style.top='20px'; }, 1500);
+        setTimeout(()=>{ document.getElementById('anim3').style.opacity=1; document.getElementById('anim3').style.top='20px'; }, 2500);
+
+        setTimeout(()=>{
+            btn.disabled = false; btn.innerText = "已完成";
+            updateHint("点击三个舱体，读取它们的标签！");
+            document.getElementById('tag1').innerText = d.tags[0];
+            document.getElementById('tag2').innerText = d.tags[1];
+            document.getElementById('tag3').innerText = d.tags[2];
+        }, 3000);
+    }
+
+    function revealTag(num) {
+        let tag = document.getElementById('tag'+num);
+        if(!tag.innerText) return; // Not started yet
+        tag.style.display = 'block';
+        revealedTags.add(num);
+        li('reveal_tag', num, tag.innerText);
+        showToast(`读取标签：${tag.innerText}`);
+        
+        if(revealedTags.size === 3) {
+            foundRounds.add(cr);
+            if(cr === 1) {
+                setTimeout(()=>{
+                    cr=2; revealedTags.clear();
+                    document.getElementById('crText').innerText = 2;
+                    document.getElementById('factoryName').innerText = factoryData[2].name;
+                    document.getElementById('startBtn').innerText = "▶ 启动算术工厂";
+                    [1,2,3].forEach(i=>{
+                        document.getElementById('tag'+i).style.display='none';
+                        document.getElementById('anim'+i).style.opacity=0;
+                        document.getElementById('anim'+i).style.top='-50px';
+                    });
+                    updateHint("现在进入第二轮：算术加工厂。请再次点击启动。");
+                }, 2000);
+            } else {
+                document.getElementById('nextPhase1Btn').classList.remove('hidden');
+            }
+        }
+    }
+
+    /* Phase 2 Logic */
+    let qStatus = {1:false, 2:false, 3:false};
+    function checkQuiz(qNum, el, isCorrect) {
+        let group = el.parentElement;
+        Array.from(group.children).forEach(c => c.classList.remove('selected', 'wrong'));
+        
+        if(isCorrect) {
+            el.classList.add('selected'); qStatus[qNum] = true;
+            showToast("✅ 正确！"); li('quiz', qNum, 'correct');
+        } else {
+            el.classList.add('wrong', 'shake'); setTimeout(()=>el.classList.remove('shake'), 400);
+            qStatus[qNum] = false; showToast("❌ 再想想看？"); li('quiz', qNum, 'wrong');
+        }
+
+        if(qStatus[1] && qStatus[2] && qStatus[3]) {
+            document.getElementById('teacherCard2').classList.remove('hidden');
+            document.getElementById('nextPhase2Btn').classList.remove('hidden');
+        }
+    }
+
+    /* Phase 3 Logic */
+    let dropCount = 0;
+    function allowDrop(ev) { ev.preventDefault(); }
+    function drag(ev) { ev.dataTransfer.setData("text", ev.target.id); }
+    function drop(ev, expectedId, type) {
+        ev.preventDefault();
+        var data = ev.dataTransfer.getData("text");
+        if(data === expectedId) {
+            ev.target.appendChild(document.getElementById(data));
+            showToast("✅ 分类正确！"); dropCount++; li('drag_sort', data, type);
+            if(dropCount === 3) document.getElementById('nextPhase3Btn').classList.remove('hidden');
+        } else {
+            showToast("❌ 好像放错地方了！"); li('drag_sort', data, 'wrong');
+        }
+    }
+
+    /* Phase 4 Logic */
+    let finalAns = {1:false, 2:false};
+    function checkFinal(qNum, el, selected) {
+        let correct = {1:'A', 2:'B'};
+        let group = el.parentElement;
+        Array.from(group.children).forEach(c => c.classList.remove('selected', 'wrong'));
+        
+        if(selected === correct[qNum]) {
+            el.classList.add('selected'); el.style.background = '#4CAF50'; el.style.color = 'white'; el.style.borderColor = '#4CAF50';
+            finalAns[qNum] = true; showToast("✅ 回答正确！"); li('final', qNum, 'correct');
+        } else {
+            el.classList.add('wrong', 'shake'); setTimeout(()=>el.classList.remove('shake'), 400);
+            finalAns[qNum] = false; showToast("❌ 再仔细分析一下IPO流程"); li('final', qNum, 'wrong');
+        }
+        if(finalAns[1] && finalAns[2]) document.getElementById('finalAward').classList.remove('hidden');
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,312 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第16课 比较交换找最值 - 全流程互动大课件</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;color:#162033;background:#f5f7fb}
+body{overflow:hidden}
+button{font-family:inherit}
+.app{height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#fef9f0 0%,#eff6ff 30%,#faf5ff 60%,#f0fdfa 85%,#fef9f0 100%);position:relative}
+
+.topbar{position:relative;height:92px;display:grid;grid-template-columns:310px 1fr auto;gap:18px;align-items:center;padding:12px 18px;background:rgba(255,255,255,.94);box-shadow:0 12px 30px rgba(15,23,42,.07);z-index:20}
+.topbar::after{content:'';position:absolute;bottom:-3px;left:0;right:0;height:3px;background:linear-gradient(90deg,#D2691E,#2C3E50,#2196F3,#009688,#D2691E);background-size:200% 100%;animation:gradientMove 4s linear infinite;z-index:21}
+@keyframes gradientMove{0%{background-position:0% 0%}100%{background-position:200% 0%}}
+
+.brand h1{margin:0;font-size:20px;line-height:1.2;color:#102033}
+.brand p{margin:6px 0 0;font-size:12px;color:#64748b}
+.progress{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;align-items:center}
+.node{min-height:58px;border:0;border-radius:14px;background:#eef4f8;color:#475569;padding:7px 5px;cursor:pointer;box-shadow:inset 0 0 0 1px #d7e2ec;transition:all .3s cubic-bezier(.25,.8,.25,1)}
+.node:hover{transform:translateY(-2px);background:#e2eff8;box-shadow:0 8px 16px rgba(15,23,42,.05)}
+.node b{display:block;font-size:17px;line-height:1}
+.node span{display:block;margin-top:5px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.active{background:#D2691E;color:white;box-shadow:0 12px 22px rgba(210,105,30,.24)}
+.node.done{background:#1fae74;color:white;box-shadow:0 12px 22px rgba(31,174,116,.2)}
+
+.tools{display:flex;gap:10px;justify-content:flex-end;align-items:center;white-space:nowrap}
+.tool-btn{height:42px;border:1px solid #dbe5ef;background:white;color:#334155;border-radius:13px;padding:0 18px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .25s}
+.tool-btn:hover{border-color:#D2691E;color:#D2691E;transform:translateY(-2px);box-shadow:0 6px 12px rgba(210,105,30,.15)}
+.mode-btn{min-width:120px}
+
+.stage-viewport{position:relative;flex:1;min-height:0;padding:18px 72px 62px;overflow:hidden;z-index:10}
+.stage{display:none;height:100%}
+.stage.active{display:block}
+.rich-layout{position:relative;height:100%;overflow:hidden;background:rgba(255,255,255,.92);border:1px solid rgba(148,163,184,.28);border-radius:26px;box-shadow:0 28px 76px rgba(15,23,42,.13)}
+.rich-layout::before{content:'📮';position:absolute;top:20px;left:24px;font-size:24px;opacity:0.6;animation:floatObj 3s ease-in-out infinite alternate}
+.rich-layout::after{content:'🃏';position:absolute;bottom:30px;right:30px;font-size:32px;opacity:0.4;animation:floatObj 4s ease-in-out infinite alternate-reverse}
+@keyframes floatObj{from{transform:translateY(0)}to{transform:translateY(-15px)}}
+
+.stage-page{display:none;height:100%;padding:30px 34px;overflow-y:auto;overflow-x:hidden}
+.stage-page.active{display:block;}
+.stage-page.active > *{animation:springUp 0.65s cubic-bezier(0.175,0.885,0.32,1.275) both}
+.stage-page.active > *:nth-child(1){animation-delay:0.05s}
+.stage-page.active > *:nth-child(2){animation-delay:0.15s}
+.stage-page.active > *:nth-child(3){animation-delay:0.25s}
+.stage-page.active > *:nth-child(4){animation-delay:0.35s}
+@keyframes springUp{0%{opacity:0;transform:translateY(30px) scale(0.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+
+.scroll-mode .stage-viewport{overflow:auto;padding-bottom:28px}
+.scroll-mode .stage{height:auto;display:block;margin-bottom:30px}
+.scroll-mode .rich-layout{height:auto;overflow:visible}
+.scroll-mode .stage-page{display:block;min-height:70vh;height:auto;border-bottom:1px solid #e5edf5}
+.scroll-mode .pager{display:none}
+
+.page-center{display:flex;flex-direction:column;justify-content:center;min-height:100%}
+.scroll-mode .page-center{min-height:70vh}
+
+.eyebrow{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:#fef9f0;color:#92400e;padding:7px 12px;font-size:13px;font-weight:900}
+h2{font-size:38px;line-height:1.2;margin:16px 0 30px;color:#101827;letter-spacing:0;font-weight:900}
+h3{font-size:23px;margin:0 0 10px;color:#142033}
+p,ul,li{font-size:max(16px,1.05vw);line-height:1.74;color:#334155}
+
+.hero-grid,.two-col{display:grid;grid-template-columns:1.05fr .95fr;gap:24px;align-items:stretch}
+.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.four-col{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.quad-grid{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:24px}
+.quad-grid .card{min-height:160px;display:flex;flex-direction:column;justify-content:center}
+
+.explain-layout{display:flex;flex-direction:column;height:100%;gap:30px}
+.explain-top{text-align:center}
+.explain-top h2{margin-bottom:16px}
+.explain-top .conclusion{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,#fef9f0,#fef3c7);border-radius:999px;font-weight:900;color:#92400e;font-size:20px;margin:0 0 30px 0;border:2px solid #fcd34d;box-shadow:0 10px 25px rgba(210,105,30,0.15)}
+.theme-blue .explain-top .conclusion{background:linear-gradient(135deg,#eff6ff,#dbeafe);color:#1e40af;border-color:#93c5fd;box-shadow:0 10px 25px rgba(59,130,246,0.15)}
+.theme-green .explain-top .conclusion{background:linear-gradient(135deg,#f0fdfa,#ccfbf1);color:#0f766e;border-color:#5eead4;box-shadow:0 10px 25px rgba(13,148,136,0.15)}
+.explain-body{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;flex:1}
+.explain-media{display:flex;align-items:center;justify-content:center;height:100%}
+.explain-media .img-placeholder{width:100%;height:auto;min-height:280px}
+
+.card{background:white;border:1px solid #e2e8f0;border-radius:18px;padding:20px;box-shadow:0 12px 30px rgba(15,23,42,.06);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+.card:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 20px 40px rgba(15,23,42,.1)}
+.accent-brown{border-left:5px solid #D2691E}
+.accent-blue{border-left:5px solid #3b82f6}
+.accent-green{border-left:5px solid #0d9488}
+
+.hl-brown{color:#92400e;font-weight:bold;padding:0 4px}
+.hl-blue{color:#2563eb;font-weight:bold;padding:0 4px}
+.hl-green{color:#0f766e;font-weight:bold;padding:0 4px}
+
+.theme-brown h2{color:#92400e}
+.theme-blue h2{color:#2563eb}
+.theme-green h2{color:#0f766e}
+
+.def-box{display:flex;align-items:stretch;border-radius:18px;overflow:hidden;background:#fef9f0;margin-bottom:30px;box-shadow:0 12px 30px rgba(210,105,30,0.12);border:2px solid #D2691E;transition:transform .3s}
+.def-box:hover{transform:scale(1.01)}
+.def-term{background:linear-gradient(135deg,#D2691E,#92400e);color:white;padding:24px 36px;font-size:36px;font-weight:900;display:flex;align-items:center;justify-content:center;min-width:220px;text-align:center;letter-spacing:2px}
+.def-desc{padding:24px 36px;font-size:22px;line-height:1.6;color:#78350f;display:flex;align-items:center;font-weight:bold;flex:1}
+.theme-brown .def-box{border-color:#D2691E;background:#fef9f0}.theme-brown .def-term{background:linear-gradient(135deg,#D2691E,#92400e)}.theme-brown .def-desc{color:#78350f}
+.theme-blue .def-box{border-color:#3b82f6;background:#eff6ff}.theme-blue .def-term{background:linear-gradient(135deg,#3b82f6,#2563eb)}.theme-blue .def-desc{color:#1e40af}
+.theme-green .def-box{border-color:#0d9488;background:#f0fdfa}.theme-green .def-term{background:linear-gradient(135deg,#0d9488,#0f766e)}.theme-green .def-desc{color:#115e59}
+
+.discovery{background:#fffbeb;border:2px dashed #f59e0b}
+.img-placeholder{width:100%;min-height:270px;border-radius:22px;background:linear-gradient(135deg,#f8fbff,#e8f5ff);border:2px dashed #93c5fd;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;color:#1e3a8a;transition:transform .3s}
+.img-placeholder:hover{transform:scale(1.02);box-shadow:0 15px 35px rgba(59,130,246,.15)}
+.img-placeholder .icon{font-size:60px;animation:floatObj 3s ease-in-out infinite alternate}
+.img-placeholder code{display:block;margin-top:10px;white-space:normal;color:#475569}
+
+.intro-slide{height:100%;display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:stretch;background:#edf3f8;border-radius:24px;padding:18px;overflow:hidden}
+.intro-letter{background:#fff;border:1px solid #cfe0f3;border-radius:16px;padding:22px;box-shadow:0 8px 18px rgba(15,23,42,.06)}
+.intro-letter h2{font-size:28px;margin:0 0 30px;color:#92400e}
+.letter-badge{background:#fef9f0;border-radius:12px;padding:14px 16px;color:#92400e;font-weight:900;margin-bottom:18px}
+
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.bad{border-left:5px solid #ef4444}.good{border-left:5px solid #22c55e}
+
+.quiz{display:grid;gap:12px;margin-top:14px}
+.choice{border:2px solid #dbe5ef;background:white;border-radius:15px;padding:14px 18px;text-align:left;font-size:16px;line-height:1.45;cursor:pointer;color:#334155;transition:all .3s cubic-bezier(.25,.8,.25,1);font-weight:bold}
+.choice:hover{border-color:#D2691E;transform:translateX(8px);box-shadow:0 8px 20px rgba(210,105,30,.15)}
+.choice.correct{background:#ecfdf5;border-color:#22c55e;color:#14532d;transform:scale(1.02)}
+.choice.wrong{background:#fef2f2;border-color:#ef4444;color:#991b1b;animation:shake 0.4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+.bar-race{display:flex;flex-direction:column;gap:18px;width:100%;max-width:700px}
+.bar-track{display:flex;align-items:center;gap:14px}
+.bar-label{width:130px;font-weight:900;font-size:16px;text-align:right;flex-shrink:0}
+.bar-fill-wrap{flex:1;height:38px;background:#f1f5f9;border-radius:19px;overflow:hidden}
+.bar-fill{height:100%;border-radius:19px;display:flex;align-items:center;justify-content:flex-end;padding-right:14px;color:white;font-weight:900;font-size:15px}
+.bar-fill.messy{background:linear-gradient(90deg,#f87171,#ef4444);width:100%}
+.bar-fill.clean{background:linear-gradient(90deg,#34d399,#22c55e);width:3%}
+
+.flowline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0}
+.chain-step{background:white;border:1px solid #e2e8f0;border-radius:16px;padding:14px 18px;font-weight:900;color:#102033;box-shadow:0 6px 12px rgba(15,23,42,.04);transition:transform .2s}
+.chain-step:hover{transform:translateY(-3px);border-color:#93c5fd}
+.arrow{font-weight:900;color:#ef5d5d;font-size:20px}
+
+.data-table{width:100%;border-collapse:collapse;margin:10px 0}
+.data-table th,.data-table td{border:2px solid #dbe5ef;padding:14px 16px;text-align:center;font-size:16px}
+.data-table th{background:#f8fafc;font-weight:900;color:#102033}
+.data-table td{background:white;color:#334155}
+.data-table .highlight{background:#f0fdf4;font-weight:bold;color:#166534}
+
+.activity-shell{height:100%;background:white;border:1px solid #dbe5ef;border-radius:26px;overflow:hidden;box-shadow:0 28px 76px rgba(15,23,42,.13);display:flex;flex-direction:column}
+.activity-brief{min-height:116px;padding:14px 18px;background:#102033;color:white;display:grid;grid-template-columns:1.1fr 1fr 168px;gap:16px;align-items:center}
+.activity-brief h2{font-size:22px;margin:0 0 8px;color:white}
+.activity-brief p{font-size:14px;line-height:1.5;color:#dbeafe;margin:0}
+.brief-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px;color:white}
+.brief-card b{display:block;margin-bottom:4px}
+.activity-actions{display:flex;flex-direction:column;gap:8px}
+.activity-actions button{border:0;border-radius:12px;background:white;color:#102033;padding:10px 12px;font-weight:900;cursor:pointer;white-space:nowrap;transition:.2s}
+.activity-actions button:hover{background:#D2691E;color:white}
+iframe{border:0;width:100%;flex:1;background:white}
+
+.side-nav{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:78px;border:0;border-radius:17px;background:#102033;color:white;font-size:28px;cursor:pointer;z-index:30;box-shadow:0 14px 30px rgba(15,23,42,.23);display:flex;align-items:center;justify-content:center;transition:.2s}
+.side-nav:hover{background:#D2691E;transform:translateY(-50%) scale(1.1)}
+.side-nav.left{left:14px}.side-nav.right{right:14px}
+.pager{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);height:42px;background:rgba(255,255,255,.95);border:1px solid #dbe5ef;border-radius:999px;display:flex;align-items:center;gap:11px;padding:0 15px;z-index:60;box-shadow:0 10px 30px rgba(15,23,42,.12)}
+.page-btn{width:32px;height:32px;border:0;border-radius:999px;background:#f1f5f9;cursor:pointer;white-space:nowrap;font-weight:900}
+.dots{display:flex;gap:7px}.dot{width:12px;height:12px;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:.3s;border:0;padding:0}.dot.seen{background:#22c55e}.dot.current{width:30px;background:#D2691E}
+
+.toast{position:fixed;top:104px;left:50%;transform:translateX(-50%);background:#111827;color:white;padding:12px 24px;border-radius:999px;z-index:70;display:none;box-shadow:0 14px 42px rgba(15,23,42,.28);font-weight:800;font-size:16px;animation:springUp .4s}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:80}
+
+.music-spectrum{position:fixed;bottom:0;left:0;right:0;height:35px;display:flex;gap:4px;padding:0 5%;align-items:flex-end;z-index:5;pointer-events:none;opacity:0.25}
+.s-bar{flex:1;background:linear-gradient(to top,#D2691E,#3b82f6);border-radius:4px 4px 0 0;min-height:4px;animation:spectrum 1.2s ease-in-out infinite alternate}
+.s-bar:nth-child(2n){animation-delay:0.2s;animation-duration:0.9s}
+.s-bar:nth-child(3n){animation-delay:0.5s;animation-duration:1.1s;background:linear-gradient(to top,#009688,#0d9488)}
+.s-bar:nth-child(5n){animation-delay:0.8s;animation-duration:0.7s}
+.s-bar:nth-child(7n){animation-delay:0.1s;animation-duration:1.3s;background:linear-gradient(to top,#fbbf24,#fb7185)}
+@keyframes spectrum{0%{height:4px}100%{height:100%}}
+
+.k-map{display:flex;flex-direction:column;align-items:center;gap:18px;padding:30px;background:linear-gradient(to bottom,#fef9f0,#eff6ff);border-radius:24px;border:1px solid #fed7aa}
+.k-root{background:#1e293b;color:white;padding:16px 36px;border-radius:14px;font-size:22px;font-weight:900;box-shadow:0 10px 25px rgba(15,23,42,.15);z-index:2;position:relative}
+.k-branches{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;width:100%;position:relative}
+.k-branches::before{content:"";position:absolute;top:-28px;left:12.5%;right:12.5%;height:2px;background:#cbd5e1;z-index:1}
+.k-branch{background:white;border-top:6px solid;border-radius:16px;padding:20px 16px;box-shadow:0 10px 20px rgba(15,23,42,.06);text-align:center;position:relative;transition:.3s}
+.k-branch:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(15,23,42,.1)}
+.k-branch::before{content:"";position:absolute;top:-28px;left:50%;width:2px;height:22px;background:#cbd5e1;transform:translateX(-50%)}
+.k-branch b{display:block;font-size:20px;margin-bottom:8px}
+.k-branch.brown{border-color:#D2691E}.k-branch.blue{border-color:#3b82f6}.k-branch.green{border-color:#0d9488}
+
+.hw-list{display:flex;flex-direction:column;gap:18px}
+.hw-item{display:flex;gap:20px;align-items:stretch;background:white;border:1px solid #e2e8f0;border-radius:20px;padding:20px;box-shadow:0 10px 25px rgba(15,23,42,.04);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+.hw-item:hover{transform:translateY(-6px) scale(1.01);border-color:#cbd5e1;box-shadow:0 20px 40px rgba(15,23,42,.08)}
+.hw-level{display:flex;flex-direction:column;align-items:center;justify-content:center;width:80px;border-radius:14px;font-weight:900;color:white;font-size:15px;line-height:1.4;flex-shrink:0}
+.hw-level.l1{background:linear-gradient(135deg,#34d399,#10b981)}
+.hw-level.l2{background:linear-gradient(135deg,#fbbf24,#f59e0b)}
+.hw-level.l3{background:linear-gradient(135deg,#f87171,#ef4444)}
+.hw-content{display:flex;align-items:center}
+.hw-content p{margin:0;font-size:18px}
+.hw-content strong{color:#0f172a;font-size:20px;display:inline-block;margin-bottom:6px}
+
+@media(max-width:1100px){.topbar{grid-template-columns:1fr}.progress{grid-template-columns:repeat(3,1fr)}.stage-viewport{padding:12px 12px 76px}.hero-grid,.two-col,.three-col,.four-col,.quad-grid,.compare,.activity-brief,.intro-slide,.k-branches,.explain-body{grid-template-columns:1fr}.k-branches::before,.k-branch::before{display:none}.side-nav{display:none}body{overflow:auto}.app{height:auto;min-height:100vh}.stage-viewport{min-height:780px}.activity-shell{height:780px}h2{font-size:30px}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<header class="topbar">
+<div class="brand"><h1>第16课 比较交换找最值</h1><p>五年级 · 第五单元 把数据排列有序 · 40分钟全流程互动课</p></div>
+<nav class="progress" id="progress"></nav>
+<div class="tools"><button class="tool-btn" onclick="moveStage(-1)">← 环节</button><button class="tool-btn mode-btn" id="modeBtn" onclick="toggleMode()">📖 幻灯片</button><button class="tool-btn" onclick="moveStage(1)">环节 →</button></div>
+</header>
+<button class="side-nav left" onclick="sideMove(-1)">‹</button>
+<main class="stage-viewport" id="viewport">
+
+<!-- 环节1：情景导入 -->
+<section class="stage theme-brown active" data-title="情景导入" data-icon="🎬" data-kind="native"><div class="rich-layout">
+<article class="stage-page active"><div class="intro-slide"><aside class="intro-letter"><h2>🏃 环节一：体育课的挑战</h2><div class="letter-badge">📋 来自体育老师的求助</div><p>体育课上，老师要从<strong>50个同学</strong>中找出"跳远成绩第一名"。小明一个接一个翻看成绩册：张三268cm、李四245cm、王五291cm……</p><p>看了<strong>十几个</strong>他就眼花缭乱了！有没有一种方法，不需要人脑死记硬背，就能准确找出最大值？</p><p>今天我们来学一招——<strong>A卡记录法</strong>，让计算机帮我们找最值！</p></aside><div style="background:#fff;border-radius:16px;display:flex;align-items:center;justify-content:center"><div class="img-placeholder" data-src="assets/img_stage1_hero.png" style="min-height:420px"><div class="icon">🏃</div><b>img_stage1_hero.png</b><code>体育课场景：成绩单+50个同学，找跳远第一</code></div></div></div></article>
+
+<article class="stage-page page-center"><span class="eyebrow">四种找最值的方法</span><h2>同样找最大值，方法不同，效率天差地别</h2><div class="quad-grid"><div class="card accent-brown"><h3>🧠 凭记忆</h3><p>脑记所有数，数据多了很混乱</p></div><div class="card accent-blue"><h3>🃏 A卡记录</h3><p>用卡片记当前最大，逐个比较更新</p></div><div class="card accent-green"><h3>📊 全排序</h3><p>从小到大排好，再看最后一个</p></div><div class="card accent-brown"><h3>🎯 直接猜</h3><p>凭感觉猜一个——很可能不准！</p></div></div></article>
+
+<article class="stage-page page-center"><span class="eyebrow">效率大比拼</span><h2 style="text-align:center">凭记忆 vs A卡记录法：数据越多，差距越大</h2><div class="bar-race" style="margin:0 auto"><div class="bar-track"><span class="bar-label">凭记忆法</span><div class="bar-fill-wrap"><div class="bar-fill messy">50人→混乱</div></div><span style="font-weight:900;color:#ef4444;font-size:14px;min-width:60px">不可靠</span></div><div class="bar-track"><span class="bar-label">A卡记录法</span><div class="bar-fill-wrap"><div class="bar-fill clean">50人→清晰</div></div><span style="font-weight:900;color:#22c55e;font-size:14px;min-width:60px">可靠</span></div></div><p style="text-align:center;margin-top:36px;font-size:22px;font-weight:900;color:#92400e">A卡记录法：<span style="font-size:34px;color:#D2691E">记录→比较→更新</span>，三步循环永不乱！</p></article>
+
+<article class="stage-page page-center"><span class="eyebrow">先埋一个定义</span><h2>找最值 = 记录当前最大值 → 比较 → 更新</h2><div class="def-box"><div class="def-term">A卡记录法</div><div class="def-desc">用一张卡片A记录当前最大值，依次与每个数比较，遇到更大的就更新A卡。所有数都比较完后，A卡上的数就是最大值！</div></div><div class="two-col" style="align-items:center"><p style="font-size:20px;font-weight:bold;line-height:1.8">今天要探究三个核心问题：<br>① A卡算法是怎么一步步工作的？<br>② 如何用循环让重复工作自动化？<br>③ 数据怎么存放、怎么用代码实现？</p><div class="card discovery"><h3>课堂追问</h3><p>5个数找最大值，哪种方法最可靠？</p><div class="quiz" data-answer="b"><button class="choice" data-v="a">A. 凭记忆直接找</button><button class="choice" data-v="b">B. A卡记录逐个比较</button><button class="choice" data-v="c">C. 猜一个差不多就行</button></div></div></div></article>
+</div></section>
+
+<!-- 环节2：活动一 -->
+<section class="stage" data-title="活动一" data-icon="🔍" data-kind="activity"><div class="activity-shell"><div class="activity-brief"><div><h2>🔍 活动一：信封大挑战</h2><p>认知任务：通过模拟信封游戏，逐步构建"记录-比较-更新"的算法思维。</p></div><div class="brief-card"><b>进入活动时想</b>A卡的作用是什么？什么时候需要更新A卡？</div><div class="activity-actions"><button onclick="markActivityDone(1)">标记活动完成</button><button onclick="askIframe()">收集活动进度</button></div></div><iframe data-src="活动一：活动1-信封大挑战.html" title="信封大挑战"></iframe></div></section>
+
+<!-- 环节3：讲解一 -->
+<section class="stage theme-brown" data-title="讲解一" data-icon="📖" data-kind="native"><div class="rich-layout">
+<article class="stage-page active page-center"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">活动一证据回收</span><h2>5个信封找最大数，A卡三步法让答案一目了然！</h2><p class="conclusion">找最大数的核心算法 = 记录当前最大值 → 比较每个数 → 遇到更大的就更新。</p></div><div class="explain-body"><div><p style="font-size:18px;line-height:1.8;margin-bottom:24px">活动一中你打开5个信封(24,91,42,108,35)：</p><p style="font-size:18px;line-height:1.8">A卡初始=0 → 比较24 → <strong>更新为24</strong><br>比较91 → <strong>更新为91</strong><br>比较42 → 不变<br>比较108 → <strong>更新为108</strong><br>比较35 → 不变</p><p style="font-size:18px;line-height:1.8;margin-top:16px"><strong>最终A卡=108，就是最大数！</strong></p></div><div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage3_algorithm.png"><div class="icon">🃏</div><b>img_stage3_algorithm.png</b><code>A卡记录法三步流程：记录→比较→更新</code></div></div></div></div></article>
+
+<article class="stage-page page-center"><span class="eyebrow">教材定义</span><h2>什么是"A卡记录法"？</h2><div class="def-box"><div class="def-term">A卡记录法</div><div class="def-desc">准备一张空白卡片A，记录查找过程中的最大数。依次比较每个数，遇到更大的就更新A卡。所有数比较完后，A卡上的数就是最大值。</div></div><div class="flowline" style="justify-content:center;background:white;padding:24px;border-radius:18px;border:2px solid #fed7aa;margin-top:20px"><span class="chain-step" style="background:#fef9f0">记录</span><span class="arrow">→</span><span class="chain-step" style="background:#fef9f0">比较</span><span class="arrow">→</span><span class="chain-step" style="background:#fed7aa;font-size:18px">更新（如果更大）</span><span class="arrow">→</span><span class="chain-step" style="background:#fef9f0">循环</span></div><p style="text-align:center;margin-top:24px;font-size:18px;font-weight:bold">记忆口诀："A卡手中拿，遇到更大就换它！"</p></article>
+
+<article class="stage-page page-center"><span class="eyebrow">易错辨析</span><h2>关于A卡记录法，这些容易搞错！</h2><div class="compare"><div class="card bad"><h3>❌ A卡只需比较不需要更新</h3><p style="color:#92400e;font-weight:bold">修正：比较后如果遇见更大的数必须更新A卡，否则记录不准。</p></div><div class="card bad"><h3>❌ 比较符号用"<"</h3><p style="color:#92400e;font-weight:bold">修正：找最大值时用">"，如果当前数 > A卡才更新。</p></div><div class="card bad"><h3>❌ A卡初始值无所谓</h3><p style="color:#92400e;font-weight:bold">修正：为了确保第一个数能更新A卡，通常设为0或很小的数。</p></div><div class="card good"><h3>✅ 正确三步</h3><p>记录→比较→更新（循环直到所有数都比较完），口诀：A卡手中拿，遇到更大就换它！</p></div></div></article>
+
+<article class="stage-page page-center"><span class="eyebrow">互动测验</span><h2>检验一下：找最值算法思想</h2><div class="two-col" style="align-items:start"><div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">1. 找最大数的核心算法步骤是？</p><button class="choice" data-v="a">A. 排序→比较→输出</button><button class="choice" data-v="b">B. 记录→比较→更新</button><button class="choice" data-v="c">C. 查找→替换→删除</button><button class="choice" data-v="d">D. 输入→计算→输出</button></div><div class="quiz" data-answer="c"><p style="font-weight:900;margin-bottom:8px">2. A卡的作用是什么？</p><button class="choice" data-v="a">A. 存储所有数据</button><button class="choice" data-v="b">B. 显示最后一个数</button><button class="choice" data-v="c">C. 记录当前找到的最大值</button><button class="choice" data-v="d">D. 统计比较次数</button></div></div><div><div class="quiz" data-answer="a"><p style="font-weight:900;margin-bottom:8px">3. 什么时候需要更新A卡？</p><button class="choice" data-v="a">A. 当前数比A卡大时</button><button class="choice" data-v="b">B. 当前数比A卡小时</button><button class="choice" data-v="c">C. 任何时候都更新</button><button class="choice" data-v="d">D. 当前数等于A卡时</button></div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">4. 5个数字找最大值（A卡初始=0）需比较几次？</p><button class="choice" data-v="a">A. 4次</button><button class="choice" data-v="b">B. 5次（含与初始值比较）</button><button class="choice" data-v="c">C. 6次</button><button class="choice" data-v="d">D. 10次</button></div></div></div></article>
+
+<article class="stage-page page-center"><span class="eyebrow">过渡引导</span><h2>从人工比较到自动循环</h2><div class="two-col" style="align-items:center"><p style="font-size:22px;font-weight:bold;line-height:1.8">但如果有1000个数，难道要写1000次"比较"吗？当然不！循环结构来帮忙——让我们去活动二当一回循环小侦探！</p><div class="card discovery" style="text-align:center"><div class="icon" style="font-size:48px">🔄</div><h3>下一站：活动二</h3><p>循环小侦探——如何让重复工作自动化？</p></div></div></article>
+</div></section>
+
+<!-- 环节4：活动二 -->
+<section class="stage" data-title="活动二" data-icon="🧪" data-kind="activity"><div class="activity-shell"><div class="activity-brief"><div><h2>🧪 活动二：循环小侦探</h2><p>认知任务：通过调整循环参数，观察循环次数的变化，理解循环结构的必要性。</p></div><div class="brief-card"><b>活动中要抓</b>循环变量从几开始？循环几次？两种初始化方式的差异？</div><div class="activity-actions"><button onclick="markActivityDone(3)">标记活动完成</button><button onclick="askIframe()">收集活动进度</button></div></div><iframe data-src="活动二：活动2-循环小侦探.html" title="循环小侦探"></iframe></div></section>
+
+<!-- 环节5：讲解二 -->
+<section class="stage theme-blue" data-title="讲解二" data-icon="📖" data-kind="native"><div class="rich-layout">
+<article class="stage-page active page-center"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">活动二证据回收</span><h2>循环让重复工作自动化！1000个数也只要几行代码！</h2><p class="conclusion">循环 = 设定初始值 → 判断是否继续 → 执行操作 → 更新循环变量 → 回到判断，周而复始。</p></div><div class="explain-body"><div><p style="font-size:18px;line-height:1.8;margin-bottom:24px">活动二中你调节了循环参数。while循环的执行逻辑：</p><p style="font-size:18px;line-height:1.8">i从1开始，每次循环结束后<strong>i=i+1</strong>，当<strong>i < 列表长度</strong>时就继续。</p><p style="font-size:18px;line-height:1.8;margin-top:16px">如果A卡初始化为第一个数（box[0]），循环从i=1开始，次数可以减少1次！</p></div><div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage5_loop.png"><div class="icon">🔄</div><b>img_stage5_loop.png</b><code>while循环执行流程图：i从1逐步递增</code></div></div></div></div></article>
+
+<article class="stage-page page-center"><span class="eyebrow">教材定义</span><h2>什么是"while循环结构"？</h2><div class="def-box"><div class="def-term">while循环</div><div class="def-desc">重复执行相同的比较操作，直到所有数据都比较完毕。循环变量控制从哪里开始、到哪里结束。</div></div><div class="three-col" style="margin-top:30px"><div class="card accent-blue"><h3>1️⃣ 初始值</h3><p>i = 0 或 i = 1，设定循环起点</p></div><div class="card accent-blue"><h3>2️⃣ 循环条件</h3><p>while i < len(box)：判断是否继续</p></div><div class="card accent-blue"><h3>3️⃣ 循环体</h3><p>执行比较和更新操作</p></div><div class="card accent-blue"><h3>4️⃣ 步进</h3><p>i = i + 1，循环变量递增</p></div></div></article>
+
+<article class="stage-page page-center"><span class="eyebrow">循环次数对比表</span><h2>A卡初始值不同，循环次数也不同</h2><table class="data-table"><thead><tr><th>初始化方式</th><th>A卡=0</th><th>A卡=box[0]</th></tr></thead><tbody><tr><td>循环起始</td><td>i=0</td><td class="highlight">i=1</td></tr><tr><td>循环条件</td><td>i < len(box)</td><td>i < len(box)</td></tr><tr><td>5个数循环次数</td><td>5次</td><td class="highlight">4次</td></tr><tr><td>100个数循环次数</td><td>100次</td><td class="highlight">99次</td></tr></tbody></table><p style="text-align:center;margin-top:20px;font-weight:bold;color:#1e40af;font-size:18px">优化版少一次循环，效率更高！</p></article>
+
+<article class="stage-page page-center"><span class="eyebrow">易错辨析</span><h2>关于循环结构，这些容易出错！</h2><div class="compare"><div class="card bad"><h3>❌ 5个数只需循环4次</h3><p style="color:#1e40af;font-weight:bold">修正：如果A卡初始为0，需要5次（含第1次与0比较）。优化版A卡=box[0]时才需4次。</p></div><div class="card bad"><h3>❌ 条件写 i <= len(box)</h3><p style="color:#1e40af;font-weight:bold">修正：下标最大为 len(box)-1，条件应为 i < len(box)，否则会下标越界。</p></div><div class="card bad"><h3>❌ 忘记写 i = i+1</h3><p style="color:#1e40af;font-weight:bold">修正：缺少步进会导致死循环，程序永远不会停止！</p></div><div class="card good"><h3>✅ 正确写法</h3><p>i=1; while i < len(box): (比较更新); i=i+1。四要素缺一不可。</p></div></div></article>
+
+<article class="stage-page page-center"><span class="eyebrow">互动测验</span><h2>检验一下：循环结构</h2><div class="two-col" style="align-items:start"><div><div class="quiz" data-answer="a"><p style="font-weight:900;margin-bottom:8px">1. while循环中控制次数的变量叫什么？</p><button class="choice" data-v="a">A. 循环变量（如i）</button><button class="choice" data-v="b">B. 结果变量</button><button class="choice" data-v="c">C. 输入变量</button><button class="choice" data-v="d">D. 输出变量</button></div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">2. A卡初始=box[0]，5个数需循环几次？</p><button class="choice" data-v="a">A. 5次</button><button class="choice" data-v="b">B. 4次</button><button class="choice" data-v="c">C. 3次</button><button class="choice" data-v="d">D. 6次</button></div></div><div><div class="quiz" data-answer="c"><p style="font-weight:900;margin-bottom:8px">3. 为什么条件用"<"而不是"<="？</p><button class="choice" data-v="a">A. "<"写起来更简单</button><button class="choice" data-v="b">B. "<="算得慢</button><button class="choice" data-v="c">C. 下标最大值为len(box)-1</button><button class="choice" data-v="d">D. 两者没有区别</button></div><div class="quiz" data-answer="d"><p style="font-weight:900;margin-bottom:8px">4. 缺少 i=i+1 会怎样？</p><button class="choice" data-v="a">A. 循环只执行一次</button><button class="choice" data-v="b">B. 程序自动停止</button><button class="choice" data-v="c">C. 程序报错</button><button class="choice" data-v="d">D. 死循环，永远不会停止</button></div></div></div></article>
+
+<article class="stage-page page-center"><span class="eyebrow">过渡引导</span><h2>从循环到数据存储</h2><div class="two-col" style="align-items:center"><p style="font-size:22px;font-weight:bold;line-height:1.8">循环学会了，但数据放在哪里呢？Python中数据存放在列表中，通过下标访问。活动三让你成为列表指挥官！</p><div class="card discovery" style="text-align:center"><div class="icon" style="font-size:48px">📋</div><h3>下一站：活动三</h3><p>列表指挥官——认识数据仓库！</p></div></div></article>
+</div></section>
+
+<!-- 环节6：活动三 -->
+<section class="stage" data-title="活动三" data-icon="🧩" data-kind="activity"><div class="activity-shell"><div class="activity-brief"><div><h2>🧩 活动三：列表指挥官</h2><p>认知任务：掌握Python列表的创建、通过下标访问元素、使用len()获取长度。</p></div><div class="brief-card"><b>活动中要抓</b>下标从几开始？len()返回什么？如何访问最后一个元素？</div><div class="activity-actions"><button onclick="markActivityDone(5)">标记活动完成</button><button onclick="askIframe()">收集活动进度</button></div></div><iframe data-src="活动三：活动3-列表指挥官.html" title="列表指挥官"></iframe></div></section>
+
+<!-- 环节7：讲解三 -->
+<section class="stage theme-blue" data-title="讲解三" data-icon="📖" data-kind="native"><div class="rich-layout">
+<article class="stage-page active page-center"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">活动三证据回收</span><h2>列表就像一个数据仓库，下标就是仓库里的货架编号！</h2><p class="conclusion">列表有序存储多个数据，通过下标（从0开始）访问每一个元素。len()函数获取列表长度。</p></div><div class="explain-body"><div><p style="font-size:18px;line-height:1.8;margin-bottom:24px">活动三中你用代码创建了列表：</p><p style="font-size:18px;line-height:1.8;font-family:monospace;background:#f8fafc;padding:12px;border-radius:12px">box = [24, 91, 42, 108, 35]</p><p style="font-size:18px;line-height:1.8;margin-top:16px">box[0]=24（第1个）<br>box[4]=35（第5个，最后）<br>len(box)=5（共5个元素）</p></div><div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage7_list.png"><div class="icon">📋</div><b>img_stage7_list.png</b><code>列表下标可视化：格子0-4标注数值</code></div></div></div></div></article>
+
+<article class="stage-page page-center"><span class="eyebrow">教材定义</span><h2>什么是"Python列表"？</h2><div class="def-box"><div class="def-term">列表</div><div class="def-desc">列表是一组有序数据的集合，用方括号[]包裹，逗号分隔。每个数据通过下标（整数，从0开始）来引用。</div></div><div class="three-col" style="margin-top:30px"><div class="card accent-blue"><h3>📦 创建列表</h3><p style="font-family:monospace;font-size:18px">box=[24,91,42,108,35]</p><p>5个数字的列表</p></div><div class="card accent-blue"><h3>🔍 访问元素</h3><p style="font-family:monospace;font-size:18px">box[0]=24<br>box[2]=42<br>box[-1]=35</p><p>下标从0开始</p></div><div class="card accent-blue"><h3>📏 获取长度</h3><p style="font-family:monospace;font-size:18px">cc = len(box)</p><p>cc=5，元素个数</p></div></div></article>
+
+<article class="stage-page page-center"><span class="eyebrow">列表操作速查表</span><h2>box = [24, 91, 42, 108, 35]</h2><table class="data-table"><thead><tr><th>操作</th><th>代码</th><th>结果</th></tr></thead><tbody><tr><td>取第1个</td><td style="font-family:monospace">box[0]</td><td>24</td></tr><tr><td>取第3个</td><td style="font-family:monospace">box[2]</td><td>42</td></tr><tr><td>取最后一个</td><td style="font-family:monospace">box[4] 或 box[-1]</td><td>35</td></tr><tr><td>获取长度</td><td style="font-family:monospace">cc = len(box)</td><td>5</td></tr></tbody></table></article>
+
+<article class="stage-page page-center"><span class="eyebrow">易错辨析</span><h2>关于列表，这些最容易出错！</h2><div class="compare"><div class="card bad"><h3>❌ 下标从1开始</h3><p style="color:#1e40af;font-weight:bold">修正：Python列表下标从0开始！box[0]才是第1个元素。</p></div><div class="card bad"><h3>❌ len(box)返回最大下标</h3><p style="color:#1e40af;font-weight:bold">修正：len(box)返回元素个数(5)，最大下标是4（即len(box)-1）。</p></div><div class="card bad"><h3>❌ box[5]可以访问</h3><p style="color:#1e40af;font-weight:bold">修正：只有5个元素，下标最大4，box[5]会报"下标越界"错误。</p></div><div class="card good"><h3>✅ 正确记忆</h3><p>下标 = "第几个 - 1"。第1个→下标0，最后1个→下标 len(box)-1。</p></div></div></article>
+
+<article class="stage-page page-center"><span class="eyebrow">互动测验</span><h2>检验一下：列表与下标</h2><div class="two-col" style="align-items:start"><div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">1. box=[10,20,30]，box[1]的值是？</p><button class="choice" data-v="a">A. 10</button><button class="choice" data-v="b">B. 20</button><button class="choice" data-v="c">C. 30</button><button class="choice" data-v="d">D. 报错</button></div><div class="quiz" data-answer="c"><p style="font-weight:900;margin-bottom:8px">2. box=[10,20,30]，len(box)的值是？</p><button class="choice" data-v="a">A. 1</button><button class="choice" data-v="b">B. 2</button><button class="choice" data-v="c">C. 3</button><button class="choice" data-v="d">D. 4</button></div></div><div><div class="quiz" data-answer="b"><p style="font-weight:900;margin-bottom:8px">3. 最后一个元素的下标是？</p><button class="choice" data-v="a">A. len(box)</button><button class="choice" data-v="b">B. len(box)-1</button><button class="choice" data-v="c">C. 0</button><button class="choice" data-v="d">D. 1</button></div><div class="quiz" data-answer="c"><p style="font-weight:900;margin-bottom:8px">4. 为什么下标从0开始？</p><button class="choice" data-v="a">A. 随机选择的</button><button class="choice" data-v="b">B. 因为0最小</button><button class="choice" data-v="c">C. 计算机科学的历史惯例</button><button class="choice" data-v="d">D. 为了省空间</button></div></div></div></article>
+
+<article class="stage-page page-center"><span class="eyebrow">过渡引导</span><h2>三件套齐了——最后冲刺！</h2><div class="two-col" style="align-items:center"><p style="font-size:22px;font-weight:bold;line-height:1.8">A卡算法 + 循环结构 + 列表操作，三件套齐了！最后去算法工程师，综合运用全部所学，完成一个完整的找最值程序！</p><div class="card discovery" style="text-align:center"><div class="icon" style="font-size:48px">👨‍💻</div><h3>下一站：活动四</h3><p>算法工程师——完整实现找最值！</p></div></div></article>
+</div></section>
+
+<!-- 环节8：活动四 -->
+<section class="stage" data-title="活动四" data-icon="🏆" data-kind="activity"><div class="activity-shell"><div class="activity-brief"><div><h2>🏆 活动四：算法工程师</h2><p>认知任务：综合运用A卡算法、while循环和列表操作，完整实现找最值程序。</p></div><div class="brief-card"><b>活动中要抓</b>完整程序怎么写？优化版比基础版少几次循环？</div><div class="activity-actions"><button onclick="markActivityDone(7)">标记活动完成</button><button onclick="askIframe()">收集活动进度</button></div></div><iframe data-src="活动四：活动4-算法工程师.html" title="算法工程师"></iframe></div></section>
+
+<!-- 环节9：讲解四 -->
+<section class="stage theme-green" data-title="讲解四" data-icon="📖" data-kind="native"><div class="rich-layout">
+<article class="stage-page active page-center"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">活动四证据回收</span><h2>三件套组合 = 完整程序！优化后还能少一次循环！</h2><p class="conclusion">完整找最值程序 = 创建列表 + A卡初始化 + while循环比较 + 输出结果。优化：A卡=第一个元素，循环从i=1开始。</p></div><div class="explain-body"><div><p style="font-size:18px;line-height:1.8;margin-bottom:24px">活动四中你完成了完整找最值程序：</p><p style="font-size:18px;line-height:1.8">基础版：a=0, i=0, 5个数→<strong>5次</strong>比较</p><p style="font-size:18px;line-height:1.8;margin-top:16px">优化版：a=box[0], i=1, 5个数→<strong>4次</strong>比较</p><p style="font-size:18px;line-height:1.8;margin-top:16px">100个数：基础版100次，优化版<strong>仅99次</strong>！</p></div><div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage9_code.png"><div class="icon">💻</div><b>img_stage9_code.png</b><code>基础版 vs 优化版代码对比</code></div></div></div></div></article>
+
+<article class="stage-page page-center"><span class="eyebrow">基础版 vs 优化版对比</span><h2>一表看懂两种写法的差异</h2><table class="data-table"><thead><tr><th>对比项</th><th>基础版</th><th>优化版</th></tr></thead><tbody><tr><td>A卡初始值</td><td>a = 0</td><td class="highlight">a = box[0]</td></tr><tr><td>i初始值</td><td>i = 0</td><td class="highlight">i = 1</td></tr><tr><td>循环条件</td><td>i < len(box)</td><td>i < len(box)</td></tr><tr><td>5个数比较</td><td>5次</td><td class="highlight">4次</td></tr><tr><td>100个数比较</td><td>100次</td><td class="highlight">99次</td></tr></tbody></table></article>
+
+<article class="stage-page page-center"><span class="eyebrow">全课知识串联</span><h2>从A卡到完整程序：算法学习的四级阶梯</h2><div class="four-col"><div class="card accent-brown"><h3>🧠 1. 算法思想</h3><p>A卡记录法<br>"记录-比较-更新"</p></div><div class="card accent-blue"><h3>🔄 2. 循环结构</h3><p>while循环<br>四要素：初值、条件、体、步进</p></div><div class="card accent-blue"><h3>📋 3. 数据存储</h3><p>Python列表<br>下标从0开始<br>len()获取长度</p></div><div class="card accent-green"><h3>💻 4. 综合编程</h3><p>完整找最值程序<br>基础版 + 优化版</p></div></div></article>
+
+<article class="stage-page page-center"><span class="eyebrow">过渡到总结</span><h2>四级阶梯，一步一个脚印！</h2><div class="two-col" style="align-items:center"><div class="card discovery" style="text-align:center"><div class="icon" style="font-size:48px">🎯</div><p style="font-size:20px;font-weight:bold">从一张A卡到完整程序——这就是算法学习的魅力！</p></div><p style="font-size:22px;font-weight:bold;line-height:1.8;color:#0f766e">学会了A卡算法思想 → 用循环让重复工作自动化 → 用列表存储数据 → 最终写出完整的找最值程序。这就是编程思维的四级跳！</p></div></article>
+</div></section>
+
+<!-- 环节10：总结拓展 -->
+<section class="stage theme-brown" data-title="总结拓展" data-icon="📚" data-kind="native"><div class="rich-layout">
+<article class="stage-page active page-center"><span class="eyebrow">核心概括</span><h2 style="text-align:center">找最值算法：从A卡到完整程序的四级阶梯</h2><div class="def-box"><div class="def-term">找最值</div><div class="def-desc">核心算法 = 记录→比较→更新。用A卡记录当前最大值，通过while循环遍历列表，遇到更大的就更新A卡，最终A卡上的数就是最大值。</div></div><div class="two-col" style="align-items:center;margin-top:20px"><div><p style="font-size:20px;font-weight:bold">今天通过四个活动掌握了：</p><ul style="font-size:19px;font-weight:bold;padding-left:20px"><li style="color:#92400e;margin-bottom:12px">A卡记录法："记录-比较-更新"三步循环</li><li style="color:#2563eb;margin-bottom:12px">while循环：初值+条件+循环体+步进四要素</li><li style="color:#2563eb;margin-bottom:12px">列表操作：下标从0开始，len()获取长度</li><li style="color:#0f766e">综合编程：基础版+优化版，四级阶梯完整闭环</li></ul></div><div class="img-placeholder" data-src="assets/img_stage10_summary.png" style="min-height:300px"><div class="icon">🧾</div><b>img_stage10_summary.png</b><code>全课知识地图：信封→A卡→循环→列表→完整程序</code></div></div></article>
+
+<article class="stage-page page-center"><span class="eyebrow">知识脉络梳理</span><h2 style="text-align:center">找最值算法四级阶梯全景图</h2><div class="k-map"><div class="k-root">🎯 找最值算法四阶梯</div><div style="width:2px;height:24px;background:#cbd5e1;position:relative;z-index:1"></div><div class="k-branches"><div class="k-branch brown"><b class="hl-brown">1. A卡算法</b><p>记录→比较→更新<br>三步循环找最大值</p></div><div class="k-branch blue"><b class="hl-blue">2. while循环</b><p>四要素：初值、条件、体、步进<br>让重复工作自动化</p></div><div class="k-branch blue"><b class="hl-blue">3. 列表操作</b><p>数据存放于列表<br>下标从0开始访问</p></div><div class="k-branch green"><b class="hl-green">4. 综合编程</b><p>完整找最值程序<br>基础版 + 优化版</p></div></div><div style="width:2px;height:24px;background:#cbd5e1;position:relative;z-index:1;margin-top:20px"></div><div class="k-root" style="background:linear-gradient(135deg,#D2691E,#92400e)">✨ 核心结论：A卡算法→循环→列表→完整程序，四级阶梯直达编程思维！</div></div></article>
+
+<article class="stage-page page-center"><div style="max-width:900px;margin:0 auto;width:100%"><span class="eyebrow">课后作业</span><h2 style="text-align:center">找最值算法探究：课后挑战</h2><div class="hw-list"><div class="hw-item"><div class="hw-level l1">⭐<br>基础</div><div class="hw-content"><p><strong>生活中找最值：</strong>用"A卡记录法"找出家里<b class="hl-brown">5个人的年龄最大值</b>，用文字写出每一步的比较和更新过程。</p></div></div><div class="hw-item"><div class="hw-level l2">⭐⭐<br>进阶</div><div class="hw-content"><p><strong>列表分析：</strong>列表 box=[56,23,89,14,67,42,91,38]，写出<b class="hl-blue">优化版算法</b>找最大值的完整步骤（A卡初始值、i初始值、每轮比较和更新结果）。</p></div></div><div class="hw-item"><div class="hw-level l3">⭐⭐⭐<br>挑战</div><div class="hw-content"><p><strong>改找最小值：</strong>修改找最大值的算法，改为<b class="hl-green">找最小值</b>。写出伪代码，并说明需要改动哪些地方（<b class="hl-green">至少3处</b>：比较符号、A卡初始值、更新条件）。</p></div></div></div><button class="tool-btn" style="height:60px;background:linear-gradient(135deg,#D2691E,#92400e);color:white;border:0;margin-top:40px;width:100%;font-size:22px;border-radius:18px;box-shadow:0 12px 24px rgba(210,105,30,.3)" onclick="celebrate()">🃏 完成本课通关 🃏</button></div></article>
+</div></section></main>
+
+<button class="side-nav right" onclick="sideMove(1)">›</button>
+<div class="music-spectrum"><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div></div>
+<div class="pager" id="pager"></div>
+<div class="toast" id="toast"></div>
+<canvas class="confetti" id="confetti"></canvas></div>
+<script>const stageMeta=[["🎬","导入"],["🔍","活动一"],["📖","讲解一"],["🧪","活动二"],["📖","讲解二"],["🧩","活动三"],["📖","讲解三"],["🏆","活动四"],["📖","讲解四"],["📚","总结"]];let stageIndex=0,pageIndex=0,mode="slide";const completed=new Set();function buildProgress(){document.getElementById("progress").innerHTML=stageMeta.map((m,i)=>`<button class="node ${i===stageIndex?"active":""} ${completed.has(i)?"done":""}" onclick="goStage(${i})"><b>${m[0]}</b><span>${m[1]}</span></button>`).join("")}function stages(){return Array.from(document.querySelectorAll(".stage"))}function currentStage(){return stages()[stageIndex]}function pages(){return Array.from(currentStage().querySelectorAll(".stage-page"))}function render(){stages().forEach((s,i)=>{s.classList.toggle("active",i===stageIndex);s.hidden=i!==stageIndex;s.style.display=i===stageIndex?"block":"none"});if(currentStage().dataset.kind==="activity")loadIframe();updatePages();updatePager();buildProgress();bindQuizzes();checkImages()}function goStage(i){completed.add(stageIndex);stageIndex=Math.max(0,Math.min(stages().length-1,i));pageIndex=0;render();toast("进入："+currentStage().dataset.title)}function moveStage(delta){goStage(stageIndex+delta)}function sideMove(delta){if(mode==="scroll"){document.getElementById("viewport").scrollBy({top:delta*440,behavior:"smooth"});return}const ps=pages();if(ps.length){const next=pageIndex+delta;if(next>=0&&next<ps.length){setPage(next);return}}moveStage(delta)}function setPage(i){const ps=pages();if(!ps.length)return;pageIndex=Math.max(0,Math.min(ps.length-1,i));updatePages();updatePager()}function updatePages(){const ps=pages();if(!ps.length)return;if(pageIndex>=ps.length)pageIndex=ps.length-1;if(pageIndex<0)pageIndex=0;ps.forEach((p,i)=>{const show=mode==="scroll"||i===pageIndex;p.classList.toggle("active",show);p.hidden=!show;p.style.display=show?"block":"none"})}function updatePager(){const pager=document.getElementById("pager"),ps=pages();if(mode==="scroll"||!ps.length){pager.style.display="none";return}pager.style.display="flex";pager.innerHTML=`<button class="page-btn" type="button" onclick="sideMove(-1)">‹</button><span>${pageIndex+1}/${ps.length}</span><div class="dots">${ps.map((_,i)=>`<button class="dot ${i<pageIndex?"seen":""} ${i===pageIndex?"current":""}" type="button" onclick="setPage(${i})" aria-label="p${i+1}"></button>`).join("")}</div><button class="page-btn" type="button" onclick="sideMove(1)">›</button>`}function toggleMode(){mode=mode==="slide"?"scroll":"slide";document.getElementById("app").classList.toggle("scroll-mode",mode==="scroll");document.getElementById("modeBtn").textContent=mode==="slide"?"📖 幻灯片":"📜 长滚动";updatePages();updatePager();toast(mode==="slide"?"已切换到幻灯片模式":"已切换到长滚动模式")}function loadIframe(){const iframe=currentStage().querySelector("iframe");if(iframe&&!iframe.src)iframe.src=iframe.dataset.src}function askIframe(){const iframe=currentStage().querySelector("iframe");if(iframe&&iframe.contentWindow){iframe.contentWindow.postMessage({type:"REQUEST_SUBMISSION"},"*");toast("已向活动页请求进度")}}function markActivityDone(index){completed.add(index);buildProgress();toast("活动证据已记录")}function bindQuizzes(){document.querySelectorAll(".quiz").forEach(q=>{q.querySelectorAll(".choice").forEach(btn=>{if(btn.dataset.bound)return;btn.dataset.bound="1";btn.addEventListener("click",()=>{const ok=btn.dataset.v===q.dataset.answer;btn.classList.add(ok?"correct":"wrong");toast(ok?"✓ 正确！":"✗ 再想想吧")})})})}function checkImages(){
+  document.querySelectorAll('.img-placeholder').forEach(box=>{
+    if(box.dataset.checked)return;
+    box.dataset.checked='1';
+    const src=box.dataset.src;
+    if(!src)return;
+    const img=new Image();
+    img.onload=()=>{
+      box.style.aspectRatio=img.naturalWidth/img.naturalHeight;
+      box.style.minHeight='0';
+      box.style.padding='0';
+      box.innerHTML='<img src="'+src+'" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:18px;display:block">';
+    };
+    img.onerror=()=>{console.log('图片未找到',src)};
+    img.src=src;
+  });
+}window.addEventListener("message",event=>{if(event.data&&["SUBMIT_ACTIVITY_DATA","ACTIVITY_COMPLETE"].includes(event.data.type)){completed.add(stageIndex);buildProgress();toast("收到活动完成信息")}});function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>t.style.display="none",1900)}function celebrate(){completed.add(stageIndex);buildProgress();toast("🃏 恭喜通关！你已掌握找最值算法！");const c=document.getElementById("confetti"),ctx=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;const colors=["#D2691E","#2C3E50","#2196F3","#009688","#f59e0b"];const pieces=Array.from({length:180},()=>({x:Math.random()*c.width,y:-40-Math.random()*200,vx:-3+Math.random()*6,vy:2+Math.random()*6,s:6+Math.random()*8,r:Math.random()*6.28,color:colors[Math.floor(Math.random()*colors.length)]}));let frame=0;function draw(){ctx.clearRect(0,0,c.width,c.height);pieces.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.04;p.r+=.08;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.color;ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s);ctx.restore()});if(frame++<220)requestAnimationFrame(draw);else ctx.clearRect(0,0,c.width,c.height)}draw()}document.addEventListener("keydown",e=>{if(e.key==="ArrowRight")sideMove(1);if(e.key==="ArrowLeft")sideMove(-1)});render();</script></body></html>

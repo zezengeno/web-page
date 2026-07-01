@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第19课 冒泡排序齐体验 - 缩小战场</title>
+<style>
+body {
+    background: linear-gradient(135deg, #fff3e0, #ffe0b2);
+    min-height: 100vh;
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    margin: 0;
+    padding: 20px;
+    line-height: 1.6;
+    color: #333;
+}
+.container { max-width: 1200px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { color: #FB8C00; margin: 0 0 10px 0; font-size: 28px; }
+.tabs { display: flex; justify-content: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+.tab {
+    padding: 12px 24px; border-radius: 16px; background: rgba(255, 255, 255, 0.6);
+    cursor: pointer; font-weight: bold; color: #555; transition: all 0.3s; border: 2px solid transparent;
+}
+.tab.active { background: white; color: #FB8C00; border-color: #FB8C00; box-shadow: 0 4px 12px rgba(251,140,0,0.2); }
+.tab.disabled { opacity: 0.5; cursor: not-allowed; }
+.card {
+    background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px);
+    border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); margin-bottom: 24px;
+}
+.hidden { display: none !important; }
+.hint-box {
+    background: #FFF3E0; border-left: 6px solid #FB8C00; padding: 16px; border-radius: 8px;
+    margin-bottom: 24px; font-size: 18px; font-weight: bold;
+}
+.bubble-container { display: flex; justify-content: center; gap: 12px; margin: 30px 0; flex-wrap: wrap; }
+.bubble {
+    width: 70px; height: 70px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    font-size: 28px; font-weight: bold; color: white; background: #FB8C00; transition: 0.3s; cursor: pointer;
+}
+.bubble.done { background: #9E9E9E; cursor: not-allowed; }
+.bubble.active { border: 4px solid #D84315; transform: scale(1.1); box-shadow: 0 8px 16px rgba(0,0,0,0.2); }
+.controls { display: flex; justify-content: center; gap: 16px; margin-top: 24px; flex-wrap: wrap; }
+.btn {
+    padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 18px; border: none;
+    cursor: pointer; transition: all 0.3s; color: white;
+}
+.btn-primary { background: linear-gradient(135deg, #FB8C00, #EF6C00); }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(251,140,0,0.35); }
+.btn-success { background: linear-gradient(135deg, #43A047, #2E7D32); }
+.btn-danger { background: linear-gradient(135deg, #E53935, #C62828); }
+.btn-next { background: linear-gradient(135deg, #43A047, #2E7D32); animation: pulse 2s infinite; }
+.toast {
+    position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+    padding: 16px 32px; border-radius: 16px; color: white; font-weight: bold; font-size: 18px;
+    z-index: 999; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+.quiz-box { margin-bottom: 24px; padding: 20px; background: #F5F7FA; border-radius: 16px; }
+.quiz-title { font-size: 18px; font-weight: bold; margin-bottom: 16px; }
+.quiz-options { display: flex; flex-wrap: wrap; gap: 12px; }
+.quiz-opt {
+    padding: 14px 20px; border: 2px solid #E2E8F0; border-radius: 12px;
+    background: white; cursor: pointer; transition: 0.3s; font-size: 16px; flex: 1; min-width: 200px; text-align: center;
+}
+.quiz-opt:hover { border-color: #FB8C00; background: #FFF3E0; }
+.quiz-opt.selected { border-color: #FB8C00; background: #FB8C00; color: white; }
+.quiz-opt.correct { background: #43A047 !important; color: white !important; border-color: #43A047 !important; }
+.quiz-opt.wrong { background: #E53935 !important; color: white !important; border-color: #E53935 !important; }
+
+table { width: 100%; border-collapse: collapse; margin: 20px 0; background: white; }
+th, td { padding: 12px; border: 1px solid #E0E0E0; text-align: center; font-size: 18px; }
+th { background: #FFE0B2; color: #E65100; }
+.table-select { padding: 8px; font-size: 16px; border-radius: 8px; border: 2px solid #FB8C00; outline: none; }
+
+.match-container { display: flex; justify-content: space-between; position: relative; margin: 30px 0; }
+.match-col { display: flex; flex-direction: column; gap: 20px; width: 40%; z-index: 10; }
+.match-item {
+    padding: 16px; background: white; border: 2px solid #FB8C00; border-radius: 12px;
+    text-align: center; cursor: pointer; font-weight: bold; transition: 0.3s;
+}
+.match-item.selected { background: #FFE0B2; transform: scale(1.05); }
+.match-item.matched { background: #C8E6C9; border-color: #43A047; color: #2E7D32; cursor: default; }
+#lines { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+line { stroke: #43A047; stroke-width: 4; stroke-dasharray: 8; animation: drawLine 0.5s ease; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(67,160,71,0.6); } 50% { box-shadow: 0 0 0 15px rgba(67,160,71,0); } }
+@keyframes drawLine { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
+.animate-fade { animation: fadeIn 0.5s ease forwards; }
+.animate-shake { animation: shake 0.4s ease; }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div class="container animate-fade">
+    <div class="header">
+        <h1>🔄 第19课 冒泡排序齐体验（2）</h1>
+        <p>缩小战场——多轮排序挑战</p>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" id="tab1" onclick="sp(1)">1. 动手探索</div>
+        <div class="tab disabled" id="tab2" onclick="sp(2)">2. 发现规律</div>
+        <div class="tab disabled" id="tab3" onclick="sp(3)">3. 归纳验证</div>
+        <div class="tab disabled" id="tab4" onclick="sp(4)">4. 迁移应用</div>
+    </div>
+
+    <div id="p1" class="card">
+        <div class="hint-box" id="hintBox">👀 第一轮完成后，最大数9已经归位。点击不需要再排序的数字！</div>
+        <div class="bubble-container" id="bubbleCon"></div>
+        <div class="controls" id="controlBox">
+            <button class="btn btn-success hidden" id="btnYes" onclick="chk(true)">✅ 交换</button>
+            <button class="btn btn-danger hidden" id="btnNo" onclick="chk(false)">❌ 不换</button>
+        </div>
+        
+        <div id="tableSec" class="hidden">
+            <table>
+                <tr><th>轮次</th><th>比较范围大小</th><th>比较次数</th></tr>
+                <tr><td>第1轮</td><td>6个数</td><td>5</td></tr>
+                <tr><td>第2轮</td><td>5个数</td><td><select class="table-select" id="ts2" onchange="cc()"><option value="0">请选择</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td></tr>
+                <tr><td>第3轮</td><td>4个数</td><td><select class="table-select" id="ts3" onchange="cc()"><option value="0">请选择</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td></tr>
+                <tr><td>第4轮</td><td>3个数</td><td><select class="table-select" id="ts4" onchange="cc()"><option value="0">请选择</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></td></tr>
+                <tr><td>第5轮</td><td>2个数</td><td><select class="table-select" id="ts5" onchange="cc()"><option value="0">请选择</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></td></tr>
+            </table>
+        </div>
+
+        <div class="controls hidden" id="nextBtnBox">
+            <button class="btn btn-next" onclick="np()">🎉 完成本阶段，前往发现规律</button>
+        </div>
+    </div>
+
+    <div id="p2" class="card hidden">
+        <div class="hint-box">💡 每完成一轮比较，最大的数就会“归位”到最右边。下一轮就不需要再和它比较了。</div>
+        
+        <div class="quiz-box">
+            <div class="quiz-title">冒泡排序中，每完成一轮，就会有一个数______。</div>
+            <div class="quiz-options">
+                <div class="quiz-opt" onclick="sq(1, this, false)">A. 消失</div>
+                <div class="quiz-opt" onclick="sq(1, this, true)">B. 归位</div>
+                <div class="quiz-opt" onclick="sq(1, this, false)">C. 变大</div>
+            </div>
+        </div>
+        <div class="quiz-box">
+            <div class="quiz-title">下一轮的比较范围就会______一个位置。</div>
+            <div class="quiz-options">
+                <div class="quiz-opt" onclick="sq(2, this, false)">A. 扩大</div>
+                <div class="quiz-opt" onclick="sq(2, this, true)">B. 缩小</div>
+                <div class="quiz-opt" onclick="sq(2, this, false)">C. 不变</div>
+            </div>
+        </div>
+        <div class="quiz-box">
+            <div class="quiz-title">如果有n个数，第一轮需要比较______次。</div>
+            <div class="quiz-options">
+                <div class="quiz-opt" onclick="sq(3, this, false)">A. n</div>
+                <div class="quiz-opt" onclick="sq(3, this, true)">B. n-1</div>
+                <div class="quiz-opt" onclick="sq(3, this, false)">C. n+1</div>
+            </div>
+        </div>
+        <div class="quiz-box">
+            <div class="quiz-title">第二轮需要比较______次。</div>
+            <div class="quiz-options">
+                <div class="quiz-opt" onclick="sq(4, this, false)">A. n</div>
+                <div class="quiz-opt" onclick="sq(4, this, true)">B. n-2</div>
+                <div class="quiz-opt" onclick="sq(4, this, false)">C. n-1</div>
+            </div>
+        </div>
+        <div class="controls hidden" id="p2Next">
+            <button class="btn btn-next" onclick="np()">🎉 前往归纳验证</button>
+        </div>
+    </div>
+
+    <div id="p3" class="card hidden">
+        <div class="hint-box">✅ 请将每轮（6个数的情况）与正确的比较次数连线。</div>
+        
+        <div class="match-container">
+            <svg id="lines"></svg>
+            <div class="match-col" id="colLeft">
+                <div class="match-item" data-id="L1">第1轮（6个数）</div>
+                <div class="match-item" data-id="L2">第2轮（5个数）</div>
+                <div class="match-item" data-id="L3">第3轮（4个数）</div>
+                <div class="match-item" data-id="L4">第4轮（3个数）</div>
+                <div class="match-item" data-id="L5">第5轮（2个数）</div>
+            </div>
+            <div class="match-col" id="colRight">
+                <div class="match-item" data-id="R1">1次</div>
+                <div class="match-item" data-id="R2">2次</div>
+                <div class="match-item" data-id="R3">3次</div>
+                <div class="match-item" data-id="R4">4次</div>
+                <div class="match-item" data-id="R5">5次</div>
+            </div>
+        </div>
+        
+        <div class="controls hidden" id="p3Next">
+            <button class="btn btn-next" onclick="np()">🎉 前往迁移应用</button>
+        </div>
+    </div>
+
+    <div id="p4" class="card hidden">
+        <div class="hint-box">🏅 运动会短跑成绩：11.5, 10.8, 12.1, 11.2, 10.5。一共5个数。</div>
+        
+        <div class="quiz-box">
+            <div class="quiz-title">1. 5位选手的成绩进行冒泡排序，一共需要进行几轮？</div>
+            <div class="quiz-options">
+                <div class="quiz-opt" onclick="sq2(1, this, false)">A. 3轮</div>
+                <div class="quiz-opt" onclick="sq2(1, this, true)">B. 4轮 (n个数需要n-1轮)</div>
+                <div class="quiz-opt" onclick="sq2(1, this, false)">C. 5轮</div>
+            </div>
+        </div>
+        <div class="quiz-box">
+            <div class="quiz-title">2. 第一轮需要比较几次？</div>
+            <div class="quiz-options">
+                <div class="quiz-opt" onclick="sq2(2, this, false)">A. 2次</div>
+                <div class="quiz-opt" onclick="sq2(2, this, false)">B. 3次</div>
+                <div class="quiz-opt" onclick="sq2(2, this, true)">C. 4次 (5-1=4次)</div>
+            </div>
+        </div>
+        <div class="quiz-box">
+            <div class="quiz-title">3. 第二轮比较的范围是几个数？</div>
+            <div class="quiz-options">
+                <div class="quiz-opt" onclick="sq2(3, this, false)">A. 5个</div>
+                <div class="quiz-opt" onclick="sq2(3, this, true)">B. 4个 (最大的已归位)</div>
+                <div class="quiz-opt" onclick="sq2(3, this, false)">C. 3个</div>
+            </div>
+        </div>
+        <div class="quiz-box">
+            <div class="quiz-title">4. 第三轮需要比较几次？</div>
+            <div class="quiz-options">
+                <div class="quiz-opt" onclick="sq2(4, this, false)">A. 1次</div>
+                <div class="quiz-opt" onclick="sq2(4, this, true)">B. 2次 (剩3个数)</div>
+                <div class="quiz-opt" onclick="sq2(4, this, false)">C. 3次</div>
+            </div>
+        </div>
+
+        <div class="controls hidden" id="finalAward">
+            <div style="text-align:center;">
+                <h2 style="color:#43A047; font-size: 28px;">🎉 恭喜你完成了活动2！</h2>
+                <p style="font-size: 18px;">每一轮比较完成后，最大的数会“归位”。<br>归位的数不再参与下一轮比较，范围缩小1个位置。<br>n个数需要 n-1 轮才能完成排序。</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+
+let cp = 1;
+let phase1State = 0; // 0:找9, 1:第二轮(5,7,3,6,8), 2:第三轮(5,3,6,7), 3:填表
+let arr = [5, 7, 3, 6, 8, 9];
+let cIdx = 0;
+let endIdx = 4; // 第一轮结束后范围0-4
+
+function st(msg, bg) {
+    let tb = document.getElementById('toast');
+    tb.innerHTML = msg; tb.style.background = bg || '#43A047'; tb.style.display = 'block';
+    tb.classList.remove('animate-shake', 'animate-fade'); void tb.offsetWidth;
+    tb.classList.add(bg === '#E53935' ? 'animate-shake' : 'animate-fade');
+    setTimeout(() => { tb.style.display = 'none'; }, 2000);
+}
+
+function rb() {
+    let con = document.getElementById('bubbleCon');
+    con.innerHTML = '';
+    for(let i=0; i<arr.length; i++) {
+        let b = document.createElement('div');
+        b.className = 'bubble';
+        if(i > endIdx) b.classList.add('done');
+        if(phase1State === 0 && i === 5) b.onclick = () => hd();
+        if(phase1State > 0 && phase1State < 3 && (i === cIdx || i === cIdx+1)) b.classList.add('active');
+        b.innerText = arr[i];
+        con.appendChild(b);
+    }
+}
+
+function uh() {
+    let hb = document.getElementById('hintBox');
+    let y = document.getElementById('btnYes'), n = document.getElementById('btnNo');
+    if(phase1State === 0) {
+        hb.innerText = '👀 第一轮完成后，最大数9已经归位。点击不需要再排序的数字！';
+        y.classList.add('hidden'); n.classList.add('hidden');
+    } else if(phase1State === 1 || phase1State === 2) {
+        hb.innerText = `🎯 比较 ${arr[cIdx]} 和 ${arr[cIdx+1]}，需要交换吗？`;
+        y.classList.remove('hidden'); n.classList.remove('hidden');
+    } else if(phase1State === 3) {
+        hb.innerText = '📊 规律发现：看看每轮比较了多少次？请填表。';
+        y.classList.add('hidden'); n.classList.add('hidden');
+        document.getElementById('tableSec').classList.remove('hidden');
+    }
+}
+
+function hd() {
+    if(phase1State !== 0) return;
+    li('click_done_num', '9', true);
+    st('正确！已归位的9不需要再参与比较，战场缩小到前5个位置');
+    phase1State = 1; cIdx = 0; endIdx = 4;
+    rb(); uh();
+}
+
+function chk(isEx) {
+    let v1 = arr[cIdx], v2 = arr[cIdx+1];
+    let needEx = v1 > v2;
+    if(isEx === needEx) {
+        st('回答正确！');
+        if(needEx) { let t = arr[cIdx]; arr[cIdx] = arr[cIdx+1]; arr[cIdx+1] = t; }
+        cIdx++;
+        if(cIdx >= endIdx) {
+            endIdx--; cIdx = 0;
+            if(endIdx === 3) phase1State = 2; // 进入第三轮
+            else if(endIdx === 2) phase1State = 3; // 进入填表
+        }
+        rb(); uh();
+    } else {
+        st(needEx ? '应该交换哦！' : '不需要交换！', '#E53935');
+    }
+}
+
+function cc() {
+    let v2 = document.getElementById('ts2').value, v3 = document.getElementById('ts3').value;
+    let v4 = document.getElementById('ts4').value, v5 = document.getElementById('ts5').value;
+    if(v2 == '4' && v3 == '3' && v4 == '2' && v5 == '1') {
+        st('填写正确！比较次数逐轮递减。');
+        document.getElementById('nextBtnBox').classList.remove('hidden');
+        document.getElementById('tab2').classList.remove('disabled');
+    }
+}
+
+function np() { if(cp < 4) sp(cp + 1); }
+
+function sp(p) {
+    if(document.getElementById(`tab${p}`).classList.contains('disabled')) return;
+    li('switch_phase', p, null);
+    for(let i=1; i<=4; i++) {
+        document.getElementById(`p${i}`).classList.add('hidden');
+        document.getElementById(`tab${i}`).classList.remove('active');
+    }
+    document.getElementById(`p${p}`).classList.remove('hidden');
+    document.getElementById(`tab${p}`).classList.add('active');
+    cp = p;
+    if(p === 3) initMatch();
+}
+
+let qa = [0,0,0,0,0];
+function sq(id, el, isC) {
+    let p = el.parentElement;
+    Array.from(p.children).forEach(c => c.classList.remove('selected', 'correct', 'wrong'));
+    el.classList.add('selected');
+    if(isC) {
+        el.classList.add('correct'); st('回答正确！'); qa[id] = 1;
+        if(qa[1] && qa[2] && qa[3] && qa[4]) {
+            document.getElementById('p2Next').classList.remove('hidden');
+            document.getElementById('tab3').classList.remove('disabled');
+        }
+    } else {
+        el.classList.add('wrong'); st('回答错误！', '#E53935');
+    }
+}
+
+let selL = null, selR = null, matches = 0;
+const ansMap = {'L1':'R5', 'L2':'R4', 'L3':'R3', 'L4':'R2', 'L5':'R1'};
+function initMatch() {
+    document.querySelectorAll('.match-item').forEach(el => {
+        el.onclick = function() {
+            if(this.classList.contains('matched')) return;
+            if(this.parentElement.id === 'colLeft') {
+                if(selL) selL.classList.remove('selected');
+                selL = this; selL.classList.add('selected');
+            } else {
+                if(selR) selR.classList.remove('selected');
+                selR = this; selR.classList.add('selected');
+            }
+            if(selL && selR) chkMatch();
+        }
+    });
+}
+function chkMatch() {
+    if(ansMap[selL.dataset.id] === selR.dataset.id) {
+        selL.classList.add('matched'); selR.classList.add('matched');
+        selL.classList.remove('selected'); selR.classList.remove('selected');
+        drawL(selL, selR); st('匹配成功！'); matches++;
+        if(matches === 5) {
+            document.getElementById('p3Next').classList.remove('hidden');
+            document.getElementById('tab4').classList.remove('disabled');
+        }
+    } else {
+        selL.classList.remove('selected'); selR.classList.remove('selected');
+        st('连线错误，请重试！', '#E53935');
+    }
+    selL = null; selR = null;
+}
+function drawL(el1, el2) {
+    let svg = document.getElementById('lines');
+    let r1 = el1.getBoundingClientRect(), r2 = el2.getBoundingClientRect();
+    let sr = svg.getBoundingClientRect();
+    let l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    l.setAttribute('x1', r1.right - sr.left); l.setAttribute('y1', r1.top + r1.height/2 - sr.top);
+    l.setAttribute('x2', r2.left - sr.left); l.setAttribute('y2', r2.top + r2.height/2 - sr.top);
+    svg.appendChild(l);
+}
+
+let q2a = [0,0,0,0,0];
+function sq2(id, el, isC) {
+    let p = el.parentElement;
+    Array.from(p.children).forEach(c => c.classList.remove('selected', 'correct', 'wrong'));
+    el.classList.add('selected');
+    if(isC) {
+        el.classList.add('correct'); st('回答正确！'); q2a[id] = 1;
+        if(q2a[1] && q2a[2] && q2a[3] && q2a[4]) {
+            document.getElementById('finalAward').classList.remove('hidden');
+            window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+        }
+    } else { el.classList.add('wrong'); st('回答错误！', '#E53935'); }
+}
+
+function collectPageData() {
+    return {
+        timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+        simulationData: {
+            activityType: 'bubble_sort_range',
+            status: !document.getElementById('finalAward').classList.contains('hidden') ? 'completed' : 'in_progress',
+            interactions: il
+        }
+    };
+}
+rb(); uh();
+</script>
+</body>
+</html>

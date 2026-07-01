@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2 结构学习1 生命裁判所·掌握演化规则</title>
+<style>
+body { background: linear-gradient(135deg, #F3E5F5, #E1BEE7); min-height: 100vh; font-family: 'PingFang SC', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(124,77,255,0.3); margin-bottom: 20px; }
+.header { text-align: center; margin-bottom: 30px; }
+.header h1 { color: #6200EA; margin: 0 0 10px 0; font-size: 28px; }
+.header p { color: #7C4DFF; margin: 0; }
+.phase-tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.phase-tab { padding: 10px 20px; border-radius: 20px; font-weight: bold; background: #eee; color: #888; cursor: pointer; transition: 0.3s; border: 2px solid transparent; }
+.phase-tab.active { background: #7C4DFF; color: #fff; border-color: #6200EA; }
+.phase-tab.completed { background: #E8F5E9; color: #2E7D32; border-color: #4CAF50; }
+.phase-content { display: none; animation: fadeIn 0.5s; }
+.phase-content.active { display: block; }
+.btn-primary { display: inline-block; padding: 12px 28px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #7C4DFF, #6200EA); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(124,77,255,0.35); }
+.hint-box { background: #F3E5F5; border-left: 4px solid #7C4DFF; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-weight: bold; color: #6200EA; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; background: rgba(0,0,0,0.8); }
+.toast.success { background: #4CAF50; }
+.toast.error { background: #F44336; }
+.pulse { animation: pulse 2s infinite; }
+.grid-container { max-width: 1000px; margin: 0 auto; }
+.flex-between { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+.mb-20 { margin-bottom: 20px; }
+
+/* 规则展示与裁判区 */
+.rule-panel { flex: 1; min-width: 280px; background: #FAFAFA; border: 2px dashed #7C4DFF; border-radius: 16px; padding: 20px; }
+.rule-card { background: #fff; padding: 10px; border-radius: 8px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+.judge-panel { flex: 1; min-width: 300px; display: flex; flex-direction: column; align-items: center; }
+
+.court-grid { display: grid; grid-template-columns: repeat(3, 70px); gap: 10px; justify-content: center; margin: 20px 0; background: #E1BEE7; padding: 15px; border-radius: 16px; }
+.court-cell { width: 70px; height: 70px; background: #fff; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 32px; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+.court-cell.neighbor:hover { transform: scale(1.05); background: #f0f0f0; }
+.court-cell.on { background: #81C784; box-shadow: 0 0 15px rgba(129,199,132,0.6); }
+.court-cell.center { border: 4px solid #FFC107; cursor: default; }
+.court-cell.center.clickable { cursor: pointer; }
+
+.result-box { background: #333; color: #fff; padding: 15px 30px; border-radius: 12px; font-size: 18px; font-weight: bold; margin-top: 15px; text-align: center; min-width: 200px; }
+.result-box span { color: #FFC107; font-size: 24px; }
+
+.round-indicator { display: flex; gap: 8px; justify-content: center; margin-bottom: 15px; }
+.round-dot { width: 12px; height: 12px; border-radius: 50%; background: #ccc; }
+.round-dot.active { background: #7C4DFF; }
+.round-dot.completed { background: #4CAF50; }
+
+/* 题目选项 */
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { border-color: #7C4DFF; background: #F3E5F5; }
+.quiz-opt.selected { border-color: #6200EA; background: #6200EA; color: white; }
+.quiz-opt.correct { background: #4CAF50 !important; color: white !important; border-color: #4CAF50 !important; }
+.quiz-opt.wrong { background: #F44336 !important; color: white !important; border-color: #F44336 !important; }
+
+/* 纠错表 */
+.fix-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+.fix-table th, .fix-table td { padding: 12px; border: 1px solid #ddd; text-align: center; }
+.fix-table th { background: #F3E5F5; color: #6200EA; }
+.btn-fix { padding: 6px 12px; border:none; background:#FF9800; color:white; border-radius:6px; cursor:pointer; font-weight:bold; }
+.btn-fix:hover { background:#F57C00; }
+.btn-fix.fixed { background:#4CAF50; pointer-events:none; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(124,77,255,0.4); } 50% { box-shadow: 0 0 0 10px rgba(124,77,255,0); } }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div class="grid-container">
+    <div class="header">
+        <h1>⚖️ 生命裁判所·掌握演化规则</h1>
+        <p>判断每个灯泡在下一代的命运：是继续点亮、熄灭，还是被点亮？</p>
+    </div>
+
+    <nav class="phase-tabs">
+        <div class="phase-tab active" data-phase="1">阶段一：动手探索</div>
+        <div class="phase-tab" data-phase="2">阶段二：发现规律</div>
+        <div class="phase-tab" data-phase="3">阶段三：归纳验证</div>
+        <div class="phase-tab" data-phase="4">阶段四：迁移应用</div>
+    </nav>
+
+    <!-- 阶段1 -->
+    <div id="phase1" class="phase-content active card">
+        <div class="hint-box" id="p1-hint">💬 第1轮：每个灯泡都有邻居——周围8个格子。点击周围格子改变状态，看看计数器！</div>
+        <div class="round-indicator" id="p1-rounds">
+            <div class="round-dot active"></div><div class="round-dot"></div><div class="round-dot"></div><div class="round-dot"></div>
+        </div>
+
+        <div class="flex-between">
+            <div class="rule-panel">
+                <h3 style="margin-top:0; color:#6200EA;">📜 裁判规则手册</h3>
+                <div class="rule-card">
+                    <b>规则1（生存）：</b><br>
+                    <span style="color:#2E7D32;">点亮</span>的灯泡，周围有 <b>2或3个</b> 亮邻居 → 继续亮。<br>
+                    否则 → 熄灭。
+                </div>
+                <div class="rule-card">
+                    <b>规则2（诞生）：</b><br>
+                    <span style="color:#757575;">熄灭</span>的灯泡，周围 <b>恰好3个</b> 亮邻居 → 被点亮。<br>
+                    否则 → 保持熄灭。
+                </div>
+            </div>
+            <div class="judge-panel">
+                <div style="font-weight:bold; font-size:18px;">🔢 亮着的邻居数：<span id="neighbor-count" style="color:#6200EA; font-size:24px;">0</span> 个</div>
+                <div class="court-grid" id="courtGrid">
+                    <!-- JS 生成 3x3 -->
+                </div>
+                <div class="result-box">判决结果：<br><span id="judge-result">等待判决...</span></div>
+            </div>
+        </div>
+
+        <div class="text-center mt-20" id="challenge-opts" style="display:none;">
+            <p style="font-weight:bold;">根据当前情况，你预测结果是？</p>
+            <div class="quiz-option-group" style="justify-content:center;">
+                <div class="quiz-opt" onclick="checkChallenge('继续点亮')">继续点亮</div>
+                <div class="quiz-opt" onclick="checkChallenge('熄灭')">熄灭</div>
+                <div class="quiz-opt" onclick="checkChallenge('被点亮')">被点亮</div>
+                <div class="quiz-opt" onclick="checkChallenge('保持熄灭')">保持熄灭</div>
+            </div>
+        </div>
+
+        <div class="text-center mt-20">
+            <button class="btn-primary hidden" id="p1-next-btn">✅ 完成本轮</button>
+            <button class="btn-primary hidden" id="p1-finish-btn">前往阶段二 ➡️</button>
+        </div>
+    </div>
+
+    <!-- 阶段2 -->
+    <div id="phase2" class="phase-content card">
+        <div class="hint-box">💬 根据裁判所的经验，补全演化规则！</div>
+        
+        <div class="mb-20">
+            <p>1. 规则1（生存）：一个点亮的灯泡周围有 <b style="color:#6200EA">___或___</b> 个点亮的灯泡，就会继续点亮。</p>
+            <div class="quiz-option-group" data-correct="A">
+                <div class="quiz-opt" data-val="A">2个或3个</div>
+                <div class="quiz-opt" data-val="B">3个或4个</div>
+                <div class="quiz-opt" data-val="C">1个或2个</div>
+            </div>
+        </div>
+
+        <div class="mb-20">
+            <p>2. 规则2（诞生）：一个熄灭的灯泡周围 <b style="color:#6200EA">____</b> 有3个点亮的灯泡，才会被点亮。</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">少于</div>
+                <div class="quiz-opt" data-val="B">刚好 (恰好)</div>
+                <div class="quiz-opt" data-val="C">多于</div>
+            </div>
+        </div>
+
+        <div class="mb-20">
+            <p>3. 一个<b>熄灭</b>的灯泡周围有<b>4个</b>亮着的邻居，它会____。</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">被点亮</div>
+                <div class="quiz-opt" data-val="B">保持熄灭</div>
+            </div>
+        </div>
+
+        <div class="hint-box hidden" id="p2-summary" style="background:#E8F5E9; color:#2E7D32; border-color:#4CAF50;">
+            💡 <b>记忆口诀</b>：<br>
+            - 亮灯泡：2或3个邻居→活；太少太多→死<br>
+            - 灭灯泡：刚好3个邻居→生；否则→保持
+        </div>
+
+        <div class="text-center mt-20">
+            <button class="btn-primary hidden" id="p2-next-btn">前往阶段三 ➡️</button>
+        </div>
+    </div>
+
+    <!-- 阶段3 -->
+    <div id="phase3" class="phase-content card">
+        <div class="hint-box">💬 纠错找茬：下面裁判记录中有些判决是错误的，请点击【🔧修正】并选择正确结果！</div>
+        
+        <table class="fix-table">
+            <tr><th>中心状态</th><th>亮邻居数</th><th>原判决</th><th>操作</th></tr>
+            <tr><td>点亮 💡</td><td>2个</td><td>继续点亮</td><td><span style="color:#4CAF50;font-weight:bold;">✅ 正确</span></td></tr>
+            <tr id="fix-row-1"><td>点亮 💡</td><td>4个</td><td style="color:#F44336;text-decoration:line-through;">继续点亮</td>
+                <td><button class="btn-fix" onclick="doFix(1, '熄灭')">🔧 修正</button></td></tr>
+            <tr><td>点亮 💡</td><td>1个</td><td>熄灭</td><td><span style="color:#4CAF50;font-weight:bold;">✅ 正确</span></td></tr>
+            <tr id="fix-row-2"><td>熄灭 🌙</td><td>3个</td><td style="color:#F44336;text-decoration:line-through;">保持熄灭</td>
+                <td><button class="btn-fix" onclick="doFix(2, '被点亮')">🔧 修正</button></td></tr>
+            <tr><td>熄灭 🌙</td><td>2个</td><td>保持熄灭</td><td><span style="color:#4CAF50;font-weight:bold;">✅ 正确</span></td></tr>
+            <tr id="fix-row-3"><td>熄灭 🌙</td><td>5个</td><td style="color:#F44336;text-decoration:line-through;">被点亮</td>
+                <td><button class="btn-fix" onclick="doFix(3, '保持熄灭')">🔧 修正</button></td></tr>
+        </table>
+        
+        <div id="fix-options" class="hidden text-center mb-20" style="background:#f9f9f9; padding:15px; border-radius:8px;">
+            <p style="margin-top:0;font-weight:bold;">请为第 <span id="current-fix-id"></span> 项选择正确判决：</p>
+            <div class="quiz-option-group" style="justify-content:center;">
+                <div class="quiz-opt" onclick="submitFix('继续点亮')">继续点亮</div>
+                <div class="quiz-opt" onclick="submitFix('熄灭')">熄灭</div>
+                <div class="quiz-opt" onclick="submitFix('被点亮')">被点亮</div>
+                <div class="quiz-opt" onclick="submitFix('保持熄灭')">保持熄灭</div>
+            </div>
+        </div>
+
+        <div class="text-center mt-20">
+            <button class="btn-primary hidden" id="p3-next-btn">前往阶段四 ➡️</button>
+        </div>
+    </div>
+
+    <!-- 阶段4 -->
+    <div id="phase4" class="phase-content card">
+        <div class="hint-box">💬 运用裁判规则解决新场景的问题！</div>
+        <div style="background: #F3F4F6; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+            🏡 <b>熊猫乐园的新规则</b>：引入了一套“活跃规则”，和生命游戏的规则一模一样！<br>
+            想象一只中心熊猫，和它周围的8个邻居。
+        </div>
+
+        <div class="mb-20">
+            <p>1. 中心熊猫当前是安静状态😴，周围有4只活跃的熊猫。根据规则，它会怎样？</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">A. 变成活跃</div><div class="quiz-opt" data-val="B">B. 保持安静</div>
+            </div>
+        </div>
+        <div class="mb-20">
+            <p>2. 如果中心熊猫是活跃状态🐼，周围有3只活跃的熊猫，它会怎样？</p>
+            <div class="quiz-option-group" data-correct="A">
+                <div class="quiz-opt" data-val="A">A. 保持活跃</div><div class="quiz-opt" data-val="B">B. 变成安静</div>
+            </div>
+        </div>
+        <div class="mb-20">
+            <p>3. 如果中心熊猫是活跃状态🐼，周围只有1只活跃的熊猫，它会怎样？</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">A. 保持活跃</div><div class="quiz-opt" data-val="B">B. 变成安静</div>
+            </div>
+        </div>
+
+        <div class="text-center mt-20">
+            <button class="btn-primary hidden" id="p4-finish-btn">🎉 完成挑战</button>
+        </div>
+        <div id="finalAward" class="hidden mt-20 text-center" style="background:#F3E5F5; padding:20px; border-radius:12px; border:2px solid #7C4DFF;">
+            <h2 style="color:#6200EA; margin-top:0;">🎉 恭喜你成为了合格的“生命裁判官”！</h2>
+            <p style="margin-bottom:0; text-align:left;">📚 <b>本关要点</b>：<br>1. 点亮灯泡看【2和3】<br>2. 熄灭灯泡看【刚好3】</p>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+let cp = 1, cr = 1;
+let neighbors = [0,0,0,0,0,0,0,0];
+let centerState = 1; // 1亮 0灭
+let challengeCorrects = 0;
+let fixStates = {1:false, 2:false, 3:false};
+let currentFixing = 0, currentFixAns = '';
+let phaseState = {p2:0, p4:0};
+
+function showToast(msg, type='success') {
+    let t = document.getElementById('toast');
+    t.textContent = msg; t.className = `toast ${type}`;
+    t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2500);
+}
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now()-ast)/1000), action: a, target: t, value: v }); }
+function shakeEl(el) { el.style.animation = 'none'; el.offsetHeight; el.style.animation = 'shake 0.4s'; }
+
+function goPhase(p) {
+    if(p>cp) { let pt = document.querySelector(`.phase-tab[data-phase="${cp}"]`); if(pt) pt.classList.add('completed'); }
+    cp = p;
+    document.querySelectorAll('.phase-content').forEach(e => e.classList.remove('active'));
+    document.querySelectorAll('.phase-tab').forEach(e => { e.classList.remove('active'); if(e.dataset.phase==p) e.classList.add('active'); });
+    document.getElementById(`phase${p}`).classList.add('active');
+    li('change_phase', `phase_${p}`, '');
+}
+
+// 渲染 3x3
+function renderCourt() {
+    let cg = document.getElementById('courtGrid');
+    cg.innerHTML = '';
+    let nIdx = 0;
+    for(let i=0; i<9; i++) {
+        let cell = document.createElement('div');
+        if(i === 4) {
+            cell.className = centerState ? 'court-cell center on' : 'court-cell center';
+            cell.textContent = centerState ? '💡' : '🌙';
+            if(cr === 4) {
+                cell.classList.add('clickable');
+                cell.onclick = () => { centerState = 1 - centerState; renderCourt(); calcJudge(); };
+            }
+        } else {
+            let currN = nIdx;
+            cell.className = neighbors[currN] ? 'court-cell neighbor on' : 'court-cell neighbor';
+            cell.textContent = neighbors[currN] ? '💡' : '🌙';
+            cell.onclick = () => {
+                neighbors[currN] = 1 - neighbors[currN];
+                renderCourt();
+                calcJudge();
+                if(cr === 1 && neighbors.filter(x=>x).length >= 3) {
+                    document.getElementById('p1-next-btn').classList.remove('hidden');
+                    document.getElementById('p1-next-btn').classList.add('pulse');
+                }
+            };
+            nIdx++;
+        }
+        cg.appendChild(cell);
+    }
+}
+
+function calcJudge() {
+    let count = neighbors.filter(x=>x).length;
+    document.getElementById('neighbor-count').textContent = count;
+    let res = "";
+    if(centerState === 1) { res = (count === 2 || count === 3) ? "继续点亮" : "熄灭"; } 
+    else { res = (count === 3) ? "被点亮" : "保持熄灭"; }
+    
+    if(cr < 4) {
+        document.getElementById('judge-result').textContent = res;
+    } else {
+        document.getElementById('judge-result').textContent = "❓ 等待你的预测";
+        document.getElementById('judge-result').dataset.ans = res;
+    }
+
+    if(cr === 2) {
+        if([0,1,2,3,4,5].every(n => testedValues[n])) {
+            document.getElementById('p1-next-btn').classList.remove('hidden');
+            document.getElementById('p1-next-btn').classList.add('pulse');
+        } else {
+            testedValues[count] = true;
+        }
+    }
+    if(cr === 3) {
+        if([0,1,2,3,4,5].every(n => testedValues[n])) {
+            document.getElementById('p1-next-btn').classList.remove('hidden');
+            document.getElementById('p1-next-btn').classList.add('pulse');
+        } else {
+            testedValues[count] = true;
+        }
+    }
+}
+
+let testedValues = {};
+function updateRoundUI() {
+    document.querySelectorAll('#p1-rounds .round-dot').forEach((el,i) => {
+        el.className = 'round-dot';
+        if(i+1<cr) el.classList.add('completed');
+        else if(i+1===cr) el.classList.add('active');
+    });
+    let hints = [
+        "💬 第1轮：认识邻居。请点亮至少3个周围的邻居格子！",
+        "💬 第2轮：中心点亮💡。请尝试改变邻居数量(0到5个)，观察判决变化！",
+        "💬 第3轮：中心熄灭🌙。请尝试改变邻居数量(0到5个)，观察判决变化！",
+        "💬 第4轮：挑战赛！点击任意格子设置场景，并在下方选择你的预测！（需对3次）"
+    ];
+    document.getElementById('p1-hint').textContent = hints[cr-1];
+    document.getElementById('p1-next-btn').classList.add('hidden');
+    document.getElementById('p1-next-btn').classList.remove('pulse');
+    testedValues = {};
+    
+    if(cr === 2) { centerState = 1; neighbors.fill(0); renderCourt(); calcJudge(); }
+    if(cr === 3) { centerState = 0; neighbors.fill(0); renderCourt(); calcJudge(); }
+    if(cr === 4) {
+        document.getElementById('challenge-opts').style.display = 'block';
+        neighbors = [0,1,0,1,0,0,0,0]; // 随便初始一个
+        renderCourt(); calcJudge();
+    }
+}
+
+function checkChallenge(ans) {
+    let correct = document.getElementById('judge-result').dataset.ans;
+    if(ans === correct) {
+        showToast('预测正确！');
+        document.getElementById('judge-result').textContent = correct;
+        challengeCorrects++;
+        li('challenge', ans, 'correct');
+        if(challengeCorrects >= 3) {
+            document.getElementById('challenge-opts').style.display = 'none';
+            document.getElementById('p1-finish-btn').classList.remove('hidden');
+            document.getElementById('p1-finish-btn').classList.add('pulse');
+        } else {
+            setTimeout(()=>{
+                centerState = Math.random()>0.5?1:0;
+                for(let i=0;i<8;i++) neighbors[i] = Math.random()>0.5?1:0;
+                renderCourt(); calcJudge();
+            }, 1000);
+        }
+    } else {
+        showToast('预测错误，再检查下规则', 'error');
+        shakeEl(document.getElementById('challenge-opts'));
+        li('challenge', ans, 'wrong');
+    }
+}
+
+document.getElementById('p1-next-btn').onclick = () => { showToast(`第${cr}轮完成！`, 'success'); cr++; updateRoundUI(); li('round_complete', `round_${cr-1}`,''); };
+document.getElementById('p1-finish-btn').onclick = () => { goPhase(2); };
+
+// Phase 2
+document.querySelectorAll('#phase2 .quiz-option-group').forEach(grp => {
+    grp.querySelectorAll('.quiz-opt').forEach(opt => {
+        opt.onclick = () => {
+            if(opt.classList.contains('correct')) return;
+            grp.querySelectorAll('.quiz-opt').forEach(o=>o.classList.remove('selected','wrong'));
+            if(opt.dataset.val === grp.dataset.correct) {
+                opt.classList.add('correct'); showToast('正确！'); phaseState.p2++; li('quiz_ans',opt.innerText,'correct');
+                if(phaseState.p2 === 3) {
+                    document.getElementById('p2-summary').classList.remove('hidden');
+                    document.getElementById('p2-next-btn').classList.remove('hidden');
+                    document.getElementById('p2-next-btn').classList.add('pulse');
+                }
+            } else { opt.classList.add('wrong'); shakeEl(grp); showToast('再想想', 'error'); li('quiz_ans',opt.innerText,'wrong'); }
+        };
+    });
+});
+document.getElementById('p2-next-btn').onclick = () => goPhase(3);
+
+// Phase 3
+function doFix(id, correctAns) {
+    currentFixing = id; currentFixAns = correctAns;
+    document.getElementById('current-fix-id').textContent = id;
+    document.getElementById('fix-options').classList.remove('hidden');
+}
+function submitFix(ans) {
+    if(ans === currentFixAns) {
+        showToast('修正成功！');
+        document.getElementById('fix-options').classList.add('hidden');
+        let btn = document.querySelector(`#fix-row-${currentFixing} .btn-fix`);
+        btn.textContent = '✅ 已修正'; btn.classList.add('fixed');
+        fixStates[currentFixing] = true;
+        li('fix_err', currentFixing, 'correct');
+        if(Object.values(fixStates).every(x=>x)) {
+            document.getElementById('p3-next-btn').classList.remove('hidden');
+            document.getElementById('p3-next-btn').classList.add('pulse');
+        }
+    } else {
+        showToast('修正的答案不对哦', 'error');
+        shakeEl(document.getElementById('fix-options'));
+        li('fix_err', currentFixing, 'wrong');
+    }
+}
+document.getElementById('p3-next-btn').onclick = () => goPhase(4);
+
+// Phase 4
+document.querySelectorAll('#phase4 .quiz-option-group').forEach(grp => {
+    grp.querySelectorAll('.quiz-opt').forEach(opt => {
+        opt.onclick = () => {
+            if(opt.classList.contains('correct')) return;
+            grp.querySelectorAll('.quiz-opt').forEach(o=>o.classList.remove('selected','wrong'));
+            if(opt.dataset.val === grp.dataset.correct) {
+                opt.classList.add('correct'); showToast('正确！'); phaseState.p4++; li('final_quiz',opt.innerText,'correct');
+                if(phaseState.p4 === 3) {
+                    document.getElementById('p4-finish-btn').classList.remove('hidden');
+                    document.getElementById('p4-finish-btn').classList.add('pulse');
+                }
+            } else { opt.classList.add('wrong'); shakeEl(grp); showToast('再看看规则', 'error'); li('final_quiz',opt.innerText,'wrong'); }
+        };
+    });
+});
+document.getElementById('p4-finish-btn').onclick = () => {
+    document.getElementById('finalAward').classList.remove('hidden');
+    document.getElementById('p4-finish-btn').classList.add('hidden');
+    showToast('🎉 裁判所毕业！'); li('complete_all', '', '');
+};
+
+function collectPageData() {
+    let isDone = !document.getElementById('finalAward').classList.contains('hidden');
+    return {
+        timeSpentSeconds: Math.floor((Date.now() - ast)/1000),
+        simulationData: {
+            activityType: 'rule_judge', status: isDone ? 'completed' : 'in_progress', interactions: il,
+            finalState: { currentPhase: cp, currentRound: cr },
+            tasks: [{ taskName: '完成挑战赛', isPassed: cp>1 }, { taskName: '完成找茬', isPassed: cp>3 }, { taskName: '通过应用', isPassed: isDone }],
+            highlights: [{ label: '当前阶段', value: cp+'/4', type: 'info' }]
+        }
+    };
+}
+function rsd(d) {
+    if(!d) return; let s = d.simulationData?.finalState || d;
+    if(s.currentPhase) goPhase(s.currentPhase);
+    if(s.currentRound) { cr = s.currentRound; updateRoundUI(); }
+}
+window.addEventListener('message', e => {
+    if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+    if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+
+renderCourt(); updateRoundUI();
+</script>
+</body>
+</html>

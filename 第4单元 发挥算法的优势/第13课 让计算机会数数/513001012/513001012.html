@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动1：勤劳小助手 vs 闪电计算者</title>
+<style>
+:root {
+  --primary: #FF9800;
+  --primary-dark: #F57C00;
+  --primary-light: #FFF3E0;
+  --bg: #FFF8E1;
+}
+body {
+  background: linear-gradient(135deg, var(--bg), #FFFFFF);
+  min-height: 100vh;
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  margin: 0;
+  padding: 20px;
+  line-height: 1.6;
+  color: #333;
+}
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+.header h1 {
+  color: var(--primary-dark);
+  margin: 0 0 10px 0;
+}
+.tabs {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.tab {
+  padding: 12px 24px;
+  border-radius: 12px;
+  background: white;
+  color: #666;
+  font-weight: bold;
+  cursor: pointer;
+  border: 2px solid #EEE;
+  transition: all 0.3s;
+}
+.tab.active {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+.tab.locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: #F5F5F5;
+}
+.card {
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 20px;
+  padding: 30px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.05);
+  border: 1px solid rgba(0,0,0,0.05);
+  margin-bottom: 20px;
+  animation: fadeIn 0.5s ease;
+}
+.hidden { display: none !important; }
+.btn-primary {
+  display: inline-block;
+  padding: 12px 28px;
+  border-radius: 12px;
+  font-weight: bold;
+  font-size: 16px;
+  border: none;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white;
+  transition: all 0.3s;
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255, 152, 0, 0.3);
+}
+.btn-primary:disabled {
+  background: #CCC;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+.btn-secondary {
+  display: inline-block;
+  padding: 10px 24px;
+  border-radius: 12px;
+  font-weight: bold;
+  font-size: 16px;
+  cursor: pointer;
+  background: white;
+  color: var(--primary);
+  border: 2px solid var(--primary);
+  transition: all 0.3s;
+}
+.btn-secondary:hover { background: var(--primary-light); }
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 24px;
+  border-radius: 12px;
+  color: white;
+  font-weight: bold;
+  z-index: 1000;
+  display: none;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+.hint-box {
+  background: var(--primary-light);
+  border-left: 4px solid var(--primary);
+  padding: 15px;
+  border-radius: 0 12px 12px 0;
+  margin-bottom: 20px;
+  font-weight: bold;
+  color: var(--primary-dark);
+}
+.flex-center { display: flex; align-items: center; justify-content: center; gap: 15px; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+.log-box {
+  background: #282A36;
+  color: #50FA7B;
+  padding: 15px;
+  border-radius: 12px;
+  height: 200px;
+  overflow-y: auto;
+  font-family: monospace;
+  font-size: 14px;
+}
+.big-btn {
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  font-size: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #FF9800, #F44336);
+  color: white;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(244, 67, 54, 0.4);
+  transition: all 0.1s;
+}
+.big-btn:active { transform: scale(0.95); }
+.click-blank {
+  display: inline-block;
+  min-width: 80px;
+  height: 30px;
+  border-bottom: 2px dashed var(--primary);
+  color: var(--primary);
+  cursor: pointer;
+  text-align: center;
+  font-weight: bold;
+  padding: 0 10px;
+  position: relative;
+}
+.options-popup {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: white;
+  border: 1px solid #CCC;
+  border-radius: 8px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  display: flex;
+  flex-direction: column;
+  z-index: 10;
+  width: max-content;
+}
+.options-popup div {
+  padding: 8px 16px;
+  cursor: pointer;
+  color: #333;
+}
+.options-popup div:hover { background: var(--primary-light); color: var(--primary-dark); }
+.intruder-card {
+  padding: 20px;
+  border: 2px solid #EEE;
+  border-radius: 12px;
+  cursor: pointer;
+  text-align: center;
+  transition: 0.3s;
+  font-weight: bold;
+}
+.intruder-card:hover { border-color: var(--primary); }
+.quiz-card {
+  border: 1px solid #EEE;
+  border-radius: 12px;
+  padding: 15px;
+  margin-bottom: 15px;
+}
+.quiz-opt {
+  padding: 10px 15px;
+  border: 2px solid #EEE;
+  border-radius: 8px;
+  margin-top: 8px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+.quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+.quiz-opt.selected { background: var(--primary); color: white; border-color: var(--primary); }
+.quiz-opt.correct { background: #4CAF50 !important; color: white !important; border-color: #4CAF50 !important; }
+.quiz-opt.wrong { background: #F44336 !important; color: white !important; border-color: #F44336 !important; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,152,0,0.6); } 50% { box-shadow: 0 0 0 15px rgba(255,152,0,0); } }
+.shake { animation: shake 0.4s ease; }
+.pulse { animation: pulse 1.5s infinite; }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="container">
+  <div class="header">
+    <h1>活动1：勤劳小助手 vs 闪电计算者</h1>
+    <p>🤖 从手动重复到算法自动，感受计算力的飞跃！</p>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <div class="tab active" onclick="goPhase(0)" id="tab-0">阶段一：动手探索</div>
+    <div class="tab locked" onclick="goPhase(1)" id="tab-1">阶段二：发现规律</div>
+    <div class="tab locked" onclick="goPhase(2)" id="tab-2">阶段三：归纳验证</div>
+    <div class="tab locked" onclick="goPhase(3)" id="tab-3">阶段四：迁移应用</div>
+  </div>
+
+  <div class="hint-box" id="hintBox">💡 提示：点击下方的按钮，体验手动打印学号的过程。</div>
+
+  <div id="phase-0" class="card">
+    <div class="tabs" style="margin-bottom:20px; justify-content: flex-start;">
+      <button class="btn-secondary" id="btn-r1" onclick="switchRound(1)" style="background:var(--primary);color:white">第1轮：手动模式</button>
+      <button class="btn-secondary" id="btn-r2" onclick="switchRound(2)">第2轮：循环模式</button>
+    </div>
+    
+    <div id="round-1" class="grid-2">
+      <div class="flex-center" style="flex-direction: column;">
+        <div style="font-size:20px;font-weight:bold;">当前学号：<span id="currentNum">1</span>/50</div>
+        <button class="big-btn" id="manualBtn" onclick="doManual()">🖨️<br>打印</button>
+        <button class="btn-secondary hidden" id="skipBtn" onclick="skipManual()" style="margin-top:20px;">太累了，跳过体验 ⏭️</button>
+      </div>
+      <div class="log-box" id="log1">等待打印...</div>
+    </div>
+
+    <div id="round-2" class="grid-2 hidden">
+      <div class="flex-center" style="flex-direction: column;">
+        <button class="big-btn" id="loopBtn" onclick="doLoop()" style="background:linear-gradient(135deg, #2196F3, #3F51B5)">⚡<br>运行循环程序</button>
+      </div>
+      <div class="log-box" id="log2">准备就绪...</div>
+    </div>
+    <div style="text-align:right; margin-top:20px;">
+      <button class="btn-primary hidden" id="nextP0" onclick="goPhase(1)">进入下一阶段 ➡️</button>
+    </div>
+  </div>
+
+  <div id="phase-1" class="card hidden">
+    <h3>📊 性能对比分析</h3>
+    <table style="width:100%; border-collapse: collapse; text-align: left; margin-bottom: 20px;">
+      <tr style="background:var(--primary-light); border-bottom:2px solid var(--primary);">
+        <th style="padding:15px;">对比项目</th><th style="padding:15px;">勤劳小助手 (手动)</th><th style="padding:15px;">闪电计算者 (循环)</th>
+      </tr>
+      <tr style="border-bottom:1px solid #EEE;">
+        <td style="padding:15px;font-weight:bold;">完成时间</td>
+        <td style="padding:15px;">约 1-2 分钟</td>
+        <td style="padding:15px;"><span class="click-blank" id="b1" onclick="openPopup('b1', ['也是1-2分钟', '不到1秒'])">点击选择</span></td>
+      </tr>
+      <tr style="border-bottom:1px solid #EEE;">
+        <td style="padding:15px;font-weight:bold;">是否厌烦/出错</td>
+        <td style="padding:15px;"><span class="click-blank" id="b2" onclick="openPopup('b2', ['会', '不会'])">点击选择</span></td>
+        <td style="padding:15px;">不会</td>
+      </tr>
+    </table>
+    <div style="background:#F0F7FF; padding:20px; border-radius:12px;">
+      当需要重复做相同任务时，使用循环结构可以让计算机发挥 <span class="click-blank" id="b3" onclick="openPopup('b3', ['强大的算力', '漂亮的界面'])">点击选择</span> 优势，快速准确完成。
+    </div>
+    <div style="text-align:right; margin-top:20px;">
+      <button class="btn-primary hidden" id="nextP1" onclick="goPhase(2)">进入下一阶段 ➡️</button>
+    </div>
+  </div>
+
+  <div id="phase-2" class="card hidden">
+    <h3>🕵️ 找出不属于“计算机优势”的描述</h3>
+    <div class="grid-2">
+      <div class="intruder-card" onclick="checkIntruder(this, false)">A. 做重复任务速度非常快</div>
+      <div class="intruder-card" onclick="checkIntruder(this, false)">B. 做重复任务不会感到厌烦</div>
+      <div class="intruder-card" onclick="checkIntruder(this, true)">C. 做重复任务会像人一样容易出错</div>
+      <div class="intruder-card" onclick="checkIntruder(this, false)">D. 可以轻松地从1数到一亿</div>
+    </div>
+    <div style="text-align:right; margin-top:20px;">
+      <button class="btn-primary hidden" id="nextP2" onclick="goPhase(3)">进入下一阶段 ➡️</button>
+    </div>
+  </div>
+
+  <div id="phase-3" class="card hidden">
+    <h3>🏫 场景应用：广播站点歌台</h3>
+    <div id="quiz-container"></div>
+    <div id="finalAward" class="hidden" style="text-align:center; margin-top:30px; padding:20px; background:var(--primary-light); border-radius:12px;">
+      <h2>🎉 恭喜通关！</h2>
+      <p>遇到大量重复的任务，第一时间想到用循环！</p>
+    </div>
+  </div>
+</div>
+
+<script>
+let cp=0, cr=1, foundRounds=new Set(), ast=Date.now(), il=[], fails=0;
+let manualCount=0;
+let blanks = {b1:0, b2:0, b3:0};
+let qIndex=0;
+const quiz = [
+  {q:"想让播放器把歌单10首歌按顺序播一遍，选什么模式？", opts:["单曲循环","列表循环","随机播放"], a:1},
+  {q:"在这个“列表循环”模式中，循环的“条件”是什么？", opts:["歌曲总时长","用户想听哪首","歌单里还有没播放的歌"], a:2},
+  {q:"以下哪个生活例子，不适合使用循环结构？", opts:["打印全校2000人成绩单","判断巧克力豆是甜的还是辣的","找出10000张照片中的猫"], a:1}
+];
+
+function showToast(msg, isErr=false){
+  let t = document.getElementById('toast');
+  t.innerText = msg;
+  t.style.background = isErr ? '#F44336' : '#4CAF50';
+  t.style.display = 'block';
+  setTimeout(()=>t.style.display='none', 2000);
+}
+function updateHint(msg){ document.getElementById('hintBox').innerText = '💡 提示：' + msg; }
+function li(a, t, v){ il.push({timestamp: Math.floor((Date.now()-ast)/1000), action: a, target: t, value: v}); }
+
+function switchRound(r){
+  cr = r;
+  document.getElementById('round-1').classList.add('hidden');
+  document.getElementById('round-2').classList.add('hidden');
+  document.getElementById(`round-${r}`).classList.remove('hidden');
+  document.getElementById('btn-r1').style.background = r===1?'var(--primary)':'white';
+  document.getElementById('btn-r1').style.color = r===1?'white':'var(--primary)';
+  document.getElementById('btn-r2').style.background = r===2?'var(--primary)':'white';
+  document.getElementById('btn-r2').style.color = r===2?'white':'var(--primary)';
+  updateHint(r===1?"点击左侧大按钮，手动打印学号。":"点击闪电按钮，观察计算机的速度！");
+  li('switch_round', r, '');
+}
+
+function doManual(){
+  manualCount++;
+  document.getElementById('currentNum').innerText = manualCount+1 > 50 ? 50 : manualCount+1;
+  let log = document.getElementById('log1');
+  log.innerHTML += `<div>已打印学号: ${manualCount}</div>`;
+  log.scrollTop = log.scrollHeight;
+  li('click_manual', manualCount, '');
+  if(manualCount>=5 && !foundRounds.has(1)) {
+    document.getElementById('skipBtn').classList.remove('hidden');
+    showToast("手点太累了？可以跳过体验哦！");
+  }
+  if(manualCount>=50) completeR1();
+}
+
+function skipManual(){ completeR1(); }
+function completeR1(){
+  foundRounds.add(1);
+  showToast("完成手动模式体验！");
+  document.getElementById('manualBtn').disabled = true;
+  document.getElementById('skipBtn').classList.add('hidden');
+  checkP0();
+  switchRound(2);
+}
+
+function doLoop(){
+  document.getElementById('loopBtn').disabled = true;
+  let log = document.getElementById('log2');
+  log.innerHTML = '';
+  let i = 1;
+  let timer = setInterval(()=>{
+    log.innerHTML += `<div>[⚡ 高速] 已打印学号: ${i}</div>`;
+    log.scrollTop = log.scrollHeight;
+    i++;
+    if(i>50){
+      clearInterval(timer);
+      foundRounds.add(2);
+      showToast("不到1秒就完成了！");
+      li('run_loop', '', 'success');
+      checkP0();
+    }
+  }, 10);
+}
+
+function checkP0(){
+  if(foundRounds.has(1) && foundRounds.has(2)){
+    let btn = document.getElementById('nextP0');
+    btn.classList.remove('hidden');
+    btn.classList.add('pulse');
+    document.getElementById('tab-1').classList.remove('locked');
+    updateHint("恭喜发现两者的区别！请点击右下角进入下一阶段。");
+  }
+}
+
+function goPhase(p){
+  if(document.getElementById(`tab-${p}`).classList.contains('locked')) return;
+  document.querySelectorAll('.card').forEach(c=>c.classList.add('hidden'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(`phase-${p}`).classList.remove('hidden');
+  document.getElementById(`tab-${p}`).classList.add('active');
+  cp = p;
+  li('enter_phase', p, '');
+  if(p===1) updateHint("点击表格中的虚线空白处，选择正确的结论。");
+  if(p===2) updateHint("四个卡片中有一个描述是错的，把它找出来！");
+  if(p===3){ updateHint("运用所学知识，完成场景问答。"); renderQuiz(); }
+}
+
+let activeBlank = null;
+function openPopup(id, opts){
+  if(document.querySelector('.options-popup')) document.querySelector('.options-popup').remove();
+  activeBlank = id;
+  let pop = document.createElement('div');
+  pop.className = 'options-popup';
+  opts.forEach(o=>{
+    let d = document.createElement('div');
+    d.innerText = o;
+    d.onclick = (e)=>{ e.stopPropagation(); fillBlank(id, o); };
+    pop.appendChild(d);
+  });
+  document.getElementById(id).appendChild(pop);
+}
+
+document.addEventListener('click', (e)=>{
+  if(!e.target.classList.contains('click-blank') && document.querySelector('.options-popup')){
+    document.querySelector('.options-popup').remove();
+  }
+});
+
+function fillBlank(id, val){
+  document.getElementById(id).innerText = val;
+  blanks[id] = 1;
+  li('fill_blank', id, val);
+  if((id==='b1' && val.includes('不到')) || (id==='b2' && val==='会') || (id==='b3' && val.includes('算力'))){
+    showToast("选择正确！");
+  } else {
+    showToast("似乎不太对，再想想？", true);
+    blanks[id] = 0;
+    document.getElementById(id).innerText = '点击选择';
+  }
+  if(blanks.b1 && blanks.b2 && blanks.b3){
+    let btn = document.getElementById('nextP1');
+    btn.classList.remove('hidden');
+    btn.classList.add('pulse');
+    document.getElementById('tab-2').classList.remove('locked');
+    updateHint("全部填写正确！请进入下一阶段。");
+  }
+}
+
+function checkIntruder(el, isCorrect){
+  li('click_intruder', el.innerText.substring(0,1), isCorrect);
+  if(isCorrect){
+    el.style.borderColor = '#4CAF50';
+    el.style.background = '#E8F5E9';
+    el.innerHTML += ' ✅';
+    showToast("找对了！人容易出错，但计算机很稳定。");
+    let btn = document.getElementById('nextP2');
+    btn.classList.remove('hidden');
+    btn.classList.add('pulse');
+    document.getElementById('tab-3').classList.remove('locked');
+    updateHint("验证成功！请进入最终挑战。");
+  } else {
+    el.classList.add('shake');
+    setTimeout(()=>el.classList.remove('shake'), 400);
+    fails++;
+    showToast("再想想，这个确实是计算机的优势哦", true);
+    if(fails>=3) updateHint("仔细看C选项，计算机真的容易出错吗？");
+  }
+}
+
+function renderQuiz(){
+  if(qIndex >= quiz.length) return;
+  let q = quiz[qIndex];
+  let html = `<div class="quiz-card" id="qc-${qIndex}"><h4>${qIndex+1}. ${q.q}</h4>`;
+  q.opts.forEach((o, i)=>{
+    html += `<div class="quiz-opt" onclick="ansQuiz(${i}, ${q.a}, this)">${['A','B','C'][i]}. ${o}</div>`;
+  });
+  html += `</div>`;
+  document.getElementById('quiz-container').innerHTML += html;
+}
+
+function ansQuiz(sel, ans, el){
+  if(el.parentElement.classList.contains('done')) return;
+  li('answer_quiz', qIndex, sel===ans);
+  if(sel === ans){
+    el.classList.add('correct');
+    el.parentElement.classList.add('done');
+    showToast("回答正确！");
+    qIndex++;
+    if(qIndex < quiz.length) renderQuiz();
+    else document.getElementById('finalAward').classList.remove('hidden');
+  } else {
+    el.classList.add('wrong');
+    el.classList.add('shake');
+    setTimeout(()=>el.classList.remove('shake'),400);
+    showToast("不对哦，再试一次", true);
+  }
+}
+
+function collectPageData(){
+  return {
+    timeSpentSeconds: Math.floor((Date.now()-ast)/1000),
+    simulationData: {
+      activityType: 'concept_intro',
+      status: document.getElementById('finalAward').classList.contains('hidden') ? 'in_progress' : 'completed',
+      interactions: il,
+      finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds), qIndex: qIndex }
+    }
+  };
+}
+function rsd(d){
+  if(!d) return; let s = d.simulationData?.finalState || d;
+  if(s.currentPhase) goPhase(s.currentPhase);
+}
+window.addEventListener('message', e => {
+  if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML}, '*');
+  if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

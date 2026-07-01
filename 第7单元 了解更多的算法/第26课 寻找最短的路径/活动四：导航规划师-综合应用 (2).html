@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>导航规划师：综合应用</title>
+<style>
+  :root { --primary: #9B59B6; --primary-light: #F4ECF7; --primary-dark: #8E44AD; --bg: #fdfaf6; --text: #333; }
+  body { background: linear-gradient(135deg, var(--bg), #E8DAEF); min-height: 100vh; font-family: 'PingFang SC', sans-serif; margin: 0; padding: 20px; color: var(--text); line-height: 1.6; user-select: none; }
+  .container { max-width: 1000px; margin: 0 auto; }
+  .card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(155,89,182,0.1); border: 1px solid rgba(155,89,182,0.2); margin-bottom: 20px; }
+  
+  .header { text-align: center; margin-bottom: 30px; }
+  .header h1 { color: var(--primary-dark); font-size: 28px; margin: 0 0 10px 0; }
+  .tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .tab { padding: 10px 20px; border-radius: 20px; background: #eee; color: #888; font-weight: bold; cursor: pointer; transition: 0.3s; border: 2px solid transparent; }
+  .tab.active { background: var(--primary-light); color: var(--primary-dark); border-color: var(--primary); }
+  .tab.completed { background: #E8F5E9; color: #2E7D32; border-color: #4CAF50; }
+  
+  .hint-box { background: var(--primary-light); border-left: 4px solid var(--primary); padding: 12px 20px; border-radius: 0 12px 12px 0; font-weight: bold; margin-bottom: 20px; }
+  .phase { display: none; animation: fadeIn 0.5s; }
+  .phase.active { display: block; }
+  .btn-primary { display: inline-block; padding: 12px 28px; border-radius: 14px; font-weight: bold; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; transition: all 0.3s; }
+  .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(155,89,182,0.4); }
+
+  /* Map Styles */
+  .map-container { position: relative; width: 450px; height: 450px; margin: 0 auto 30px; background: #fafafa; border-radius: 16px; border: 2px dashed #ddd; }
+  .map-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+  .edge { stroke: #eee; stroke-width: 6; transition: 0.5s;}
+  .edge.highlight { stroke: var(--primary); stroke-width: 8; animation: pulsePath 1.5s infinite alternate; }
+  .edge-label { fill: #888; font-size: 14px; font-weight: bold; }
+  
+  .node { position: absolute; width: 46px; height: 46px; background: white; border: 3px solid #ccc; border-radius: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; font-size: 20px; z-index: 10; font-weight:bold;}
+  .node.done { border-color: var(--primary); background: var(--primary-light); }
+  .node.clickable { cursor: pointer; animation: pulseBtn 2s infinite; border-color: #f39c12; }
+  
+  .app-card { background: #f9f9f9; border: 2px solid #ddd; border-radius: 12px; padding: 15px; text-align: center; cursor: pointer; transition: 0.3s; font-weight:bold;}
+  .app-card:hover { transform: translateY(-5px); border-color: var(--primary); color: var(--primary-dark);}
+  
+  /* Drag & Drop Categories */
+  .category-container { display: flex; gap: 20px; justify-content: space-between; margin-bottom: 20px; }
+  .category-box { flex: 1; border: 2px dashed #bbb; border-radius: 12px; padding: 15px; min-height: 120px; background: #fafafa; }
+  .category-title { text-align: center; font-weight: bold; margin-bottom: 10px; color: #555; }
+  .drag-item { background: white; border: 2px solid var(--primary); border-radius: 8px; padding: 8px; margin-bottom: 8px; cursor: grab; font-size: 14px; text-align: center; font-weight:bold; box-shadow: 0 2px 5px rgba(0,0,0,0.05);}
+  
+  /* Range Slider */
+  .slider-container { margin: 30px 0; text-align: center; }
+  input[type=range] { width: 80%; margin: 20px 0; accent-color: var(--primary); }
+  .slider-val { font-size: 24px; font-weight: bold; color: #F44336; }
+
+  /* Quiz */
+  .quiz-opt { padding: 10px 15px; border: 2px solid #ddd; border-radius: 10px; cursor: pointer; margin-bottom:8px; font-weight:bold;}
+  .quiz-opt.correct { border-color: #4CAF50; background: #4CAF50; color: white !important; }
+  .quiz-opt.wrong { border-color: #F44336; background: #F44336; color: white !important; }
+
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 12px 24px; border-radius: 30px; font-size: 16px; z-index: 9999; display: none; font-weight: bold; }
+  .hidden { display: none !important; }
+  .flex-center { display: flex; justify-content: center; gap: 15px; margin-top: 20px;}
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  @keyframes pulseBtn { 0% { box-shadow: 0 0 0 0 rgba(243, 156, 18, 0.6); } 70% { box-shadow: 0 0 0 15px rgba(0,0,0,0); } }
+  @keyframes pulsePath { from { stroke-width: 6; } to { stroke-width: 10; stroke: #ff7675; } }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast">提示信息</div>
+
+<div class="container">
+  <div class="header">
+    <h1>🧭 第26课 活动4：导航规划师：综合应用</h1>
+    <p>目标：综合应用算法，在新地图上计算最短路径，并了解实际应用！</p>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <div class="tab active" onclick="if(cp>=1) goPhase(1)">阶段一：动手探索</div>
+    <div class="tab" onclick="if(cp>=2) goPhase(2)">阶段二：发现规律</div>
+    <div class="tab" onclick="if(cp>=3) goPhase(3)">阶段三：归纳验证</div>
+    <div class="tab" onclick="if(cp>=4) goPhase(4)">阶段四：迁移应用</div>
+  </div>
+
+  <!-- Phase 1 -->
+  <div id="phase1" class="phase active">
+    <div class="hint-box" id="p1-hint">🎯 任务1：新地图挑战！点击高亮提示的地点，计算最短时间。</div>
+    
+    <div class="card">
+      <div id="map" class="map-container">
+        <svg class="map-svg" id="map-svg"></svg>
+        <div id="nodes-container"></div>
+      </div>
+      <div id="calc-panel" style="text-align:center; height: 60px; font-weight:bold; color:var(--primary-dark); font-size:18px;">
+        <!-- Interaction info -->
+      </div>
+      <div class="flex-center">
+        <button class="btn-primary hidden" id="btn-p1-next" onclick="completePhase(1)">了解算法应用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 2 -->
+  <div id="phase2" class="phase">
+    <div class="hint-box">🎯 任务：总结路径规划算法的特点和应用。</div>
+    <div class="card">
+      <div class="quiz-group">
+        <p>1. 路径规划算法的核心思想是？</p>
+        <div class="quiz-opt" onclick="selP2(1, 'A', this)">A. 枚举所有可能</div>
+        <div class="quiz-opt" onclick="selP2(1, 'B', this, true)">B. 把大问题分解为小问题</div>
+      </div>
+      <div id="p2-q2" class="quiz-group hidden">
+        <p>2. 与枚举法相比，问题分解法的最大优势是？</p>
+        <div class="quiz-opt" onclick="selP2(2, 'A', this, true)">A. 计算次数少，不遗漏</div>
+        <div class="quiz-opt" onclick="selP2(2, 'B', this)">B. 只能用于小地图</div>
+      </div>
+      <div id="p2-q3" class="quiz-group hidden">
+        <p>3. 以下哪个是路径规划算法的实际应用？</p>
+        <div class="quiz-opt" onclick="selP2(3, 'A', this)">A. 手机导航</div>
+        <div class="quiz-opt" onclick="selP2(3, 'B', this)">B. 物流配送路线</div>
+        <div class="quiz-opt" onclick="selP2(3, 'C', this, true)">C. 以上都是</div>
+      </div>
+      <div class="flex-center"><button class="btn-primary hidden" id="btn-p2-next" onclick="completePhase(2)">验证规律</button></div>
+    </div>
+  </div>
+
+  <!-- Phase 3 -->
+  <div id="phase3" class="phase">
+    <div class="hint-box">🎯 任务：拖拽分类场景，并体验时间爆炸！</div>
+    <div class="card">
+      <h3>1. 拖拽归类：应用场景分类</h3>
+      <div id="drag-items" style="display:flex; gap:10px; margin-bottom: 20px; flex-wrap:wrap; justify-content:center;">
+        <div class="drag-item" draggable="true" data-cat="nav">手机地图找最短路线</div>
+        <div class="drag-item" draggable="true" data-cat="logistics">快递员规划送货顺序</div>
+        <div class="drag-item" draggable="true" data-cat="energy">变电站电线最短布线</div>
+      </div>
+      <div class="category-container">
+        <div class="category-box" id="cat-nav" data-cat="nav"><div class="category-title">🗺️ 导航类</div></div>
+        <div class="category-box" id="cat-logistics" data-cat="logistics"><div class="category-title">📦 物流类</div></div>
+        <div class="category-box" id="cat-energy" data-cat="energy"><div class="category-title">⚡ 能源类</div></div>
+      </div>
+
+      <div id="slider-wrap" class="slider-container hidden" style="border-top: 2px dashed #eee; padding-top:20px;">
+        <h3>2. 逻辑滑块：当地点增加，枚举法需要多少时间？</h3>
+        <p>地点数量：<span id="pointCount" style="font-weight:bold; font-size:20px; color:var(--primary);">9</span> 个点 (3x3)</p>
+        <input type="range" id="timeSlider" min="1" max="4" value="1" oninput="updateSlider(this.value)">
+        <p>枚举法耗时估计：<span id="timeCost" class="slider-val">约 1 分钟</span></p>
+        <div class="flex-center"><button class="btn-primary hidden" id="btn-p3-next" onclick="completePhase(3)">前往实际应用</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 4 -->
+  <div id="phase4" class="phase">
+    <div class="hint-box">🎯 任务：解决生鲜配送优化问题！</div>
+    <div class="card">
+      <div style="background:#FFF9C4; padding:15px; border-radius:12px; margin-bottom:20px;">
+        <strong>🚚 场景：生鲜配送优化</strong><br>
+        配送中心要在30分钟内把鲜奶送到小区。
+      </div>
+      <div class="quiz-group">
+        <p>1. 物流公司使用路径规划算法可以？</p>
+        <div class="quiz-opt" onclick="selP4(1, 'A', this, true)">A. 节约时间和成本，更快送达</div>
+        <div class="quiz-opt" onclick="selP4(1, 'B', this)">B. 增加配送时间</div>
+      </div>
+      <div id="p4-q2" class="quiz-group hidden">
+        <p>2. 电力网络中，路径规划可以帮助？</p>
+        <div class="quiz-opt" onclick="selP4(2, 'A', this, true)">A. 确定电线最短布局，降低损耗</div>
+        <div class="quiz-opt" onclick="selP4(2, 'B', this)">B. 提高电压</div>
+      </div>
+      <div id="p4-q3" class="quiz-group hidden">
+        <p>3. 学完这节课，你认为规划算法的核心价值是？</p>
+        <div class="quiz-opt" onclick="selP4(3, 'A', this, true)">A. 把复杂问题分解成简单问题来解决</div>
+        <div class="quiz-opt" onclick="selP4(3, 'B', this)">B. 让问题变复杂，显得高级</div>
+      </div>
+      <div class="flex-center"><button class="btn-primary hidden" id="btn-p4-next" onclick="completeActivity()">完成活动</button></div>
+    </div>
+  </div>
+
+  <div id="finalAward" class="card hidden" style="text-align: center; background: linear-gradient(135deg, #9B59B6, #8E44AD); color: white;">
+    <h2 style="font-size:32px; margin:0 0 10px 0;">🎉 恭喜通关！你已成为导航规划师！</h2>
+    <p style="font-size: 18px;">💡 一句话记住这节课：把大问题拆成小问题，一步步找到最短路径！<br>无论是导航、快递还是电力，都离不开这个聪明的算法！</p>
+  </div>
+</div>
+
+<script>
+let cp = 1, cr = 1, ast = Date.now(), il = [];
+function li(action, target, value) { il.push({ timestamp: Math.floor((Date.now()-ast)/1000), action, target, value }); }
+function showToast(msg, isErr=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block'; t.style.background = isErr ? '#F44336' : '#4CAF50';
+  t.style.animation = isErr ? 'shake 0.5s' : 'fadeIn 0.3s';
+  setTimeout(() => t.style.display='none', 2000);
+}
+function goPhase(p) { 
+  cp = p;
+  document.querySelectorAll('.phase').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach((el, i) => { el.classList.remove('active'); if(i+1 < p) el.classList.add('completed'); });
+  document.getElementById('phase'+p).classList.add('active');
+  document.querySelectorAll('.tab')[p-1].classList.add('active');
+}
+function completePhase(p) { showToast('✅ 阶段完成！'); setTimeout(() => goPhase(p+1), 1000); }
+
+// Phase 1 Logic - Auto calculation walkthrough
+let mapData = {
+  nodes: [ {id:'A',r:0,c:0,v:0}, {id:'B',r:0,c:1,v:'?'}, {id:'C',r:0,c:2,v:'?'}, {id:'D',r:1,c:0,v:'?'}, {id:'E',r:1,c:1,v:'?'}, {id:'F',r:1,c:2,v:'?'}, {id:'G',r:2,c:0,v:'?'}, {id:'H',r:2,c:1,v:'?'}, {id:'I',r:2,c:2,v:'?'} ],
+  edges: [ {id:'e1',from:'A',to:'B',val:2}, {id:'e2',from:'B',to:'C',val:4}, {id:'e3',from:'A',to:'D',val:5}, {id:'e4',from:'B',to:'E',val:3}, {id:'e5',from:'C',to:'F',val:2}, {id:'e6',from:'D',to:'E',val:1}, {id:'e7',from:'E',to:'F',val:3}, {id:'e8',from:'D',to:'G',val:4}, {id:'e9',from:'E',to:'H',val:2}, {id:'e10',from:'F',to:'I',val:3}, {id:'e11',from:'G',to:'H',val:2}, {id:'e12',from:'H',to:'I',val:4} ]
+};
+let calcSequence = [
+  {id:'B', tip:'计算边界点 B：A(0)+2 = ?', correct:2},
+  {id:'D', tip:'计算边界点 D：A(0)+5 = ?', correct:5},
+  {id:'E', tip:'计算内部点 E：比较 B→E(2+3) 和 D→E(5+1)', correct:5},
+  {id:'H', tip:'计算内部点 H：比较 E→H(5+2) 和 G→H(9+2=11，假设已知G=9)', correct:7},
+  {id:'I', tip:'计算终点 I：比较 F→I(8+3=11,已知F=8) 和 H→I(7+4)', correct:11}
+];
+let currentSeqIndex = 0;
+
+function renderMap() {
+  const container = document.getElementById('nodes-container');
+  const svg = document.getElementById('map-svg');
+  let step = 150, offset = 75;
+
+  mapData.edges.forEach(e => {
+    let n1 = mapData.nodes.find(n=>n.id===e.from), n2 = mapData.nodes.find(n=>n.id===e.to);
+    let line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', offset+n1.c*step); line.setAttribute('y1', offset+n1.r*step);
+    line.setAttribute('x2', offset+n2.c*step); line.setAttribute('y2', offset+n2.r*step);
+    line.setAttribute('class', 'edge'); line.id = 'edge-'+e.id;
+    svg.appendChild(line);
+    
+    let text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', (offset+n1.c*step + offset+n2.c*step)/2); 
+    text.setAttribute('y', (offset+n1.r*step + offset+n2.r*step)/2 - 5);
+    text.setAttribute('class', 'edge-label'); text.setAttribute('text-anchor', 'middle');
+    text.textContent = e.val;
+    svg.appendChild(text);
+  });
+  
+  mapData.nodes.forEach(n => {
+    let d = document.createElement('div');
+    d.className = `node ${n.v!== '?' ? 'done' : ''}`; d.id = 'node-'+n.id;
+    d.style.left = offset+n.c*step+'px'; d.style.top = offset+n.r*step+'px';
+    d.innerHTML = n.v!=='?' ? n.v : '?';
+    container.appendChild(d);
+  });
+  
+  progressCalcSequence();
+}
+
+function progressCalcSequence() {
+  if(currentSeqIndex >= calcSequence.length) {
+    document.getElementById('p1-hint').textContent = "🎯 任务3：反向追踪最短路径 A→B→E→H→I";
+    document.getElementById('calc-panel').innerHTML = "计算完毕！观察橘色闪烁的最短路径。";
+    ['e1','e4','e9','e12'].forEach(id => document.getElementById('edge-'+id).classList.add('highlight'));
+    document.getElementById('btn-p1-next').classList.remove('hidden');
+    document.getElementById('btn-p1-next').classList.add('pulse-btn');
+    return;
+  }
+  
+  let step = calcSequence[currentSeqIndex];
+  document.getElementById('calc-panel').innerHTML = step.tip;
+  let nodeEl = document.getElementById('node-'+step.id);
+  nodeEl.classList.add('clickable');
+  nodeEl.onclick = () => {
+    nodeEl.onclick = null;
+    nodeEl.classList.remove('clickable');
+    nodeEl.classList.add('done');
+    nodeEl.innerHTML = step.correct;
+    showToast(`✅ ${step.id}点计算正确：${step.correct}`);
+    li('p1_calc', step.id, step.correct);
+    currentSeqIndex++;
+    setTimeout(progressCalcSequence, 1000);
+  };
+}
+
+// Phase 2
+function selP2(q, ans, el, isCorrect=false) {
+  let group = el.parentElement;
+  group.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('selected', 'wrong', 'correct'));
+  el.classList.add(isCorrect ? 'correct' : 'wrong');
+  if(!isCorrect) { showToast('再想想！', true); return; }
+  showToast('✅ 正确！');
+  if(q<3) document.getElementById('p2-q'+(q+1)).classList.remove('hidden');
+  else { document.getElementById('btn-p2-next').classList.remove('hidden'); document.getElementById('btn-p2-next').classList.add('pulse-btn'); }
+}
+
+// Phase 3 Drag Drop
+let dropCorrectCount = 0;
+document.querySelectorAll('.drag-item').forEach(item => {
+  item.ondragstart = (e) => { e.dataTransfer.setData('text/plain', item.dataset.cat); item.id = 'drag-' + Date.now(); e.dataTransfer.setData('id', item.id); }
+});
+document.querySelectorAll('.category-box').forEach(zone => {
+  zone.ondragover = (e) => { e.preventDefault(); zone.style.borderColor='var(--primary)'; };
+  zone.ondragleave = (e) => zone.style.borderColor='#bbb';
+  zone.ondrop = (e) => {
+    e.preventDefault(); zone.style.borderColor='#bbb';
+    let cat = e.dataTransfer.getData('text/plain');
+    let itemId = e.dataTransfer.getData('id');
+    if(cat === zone.dataset.cat) {
+      zone.appendChild(document.getElementById(itemId));
+      document.getElementById(itemId).setAttribute('draggable', 'false');
+      document.getElementById(itemId).style.cursor = 'default';
+      showToast('✅ 分类正确！');
+      dropCorrectCount++;
+      if(dropCorrectCount === 3) document.getElementById('slider-wrap').classList.remove('hidden');
+    } else showToast('❌ 分类错误哦', true);
+  }
+});
+
+// Slider logic
+function updateSlider(val) {
+  let pts = {1:9, 2:16, 3:25, 4:36};
+  let times = {1:'约 1 分钟', 2:'约 5 分钟', 3:'约 20 分钟', 4:'约 76 分钟 (崩溃警告⚠️)'};
+  document.getElementById('pointCount').textContent = pts[val];
+  document.getElementById('timeCost').textContent = times[val];
+  if(val == 4) {
+    document.getElementById('btn-p3-next').classList.remove('hidden');
+    document.getElementById('btn-p3-next').classList.add('pulse-btn');
+  }
+}
+
+// Phase 4
+function selP4(q, ans, el, isCorrect=false) {
+  let group = el.parentElement;
+  group.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('selected', 'wrong', 'correct'));
+  el.classList.add(isCorrect ? 'correct' : 'wrong');
+  if(!isCorrect) { showToast('再想想！', true); return; }
+  showToast('✅ 正确！');
+  if(q<3) document.getElementById('p4-q'+(q+1)).classList.remove('hidden');
+  else { document.getElementById('btn-p4-next').classList.remove('hidden'); document.getElementById('btn-p4-next').classList.add('pulse-btn'); }
+}
+function completeActivity() {
+  document.getElementById('finalAward').classList.remove('hidden');
+  document.getElementById('btn-p4-next').classList.add('hidden');
+  window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+}
+
+// API
+function collectPageData() { return { timeSpentSeconds: Math.floor((Date.now()-ast)/1000), simulationData: { finalState: { cp, cr } } }; }
+window.addEventListener('message', e => { if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData() }, '*'); });
+
+renderMap();
+</script>
+</body>
+</html>

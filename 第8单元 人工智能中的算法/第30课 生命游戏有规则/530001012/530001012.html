@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1 思想导入 灯泡小镇·认识生命游戏</title>
+<style>
+body { background: linear-gradient(135deg, #FFF3E0, #FFE0B2); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(255,183,77,0.3); margin-bottom: 20px; }
+.header { text-align: center; margin-bottom: 30px; }
+.header h1 { color: #E65100; margin: 0 0 10px 0; font-size: 28px; }
+.header p { color: #F57C00; margin: 0; }
+.phase-tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.phase-tab { padding: 10px 20px; border-radius: 20px; font-weight: bold; background: #eee; color: #888; cursor: pointer; transition: 0.3s; border: 2px solid transparent; }
+.phase-tab.active { background: #FFB74D; color: #fff; border-color: #F57C00; }
+.phase-tab.completed { background: #E8F5E9; color: #2E7D32; border-color: #4CAF50; }
+.phase-content { display: none; animation: fadeIn 0.5s; }
+.phase-content.active { display: block; }
+.btn-primary { display: inline-block; padding: 12px 28px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #FF9800, #F57C00); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(245,124,0,0.35); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.hint-box { background: #FFF8E1; border-left: 4px solid #FFC107; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-weight: bold; color: #F57C00; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; background: rgba(0,0,0,0.8); }
+.toast.success { background: #4CAF50; }
+.toast.error { background: #F44336; }
+.toast.warning { background: #FF9800; }
+.pulse { animation: pulse 2s infinite; }
+.grid-container { max-width: 1000px; margin: 0 auto; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.mt-20 { margin-top: 20px; }
+.mb-20 { margin-bottom: 20px; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+
+.town-grid { display: grid; grid-template-columns: repeat(5, 60px); gap: 8px; justify-content: center; margin: 20px 0; }
+.town-cell { width: 60px; height: 60px; background: #E0E0E0; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 30px; cursor: pointer; transition: 0.3s; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1); }
+.town-cell.on { background: #81C784; box-shadow: 0 0 15px rgba(129,199,132,0.6); }
+.town-cell:hover { transform: scale(1.05); }
+
+.round-indicator { display: flex; gap: 8px; justify-content: center; margin-bottom: 15px; }
+.round-dot { width: 12px; height: 12px; border-radius: 50%; background: #ccc; }
+.round-dot.active { background: #FF9800; }
+.round-dot.completed { background: #4CAF50; }
+
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { border-color: #FFB74D; background: #FFF3E0; }
+.quiz-opt.selected { border-color: #F57C00; background: #F57C00; color: white; }
+.quiz-opt.correct { background: #4CAF50 !important; color: white !important; border-color: #4CAF50 !important; }
+.quiz-opt.wrong { background: #F44336 !important; color: white !important; border-color: #F44336 !important; }
+
+.bubble-drop { display: inline-block; padding: 4px 12px; border-bottom: 2px solid #F57C00; color: #F57C00; font-weight: bold; cursor: pointer; position: relative; min-width: 60px; text-align: center; }
+.bubble-menu { position: absolute; top: 110%; left: 50%; transform: translateX(-50%); background: white; border: 1px solid #ccc; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 10; display: flex; flex-direction: column; width: max-content; overflow: hidden; display: none; }
+.bubble-menu.show { display: flex; }
+.bubble-item { padding: 8px 16px; cursor: pointer; border-bottom: 1px solid #eee; color: #333; }
+.bubble-item:hover { background: #FFF3E0; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(245,124,0,0.4); } 50% { box-shadow: 0 0 0 10px rgba(245,124,0,0); } }
+@media (max-width: 768px) { .town-grid { grid-template-columns: repeat(5, 50px); } .town-cell { width: 50px; height: 50px; font-size: 24px; } }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div class="grid-container">
+    <div class="header">
+        <h1>💡 灯泡小镇·认识生命游戏</h1>
+        <p>简单的规则反复作用，可以产生复杂而有趣的生命演化模式</p>
+    </div>
+
+    <nav class="phase-tabs">
+        <div class="phase-tab active" data-phase="1">阶段一：动手探索</div>
+        <div class="phase-tab" data-phase="2">阶段二：发现规律</div>
+        <div class="phase-tab" data-phase="3">阶段三：归纳验证</div>
+        <div class="phase-tab" data-phase="4">阶段四：迁移应用</div>
+    </nav>
+
+    <div id="phase1" class="phase-content active card">
+        <div class="hint-box" id="p1-hint">💬 第1轮：点击任意格子，观察网格的排列方式。小镇的房屋排成了几行几列？</div>
+        <div class="round-indicator" id="p1-rounds">
+            <div class="round-dot active"></div>
+            <div class="round-dot"></div>
+            <div class="round-dot"></div>
+            <div class="round-dot"></div>
+        </div>
+        <div class="flex-between mb-20">
+            <div style="font-weight: bold; color: #555;">📊 状态：<span id="p1-counter">点亮 0 个</span></div>
+            <div style="font-weight: bold; color: #555;">🎯 目标：<span id="p1-target">点击3个不同格子</span></div>
+        </div>
+        
+        <div class="town-grid" id="townGrid"></div>
+
+        <div class="text-center mt-20">
+            <button class="btn-primary hidden" id="p1-next-btn">✅ 完成本轮</button>
+            <button class="btn-primary hidden" id="p1-finish-btn">前往阶段二 ➡️</button>
+        </div>
+    </div>
+
+    <div id="phase2" class="phase-content card">
+        <div class="hint-box">💬 根据刚才的探索，归纳生命游戏的基本规律。</div>
+        
+        <div class="mb-20">
+            <p>1. 生命游戏的场地是一个________网格。</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">4x4</div>
+                <div class="quiz-opt" data-val="B">5x5</div>
+                <div class="quiz-opt" data-val="C">6x6</div>
+            </div>
+        </div>
+
+        <div class="mb-20">
+            <p>2. 每个格子有________种状态。</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">1种</div>
+                <div class="quiz-opt" data-val="B">2种</div>
+                <div class="quiz-opt" data-val="C">3种</div>
+            </div>
+        </div>
+
+        <div class="mb-20">
+            <p>3. 这两种状态用________和________表示。</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">红色和蓝色</div>
+                <div class="quiz-opt" data-val="B">💡点亮和🌙熄灭</div>
+                <div class="quiz-opt" data-val="C">大圆和小圆</div>
+            </div>
+        </div>
+
+        <div class="hint-box hidden" id="p2-summary" style="background:#E8F5E9; color:#2E7D32; border-color:#4CAF50;">
+            📖 <b>教材原文</b>：在生命游戏中，有很多小方块，每个小方块都有两种状态。我们可以把这些小方块看作是灯泡，两种状态分别对应着灯泡的“点亮”或“熄灭”。
+        </div>
+
+        <div class="text-center mt-20">
+            <button class="btn-primary hidden" id="p2-next-btn">前往阶段三 ➡️</button>
+        </div>
+    </div>
+
+    <div id="phase3" class="phase-content card">
+        <div class="hint-box">💬 请点击划线处，选择正确的词语补全句子。</div>
+        
+        <div class="mb-20" style="font-size: 18px; line-height: 2.5;">
+            生命游戏的场地是一个 
+            <div class="bubble-drop" data-ans="5x5">点击选择
+                <div class="bubble-menu"><div class="bubble-item">4x4</div><div class="bubble-item">5x5</div><div class="bubble-item">6x6</div></div>
+            </div> 
+            网格，每个格子代表一个 
+            <div class="bubble-drop" data-ans="灯泡小镇">点击选择
+                <div class="bubble-menu"><div class="bubble-item">灯泡小镇</div><div class="bubble-item">汽车</div><div class="bubble-item">树木</div></div>
+            </div>。
+            <br>
+            灯泡有 
+            <div class="bubble-drop" data-ans="点亮和熄灭">点击选择
+                <div class="bubble-menu"><div class="bubble-item">点亮和熄灭</div><div class="bubble-item">开和关</div><div class="bubble-item">亮和暗</div></div>
+            </div> 
+            两种状态。游戏开始时设置的小镇布局叫做 
+            <div class="bubble-drop" data-ans="初始构型">点击选择
+                <div class="bubble-menu"><div class="bubble-item">初始状态</div><div class="bubble-item">初始构型</div><div class="bubble-item">原始布局</div></div>
+            </div>。
+        </div>
+
+        <div class="text-center mt-20">
+            <button class="btn-primary hidden" id="p3-next-btn">前往阶段四 ➡️</button>
+        </div>
+    </div>
+
+    <div id="phase4" class="phase-content card">
+        <div class="hint-box">💬 运用所学知识解决新场景的问题！</div>
+        <div style="background: #F3F4F6; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+            🐼 <b>熊猫乐园</b>：想象一个更大的6x6网格，这里生活着熊猫。每个格子里熊猫可以是“活跃🐼”或“安静😴”状态。<br>
+            初始状态：第2行第3列的熊猫是活跃的，第4行第5列的熊猫是活跃的，其余都是安静的。
+        </div>
+
+        <div class="mb-20">
+            <p>1. 熊猫乐园的网格是多大？</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">A. 5x5</div><div class="quiz-opt" data-val="B">B. 6x6</div><div class="quiz-opt" data-val="C">C. 4x4</div>
+            </div>
+        </div>
+        <div class="mb-20">
+            <p>2. 熊猫有几种状态？</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">A. 1种</div><div class="quiz-opt" data-val="B">B. 2种</div><div class="quiz-opt" data-val="C">C. 3种</div>
+            </div>
+        </div>
+        <div class="mb-20">
+            <p>3. 初始时有多少只活跃的熊猫？</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">A. 1只</div><div class="quiz-opt" data-val="B">B. 2只</div><div class="quiz-opt" data-val="C">C. 3只</div>
+            </div>
+        </div>
+        <div class="mb-20">
+            <p>4. 下面哪个说法正确？</p>
+            <div class="quiz-option-group" data-correct="B">
+                <div class="quiz-opt" data-val="A">A. 所有状态必须相同</div><div class="quiz-opt" data-val="B">B. 初始构型可自己设定</div><div class="quiz-opt" data-val="C">C. 网格只能是5x5</div>
+            </div>
+        </div>
+
+        <div class="text-center mt-20">
+            <button class="btn-primary hidden" id="p4-finish-btn">🎉 完成挑战</button>
+        </div>
+        <div id="finalAward" class="hidden mt-20 text-center" style="background:#FFF3E0; padding:20px; border-radius:12px; border:2px solid #FF9800;">
+            <h2 style="color:#E65100; margin-top:0;">🎉 恭喜你完成了“灯泡小镇”的学习！</h2>
+            <p style="margin-bottom:0; text-align:left;">📚 <b>本关要点</b>：<br>1. 生命游戏在一个平面网格中进行<br>2. 每个格子有“点亮”和“熄灭”两种状态<br>3. 游戏开始时设置的布局叫做“初始构型”</p>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+let cp = 1, cr = 1;
+let gridState = Array(25).fill(0);
+let clickSet = new Set();
+let phaseState = { p2: 0, p3: 0, p4: 0 };
+
+function showToast(msg, type='success') {
+    let t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast ${type}`;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 2500);
+}
+
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now()-ast)/1000), action: a, target: t, value: v }); }
+
+function shakeEl(el) {
+    el.style.animation = 'none';
+    el.offsetHeight; 
+    el.style.animation = 'shake 0.4s';
+}
+
+function goPhase(p) {
+    if (p > cp) {
+        let prevTab = document.querySelector(`.phase-tab[data-phase="${cp}"]`);
+        if(prevTab) prevTab.classList.add('completed');
+    }
+    cp = p;
+    document.querySelectorAll('.phase-content').forEach(e => e.classList.remove('active'));
+    document.querySelectorAll('.phase-tab').forEach(e => {
+        e.classList.remove('active');
+        if(e.dataset.phase == p) e.classList.add('active');
+    });
+    document.getElementById(`phase${p}`).classList.add('active');
+    li('change_phase', `phase_${p}`, '');
+}
+
+function updateRoundUI() {
+    let d = document.querySelectorAll('#p1-rounds .round-dot');
+    d.forEach((el, i) => {
+        el.className = 'round-dot';
+        if (i + 1 < cr) el.classList.add('completed');
+        else if (i + 1 === cr) el.classList.add('active');
+    });
+    let hints = [
+        "💬 第1轮：点击任意格子，观察网格的排列方式。小镇的房屋排成了几行几列？",
+        "💬 第2轮：点击格子切换灯泡状态！绿色=点亮💡，灰色=熄灭🌙。试试把几个灯泡点亮！",
+        "💬 第3轮：现在你来当规划师！点亮3个或以上的灯泡，搭建属于你的‘初始构型’吧！",
+        "💬 第4轮：检查你的小镇布局，确认后点击完成，成为正式的小镇规划师！"
+    ];
+    let targets = ["点击3个不同格子", "点亮至少2个格子", "点亮至少3个格子", "确认布局"];
+    document.getElementById('p1-hint').textContent = hints[cr-1] || "";
+    document.getElementById('p1-target').textContent = targets[cr-1] || "";
+    document.getElementById('p1-next-btn').classList.add('hidden');
+    document.getElementById('p1-next-btn').classList.remove('pulse');
+}
+
+function initGrid() {
+    let g = document.getElementById('townGrid');
+    g.innerHTML = '';
+    for(let i=0; i<25; i++) {
+        let c = document.createElement('div');
+        c.className = 'town-cell';
+        c.textContent = '🌙';
+        c.onclick = () => handleCellClick(i, c);
+        g.appendChild(c);
+    }
+}
+
+function handleCellClick(idx, el) {
+    if (cr === 1) {
+        clickSet.add(idx);
+        el.style.background = '#ccc';
+        document.getElementById('p1-counter').textContent = `已点击 ${clickSet.size} 个`;
+        if (clickSet.size >= 3) unlockNextRound();
+    } else {
+        gridState[idx] = 1 - gridState[idx];
+        el.className = gridState[idx] ? 'town-cell on' : 'town-cell';
+        el.textContent = gridState[idx] ? '💡' : '🌙';
+        let onCount = gridState.filter(x=>x).length;
+        document.getElementById('p1-counter').textContent = `点亮 ${onCount} 个`;
+        
+        if (cr === 2 && onCount >= 2) unlockNextRound();
+        if (cr === 3 && onCount >= 3) unlockNextRound();
+        if (cr === 4 && onCount >= 1) unlockNextRound();
+    }
+    li('click_cell', `cell_${idx}`, gridState[idx] || 1);
+}
+
+function unlockNextRound() {
+    let btn = document.getElementById('p1-next-btn');
+    if (cr === 4) {
+        btn = document.getElementById('p1-finish-btn');
+    }
+    btn.classList.remove('hidden');
+    btn.classList.add('pulse');
+}
+
+document.getElementById('p1-next-btn').onclick = () => {
+    showToast(`第${cr}轮完成！`, 'success');
+    cr++;
+    clickSet.clear();
+    updateRoundUI();
+    li('round_complete', `round_${cr-1}`, '');
+};
+document.getElementById('p1-finish-btn').onclick = () => { showToast('准备进入下一阶段'); goPhase(2); };
+
+document.querySelectorAll('#phase2 .quiz-option-group').forEach(grp => {
+    let errCnt = 0;
+    grp.querySelectorAll('.quiz-opt').forEach(opt => {
+        opt.onclick = () => {
+            if(opt.classList.contains('correct')) return;
+            grp.querySelectorAll('.quiz-opt').forEach(o=>o.classList.remove('selected','wrong'));
+            if(opt.dataset.val === grp.dataset.correct) {
+                opt.classList.add('correct');
+                showToast('回答正确！');
+                li('quiz_ans', opt.innerText, 'correct');
+                phaseState.p2++;
+                if(phaseState.p2 === 3) {
+                    document.getElementById('p2-summary').classList.remove('hidden');
+                    document.getElementById('p2-next-btn').classList.remove('hidden');
+                    document.getElementById('p2-next-btn').classList.add('pulse');
+                }
+            } else {
+                opt.classList.add('wrong');
+                shakeEl(grp);
+                errCnt++;
+                if(errCnt>=3) showToast('💡 提示：生命游戏是5x5网格，有亮灭2种状态哦', 'warning');
+                else showToast('再想想看哦', 'error');
+                li('quiz_ans', opt.innerText, 'wrong');
+            }
+        };
+    });
+});
+document.getElementById('p2-next-btn').onclick = () => goPhase(3);
+
+document.addEventListener('click', e => {
+    if(!e.target.closest('.bubble-drop')) {
+        document.querySelectorAll('.bubble-menu').forEach(m=>m.classList.remove('show'));
+    }
+});
+
+document.querySelectorAll('.bubble-drop').forEach(drop => {
+    drop.onclick = (e) => {
+        document.querySelectorAll('.bubble-menu').forEach(m=>m.classList.remove('show'));
+        drop.querySelector('.bubble-menu').classList.add('show');
+    };
+    drop.querySelectorAll('.bubble-item').forEach(item => {
+        item.onclick = (e) => {
+            e.stopPropagation();
+            let txt = item.innerText;
+            drop.querySelector('.bubble-menu').classList.remove('show');
+            if(txt === drop.dataset.ans) {
+                drop.innerHTML = `<span style="color:#4CAF50;">${txt} ✅</span>`;
+                drop.style.borderColor = '#4CAF50';
+                showToast('选择正确！');
+                phaseState.p3++;
+                li('bubble_ans', txt, 'correct');
+                if(phaseState.p3 === 4) {
+                    document.getElementById('p3-next-btn').classList.remove('hidden');
+                    document.getElementById('p3-next-btn').classList.add('pulse');
+                }
+            } else {
+                showToast('选错了，再试试！', 'error');
+                shakeEl(drop);
+                li('bubble_ans', txt, 'wrong');
+            }
+        };
+    });
+});
+document.getElementById('p3-next-btn').onclick = () => goPhase(4);
+
+document.querySelectorAll('#phase4 .quiz-option-group').forEach(grp => {
+    grp.querySelectorAll('.quiz-opt').forEach(opt => {
+        opt.onclick = () => {
+            if(opt.classList.contains('correct')) return;
+            grp.querySelectorAll('.quiz-opt').forEach(o=>o.classList.remove('selected','wrong'));
+            if(opt.dataset.val === grp.dataset.correct) {
+                opt.classList.add('correct');
+                showToast('回答正确！');
+                phaseState.p4++;
+                li('final_quiz', opt.innerText, 'correct');
+                if(phaseState.p4 === 4) {
+                    document.getElementById('p4-finish-btn').classList.remove('hidden');
+                    document.getElementById('p4-finish-btn').classList.add('pulse');
+                }
+            } else {
+                opt.classList.add('wrong');
+                shakeEl(grp);
+                showToast('再仔细阅读下规则哦', 'error');
+                li('final_quiz', opt.innerText, 'wrong');
+            }
+        };
+    });
+});
+document.getElementById('p4-finish-btn').onclick = () => {
+    document.getElementById('finalAward').classList.remove('hidden');
+    document.getElementById('p4-finish-btn').classList.add('hidden');
+    showToast('🎉 挑战全部完成！');
+    li('complete_all', '', '');
+};
+
+function collectPageData() {
+    let isDone = !document.getElementById('finalAward').classList.contains('hidden');
+    return {
+        timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+        simulationData: {
+            activityType: 'grid_exploration', status: isDone ? 'completed' : 'in_progress',
+            interactions: il,
+            finalState: { currentPhase: cp, currentRound: cr, gridState: gridState },
+            tasks: [
+                { taskName: '完成网格探索', isPassed: cp > 1 },
+                { taskName: '完成规律总结', isPassed: cp > 2 },
+                { taskName: '完成概念补全', isPassed: cp > 3 },
+                { taskName: '通过迁移应用', isPassed: isDone }
+            ],
+            highlights: [
+                { label: '当前阶段', value: cp+'/4', type: 'info' },
+                { label: '掌握程度', value: isDone ? '精通' : '探究中', type: isDone ? 'success' : 'warning' }
+            ]
+        },
+        competencies: [{ name: '计算思维', tags: ['分解','抽象'] }]
+    };
+}
+
+function rsd(d) {
+    if(!d) return;
+    let s = d.simulationData?.finalState || d;
+    if(s.currentPhase) goPhase(s.currentPhase);
+    if(s.currentRound) { cr = s.currentRound; updateRoundUI(); }
+    if(s.gridState) {
+        gridState = s.gridState;
+        let cells = document.querySelectorAll('.town-cell');
+        cells.forEach((c,i) => {
+            if(gridState[i]) { c.className='town-cell on'; c.textContent='💡'; }
+        });
+    }
+}
+
+window.addEventListener('message', function(e){
+    if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+    if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+
+initGrid();
+updateRoundUI();
+</script>
+</body>
+</html>

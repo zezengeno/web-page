@@ -1,0 +1,388 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第12课 闰年平年我知道(2) - 全流程互动大课件</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;color:#162033;background:#f5f7fb}body{overflow:hidden}button{font-family:inherit}
+.app{height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#ede9fe 0%,#ffedd5 15%,#fee2e2 36%,#d1fae5 55%,#ede9fe 75%,#ede9fe 100%);position:relative}
+.topbar{position:relative;height:92px;display:grid;grid-template-columns:310px 1fr auto;gap:18px;align-items:center;padding:12px 18px;background:rgba(255,255,255,.94);box-shadow:0 12px 30px rgba(15,23,42,.07);z-index:20}
+.topbar::after{content:'';position:absolute;bottom:-3px;left:0;right:0;height:3px;background:linear-gradient(90deg,#7C3AED,#EA580C,#DC2626,#059669,#7C3AED);background-size:200% 100%;animation:gradientMove 4s linear infinite;z-index:21}
+@keyframes gradientMove{0%{background-position:0% 0%}100%{background-position:200% 0%}}
+.brand h1{margin:0;font-size:20px;line-height:1.2;color:#102033}.brand p{margin:6px 0 0;font-size:12px;color:#64748b}
+.progress{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;align-items:center}
+.node{min-height:58px;border:0;border-radius:14px;background:#eef4f8;color:#475569;padding:7px 5px;cursor:pointer;box-shadow:inset 0 0 0 1px #d7e2ec;transition:all .3s cubic-bezier(.25,.8,.25,1)}
+.node:hover{transform:translateY(-2px);background:#e2eff8;box-shadow:0 8px 16px rgba(15,23,42,.05)}
+.node b{display:block;font-size:17px;line-height:1}.node span{display:block;margin-top:5px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.active{background:#7C3AED;color:white;box-shadow:0 12px 22px rgba(124,58,237,.35)}.node.done{background:#1fae74;color:white;box-shadow:0 12px 22px rgba(31,174,116,.2)}
+.tools{display:flex;gap:10px;justify-content:flex-end;align-items:center;white-space:nowrap}
+.tool-btn{height:42px;border:1px solid #dbe5ef;background:white;color:#334155;border-radius:13px;padding:0 18px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .25s}
+.tool-btn:hover{border-color:#7C3AED;color:#7C3AED;transform:translateY(-2px);box-shadow:0 6px 12px rgba(124,58,237,.15)}.mode-btn{min-width:120px}
+.stage-viewport{position:relative;flex:1;min-height:0;padding:18px 72px 62px;overflow:hidden;z-index:10}
+.stage{display:none;height:100%}.stage.active{display:block}
+.rich-layout{position:relative;height:100%;overflow:hidden;background:rgba(255,255,255,.92);border:1px solid rgba(148,163,184,.28);border-radius:26px;box-shadow:0 28px 76px rgba(15,23,42,.13)}
+.rich-layout::before{content:'🧠';position:absolute;top:20px;left:24px;font-size:24px;opacity:0.6;animation:floatObj 3s ease-in-out infinite alternate}
+.rich-layout::after{content:'🔧';position:absolute;bottom:30px;right:30px;font-size:32px;opacity:0.4;animation:floatObj 4s ease-in-out infinite alternate-reverse}
+@keyframes floatObj{from{transform:translateY(0)}to{transform:translateY(-15px)}}
+.stage-page{display:none;height:100%;padding:30px 34px;overflow-y:auto;overflow-x:hidden}
+.stage-page.active{display:block}.stage-page.active>*{animation:springUp .65s cubic-bezier(.175,.885,.32,1.275) both}
+.stage-page.active>*:nth-child(1){animation-delay:.05s}.stage-page.active>:nth-child(2){animation-delay:.15s}
+.stage-page.active>:nth-child(3){animation-delay:.25s}.stage-page.active>:nth-child(4){animation-delay:.35s}
+@keyframes springUp{0%{opacity:0;transform:translateY(30px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.scroll-mode .stage-viewport{overflow:auto;padding-bottom:28px}.scroll-mode .rich-layout{height:auto;overflow:visible}
+.scroll-mode .stage-page{display:block;min-height:70vh;height:auto;border-bottom:1px solid #e5edf5}.scroll-mode .pager{display:none}
+.page-center{display:flex;flex-direction:column;justify-content:center;min-height:100%}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:#ede9fe;color:#5b21b6;padding:7px 12px;font-size:13px;font-weight:900;width:max-content}
+h2{font-size:38px;line-height:1.2;margin:16px 0 30px;color:#101827;font-weight:900}h3{font-size:23px;margin:0 0 10px;color:#142033}
+p,ul,li{font-size:max(16px,1.05vw);line-height:1.74;color:#334155}
+.hl-purple{color:#7C3AED;font-weight:900}.hl-orange{color:#EA580C;font-weight:900}.hl-red{color:#DC2626;font-weight:900}.hl-green{color:#059669;font-weight:900}
+.hero-grid,.two-col{display:grid;grid-template-columns:1.05fr .95fr;gap:24px;align-items:stretch}
+.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.quad-grid{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:24px}
+.card{background:white;border:1px solid #e2e8f0;border-radius:20px;padding:22px;box-shadow:0 16px 34px rgba(15,23,42,.08);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+.card:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 20px 40px rgba(15,23,42,.1)}
+.accent-purple{border-left:5px solid #7C3AED}.accent-orange{border-left:5px solid #EA580C}.accent-red{border-left:5px solid #DC2626}.accent-green{border-left:5px solid #059669}
+.def-v{display:flex;flex-direction:column;gap:24px;padding:24px;background:white;border:2px solid #dbe5ef;border-radius:22px;box-shadow:0 16px 40px rgba(15,23,42,.08)}
+.def-v-head{display:flex;align-items:center;gap:18px;background:linear-gradient(135deg,#7C3AED,#5b21b6);color:white;padding:18px 28px;border-radius:16px;font-size:28px;font-weight:900;box-shadow:0 10px 25px rgba(124,58,237,.25)}
+.def-v-head .icon{font-size:44px}.def-v-head .term{font-size:28px;letter-spacing:2px}
+.def-v-meaning{padding:4px 8px;font-size:22px;line-height:1.7;color:#1e293b;font-weight:bold;border-left:6px solid #7C3AED;padding-left:24px}
+.stage[data-theme="orange"] .def-v-head{background:linear-gradient(135deg,#EA580C,#c2410c);box-shadow:0 10px 25px rgba(234,88,12,.25)}
+.stage[data-theme="orange"] .def-v-meaning{border-color:#EA580C}
+.stage[data-theme="orange"] .eyebrow{background:#ffedd5;color:#c2410c}
+.stage[data-theme="red"] .def-v-head{background:linear-gradient(135deg,#DC2626,#991b1b);box-shadow:0 10px 25px rgba(220,38,38,.25)}
+.stage[data-theme="red"] .def-v-meaning{border-color:#DC2626}
+.stage[data-theme="red"] .eyebrow{background:#fee2e2;color:#991b1b}
+.stage[data-theme="green"] .def-v-head{background:linear-gradient(135deg,#059669,#047857);box-shadow:0 10px 25px rgba(5,150,105,.25)}
+.stage[data-theme="green"] .def-v-meaning{border-color:#059669}
+.stage[data-theme="green"] .eyebrow{background:#d1fae5;color:#047857}
+.def-v-examples{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.def-v-example{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;transition:all .3s}
+.def-v-example:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(15,23,42,.08)}
+.def-v-example .ex-num{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:#7C3AED;color:white;font-weight:900;font-size:14px;margin-bottom:10px}
+.stage[data-theme="orange"] .def-v-example .ex-num{background:#EA580C}
+.stage[data-theme="red"] .def-v-example .ex-num{background:#DC2626}
+.stage[data-theme="green"] .def-v-example .ex-num{background:#059669}
+.def-v-example h4{font-size:18px;margin:0 0 6px;color:#0f172a}.def-v-example p{font-size:15px;line-height:1.5;color:#475569}
+.def-v-diagram{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:20px;background:#f8fafc;border-radius:16px;margin-top:4px}
+.step-node{border-radius:14px;padding:14px 22px;color:white;font-weight:900;text-align:center;font-size:16px;display:flex;flex-direction:column;gap:4px;align-items:center;box-shadow:0 8px 16px rgba(0,0,0,.08)}
+.step-node .s-icon{font-size:28px}.step-node .s-label{font-size:12px;opacity:0.85}
+.sn-purple{background:linear-gradient(135deg,#7C3AED,#5b21b6)}.sn-orange{background:linear-gradient(135deg,#EA580C,#c2410c)}
+.sn-red{background:linear-gradient(135deg,#DC2626,#991b1b)}.sn-green{background:linear-gradient(135deg,#059669,#047857)}
+.sn-indigo{background:linear-gradient(135deg,#6366f1,#4f46e5)}.sn-blue{background:linear-gradient(135deg,#2563eb,#1d4ed8)}
+.step-arrow{font-size:28px;color:#94a3b8;font-weight:900;display:flex;align-items:center;white-space:pre}
+.explain-layout{display:flex;flex-direction:column;min-height:100%;gap:30px}
+.explain-top{text-align:center}.explain-top h2{margin-bottom:16px}
+.explain-top .conclusion{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,#faf5ff,#ede9fe);border-radius:999px;font-weight:900;color:#5b21b6;font-size:20px;margin:0 0 30px;border:2px solid #c4b5fd;box-shadow:0 10px 25px rgba(124,58,237,.15)}
+.stage[data-theme="orange"] .explain-top .conclusion{background:linear-gradient(135deg,#fff7ed,#ffedd5);color:#c2410c;border-color:#fdba74}
+.stage[data-theme="red"] .explain-top .conclusion{background:linear-gradient(135deg,#fef2f2,#fee2e2);color:#991b1b;border-color:#fca5a5}
+.stage[data-theme="green"] .explain-top .conclusion{background:linear-gradient(135deg,#ecfdf5,#d1fae5);color:#047857;border-color:#86efac}
+.explain-body{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start;flex:1}
+.explain-media{display:flex;align-items:center;justify-content:center;height:100%}
+.discovery-box{background:#ede9fe;border:2px dashed #7C3AED;border-radius:18px;padding:20px 24px;margin-bottom:20px}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bad{border-left:5px solid #ef4444;background:#fef2f2}.good{border-left:5px solid #22c55e;background:#f0fdf4}
+.quiz{display:grid;gap:12px;margin-top:14px}
+.choice{border:2px solid #dbe5ef;background:white;border-radius:15px;padding:14px 18px;text-align:left;font-size:16px;line-height:1.45;cursor:pointer;color:#334155;transition:all .3s cubic-bezier(.25,.8,.25,1);font-weight:bold}
+.choice:hover{border-color:#7C3AED;transform:translateX(8px);box-shadow:0 8px 20px rgba(124,58,237,.15)}
+.choice.correct{background:#ecfdf5;border-color:#22c55e;color:#14532d;transform:scale(1.02)}
+.choice.wrong{background:#fef2f2;border-color:#ef4444;color:#991b1b;animation:shake 0.4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.intro-slide{height:100%;display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:stretch;background:#ede9fe;border-radius:24px;padding:18px;overflow:hidden}
+.intro-letter{background:#fff;border:1px solid #c4b5fd;border-radius:16px;padding:22px;box-shadow:0 8px 18px rgba(15,23,42,.06);display:flex;flex-direction:column;justify-content:center}
+.intro-letter h2{font-size:28px;margin:0 0 30px;color:#5b21b6}
+.letter-badge{background:#ede9fe;border-radius:12px;padding:14px 16px;color:#5b21b6;font-weight:900;margin-bottom:18px}
+.intro-cases{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:16px;height:100%;min-height:0}
+.intro-card{background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 18px rgba(15,23,42,.06);border:1px solid #c4b5fd;height:100%;position:relative;overflow:hidden;transition:all .3s}
+.intro-card:hover{transform:translateY(-4px);box-shadow:0 15px 25px rgba(15,23,42,.1)}
+.intro-img-placeholder{width:100%;flex:1;height:auto;border-radius:12px;background:linear-gradient(135deg,#ede9fe,#ddd6fe);border:2px dashed #7C3AED;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;color:#5b21b6;font-weight:bold;font-size:14px}
+.speech-bubble{position:relative;border:0;background:#ede9fe;color:#5b21b6;border-radius:12px;padding:12px 14px;min-height:44px;font-size:14px;font-weight:900;line-height:1.3;cursor:pointer;transition:.22s;text-align:left}
+.speech-bubble::before{content:'';position:absolute;top:-8px;left:20px;border-width:0 8px 8px 8px;border-style:solid;border-color:transparent transparent #ede9fe transparent}
+.speech-bubble:hover{transform:translateY(-2px);background:#c4b5fd;box-shadow:0 8px 16px rgba(124,58,237,.14)}
+.keyword-pill{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(0.5);border-radius:999px;padding:12px 28px;color:#fff;font-size:22px;font-weight:900;box-shadow:0 15px 35px rgba(15,23,42,.3);opacity:0;pointer-events:none;transition:all .4s cubic-bezier(0.34, 1.56, 0.64, 1)}
+.intro-card.revealed .keyword-pill{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.intro-card.revealed .intro-img-placeholder,.intro-card.revealed .speech-bubble{filter:blur(3px) opacity(0.6)}
+.kw-test{background:linear-gradient(135deg,#7C3AED,#5b21b6)}.kw-debug{background:linear-gradient(135deg,#EA580C,#c2410c)}
+.kw-optimize{background:linear-gradient(135deg,#DC2626,#991b1b)}.kw-verify{background:linear-gradient(135deg,#059669,#047857)}
+.envelope{position:relative;background:linear-gradient(135deg,#ede9fe,#c4b5fd);border:2px solid #7C3AED;border-radius:20px;padding:24px;cursor:pointer;transition:.3s;text-align:center}
+.envelope:hover{transform:scale(1.03);box-shadow:0 15px 30px rgba(124,58,237,.25)}
+.envelope .seal{display:inline-block;background:#7C3AED;color:white;border-radius:50%;width:56px;height:56px;line-height:56px;font-size:28px;margin-bottom:12px;box-shadow:0 6px 16px rgba(124,58,237,.3)}
+.envelope-letter{display:none;background:#fff;border:1px solid #7C3AED;border-radius:16px;padding:20px;margin-top:16px;text-align:left;animation:springUp .5s cubic-bezier(.175,.885,.32,1.275)}
+.envelope.open .envelope-letter{display:block}.envelope.open .seal{display:none}
+.graph-row{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap;justify-content:center}
+.graph-card{flex:1;min-width:110px;max-width:180px;border-radius:16px;padding:20px 14px;text-align:center;color:white;font-weight:bold;transition:.3s;box-shadow:0 10px 20px rgba(0,0,0,.1)}
+.graph-card:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(0,0,0,.15)}
+.graph-card .gicon{font-size:40px;margin-bottom:8px;display:block}.graph-card .gtitle{font-size:17px;display:block;margin-bottom:6px}
+.graph-card .gitems{font-size:12px;opacity:0.9;line-height:1.6}
+.gc-purple{background:linear-gradient(135deg,#7C3AED,#5b21b6)}.gc-orange{background:linear-gradient(135deg,#EA580C,#c2410c)}
+.gc-red{background:linear-gradient(135deg,#DC2626,#991b1b)}.gc-green{background:linear-gradient(135deg,#059669,#047857)}
+.hw-list{display:flex;flex-direction:column;gap:18px}
+.hw-item{display:flex;gap:20px;align-items:stretch;background:white;border:1px solid #e2e8f0;border-radius:20px;padding:20px;box-shadow:0 10px 25px rgba(15,23,42,.04);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+.hw-item:hover{transform:translateY(-6px) scale(1.01);border-color:#cbd5e1;box-shadow:0 20px 40px rgba(15,23,42,.08)}
+.hw-level{display:flex;flex-direction:column;align-items:center;justify-content:center;width:80px;border-radius:14px;font-weight:900;color:white;font-size:15px;line-height:1.4;flex-shrink:0}
+.hw-level.l1{background:linear-gradient(135deg,#34d399,#16a34a)}.hw-level.l2{background:linear-gradient(135deg,#fbbf24,#d97706)}.hw-level.l3{background:linear-gradient(135deg,#f87171,#dc2626)}
+.hw-content{flex:1;display:flex;align-items:center}.hw-content p{font-size:15px;line-height:1.6;color:#334155;margin:0}
+.k-map{display:flex;flex-direction:column;align-items:center;gap:18px;padding:30px;background:linear-gradient(to bottom,#f8fafc,#ede9fe);border-radius:24px;border:1px solid #c4b5fd}
+.k-root{background:#1e293b;color:white;padding:16px 36px;border-radius:14px;font-size:22px;font-weight:900;box-shadow:0 10px 25px rgba(15,23,42,.15);z-index:2;position:relative}
+.k-branches{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;width:100%;position:relative}
+.k-branches::before{content:"";position:absolute;top:-28px;left:12.5%;right:12.5%;height:2px;background:#cbd5e1;z-index:1}
+.k-branch{background:white;border-top:6px solid;border-radius:16px;padding:20px 16px;box-shadow:0 10px 20px rgba(15,23,42,.06);text-align:center;position:relative;transition:.3s}
+.k-branch:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(15,23,42,.1)}
+.k-branch::before{content:"";position:absolute;top:-28px;left:50%;width:2px;height:22px;background:#cbd5e1;transform:translateX(-50%)}
+.k-branch b{display:block;font-size:20px;margin-bottom:8px}
+.activity-shell{height:100%;background:white;border:1px solid #dbe5ef;border-radius:26px;overflow:hidden;box-shadow:0 28px 76px rgba(15,23,42,.13);display:flex;flex-direction:column}
+.activity-brief{min-height:116px;padding:14px 18px;background:#102033;color:white;display:grid;grid-template-columns:1.1fr 1fr 168px;gap:16px;align-items:center}
+.activity-brief h2{font-size:22px;margin:0 0 8px;color:white}.activity-brief p{font-size:14px;line-height:1.5;color:#dbeafe;margin:0}
+.brief-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px;color:white}
+.brief-card b{display:block;margin-bottom:4px;color:white}
+.activity-actions{display:flex;flex-direction:column;gap:8px}
+.activity-actions button{border:0;border-radius:12px;background:white;color:#102033;padding:10px 12px;font-weight:900;cursor:pointer;white-space:nowrap;transition:.2s}
+.activity-actions button:hover{background:#7C3AED;color:white}iframe{border:0;width:100%;flex:1;background:white}
+.side-nav{position:absolute;top:52%;transform:translateY(-50%);z-index:30;width:48px;height:82px;border:0;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 14px 36px rgba(15,23,42,.18);font-size:44px;color:#475569;cursor:pointer}
+.side-nav:hover{color:#7C3AED;transform:translateY(-50%) scale(1.04)}.side-nav.left{left:14px}.side-nav.right{right:14px}
+.pager{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);height:42px;background:rgba(255,255,255,.95);border:1px solid #dbe5ef;border-radius:999px;display:flex;align-items:center;gap:11px;padding:0 15px;z-index:60;box-shadow:0 10px 30px rgba(15,23,42,.12)}
+.page-btn{width:32px;height:32px;border:0;border-radius:999px;background:#f1f5f9;cursor:pointer;white-space:nowrap;font-weight:900}
+.dots{display:flex;gap:7px}.dot{width:12px;height:12px;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:.3s;border:0;padding:0}
+.dot.seen{background:#22c55e}.dot.current{width:30px;background:#7C3AED}
+.music-spectrum{position:fixed;bottom:0;left:0;right:0;height:35px;display:flex;gap:4px;padding:0 5%;align-items:flex-end;z-index:5;pointer-events:none;opacity:0.25}
+.s-bar{flex:1;background:linear-gradient(to top,#7C3AED,#EA580C);border-radius:4px 4px 0 0;min-height:4px;animation:spectrum 1.2s ease-in-out infinite alternate}
+.s-bar:nth-child(2n){animation-delay:0.2s;animation-duration:0.9s}.s-bar:nth-child(3n){animation-delay:0.5s;animation-duration:1.1s;background:linear-gradient(to top,#DC2626,#059669)}.s-bar:nth-child(5n){animation-delay:0.8s;animation-duration:0.7s}.s-bar:nth-child(7n){animation-delay:0.1s;animation-duration:1.3s;background:linear-gradient(to top,#7C3AED,#059669)}
+@keyframes spectrum{0%{height:4px}100%{height:100%}}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:100;background:#162033;color:white;border-radius:999px;padding:12px 20px;font-weight:900;display:none;box-shadow:0 18px 40px rgba(15,23,42,.24)}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:90}
+@media(max-width:1100px){.topbar{grid-template-columns:260px 1fr}.tools{display:none}.stage-viewport{padding-left:54px;padding-right:54px}.quad-grid,.three-col,.intro-cases{grid-template-columns:1fr 1fr}.intro-slide,.hero-grid,.two-col{grid-template-columns:1fr}.activity-brief{grid-template-columns:1fr}.activity-actions{justify-content:flex-start}.progress{gap:4px}.node span{font-size:10px}h2{font-size:30px}.explain-body{grid-template-columns:1fr}.graph-row{flex-direction:column}.graph-card{max-width:none}.def-v-examples{grid-template-columns:1fr}.def-v-diagram{flex-direction:column}.def-v-diagram .step-arrow{transform:rotate(90deg)}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<header class="topbar"><div class="brand"><h1>第12课 闰年平年我知道(2)</h1><p>五年级 · 第三单元 用算法解决问题 · if-elif-else多分支</p></div>
+<nav class="progress" id="progress"></nav><div class="tools"><button class="tool-btn" onclick="moveStage(-1)">← 环节</button><button class="tool-btn mode-btn" id="modeBtn" onclick="toggleMode()">📖 幻灯片</button><button class="tool-btn" onclick="moveStage(1)">环节 →</button></div></header>
+<button class="side-nav left" onclick="sideMove(-1)">‹</button>
+<main class="stage-viewport" id="viewport">
+
+<!-- ===== 环节1：情景导入(4页) ===== -->
+<section class="stage active" data-title="情景导入" data-kind="native"><div class="rich-layout">
+<article class="stage-page active"><div class="intro-slide">
+<aside class="intro-letter"><h2>从自然语言到程序代码——if-elif-else</h2><div class="letter-badge">🧠 多分支结构 · 计算机如何做多重选择</div>
+<p>上节课我们学会了<strong style="color:#7C3AED;font-size:22px">闰年判断规则</strong>——用自然语言和流程图描述了算法。这节课我们来学习如何用<strong style="color:#7C3AED;font-size:22px">编程语言</strong>实现它！</p>
+<p style="font-size:20px;font-weight:900;color:#5b21b6;margin-top:12px">当选择超过两种时，需要<strong>if-elif-else</strong>多分支结构——"如果...否则如果...否则..."，计算机按照这个逻辑一步步判断执行！</p>
+<p style="margin-top:12px">今天你就是<strong style="color:#7C3AED">代码架构师</strong>，学习用<strong style="color:#7C3AED">if-elif-else</strong>搭建多分支程序，并修复代码中的隐藏bug！</p></aside>
+<div class="img-placeholder" data-src="assets/img_stage1_ifelifelse.png" style="height:100%"><div class="icon">🧠</div><b>img_stage1_ifelifelse.png</b><code>多分支结构示意图：if→elif→elif→else，紫色调卡通代码风格</code></div>
+</div></article>
+<article class="stage-page page-center"><span class="eyebrow">四大核心概念</span><h2>点击下方四个卡片，点亮本课核心概念</h2>
+<div class="intro-cases" style="height:auto;min-height:380px">
+<div class="intro-card"><div class="intro-img-placeholder"><span style="font-size:40px">🧠</span><span>多分支结构</span></div><button class="speech-bubble" onclick="revealIntroKeyword(this)">"if-elif-else——当选择超过两种，用elif连接更多判断！"</button><div class="keyword-pill kw-test">多分支结构</div></div>
+<div class="intro-card"><div class="intro-img-placeholder"><span style="font-size:40px">🔢</span><span>条件表达式</span></div><button class="speech-bubble" onclick="revealIntroKeyword(this)">"year%4==0 和 year%100!=0 用and/or连接——组合成复杂判断！"</button><div class="keyword-pill kw-debug">条件表达式</div></div>
+<div class="intro-card"><div class="intro-img-placeholder"><span style="font-size:40px">🔧</span><span>代码排错</span></div><button class="speech-bubble" onclick="revealIntroKeyword(this)">"elif顺序错了结果全变——找出代码中的逻辑bug并修复！"</button><div class="keyword-pill kw-optimize">代码排错</div></div>
+<div class="intro-card"><div class="intro-img-placeholder"><span style="font-size:40px">🎫</span><span>综合应用</span></div><button class="speech-bubble" onclick="revealIntroKeyword(this)">"用if-elif-else解决购票判断——新场景通用结构！"</button><div class="keyword-pill kw-verify">综合应用</div></div>
+</div></article>
+<article class="stage-page page-center"><span class="eyebrow">四大知识点全景</span><h2>从流程图到代码——if-elif-else多分支结构</h2>
+<div class="quad-grid">
+<div class="card accent-purple" style="text-align:center"><span style="font-size:48px">🧠</span><h3>if-elif-else</h3><p style="font-size:14px">多分支结构的关键字——if是第一个，elif是"否则如果"，else是"否则"</p></div>
+<div class="card accent-orange" style="text-align:center"><span style="font-size:48px">🔢</span><h3>条件表达式</h3><p style="font-size:14px">%取余运算 + and/or逻辑连接——把数学条件翻译成代码表达式</p></div>
+<div class="card accent-red" style="text-align:center"><span style="font-size:48px">🔧</span><h3>排错与调试</h3><p style="font-size:14px">检查elif顺序、条件表达式、边界情况——找出隐藏的逻辑bug</p></div>
+<div class="card accent-green" style="text-align:center"><span style="font-size:48px">🎫</span><h3>新场景应用</h3><p style="font-size:14px">购票判断、成绩分级、物品分类——if-elif-else处处可用</p></div>
+</div></article>
+<article class="stage-page page-center"><span class="eyebrow">任务发布</span><h2>接收你的神秘任务书</h2>
+<div class="two-col">
+<div class="envelope" id="envelope" onclick="openEnvelope()"><div class="seal">🧠</div><div style="font-size:48px">✉️</div><p style="font-weight:bold;margin-top:8px">点击信封打开任务书</p>
+<div class="envelope-letter"><p style="font-weight:900;font-size:20px;color:#5b21b6">🎯 任务书</p><p>今天你是一名<strong>「代码架构师」</strong>！</p><p>🧠 智慧选择器——体验if-elif-else多分支结构</p><p>🔢 闰年侦探所——把规则写成条件表达式</p><p>🔧 代码修复站——排查并修正elif逻辑错误</p><p>🎫 小小购票员——用多分支结构解决新场景</p><p style="font-weight:900;color:#5b21b6">完成4个活动，掌握if-elif-else的代码实现！</p></div></div>
+<div class="card" style="display:flex;flex-direction:column;justify-content:center"><h3>📋 今日学习路线</h3>
+<div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+<div style="display:flex;align-items:center;gap:8px"><span style="background:#7C3AED;color:white;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center">1</span>智慧选择器 → 认识多分支结构</div>
+<div style="display:flex;align-items:center;gap:8px"><span style="background:#EA580C;color:white;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center">2</span>闰年侦探所 → 掌握条件表达式</div>
+<div style="display:flex;align-items:center;gap:8px"><span style="background:#DC2626;color:white;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center">3</span>代码修复站 → 理解elif语义排错</div>
+<div style="display:flex;align-items:center;gap:8px"><span style="background:#059669;color:white;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center">4</span>小小购票员 → 综合应用迁移</div>
+</div></div></div></article></div></section>
+
+<!-- ===== 环节2：活动一(iframe) ===== -->
+<section class="stage" data-title="活动一" data-kind="activity"><div class="activity-shell">
+<div class="activity-brief"><div><h2>🧠 活动一：智慧选择器</h2><p>任务：用if-elif-else实现生活中的多分支判断，理解"如果...否则如果...否则"的语义。</p></div>
+<div class="brief-card"><b>进入时想</b><br>"如果天晴去公园，否则如果阴天去图书馆，否则在家"——生活中的多选择翻译成代码就是if-elif-else！</div>
+<div class="activity-actions"><button onclick="markActivityDone(1)">标记完成</button><button onclick="askIframe()">收集进度</button></div></div>
+<iframe data-src="活动一：活动1-智慧选择器——生活中的多分支.html" title="活动一"></iframe></div></section>
+
+<!-- ===== 环节3：讲解一(4页) if-elif-else ===== -->
+<section class="stage" data-title="讲解一" data-kind="native"><div class="rich-layout">
+<article class="stage-page page-center"><span class="eyebrow">回收活动体验</span><h2>从"如果否则"到if-elif-else</h2>
+<div class="discovery-box"><span class="icon">💬</span><p>在智慧选择器中，你体验了<strong>多种情况的选择</strong>：不是简单的"是"或"否"，而是有<strong>三个或更多选项</strong>。在代码中，用<strong>if-elif-else</strong>结构来表达：if是"如果"，elif是"否则如果"，else是"否则"。</p></div>
+<div class="three-col"><div class="card accent-purple"><h3>🧠 if</h3><p>第一个条件判断<br>"如果..."<br>if 条件1: 执行A</p></div><div class="card accent-orange"><h3>🧠 elif</h3><p>"否则如果..."<br>elif 条件2: 执行B<br>可以有多个elif</p></div><div class="card accent-red"><h3>🧠 else</h3><p>"否则..."<br>所有条件都不满足<br>else: 执行C</p></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">核心定义</span><h2>什么是if-elif-else多分支结构</h2>
+<div class="def-v"><div class="def-v-head"><span class="icon">🧠</span><span class="term">if-elif-else结构</span></div>
+<div class="def-v-meaning">if-elif-else是编程中的<strong>多分支结构</strong>，用于处理<strong>超过两种选择</strong>的情况。if是第一个判断，elif是"否则如果"（else if缩写），可以有<strong>多个elif</strong>，else是最后的"否则"。程序<strong>从上到下</strong>依次判断，第一个满足的条件执行后就<strong>跳出</strong>整个结构。</div>
+<div class="def-v-examples"><div class="def-v-example"><div class="ex-num">1</div><h4>🧠 简单if-else</h4><p>if score>=60:<br>&emsp;print("及格")<br>else:<br>&emsp;print("不及格")<br>只有两种结果</p></div><div class="def-v-example"><div class="ex-num">2</div><h4>🧠 if-elif-else</h4><p>if score>=90:<br>&emsp;print("优秀")<br>elif score>=75:<br>&emsp;print("良好")<br>...<br>三种及以上结果</p></div><div class="def-v-example"><div class="ex-num">3</div><h4>⚡ 执行特点</h4><p>从上到下依次判断<br>第一个为True就执行<br>执行后跳出结构<br>后面不再判断</p></div></div>
+<div class="def-v-diagram"><div class="step-node sn-purple"><span class="s-icon">🔍</span>if 条件1<span class="s-label">第1个判断</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-orange"><span class="s-icon">🔍</span>elif 条件2<span class="s-label">否则如果</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-red"><span class="s-icon">🔍</span>elif 条件3<span class="s-label">再否则如果</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-green"><span class="s-icon">✅</span>else<span class="s-label">最终否则</span></div></div></div></article>
+<article class="stage-page"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">讲解深化</span><div class="conclusion">⭐ 核心结论：if-elif-else = 多分支选择。程序按顺序检查条件，执行第一个满足的分支，然后跳出。顺序很重要！</div></div>
+<div class="explain-body"><div><div class="card" style="margin-bottom:12px"><h3>📐 语法规则</h3><p>if不能少（必须有一个），elif可以有0个或多个（根据选择项数量），else可以有0个或1个（处理"其他"情况）。if和elif后面必须跟冒号：和条件表达式。</p></div><div class="card" style="margin-bottom:12px"><h3>🔄 和流程图的关系</h3><p>if对应第一个菱形判断框，每个elif对应后续的菱形框，else对应所有"否"分支最终汇聚的结果。代码是流程图的另一种表达方式。</p></div><div class="card"><h3>⚠️ 常见误区</h3><p>①顺序错了结果就错了 ②elif不能单独出现，必须跟在if后面 ③多个elif按顺序判断，满足一个就跳出——不会同时执行多个分支。</p></div></div>
+<div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage3_ifelifelse.png" style="min-height:280px"><div class="icon">🧠</div><b>img_stage3_ifelifelse.png</b><code>if-elif-else代码结构图示意，紫色调</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">小测 + 过渡</span><h2>辨一辨，测一测</h2>
+<div class="compare-grid" style="margin-bottom:20px"><div class="card bad"><h3>❌ "elif可以单独使用"</h3><p>错误！elif是"else if"的缩写，必须跟在<strong>if后面</strong>使用。没有if就没有elif——就像没有"如果"就不可能有"否则如果"一样。</p></div><div class="card good"><h3>✅ "执行一个分支就跳出"</h3><p>正确！if-elif-else结构中，一旦某个条件满足并执行了对应代码，<strong>后面的elif和else都不会再判断</strong>。这就是"多选一"的语义。</p></div></div>
+<div class="card"><div class="quiz" data-answer="b"><p style="font-weight:900">1. elif代表什么意思？</p><button class="choice" data-v="a">A. 如果</button><button class="choice" data-v="b">B. 否则如果（else if）</button><button class="choice" data-v="c">C. 否则</button></div>
+<div class="quiz" data-answer="c" style="margin-top:12px"><p style="font-weight:900">2. 如果if条件为True，后面的elif还会执行吗？</p><button class="choice" data-v="a">A. 会继续判断并可能执行</button><button class="choice" data-v="b">B. 会判断但不执行</button><button class="choice" data-v="c">C. 不会执行，直接跳出结构</button></div></div>
+<p style="text-align:center;margin-top:20px;font-weight:900;color:#5b21b6;font-size:18px">➡️ 如何把闰年规则写成条件表达式？进入活动二！</p></article></div></section>
+
+<!-- ===== 环节4：活动二(iframe) ===== -->
+<section class="stage" data-title="活动二" data-kind="activity"><div class="activity-shell">
+<div class="activity-brief"><div><h2>🔢 活动二：闰年侦探所</h2><p>任务：将闰年规则转化为%和and/or条件表达式，用代码验证年份是否为闰年。</p></div>
+<div class="brief-card"><b>进入时想</b><br>"能被4整除且不能被100整除"写成代码是 year%4==0 and year%100!=0。%是取余运算符——余数为0就是整除！</div>
+<div class="activity-actions"><button onclick="markActivityDone(3)">标记完成</button><button onclick="askIframe()">收集进度</button></div></div>
+<iframe data-src="活动二：活动2-闰年侦探所——条件表达式大闯关.html" title="活动二"></iframe></div></section>
+
+<!-- ===== 环节5：讲解二(4页) 条件表达式 ===== -->
+<section class="stage" data-title="讲解二" data-kind="native" data-theme="orange"><div class="rich-layout">
+<article class="stage-page page-center"><span class="eyebrow">回收活动体验</span><h2>把数学规则翻译成代码——条件表达式</h2>
+<div class="discovery-box"><span class="icon">💬</span><p>在闰年侦探所中，你学会了用<strong>%取余运算符</strong>判断整除（余数为0），用<strong>and/or逻辑运算符</strong>连接多个条件。这就是<strong>条件表达式</strong>——把自然语言的判断逻辑翻译成代码可以理解的表达式。</p></div>
+<div class="three-col"><div class="card"><h3>🔢 % 取余</h3><p>year%4==0<br>→余数为0就是整除<br>2008%4=0 → True</p></div><div class="card"><h3>🔗 and 且</h3><p>两个条件都满足<br>year%4==0 and year%100!=0<br>一个不满足→False</p></div><div class="card"><h3>🔗 or 或</h3><p>满足任意一个即可<br>条件1 or 条件2<br>都不满足→False</p></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">核心定义</span><h2>条件表达式</h2>
+<div class="def-v"><div class="def-v-head"><span class="icon">🔢</span><span class="term">条件表达式</span></div>
+<div class="def-v-meaning">条件表达式是<strong>得出True或False的代码表达式</strong>，放在if和elif后面作为判断依据。它由比较运算符（==、!=、>、<等）和逻辑运算符（and、or、not）组合而成。闰年判断的核心表达式：<strong>(year%4==0 and year%100!=0) or year%400==0</strong></div>
+<div class="def-v-examples"><div class="def-v-example"><div class="ex-num">1</div><h4>🔢 取余运算符%</h4><p>10%3=1（10÷3余1）<br>10%2=0（10÷2整除）<br>%是判断整除的关键<br>余数为0=能整除</p></div><div class="def-v-example"><div class="ex-num">2</div><h4>🔗 and 逻辑</h4><p>True and True = True<br>True and False = False<br>两个条件<strong>都</strong>满足<br>结果才是True</p></div><div class="def-v-example"><div class="ex-num">3</div><h4>🔗 or 逻辑</h4><p>False or True = True<br>False or False = False<br>只要有<strong>一个</strong>满足<br>结果就是True</p></div></div>
+<div class="def-v-diagram"><div class="step-node sn-orange"><span class="s-icon">1</span>year%4==0<span class="s-label">能被4整除</span></div><div class="step-arrow">and</div>
+<div class="step-node sn-purple"><span class="s-icon">2</span>year%100!=0<span class="s-label">不能被100整除</span></div><div class="step-arrow">or</div>
+<div class="step-node sn-red"><span class="s-icon">3</span>year%400==0<span class="s-label">能被400整除</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-green"><span class="s-icon">✅</span>闰年判断<span class="s-label">条件表达式</span></div></div></div></article>
+<article class="stage-page"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">讲解深化</span><div class="conclusion">⭐ 核心结论：条件表达式 = 比较运算符 + 逻辑运算符。%取余判断整除，and连接"且"关系，or连接"或"关系。括号可改变优先级。</div></div>
+<div class="explain-body"><div><div class="card" style="margin-bottom:12px"><h3>🧮 常见比较运算符</h3><p>== 等于 / != 不等于 / > 大于 / < 小于 / >= 大于等于 / <= 小于等于。条件表达式的结果一定是True或False——这是if/elif工作的基础。</p></div><div class="card" style="margin-bottom:12px"><h3>🎯 括号改变优先级</h3><p>两个条件用and连接后用括号包起来：(条件1 and 条件2) or 条件3——先算括号里的and再算or。不加括号可能导致逻辑错误。</p></div><div class="card"><h3>📐 闰年表达式实战</h3><p>2000年：(2000%4==0 and 2000%100!=0) or 2000%400==0 → (True and False) or True → False or True → <strong>True（闰年）</strong>。1900年同理→<strong>False</strong>。</p></div></div>
+<div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage5_expr.png" style="min-height:280px"><div class="icon">🔢</div><b>img_stage5_expr.png</b><code>条件表达式拆解图：%=0→整除，and/or连接，橙色调</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">小测 + 过渡</span><h2>辨一辨，测一测</h2>
+<div class="compare-grid" style="margin-bottom:20px"><div class="card bad"><h3>❌ "year%4==0就是闰年的完整条件"</h3><p>错误！这只是必要条件——还需要排除整百年不能被400整除的情况。完整的条件表达式包含了<strong>and和or的组合</strong>。</p></div><div class="card good"><h3>✅ "括号改变逻辑优先级"</h3><p>正确！(A and B) or C 和 A and (B or C) 结果可能完全不同。写复杂条件表达式时要善用括号确保逻辑正确。</p></div></div>
+<div class="card"><div class="quiz" data-answer="a"><p style="font-weight:900">1. 2008%4等于多少？</p><button class="choice" data-v="a">A. 0（整除）</button><button class="choice" data-v="b">B. 2</button><button class="choice" data-v="c">C. 502</button></div>
+<div class="quiz" data-answer="c" style="margin-top:12px"><p style="font-weight:900">2. True and False 的结果是？</p><button class="choice" data-v="a">A. True</button><button class="choice" data-v="b">B. 不确定</button><button class="choice" data-v="c">C. False</button></div></div>
+<p style="text-align:center;margin-top:20px;font-weight:900;color:#c2410c;font-size:18px">➡️ 代码写好了可能有bug——进入活动三排错！</p></article></div></section>
+
+<!-- ===== 环节6：活动三(iframe) ===== -->
+<section class="stage" data-title="活动三" data-kind="activity"><div class="activity-shell">
+<div class="activity-brief"><div><h2>🔧 活动三：代码修复站</h2><p>任务：检查多分支代码中的elif顺序错误、条件遗漏和边界bug，修复使其正确运行。</p></div>
+<div class="brief-card"><b>进入时想</b><br>如果一个闰年判断程序把"能被400整除"的判断放在了"能被100整除"后面但顺序不对——会有什么后果？</div>
+<div class="activity-actions"><button onclick="markActivityDone(5)">标记完成</button><button onclick="askIframe()">收集进度</button></div></div>
+<iframe data-src="活动三：活动3-代码修复站——多分支结构排错.html" title="活动三"></iframe></div></section>
+
+<!-- ===== 环节7：讲解三(4页) elif语义与排错 ===== -->
+<section class="stage" data-title="讲解三" data-kind="native" data-theme="red"><div class="rich-layout">
+<article class="stage-page page-center"><span class="eyebrow">回收活动体验</span><h2>代码中的"陷阱"——elif顺序是关键</h2>
+<div class="discovery-box"><span class="icon">💬</span><p>在代码修复站中，你发现<strong>elif的顺序</strong>对结果有决定性影响。如果把"能被100整除"放在前面判断，很多年份会<strong>错误地被跳过</strong>——因为elif是<strong>按顺序</strong>判断的，满足一个就跳出。</p></div>
+<div class="three-col"><div class="card"><h3>🔧 顺序错误</h3><p>elif调换了顺序<br>先判断被100整除<br>后判断被4整除<br>→逻辑完全错误</p></div><div class="card"><h3>🔧 条件遗漏</h3><p>只写了if和else<br>缺少elif的中间判断<br>只能二分不能多分<br>→"否则如果"丢了</p></div><div class="card"><h3>🔧 边界忽略</h3><p>写year%400==0<br>但忘了括号包裹and<br>优先级错误<br>→逻辑结果不对</p></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">核心定义</span><h2>多分支排错策略</h2>
+<div class="def-v"><div class="def-v-head"><span class="icon">🔧</span><span class="term">多分支排错</span></div>
+<div class="def-v-meaning">多分支排错是<strong>检查if-elif-else结构的逻辑正确性</strong>的过程。重点检查三方面：①elif的<strong>判断顺序</strong>是否正确（条件从特殊到一般排列）②条件表达式<strong>是否完整</strong>（没有遗漏分支）③<strong>边界情况</strong>是否处理（等于、极限值等）。</div>
+<div class="def-v-examples"><div class="def-v-example"><div class="ex-num">1</div><h4>📐 正确顺序</h4><p>if score>=90: 优秀<br>elif score>=75: 良好<br>elif score>=60: 及格<br>else: 不及格<br>从高到低→正确</p></div><div class="def-v-example"><div class="ex-num">2</div><h4>❌ 错误顺序</h4><p>if score>=60: 及格<br>elif score>=75: 良好<br>(永远不会执行)<br>elif score>=90: 优秀<br>(永远不会执行)</p></div><div class="def-v-example"><div class="ex-num">3</div><h4>🔍 排查方法</h4><p>①用测试数据逐一验证<br>②检查边界值（60、75、90）<br>③确保每个分支都可能被访问</p></div></div>
+<div class="def-v-diagram"><div class="step-node sn-red"><span class="s-icon">🐛</span>发现bug<span class="s-label">程序结果不对</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-orange"><span class="s-icon">🔍</span>检查顺序<span class="s-label">从特殊到一般</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-purple"><span class="s-icon">🧪</span>测试验证<span class="s-label">边界值测试</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-green"><span class="s-icon">✅</span>修复完成<span class="s-label">程序正确</span></div></div></div></article>
+<article class="stage-page"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">讲解深化</span><div class="conclusion">⭐ 核心结论：elif顺序口诀——"从特殊到一般，从严格到宽松"。最严格的条件放前面，否则会被前面的宽松条件"抢走"。</div></div>
+<div class="explain-body"><div><div class="card" style="margin-bottom:12px"><h3>📐 顺序问题的本质</h3><p>if-elif-else是"多选一"：满足第一个就执行并退出。如果宽松条件放前面，严格条件永远不会执行。就像排队——把门槛最高的排最前面。</p></div><div class="card" style="margin-bottom:12px"><h3>🧪 测试驱动排错</h3><p>准备3-5个测试数据覆盖所有分支：一个数据走if，一个走elif，一个走else。如果某个分支从未被执行，说明条件顺序有问题。</p></div><div class="card"><h3>📋 排错检查清单</h3><p>□每个分支都有对应的测试数据吗？□边界值被正确处理了吗？□最严格的条件在最前面吗？□有没有永远不会执行的分支？</p></div></div>
+<div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage7_debug.png" style="min-height:280px"><div class="icon">🔧</div><b>img_stage7_debug.png</b><code>多分支排错流程示意图，红色调</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">小测 + 过渡</span><h2>辨一辨，测一测</h2>
+<div class="compare-grid" style="margin-bottom:20px"><div class="card bad"><h3>❌ "elif顺序无所谓"</h3><p>严重错误！elif是<strong>按顺序</strong>判断的——如果把if score>=60放前面，score=95的同学会被判为"及格"而非"优秀"，因为>=60的条件先满足了。</p></div><div class="card good"><h3>✅ "从特殊到一般排列"</h3><p>正确策略！把最严格的条件（如>=90）放在if的位置，依次放宽（>=75→elif，>=60→elif），最后else兜底。这样保证每个分支都能正确执行。</p></div></div>
+<div class="card"><div class="quiz" data-answer="b"><p style="font-weight:900">1. 以下哪个顺序是正确的成绩判断？</p><button class="choice" data-v="a">A. if>=60→elif>=75→elif>=90</button><button class="choice" data-v="b">B. if>=90→elif>=75→elif>=60→else</button><button class="choice" data-v="c">C. if>=75→elif>=60→elif>=90</button></div>
+<div class="quiz" data-answer="c" style="margin-top:12px"><p style="font-weight:900">2. 如何验证多分支代码是否正确？</p><button class="choice" data-v="a">A. 看一眼就够了</button><button class="choice" data-v="b">B. 只测试一个数据</button><button class="choice" data-v="c">C. 每个分支都用测试数据验证</button></div></div>
+<p style="text-align:center;margin-top:20px;font-weight:900;color:#991b1b;font-size:18px">➡️ 用if-elif-else解决新问题——进入活动四！</p></article></div></section>
+
+<!-- ===== 环节8：活动四(iframe) ===== -->
+<section class="stage" data-title="活动四" data-kind="activity"><div class="activity-shell">
+<div class="activity-brief"><div><h2>🎫 活动四：小小购票员</h2><p>任务：在新场景中用if-elif-else实现购票判断程序，综合运用条件表达式和多分支结构。</p></div>
+<div class="brief-card"><b>进入时想</b><br>年龄<6免票，6-14半票，14-59全票，≥60免费——正好4种情况需要if-elif-elif-else！注意条件表达式怎么写。</div>
+<div class="activity-actions"><button onclick="markActivityDone(7)">标记完成</button><button onclick="askIframe()">收集进度</button></div></div>
+<iframe data-src="活动四：活动4-小小购票员——新场景综合应用.html" title="活动四"></iframe></div></section>
+
+<!-- ===== 环节9：讲解四(4页) 综合应用 ===== -->
+<section class="stage" data-title="讲解四" data-kind="native" data-theme="green"><div class="rich-layout">
+<article class="stage-page page-center"><span class="eyebrow">回收活动体验</span><h2>从闰年到购票——多分支结构的通用范式</h2>
+<div class="discovery-box"><span class="icon">💬</span><p>在小小购票员中，你用<strong>if-elif-elif-else</strong>实现了四种票价判断。和闰年判断一样——核心结构不变，变化的是<strong>条件表达式</strong>和<strong>执行内容</strong>。这就是算法结构的<strong>通用性</strong>。</p></div>
+<div class="graph-row"><div class="graph-card gc-purple"><span class="gicon">🧠</span><span class="gtitle">多分支结构</span><span class="gitems">if-elif-else<br>多条件选择</span></div><div class="graph-card gc-orange"><span class="gicon">🔢</span><span class="gtitle">条件表达式</span><span class="gitems">%取余/and/or<br>比较/逻辑运算</span></div><div class="graph-card gc-red"><span class="gicon">🔧</span><span class="gtitle">排错能力</span><span class="gitems">检查顺序<br>测试验证</span></div><div class="graph-card gc-green"><span class="gicon">🎫</span><span class="gtitle">新场景应用</span><span class="gitems">购票·分类<br>通用结构</span></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">核心定义</span><h2>综合应用：从闰年到购票</h2>
+<div class="def-v"><div class="def-v-head"><span class="icon">🎫</span><span class="term">多分支代码实现</span></div>
+<div class="def-v-meaning">多分支结构的<strong>通用代码范式</strong>：if 条件1: 执行A → elif 条件2: 执行B → elif 条件3: 执行C → else: 执行D。只要掌握了这个模板，任何多条件选择问题都可以迎刃而解——从闰年判断到购票分级，从成绩分类到温度建议。</div>
+<div class="def-v-examples"><div class="def-v-example"><div class="ex-num">1</div><h4>📅 闰年判断</h4><p>if (year%4==0 and year%100!=0) or year%400==0:<br>&emsp;print("闰年")<br>else:<br>&emsp;print("平年")</p></div><div class="def-v-example"><div class="ex-num">2</div><h4>🎫 购票判断</h4><p>if age<6 or age>=60:<br>&emsp;免费<br>elif age<14:<br>&emsp;半票<br>else:&emsp;全票</p></div><div class="def-v-example"><div class="ex-num">3</div><h4>📊 成绩分级</h4><p>if score>=90: 优秀<br>elif score>=75: 良好<br>elif score>=60: 及格<br>else: 不及格</p></div></div>
+<div class="def-v-diagram"><div class="step-node sn-green"><span class="s-icon">📅</span>闰年判断<span class="s-label">原问题</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-purple"><span class="s-icon">🧠</span>提取结构<span class="s-label">if-elif-else</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-orange"><span class="s-icon">🔄</span>替换条件<span class="s-label">新问题表达式</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-red"><span class="s-icon">✅</span>解决新问题<span class="s-label">通用思维</span></div></div></div></article>
+<article class="stage-page"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">讲解深化</span><div class="conclusion">⭐ 核心结论：一切多条件选择问题都可以用if-elif-else解决。学会从问题中提取条件、排好顺序、写出表达式、测试验证——四步走。</div></div>
+<div class="explain-body"><div><div class="card" style="margin-bottom:12px"><h3>📋 通用编程四步法</h3><p>①分析问题：有哪些情况和对应结果？②列出条件：每种情况的条件是什么？③排序条件：从特殊到一般排列。④写代码+测试：用if-elif-else实现并验证。</p></div><div class="card" style="margin-bottom:12px"><h3>🔗 与第11课的关系</h3><p>第11课学的是"是什么"（闰年定义+规则+流程图），第12课学的是"怎么做"（代码实现+条件表达式+排错）。两课互补：理解→实现→验证→迭代。</p></div><div class="card"><h3>🚀 算法思维的进阶</h3><p>从理解概念→画流程图→写代码→测试排错——这是一个完整的算法开发流程。每个步骤都不可或缺，每个能力都相辅相成。</p></div></div>
+<div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage9_apply.png" style="min-height:280px"><div class="icon">🎫</div><b>img_stage9_apply.png</b><code>购票判断if-elif-else代码实现+流程图对照，绿色调</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">综合小测 + 过渡</span><h2>测一测你的多分支代码素养</h2>
+<div class="card" style="margin-bottom:20px"><div class="quiz" data-answer="c"><p style="font-weight:900">1. 购票判断（免票/半票/全票）最少需要几个分支？</p><button class="choice" data-v="a">A. 1个（if-else）</button><button class="choice" data-v="b">B. 2个（if-elif-else）</button><button class="choice" data-v="c">C. 3个（if-elif-elif-else）</button></div>
+<div class="quiz" data-answer="b" style="margin-top:12px"><p style="font-weight:900">2. 第11课和第12课的关系是什么？</p><button class="choice" data-v="a">A. 内容完全重复</button><button class="choice" data-v="b">B. 第11课学概念和流程图，第12课学代码实现</button><button class="choice" data-v="c">C. 没有关系</button></div>
+<div class="quiz" data-answer="a" style="margin-top:12px"><p style="font-weight:900">3. 解决多条件问题的通用步骤顺序是？</p><button class="choice" data-v="a">A. 分析问题→列条件→排序→写代码→测试</button><button class="choice" data-v="b">B. 写代码→测试→分析问题</button><button class="choice" data-v="c">C. 排序→分析→写代码</button></div></div>
+<p style="text-align:center;font-weight:900;color:#047857;font-size:18px">➡️ 完成全部4个活动！回顾总结if-elif-else的完整知识体系。</p></article></div></section>
+
+<!-- ===== 环节10：总结拓展(3页) ===== -->
+<section class="stage" data-title="总结" data-kind="native"><div class="rich-layout">
+<article class="stage-page page-center"><span class="eyebrow">总结 1/3</span><h2>🌟 第12课核心总结：闰年平年我知道(2)</h2>
+<div class="two-col"><div style="display:flex;flex-direction:column;gap:12px">
+<div class="card accent-purple"><span class="hl-purple">🧠 if-elif-else</span>：多分支结构——if是"如果"，elif是"否则如果"，else是"否则"</div>
+<div class="card accent-orange"><span class="hl-orange">🔢 条件表达式</span>：%取余+and/or连接——(year%4==0 and year%100!=0) or year%400==0</div>
+<div class="card accent-red"><span class="hl-red">🔧 排错能力</span>：检查elif顺序（从特殊到一般）、测试边界值、确保每个分支可访问</div>
+<div class="card accent-green"><span class="hl-green">🎫 综合应用</span>：购票判断、成绩分级——if-elif-else解决一切多条件选择问题</div>
+<div class="card" style="border-left:5px solid #7C3AED"><span style="color:#7C3AED;font-weight:900">✅ 核心能力</span>：理解if-elif-else的语义和结构、能用条件表达式表达复杂判断、会排查多分支的逻辑错误、能将结构迁移到新场景</div></div>
+<div class="img-placeholder" data-src="assets/img_stage10_summary.png" style="min-height:350px"><div class="icon">🧠</div><b>img_stage10_summary.png</b><code>if-elif-else综合概念图：结构→表达式→排错→应用，紫色渐变</code></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">总结 2/3</span><h2>📊 第12课知识脉络图</h2>
+<div class="k-map"><div class="k-root">第12课 闰年平年我知道(2) —— if-elif-else代码实现</div>
+<div class="k-branches"><div class="k-branch" style="border-color:#7C3AED"><span style="font-size:36px">🧠</span><b style="color:#7C3AED">多分支结构</b><p style="font-size:13px">if-elif-else<br>多条件选择</p><span style="font-size:12px;color:#64748b">活动一</span></div>
+<div class="k-branch" style="border-color:#EA580C"><span style="font-size:36px">🔢</span><b style="color:#EA580C">条件表达式</b><p style="font-size:13px">%取余·and/or<br>组合判断</p><span style="font-size:12px;color:#64748b">活动二</span></div>
+<div class="k-branch" style="border-color:#DC2626"><span style="font-size:36px">🔧</span><b style="color:#DC2626">排错能力</b><p style="font-size:13px">检查顺序<br>测试边界</p><span style="font-size:12px;color:#64748b">活动三</span></div>
+<div class="k-branch" style="border-color:#059669"><span style="font-size:36px">🎫</span><b style="color:#059669">综合应用</b><p style="font-size:13px">购票·成绩<br>通用结构</p><span style="font-size:12px;color:#64748b">活动四</span></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">总结 3/3</span><h2>📝 课后作业</h2>
+<div class="hw-list">
+<div class="hw-item"><div class="hw-level l1">基础题<br>⭐</div><div class="hw-content"><p>写出完整的<strong>闰年判断if-elif-else代码</strong>（用Python风格），然后分别输入2008、1900、2000、2025进行<strong>手工模拟执行</strong>，记录每一步的判断过程和最终输出。</p></div></div>
+<div class="hw-item"><div class="hw-level l2">提升题<br>⭐⭐</div><div class="hw-content"><p>下面代码有什么bug？请修正并写出修正后的完整代码：<br><code style="background:#f1f5f9;padding:4px 8px;border-radius:4px">if year%4==0: print("闰年")<br>elif year%100!=0: print("平年")<br>else: print("平年")</code><br>提示：想想1900年和2000年分别会输出什么？</p></div></div>
+<div class="hw-item"><div class="hw-level l3">挑战题<br>⭐⭐⭐</div><div class="hw-content"><p>设计一个<strong>"运动建议"</strong>程序：温度>35°→游泳，25-35°→跑步，10-25°→散步，0-10°→室内运动，<0°→保暖不出门。写出完整的<strong>if-elif-else代码</strong>，并写出<strong>至少4组测试数据</strong>验证每个分支。注意条件顺序！至少写80字。</p></div></div>
+</div>
+<div style="text-align:center;margin-top:20px"><button class="tool-btn" style="background:#7C3AED;color:white;padding:14px 36px;font-size:18px" onclick="completeAll()">🎉 完成本课通关</button></div></article></div></section>
+
+</main>
+<button class="side-nav right" onclick="sideMove(1)">›</button>
+<div class="pager" id="pager"></div>
+<div class="music-spectrum"><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div></div>
+<div class="toast" id="toast"></div>
+<canvas class="confetti" id="confetti"></canvas>
+</div>
+<script>
+const stageMeta=[['🎬','导入'],['🧠','活动一'],['📖','讲解一'],['🔢','活动二'],['📖','讲解二'],['🔧','活动三'],['📖','讲解三'],['🎫','活动四'],['📖','讲解四'],['📚','总结']];
+let stageIndex=0,pageIndex=0,mode='slide';const done=new Set();
+function buildProgress(){const pg=document.getElementById('progress');pg.innerHTML=stageMeta.map((m,i)=>`<button class="node ${i===stageIndex?'active':''} ${done.has(i)?'done':''}" onclick="goStage(${i})"><b>${m[0]}</b><span>${m[1]}</span></button>`).join('')}
+function stages(){return Array.from(document.querySelectorAll('.stage'))}
+function currentStage(){return stages()[stageIndex]}
+function pages(){return Array.from(currentStage().querySelectorAll('.stage-page'))}
+function render(){stages().forEach((s,i)=>{const show=i===stageIndex;s.classList.toggle('active',show);s.hidden=!show;s.style.display=show?'block':'none'});if(currentStage().dataset.kind==='activity')loadIframe();updatePages();updatePager();buildProgress();bindQuiz();checkImages()}
+function goStage(i){done.add(stageIndex);stageIndex=Math.max(0,Math.min(stages().length-1,i));pageIndex=0;render();toast('进入：'+currentStage().dataset.title)}
+function moveStage(d){goStage(stageIndex+d)}
+function sideMove(d){if(mode==='scroll'){document.getElementById('viewport').scrollBy({top:d*440,behavior:'smooth'});return}const p=pages();if(p.length){const n=pageIndex+d;if(n>=0&&n<p.length){setPage(n);return}}moveStage(d)}
+function setPage(i){const p=pages();pageIndex=Math.max(0,Math.min(p.length-1,i));updatePages();updatePager()}
+function updatePages(){const p=pages();p.forEach((pg,i)=>{pg.classList.toggle('active',mode==='scroll'||i===pageIndex);pg.hidden=!(mode==='scroll'||i===pageIndex);pg.style.display=(mode==='scroll'||i===pageIndex)?'block':'none'})}
+function updatePager(){const pg=document.getElementById('pager'),p=pages();if(mode==='scroll'||p.length<=1){pg.style.display='none';return}pg.style.display='flex';pg.innerHTML=`<button class="page-btn" onclick="sideMove(-1)">‹</button><span>${pageIndex+1}/${p.length}</span><div class="dots">${p.map((_,i)=>`<button class="dot ${i<pageIndex?'seen':''} ${i===pageIndex?'current':''}" onclick="setPage(${i})"></button>`).join('')}</div><button class="page-btn" onclick="sideMove(1)">›</button>`}
+function toggleMode(){mode=mode==='slide'?'scroll':'slide';document.getElementById('app').classList.toggle('scroll-mode',mode==='scroll');document.getElementById('modeBtn').textContent=mode==='slide'?'📖 幻灯片':'📜 长滚动';updatePages();updatePager();toast(mode==='slide'?'已切换到幻灯片模式':'已切换到长滚动模式')}
+function loadIframe(){const iframe=currentStage().querySelector('iframe');if(iframe&&!iframe.src)iframe.src=iframe.dataset.src}
+function markActivityDone(i){done.add(i);buildProgress();toast('活动已完成')}
+function askIframe(){const iframe=currentStage().querySelector('iframe');if(iframe&&iframe.contentWindow){try{iframe.contentWindow.postMessage({action:'GET_PROGRESS'},'*');toast('已发送进度收集请求')}catch(e){toast('进度收集失败')}}}
+function bindQuiz(){document.querySelectorAll('.quiz').forEach(q=>{q.querySelectorAll('.choice').forEach(b=>{if(b.dataset.bound)return;b.dataset.bound='1';b.addEventListener('click',()=>{const ok=b.dataset.v===q.dataset.answer;b.classList.add(ok?'correct':'wrong');toast(ok?'判断正确！':'再想想')})})})}
+function revealIntroKeyword(btn){const card=btn.closest('.intro-card');card.classList.toggle('revealed');setTimeout(()=>card.classList.remove('revealed'),2200)}
+function openEnvelope(){const env=document.getElementById('envelope');if(env)env.classList.toggle('open')}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(window.__tt);window.__tt=setTimeout(()=>t.style.display='none',1900)}
+function completeAll(){done.add(stageIndex);buildProgress();toast('🎉 恭喜通关！');const c=document.getElementById('confetti'),ctx=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;const cols=['#7C3AED','#EA580C','#DC2626','#059669'];const ps=Array.from({length:170},()=>({x:Math.random()*c.width,y:-40-Math.random()*220,vx:-3+Math.random()*6,vy:2+Math.random()*6,s:6+Math.random()*8,r:Math.random()*6.28,color:cols[Math.floor(Math.random()*cols.length)]}));let frame=0;function dr(){ctx.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.04;p.r+=.08;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.color;ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s);ctx.restore()});if(frame++<220)requestAnimationFrame(dr);else ctx.clearRect(0,0,c.width,c.height)}dr()}
+function checkImages(){
+  document.querySelectorAll('.img-placeholder').forEach(box=>{
+    if(box.dataset.checked)return;
+    box.dataset.checked='1';
+    const src=box.dataset.src;
+    if(!src)return;
+    const img=new Image();
+    img.onload=()=>{
+      box.style.aspectRatio=img.naturalWidth/img.naturalHeight;
+      box.style.minHeight='0';
+      box.style.padding='0';
+      box.innerHTML='<img src="'+src+'" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:18px;display:block">';
+    };
+    img.onerror=()=>{console.log('图片未找到',src)};
+    img.src=src;
+  });
+}
+window.addEventListener('message',e=>{if(typeof e.data==='object'&&e.data.action==='ACTIVITY_COMPLETE'){done.add(stageIndex);buildProgress();toast('活动进度已更新')}})
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')sideMove(1);if(e.key==='ArrowLeft')sideMove(-1)})
+render();
+</script>
+</body></html>

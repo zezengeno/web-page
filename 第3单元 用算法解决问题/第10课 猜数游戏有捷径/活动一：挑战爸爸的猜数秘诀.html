@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>挑战爸爸的猜数秘诀</title>
+<style>
+:root { --primary: #F57C00; --primary-light: #FFE0B2; --primary-dark: #E65100; --primary-shadow: rgba(245,124,0,0.3); --rgb-primary: 245,124,0; }
+body { background: linear-gradient(135deg, #FFF3E0, #FFCC80); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.container { max-width: 1000px; margin: 0 auto; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 24px; }
+.header { text-align: center; margin-bottom: 30px; }
+.header h1 { color: var(--primary-dark); font-size: 32px; margin: 0 0 10px 0; }
+.nav-tabs { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+.tab-btn { flex: 1; min-width: 120px; padding: 16px; background: white; border: 2px solid transparent; border-radius: 16px; font-size: 18px; font-weight: bold; color: #64748B; cursor: not-allowed; transition: all 0.3s; opacity: 0.7; text-align: center; }
+.tab-btn.unlocked { cursor: pointer; opacity: 1; border-color: #E2E8F0; }
+.tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); opacity: 1; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+.hint-box { background: var(--primary-light); color: var(--primary-dark); padding: 16px; border-radius: 16px; font-weight: bold; margin-bottom: 24px; display: flex; align-items: center; gap: 12px; font-size: 18px; }
+.phase-panel { animation: fadeIn 0.4s ease-out; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: var(--primary); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px var(--primary-shadow); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.quiz-group { margin-bottom: 24px; padding: 20px; background: #F8FAFC; border-radius: 16px; border: 1px solid #E2E8F0; }
+.quiz-title { font-weight: bold; font-size: 18px; margin-bottom: 16px; }
+.quiz-options { display: flex; flex-direction: column; gap: 12px; }
+.quiz-opt { padding: 12px 24px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; text-align: left; }
+.quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.range-display { font-size: 40px; font-weight: 900; color: var(--primary-dark); text-align: center; padding: 30px; background: white; border-radius: 16px; margin: 16px 0; border: 4px dashed var(--primary-light); }
+.history-log { max-height: 250px; overflow-y: auto; background: #F1F5F9; padding: 16px; border-radius: 12px; font-family: monospace; font-size: 16px; }
+.history-item { margin-bottom: 8px; border-bottom: 1px solid #E2E8F0; padding-bottom: 8px; color: #475569; display: flex; justify-content: space-between; }
+.controls { display: flex; align-items: center; justify-content: center; gap: 20px; margin: 24px 0; }
+.val-btn { width: 60px; height: 60px; border-radius: 50%; font-size: 28px; border: none; background: var(--primary-light); color: var(--primary-dark); font-weight: bold; cursor: pointer; transition: 0.2s; }
+.val-btn:hover { background: var(--primary); color: white; }
+.val-display { font-size: 48px; font-weight: 900; min-width: 100px; text-align: center; color: var(--primary); }
+.quick-picks { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 24px; }
+.quick-btn { padding: 8px 16px; border-radius: 8px; background: white; border: 2px solid var(--primary-light); color: var(--primary-dark); font-weight: bold; cursor: pointer; }
+.quick-btn:hover { background: var(--primary-light); }
+.blank-slot { display: inline-block; min-width: 80px; padding: 4px 12px; border-bottom: 3px solid var(--primary); cursor: pointer; color: var(--primary); font-weight: bold; text-align: center; position: relative; background: white; border-radius: 8px 8px 0 0; }
+.bubble-menu { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); background: white; box-shadow: 0 10px 25px rgba(0,0,0,0.1); border-radius: 12px; padding: 8px; z-index: 10; width: max-content; display: none; flex-direction: column; gap: 8px; border: 1px solid #E2E8F0; }
+.bubble-menu.show { display: flex; animation: scaleIn 0.2s ease-out; }
+.bubble-opt { padding: 10px 20px; border-radius: 8px; cursor: pointer; transition: 0.2s; background: #F8FAFC; border: 1px solid transparent; font-weight: normal; color: #333; }
+.bubble-opt:hover { background: var(--primary-light); border-color: var(--primary); color: var(--primary-dark); }
+.teacher-msg { background: #E0F2FE; border-left: 6px solid #0284C7; padding: 20px; border-radius: 0 16px 16px 0; margin-top: 24px; font-size: 16px; color: #0369A1; font-weight: bold; display: none; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scaleIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(var(--rgb-primary),0.5); } 50% { box-shadow: 0 0 0 15px rgba(var(--rgb-primary),0); } }
+.pulse-anim { animation: pulse 2s infinite; }
+.shake-anim { animation: shake 0.4s ease-in-out; }
+.round-box { border: 2px solid #E2E8F0; border-radius: 16px; padding: 20px; margin-bottom: 20px; background: white; transition: 0.3s; }
+.round-box.active { border-color: var(--primary); box-shadow: 0 4px 12px var(--primary-shadow); }
+.round-box.locked { opacity: 0.5; pointer-events: none; filter: grayscale(1); }
+.completed-module { border: 2px solid #10B981 !important; background-color: #F0FDF4 !important; color: #065F46 !important; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15) !important; transition: all 0.4s ease-out; }
+.completed-module .quiz-title, .completed-module h3, .completed-module p { color: #047857 !important; }
+@media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } .tab-btn { font-size: 14px; padding: 10px; } }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+    <div class="header">
+        <h1>🎯 挑战爸爸的猜数秘诀</h1>
+        <p>玩转猜数游戏，寻找最快锁定目标的制胜法宝！</p>
+    </div>
+    
+    <div class="nav-tabs">
+        <button id="tab-p1" class="tab-btn active unlocked" onclick="switchPhase(1)">1. 动手探索</button>
+        <button id="tab-p2" class="tab-btn" onclick="switchPhase(2)">2. 发现规律</button>
+        <button id="tab-p3" class="tab-btn" onclick="switchPhase(3)">3. 归纳验证</button>
+        <button id="tab-p4" class="tab-btn" onclick="switchPhase(4)">4. 迁移应用</button>
+    </div>
+
+    <div id="p1" class="phase-panel">
+        <div id="hint-p1" class="hint-box">💡 欢迎来到猜数挑战！系统想了一个1-100的数，请在下方猜出它是几。</div>
+        
+        <div class="grid-2">
+            <div>
+                <div id="round1" class="round-box active">
+                    <h3>🎲 第1轮：自由猜数</h3>
+                    <p>目标：猜中1-100内的数字。没有任何限制！</p>
+                    <div id="r1-ui">
+                        <div class="range-display" id="r1-range">1 - 100</div>
+                        <div class="quick-picks" id="r1-quick"></div>
+                        <div class="controls">
+                            <button class="val-btn" onclick="adjVal('r1',-1)">-</button>
+                            <div class="val-display" id="r1-val">50</div>
+                            <button class="val-btn" onclick="adjVal('r1',1)">+</button>
+                        </div>
+                        <div style="text-align:center"><button class="btn-primary" onclick="submitGuess('r1')">猜这个数！</button></div>
+                    </div>
+                    <div id="r1-done" class="hidden" style="text-align:center; color:#10B981; font-weight:bold; font-size:24px; padding:20px 0;">🎉 第1轮通关！</div>
+                </div>
+
+                <div id="round2" class="round-box locked">
+                    <h3>⏱️ 第2轮：步数挑战</h3>
+                    <p>目标：在 <strong>7步</strong> 内猜中新数字！<br>已用步数：<span id="r2-steps" style="color:var(--primary);font-size:24px;font-weight:bold;">0</span> / 7</p>
+                    <div id="r2-ui">
+                        <div class="range-display" id="r2-range">1 - 100</div>
+                        <div class="quick-picks" id="r2-quick"></div>
+                        <div class="controls">
+                            <button class="val-btn" onclick="adjVal('r2',-1)">-</button>
+                            <div class="val-display" id="r2-val">50</div>
+                            <button class="val-btn" onclick="adjVal('r2',1)">+</button>
+                        </div>
+                        <div style="text-align:center">
+                            <button class="btn-primary" id="r2-submit" onclick="submitGuess('r2')">挑战！</button>
+                            <button class="btn-primary hidden" id="r2-retry" style="background:#EF4444" onclick="initR2()">重新挑战</button>
+                        </div>
+                    </div>
+                    <div id="r2-done" class="hidden" style="text-align:center; color:#10B981; font-weight:bold; font-size:24px; padding:20px 0;">🎉 挑战成功！</div>
+                </div>
+
+                <div id="round3" class="round-box locked">
+                    <h3>👨 第3轮：爸爸的秘诀</h3>
+                    <p>观看系统如何使用“二分法”快速猜中数字。</p>
+                    <div id="r3-ui">
+                        <div class="range-display" id="r3-range">1 - 100</div>
+                        <div style="text-align:center; font-size:24px; font-weight:bold; color:var(--primary); margin:20px 0;">系统猜测：<span id="r3-val">--</span></div>
+                        <div style="text-align:center"><button class="btn-primary" id="r3-start" onclick="startAuto()">开始演示</button></div>
+                    </div>
+                    <div id="r3-done" class="hidden" style="text-align:center; color:#10B981; font-weight:bold; font-size:24px; padding:20px 0;">✨ 发现了吗？每次都取中间数！</div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>📜 猜测记录板</h3>
+                <div id="log-board" class="history-log"></div>
+                <div style="text-align:center; margin-top:20px;">
+                    <button id="next-p1" class="btn-primary hidden" onclick="switchPhase(2)">带着发现进入下一关 ➔</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="p2" class="phase-panel hidden">
+        <div class="hint-box">💡 请根据刚才的三轮体验，找出能最快猜中数字的规律。</div>
+        <div class="card">
+            <div class="quiz-group" id="q1">
+                <div class="quiz-title">1. 在猜数游戏中，如果每次都取当前范围的 ________ ，就能最快缩小范围。</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ(1, this, 'C')">A. 最大数</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ(1, this, 'C')">B. 最小数</div>
+                    <div class="quiz-opt" data-val="C" onclick="checkQ(1, this, 'C')">C. 中间数</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q2">
+                <div class="quiz-title">2. 二分法要求数据必须是 ________ 的。</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ(2, this, 'B')">A. 无序排列</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ(2, this, 'B')">B. 有序排列（如从小到大）</div>
+                    <div class="quiz-opt" data-val="C" onclick="checkQ(2, this, 'B')">C. 随机打乱</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q3">
+                <div class="quiz-title">3. 用二分法猜1-100的数，第一次应该猜 ________。</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ(3, this, 'C')">A. 1</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ(3, this, 'C')">B. 100</div>
+                    <div class="quiz-opt" data-val="C" onclick="checkQ(3, this, 'C')">C. 50</div>
+                </div>
+            </div>
+            
+            <div id="t-msg-p2" class="teacher-msg">
+                💡 老师有话说：<br>二分法是一种高效的搜索算法，适用于在有序数据中查找目标数。<br>它通过将查找范围不断分成两半，并与目标值进行比较，选取目标值所在的那一半，从而迅速缩小查找范围。
+            </div>
+            <div style="text-align:center; margin-top:24px;">
+                <button id="next-p2" class="btn-primary hidden" onclick="switchPhase(3)">进入归纳验证 ➔</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="p3" class="phase-panel hidden">
+        <div class="hint-box">💡 请点击空白处，选择正确的词语补全二分法的定义。</div>
+        <div class="card" style="font-size:22px; line-height:2.4;">
+            二分法是一种高效的 
+            <div class="blank-slot" id="b1" onclick="openB(1)">____①____
+                <div class="bubble-menu" id="m1">
+                    <div class="bubble-opt" onclick="selB(1, 'A', '排序', event)">排序</div>
+                    <div class="bubble-opt" onclick="selB(1, 'B', '搜索', event)">搜索</div>
+                    <div class="bubble-opt" onclick="selB(1, 'C', '加密', event)">加密</div>
+                </div>
+            </div>
+            算法，适用于在 
+            <div class="blank-slot" id="b2" onclick="openB(2)">____②____
+                <div class="bubble-menu" id="m2">
+                    <div class="bubble-opt" onclick="selB(2, 'A', '有序', event)">有序</div>
+                    <div class="bubble-opt" onclick="selB(2, 'B', '无序', event)">无序</div>
+                    <div class="bubble-opt" onclick="selB(2, 'C', '随机', event)">随机</div>
+                </div>
+            </div>
+            数据中查找目标数。二分法通过将查找范围不断 
+            <div class="blank-slot" id="b3" onclick="openB(3)">____③____
+                <div class="bubble-menu" id="m3">
+                    <div class="bubble-opt" onclick="selB(3, 'A', '扩大一倍', event)">扩大一倍</div>
+                    <div class="bubble-opt" onclick="selB(3, 'B', '减少一个', event)">减少一个</div>
+                    <div class="bubble-opt" onclick="selB(3, 'C', '分成两半', event)">分成两半</div>
+                </div>
+            </div>
+            ，并与目标值进行比较，选取目标值所在的那一半，从而迅速缩小查找范围。
+            
+            <div style="text-align:center; margin-top:40px;">
+                <button id="next-p3" class="btn-primary hidden" onclick="switchPhase(4)">进入挑战应用 ➔</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="p4" class="phase-panel hidden">
+        <div class="hint-box">💡 场景：图书管理员找书（1000本书按编号1-1000排列，找其中一本）</div>
+        <div class="card">
+            <div class="quiz-group" id="q4_1">
+                <div class="quiz-title">1. 用二分法，管理员第一次应该扫描哪个编号的书？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ4(1, this, 'B')">A. 第1本</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ4(1, this, 'B')">B. 第500本</div>
+                    <div class="quiz-opt" data-val="C" onclick="checkQ4(1, this, 'B')">C. 第1000本</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4_2">
+                <div class="quiz-title">2. 如果扫描第500本后，系统提示“目标在右边（比500大）”，接下来应该扫描哪个范围的中间？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ4(2, this, 'B')">A. 1-499</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ4(2, this, 'B')">B. 501-1000</div>
+                    <div class="quiz-opt" data-val="C" onclick="checkQ4(2, this, 'B')">C. 1-1000</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4_3">
+                <div class="quiz-title">3. 用二分法在1-1000本书中找目标，最多大约需要扫描几次？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ4(3, this, 'C')">A. 500次</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ4(3, this, 'C')">B. 100次</div>
+                    <div class="quiz-opt" data-val="C" onclick="checkQ4(3, this, 'C')">C. 10次</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4_4">
+                <div class="quiz-title">4. 如果图书不是按编号顺序排列的，而是随意乱放的，还能用二分法吗？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ4(4, this, 'B')">A. 能</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ4(4, this, 'B')">B. 不能</div>
+                </div>
+            </div>
+            
+            <div id="finalAward" class="hidden" style="text-align:center; padding:30px; background:#D1FAE5; border-radius:16px; border:2px solid #10B981; margin-top:24px;">
+                <h2 style="color:#047857; margin:0 0 10px 0;">🏆 恭喜通关！</h2>
+                <p style="font-size:18px; font-weight:bold; color:#065F46; margin:0;">你已经完全掌握了二分法的秘密！</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast=Date.now(),il=[],cp=1,cr=1,foundRounds=new Set(),isFullyDone=false;
+let r1Data={min:1,max:100,t:62,v:50};
+let r2Data={min:1,max:100,t:37,v:50,step:0};
+let r3Data={min:1,max:100,t:88};
+let p2Ans=0, p3Ans=0, p4Ans=0;
+
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v});}
+function showToast(msg,isErr){
+    let t=document.getElementById('toast');
+    t.textContent=msg; t.style.background=isErr?'#EF4444':'#10B981';
+    t.style.display='block'; t.style.animation='fadeIn 0.3s forwards';
+    setTimeout(()=>{t.style.display='none';},2500);
+}
+
+function initQuick(id){
+    let c=document.getElementById(id+'-quick'); c.innerHTML='';
+    [10,25,50,75,90].forEach(n=>{
+        let b=document.createElement('button'); b.className='quick-btn'; b.textContent=n;
+        b.onclick=()=>setVal(id,n); c.appendChild(b);
+    });
+}
+initQuick('r1'); initQuick('r2');
+
+function setVal(r,n){
+    if(r==='r1'){ r1Data.v=Math.max(r1Data.min,Math.min(r1Data.max,n)); document.getElementById('r1-val').textContent=r1Data.v; }
+    if(r==='r2'){ r2Data.v=Math.max(r2Data.min,Math.min(r2Data.max,n)); document.getElementById('r2-val').textContent=r2Data.v; }
+}
+function adjVal(r,d){
+    if(r==='r1'){ setVal(r,r1Data.v+d); }
+    if(r==='r2'){ setVal(r,r2Data.v+d); }
+}
+
+function logMsg(msg, isHighlight){
+    let box=document.getElementById('log-board');
+    let div=document.createElement('div');
+    div.className='history-item';
+    div.innerHTML=msg;
+    if(isHighlight) div.style.color='#10B981';
+    box.prepend(div);
+}
+
+function submitGuess(r){
+    li('guess',r,r==='r1'?r1Data.v:r2Data.v);
+    if(r==='r1'){
+        if(r1Data.v===r1Data.t){
+            showToast('猜对了！',false); logMsg(`<span>#1 猜 ${r1Data.v}</span><span>🎉 对了！</span>`,true);
+            document.getElementById('r1-ui').classList.add('hidden'); document.getElementById('r1-done').classList.remove('hidden');
+            document.getElementById('round1').classList.add('completed-module');
+            foundRounds.add(1); document.getElementById('round2').classList.remove('locked'); document.getElementById('round1').classList.remove('active'); document.getElementById('round2').classList.add('active');
+        }else if(r1Data.v<r1Data.t){
+            r1Data.min=Math.max(r1Data.min,r1Data.v+1); showToast('小了！',true);
+            logMsg(`<span>#1 猜 ${r1Data.v}</span><span>📈 小了，范围变为 ${r1Data.min}-${r1Data.max}</span>`);
+        }else{
+            r1Data.max=Math.min(r1Data.max,r1Data.v-1); showToast('大了！',true);
+            logMsg(`<span>#1 猜 ${r1Data.v}</span><span>📉 大了，范围变为 ${r1Data.min}-${r1Data.max}</span>`);
+        }
+        document.getElementById('r1-range').textContent=`${r1Data.min} - ${r1Data.max}`;
+        setVal('r1', Math.floor((r1Data.min+r1Data.max)/2));
+    }
+    if(r==='r2'){
+        r2Data.step++; document.getElementById('r2-steps').textContent=r2Data.step;
+        if(r2Data.v===r2Data.t){
+            showToast('挑战成功！',false); logMsg(`<span>#2 猜 ${r2Data.v}</span><span>🎉 对了！用时 ${r2Data.step}步</span>`,true);
+            document.getElementById('r2-ui').classList.add('hidden'); document.getElementById('r2-done').classList.remove('hidden');
+            document.getElementById('round2').classList.add('completed-module');
+            foundRounds.add(2); document.getElementById('round3').classList.remove('locked'); document.getElementById('round2').classList.remove('active'); document.getElementById('round3').classList.add('active');
+        }else if(r2Data.step>=7){
+            showToast('步数用完，挑战失败',true);
+            document.getElementById('r2-submit').classList.add('hidden'); document.getElementById('r2-retry').classList.remove('hidden');
+        }else if(r2Data.v<r2Data.t){
+            r2Data.min=Math.max(r2Data.min,r2Data.v+1); showToast('小了！',true);
+            logMsg(`<span>#2 猜 ${r2Data.v}</span><span>📈 小了，范围变为 ${r2Data.min}-${r2Data.max}</span>`);
+        }else{
+            r2Data.max=Math.min(r2Data.max,r2Data.v-1); showToast('大了！',true);
+            logMsg(`<span>#2 猜 ${r2Data.v}</span><span>📉 大了，范围变为 ${r2Data.min}-${r2Data.max}</span>`);
+        }
+        document.getElementById('r2-range').textContent=`${r2Data.min} - ${r2Data.max}`;
+        setVal('r2', Math.floor((r2Data.min+r2Data.max)/2));
+    }
+}
+
+function initR2(){
+    r2Data={min:1,max:100,t:37,v:50,step:0};
+    document.getElementById('r2-steps').textContent=0;
+    document.getElementById('r2-range').textContent='1 - 100';
+    setVal('r2',50);
+    document.getElementById('r2-submit').classList.remove('hidden');
+    document.getElementById('r2-retry').classList.add('hidden');
+    logMsg(`<span>#2 重新挑战启动</span><span></span>`);
+}
+
+function startAuto(){
+    li('auto_start','r3','');
+    document.getElementById('r3-start').classList.add('hidden');
+    let step=0;
+    let iv=setInterval(()=>{
+        step++;
+        let mid=Math.floor((r3Data.min+r3Data.max)/2);
+        document.getElementById('r3-val').textContent=mid;
+        if(mid===r3Data.t){
+            clearInterval(iv);
+            logMsg(`<span>#3 爸爸猜 ${mid}</span><span>🎉 ${step}步猜中！</span>`,true);
+            document.getElementById('r3-done').classList.remove('hidden');
+            document.getElementById('round3').classList.add('completed-module');
+            foundRounds.add(3);
+            let nBtn=document.getElementById('next-p1');
+            nBtn.classList.remove('hidden'); nBtn.classList.add('pulse-anim');
+            document.getElementById('tab-p2').classList.add('unlocked');
+        }else if(mid<r3Data.t){
+            r3Data.min=mid+1;
+            logMsg(`<span>#3 爸爸猜 ${mid}</span><span>📈 小了，新范围 ${r3Data.min}-${r3Data.max}</span>`);
+        }else{
+            r3Data.max=mid-1;
+            logMsg(`<span>#3 爸爸猜 ${mid}</span><span>📉 大了，新范围 ${r3Data.min}-${r3Data.max}</span>`);
+        }
+        document.getElementById('r3-range').textContent=`${r3Data.min} - ${r3Data.max}`;
+    }, 1500);
+}
+
+function switchPhase(p){
+    if(p>1 && !document.getElementById('tab-p'+p).classList.contains('unlocked')){ showToast('请先完成当前任务',true); return; }
+    document.querySelectorAll('.phase-panel').forEach(e=>e.classList.add('hidden'));
+    document.getElementById('p'+p).classList.remove('hidden');
+    document.querySelectorAll('.tab-btn').forEach(e=>e.classList.remove('active'));
+    document.getElementById('tab-p'+p).classList.add('active');
+    cp=p; li('switch_phase','p'+p,'');
+}
+
+function checkQ(qId, opt, ans){
+    let p=opt.parentElement;
+    Array.from(p.children).forEach(c=>c.classList.remove('selected','correct','wrong'));
+    opt.classList.add('selected'); li('quiz2_ans',qId,opt.dataset.val);
+    if(opt.dataset.val===ans){
+        opt.classList.add('correct'); showToast('正确！',false); p2Ans|=(1<<qId);
+        p.parentElement.classList.add('completed-module');
+        if(p2Ans===14){
+            document.getElementById('t-msg-p2').style.display='block';
+            let b=document.getElementById('next-p2'); b.classList.remove('hidden'); b.classList.add('pulse-anim');
+            document.getElementById('tab-p3').classList.add('unlocked');
+        }
+    }else{ opt.classList.add('wrong'); showToast('再想想',true); opt.classList.add('shake-anim'); setTimeout(()=>opt.classList.remove('shake-anim'),400); }
+}
+
+let activeB=0;
+function openB(id){
+    document.querySelectorAll('.bubble-menu').forEach(m=>m.classList.remove('show'));
+    let menu = document.getElementById('m'+id);
+    if (menu) {
+        menu.classList.add('show'); activeB=id;
+    }
+}
+function selB(id, val, txt, e){
+    e.stopPropagation(); 
+    let m = document.getElementById('m'+id);
+    if (m) m.classList.remove('show');
+    let b=document.getElementById('b'+id); 
+    b.textContent=txt;
+    if (m) b.appendChild(m); // 将下拉菜单重新挂载回槽位内，防止被 textContent 清除
+    li('fill_blank',id,val);
+    let ans={1:'B',2:'A',3:'C'};
+    if(val===ans[id]){
+        b.style.color='#10B981'; b.style.borderColor='#10B981'; showToast('正确！',false); p3Ans|=(1<<id);
+        if(p3Ans===14){
+            document.getElementById('p3').querySelector('.card').classList.add('completed-module');
+            let btn=document.getElementById('next-p3'); btn.classList.remove('hidden'); btn.classList.add('pulse-anim');
+            document.getElementById('tab-p4').classList.add('unlocked');
+        }
+    }else{ b.style.color='#EF4444'; b.style.borderColor='#EF4444'; showToast('再想想',true); b.classList.add('shake-anim'); setTimeout(()=>b.classList.remove('shake-anim'),400); }
+}
+document.addEventListener('click',e=>{ if(!e.target.closest('.blank-slot')) document.querySelectorAll('.bubble-menu').forEach(m=>m.classList.remove('show')); });
+
+function checkQ4(qId, opt, ans){
+    let p=opt.parentElement; Array.from(p.children).forEach(c=>c.classList.remove('selected','correct','wrong'));
+    opt.classList.add('selected'); li('quiz4_ans',qId,opt.dataset.val);
+    if(opt.dataset.val===ans){
+        opt.classList.add('correct'); showToast('正确！',false); p4Ans|=(1<<qId);
+        p.parentElement.classList.add('completed-module');
+        if(p4Ans===30){ document.getElementById('finalAward').classList.remove('hidden'); isFullyDone=true; li('complete_all','',''); }
+    }else{ opt.classList.add('wrong'); showToast('再想想',true); opt.classList.add('shake-anim'); setTimeout(()=>opt.classList.remove('shake-anim'),400); }
+}
+
+function collectPageData(){
+    return {
+        timeSpentSeconds: Math.floor((Date.now()-ast)/1000),
+        simulationData: {
+            activityType: 'quiz_challenge', status: isFullyDone?'completed':'in_progress', interactions: il,
+            finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) },
+            tasks: [ {taskName:'完成猜测体验',isPassed:foundRounds.size>=3}, {taskName:'发现规律',isPassed:p2Ans===14}, {taskName:'归纳验证',isPassed:p3Ans===14}, {taskName:'迁移应用',isPassed:isFullyDone} ],
+            highlights: [ {label:'掌握程度',value:isFullyDone?'精通':'探究中',type:isFullyDone?'success':'warning'} ]
+        },
+        competencies: [ {name:'计算思维',tags:['二分法','算法效率']} ]
+    };
+}
+function rsd(d){
+    if(!d)return; let s=d.simulationData?.finalState||d;
+    if(s.currentPhase) switchPhase(s.currentPhase);
+}
+window.addEventListener('message', e=>{
+    if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');
+    if(e.data?.type==='RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

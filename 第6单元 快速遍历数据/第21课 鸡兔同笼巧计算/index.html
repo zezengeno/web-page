@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第21课 鸡兔同笼巧计算 - 全流程互动大课件</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;color:#162033;background:#f5f7fb}body{overflow:hidden}button{font-family:inherit}.app{height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#fff8ef 0%,#eefcf8 35%,#edf4ff 70%,#fffaf2 100%);position:relative}.topbar{position:relative;height:92px;display:grid;grid-template-columns:310px 1fr auto;gap:18px;align-items:center;padding:12px 18px;background:rgba(255,255,255,.94);box-shadow:0 12px 30px rgba(15,23,42,.07);z-index:20}.topbar::after{content:"";position:absolute;bottom:-3px;left:0;right:0;height:3px;background:linear-gradient(90deg,#ef5d5d,#f59e0b,#14b8a6,#6366f1,#ef5d5d);background-size:200% 100%;animation:gradientMove 4s linear infinite;z-index:21}@keyframes gradientMove{0%{background-position:0 0}100%{background-position:200% 0}}.brand h1{margin:0;font-size:20px;line-height:1.2;color:#102033}.brand p{margin:6px 0 0;font-size:12px;color:#64748b}.progress{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;align-items:center}.node{min-height:58px;border:0;border-radius:14px;background:#eef4f8;color:#475569;padding:7px 5px;cursor:pointer;box-shadow:inset 0 0 0 1px #d7e2ec;transition:all .3s cubic-bezier(.25,.8,.25,1)}.node:hover{transform:translateY(-2px);background:#e2eff8;box-shadow:0 8px 16px rgba(15,23,42,.05)}.node b{display:block;font-size:17px;line-height:1}.node span{display:block;margin-top:5px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.node.active{background:#ef5d5d;color:#fff;box-shadow:0 12px 22px rgba(239,93,93,.24)}.node.done{background:#1fae74;color:#fff;box-shadow:0 12px 22px rgba(31,174,116,.2)}.tools{display:flex;gap:10px;justify-content:flex-end;align-items:center;white-space:nowrap}.tool-btn{height:42px;border:1px solid #dbe5ef;background:#fff;color:#334155;border-radius:13px;padding:0 18px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .25s}.tool-btn:hover{border-color:#ef5d5d;color:#ef5d5d;transform:translateY(-2px);box-shadow:0 6px 12px rgba(239,93,93,.15)}.mode-btn{min-width:120px}.stage-viewport{position:relative;flex:1;min-height:0;padding:18px 72px 62px;overflow:hidden;z-index:10}.stage{display:none;height:100%}.stage.active{display:block}.rich-layout{position:relative;height:100%;overflow:hidden;background:rgba(255,255,255,.92);border:1px solid rgba(148,163,184,.28);border-radius:26px;box-shadow:0 28px 76px rgba(15,23,42,.13)}.rich-layout::before{content:"✨";position:absolute;top:20px;left:24px;font-size:24px;opacity:.6;animation:floatObj 3s ease-in-out infinite alternate;z-index:1}.rich-layout::after{content:"💡";position:absolute;bottom:30px;right:30px;font-size:30px;opacity:.4;animation:floatObj 4s ease-in-out infinite alternate-reverse;z-index:1}@keyframes floatObj{from{transform:translateY(0)}to{transform:translateY(-15px)}}.stage-page{display:none;height:100%;padding:30px 34px;overflow:hidden;position:relative;z-index:2}.stage-page.active{display:block}.stage-page.active>*{animation:springUp .65s cubic-bezier(.175,.885,.32,1.275) both}@keyframes springUp{0%{opacity:0;transform:translateY(30px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}.scroll-mode .stage-viewport{overflow:auto;padding-bottom:28px}.scroll-mode .stage{height:auto;display:block;margin-bottom:30px}.scroll-mode .rich-layout{height:auto;overflow:visible}.scroll-mode .stage-page{display:block;min-height:70vh;height:auto;overflow:visible;border-bottom:1px solid #e5edf5}.scroll-mode .pager{display:none}.page-center{display:flex;flex-direction:column;justify-content:center;min-height:100%}.eyebrow{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:#fff0f0;color:#b42323;padding:7px 12px;font-size:13px;font-weight:900;width:max-content}h2{font-size:38px;line-height:1.2;margin:16px 0 30px;color:#101827;font-weight:900;letter-spacing:0}h3{font-size:23px;margin:0 0 10px;color:#142033}p,ul,li{font-size:max(16px,1.01vw);line-height:1.7;color:#334155}.two-col{display:grid;grid-template-columns:1.04fr .96fr;gap:24px;align-items:stretch}.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.four-col{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:20px;box-shadow:0 12px 30px rgba(15,23,42,.06);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}.card:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 20px 40px rgba(15,23,42,.1)}.accent-red{border-left:5px solid #ef5d5d}.accent-teal{border-left:5px solid #14b8a6}.accent-amber{border-left:5px solid #f59e0b}.accent-indigo{border-left:5px solid #6366f1}.accent-green{border-left:5px solid #22c55e}.hl-red{color:#ef5d5d;font-weight:bold;padding:0 4px}.hl-teal{color:#14b8a6;font-weight:bold;padding:0 4px}.hl-amber{color:#f59e0b;font-weight:bold;padding:0 4px}.hl-indigo{color:#6366f1;font-weight:bold;padding:0 4px}.hl-green{color:#16a34a;font-weight:bold;padding:0 4px}.theme-red h2{color:#ef5d5d}.theme-teal h2{color:#14b8a6}.theme-amber h2{color:#d97706}.theme-indigo h2{color:#6366f1}.theme-green h2{color:#16a34a}.teacher-note{background:#f8fafc;border:1px solid #dbe5ef;border-radius:18px;padding:18px}.img-placeholder{width:100%;min-height:270px;border-radius:22px;background:linear-gradient(135deg,#f8fbff,#e8f5ff);border:2px dashed #93c5fd;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;overflow:hidden;color:#1e3a8a;transition:transform .3s}.img-placeholder:hover{transform:scale(1.02);box-shadow:0 15px 35px rgba(59,130,246,.15)}.img-placeholder .icon{font-size:60px;animation:floatObj 3s ease-in-out infinite alternate}.img-placeholder code{display:block;margin-top:10px;white-space:normal;color:#475569}.intro-slide{height:100%;display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:stretch;background:#edf3f8;border-radius:24px;padding:18px;overflow:hidden}.intro-letter{background:#fff;border:1px solid #cfe0f3;border-radius:16px;padding:22px;box-shadow:0 8px 18px rgba(15,23,42,.06)}.intro-letter h2{font-size:28px;margin:0 0 30px;color:#0f3fae}.letter-badge{background:#eef5ff;border-radius:12px;padding:14px 16px;color:#0f3fae;font-weight:900;margin-bottom:18px}.intro-cases{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:16px;height:100%;min-height:0}.intro-card{background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 18px rgba(15,23,42,.06);border:1px solid #e5eef8;height:100%;position:relative;overflow:hidden;transition:all .3s}.intro-card:hover{transform:translateY(-4px);box-shadow:0 15px 25px rgba(15,23,42,.1)}.intro-img-placeholder{width:100%;flex:1;min-height:0;border-radius:12px;background:linear-gradient(135deg,#fff7ed,#e0f2fe);border:1px dashed #bfdbfe;display:flex;align-items:center;justify-content:center;font-size:44px}.speech-bubble{position:relative;border:0;background:#eef6ff;color:#0f4bd4;border-radius:12px;padding:12px 14px;min-height:44px;font-size:14px;font-weight:900;line-height:1.3;cursor:pointer;transition:.22s;text-align:left}.speech-bubble:hover{transform:translateY(-2px);background:#e2efff;box-shadow:0 8px 16px rgba(37,99,235,.14)}.keyword-pill{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.5);border-radius:999px;padding:12px 28px;color:#fff;font-size:22px;font-weight:900;box-shadow:0 15px 35px rgba(15,23,42,.3);opacity:0;pointer-events:none;transition:all .4s cubic-bezier(.34,1.56,.64,1)}.intro-card.revealed .keyword-pill{opacity:1;transform:translate(-50%,-50%) scale(1)}.intro-card.revealed .intro-img-placeholder,.intro-card.revealed .speech-bubble{filter:blur(3px) opacity(.6)}.keyword-a{background:linear-gradient(135deg,#f97316,#ea580c)}.keyword-b{background:linear-gradient(135deg,#14b8a6,#0d9488)}.keyword-c{background:linear-gradient(135deg,#6366f1,#4f46e5)}.keyword-d{background:linear-gradient(135deg,#22c55e,#16a34a)}.explain-layout{display:flex;flex-direction:column;height:100%;gap:30px}.explain-top{text-align:center}.explain-top h2{margin-bottom:16px}.explain-top .conclusion{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,#f0f4ff,#e0e7ff);border-radius:999px;font-weight:900;color:#3730a3;font-size:20px;margin:0 0 30px;border:2px solid #c7d2fe;box-shadow:0 10px 25px rgba(99,102,241,.15)}.theme-teal .explain-top .conclusion{background:linear-gradient(135deg,#f0fdfa,#ccfbf1);color:#0f766e;border-color:#99f6e4}.theme-amber .explain-top .conclusion{background:linear-gradient(135deg,#fffbeb,#fef3c7);color:#b45309;border-color:#fde68a}.theme-green .explain-top .conclusion{background:linear-gradient(135deg,#f0fdf4,#dcfce7);color:#15803d;border-color:#bbf7d0}.explain-body{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;flex:1;min-height:0}.explain-media{display:flex;align-items:center;justify-content:center;height:100%;min-height:0;overflow:hidden}.explain-media .img-placeholder{width:100%;height:100%;overflow:hidden}.flowline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0}.chain-step{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px 18px;font-weight:900;color:#102033;box-shadow:0 6px 12px rgba(15,23,42,.04);transition:transform .2s}.chain-step:hover{transform:translateY(-3px);border-color:#93c5fd}.arrow{font-weight:900;color:#ef5d5d;font-size:20px}.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:8px 12px;font-size:14px;font-weight:900}.pill-red{background:#fee2e2;color:#b91c1c}.pill-teal{background:#ccfbf1;color:#0f766e}.pill-blue{background:#dbeafe;color:#1d4ed8}.pill-amber{background:#ffedd5;color:#c2410c}.pill-green{background:#dcfce7;color:#15803d}.pill-indigo{background:#e0e7ff;color:#4338ca}.compare{display:grid;grid-template-columns:1fr 1fr;gap:20px}.bad{border-left:5px solid #ef4444}.good{border-left:5px solid #22c55e}.quiz{display:grid;gap:12px;margin-top:14px}.choice{border:2px solid #dbe5ef;background:#fff;border-radius:15px;padding:14px 18px;text-align:left;font-size:16px;line-height:1.45;cursor:pointer;color:#334155;transition:all .3s cubic-bezier(.25,.8,.25,1);font-weight:bold}.choice:hover{border-color:#ef5d5d;transform:translateX(8px);box-shadow:0 8px 20px rgba(239,93,93,.15)}.choice.correct{background:#ecfdf5;border-color:#22c55e;color:#14532d;transform:scale(1.02)}.choice.wrong{background:#fef2f2;border-color:#ef4444;color:#991b1b;animation:shake .4s}@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}.def-stack{display:flex;flex-direction:column;gap:18px}.def-banner{display:flex;align-items:center;gap:14px;padding:18px 22px;border-radius:20px;color:#fff;font-size:30px;font-weight:900;box-shadow:0 14px 28px rgba(15,23,42,.12);background:linear-gradient(135deg,#22c55e,#16a34a)}.theme-indigo .def-banner{background:linear-gradient(135deg,#6366f1,#8b5cf6)}.theme-teal .def-banner{background:linear-gradient(135deg,#14b8a6,#0ea5e9)}.theme-amber .def-banner{background:linear-gradient(135deg,#f59e0b,#f97316)}.def-meaning{background:#fff;border-left:6px solid #22c55e;border-radius:18px;padding:18px 22px;border-top:1px solid #dcfce7;border-right:1px solid #dcfce7;border-bottom:1px solid #dcfce7;box-shadow:0 10px 24px rgba(34,197,94,.08);font-size:18px;line-height:1.65}.def-examples{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.def-examples .card{min-height:135px}.activity-shell{height:100%;background:#fff;border:1px solid #dbe5ef;border-radius:26px;overflow:hidden;box-shadow:0 28px 76px rgba(15,23,42,.13);display:flex;flex-direction:column}.activity-brief{min-height:116px;padding:14px 18px;background:#102033;color:#fff;display:grid;grid-template-columns:1.1fr 1fr 168px;gap:16px;align-items:center}.activity-brief h2{font-size:22px;margin:0 0 8px;color:#fff}.activity-brief p{font-size:14px;line-height:1.5;color:#dbeafe;margin:0}.brief-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px;color:#fff}.brief-card b{display:block;margin-bottom:4px}.activity-actions{display:flex;flex-direction:column;gap:8px}.activity-actions button{border:0;border-radius:12px;background:#fff;color:#102033;padding:10px 12px;font-weight:900;cursor:pointer;white-space:nowrap;transition:.2s}.activity-actions button:hover{background:#ef5d5d;color:#fff}iframe{border:0;width:100%;flex:1;background:#fff}.side-nav{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:78px;border:0;border-radius:17px;background:#102033;color:#fff;font-size:28px;cursor:pointer;z-index:30;box-shadow:0 14px 30px rgba(15,23,42,.23);display:flex;align-items:center;justify-content:center;transition:.2s}.side-nav:hover{background:#ef5d5d;transform:translateY(-50%) scale(1.1)}.side-nav.left{left:14px}.side-nav.right{right:14px}.pager{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);height:42px;background:rgba(255,255,255,.95);border:1px solid #dbe5ef;border-radius:999px;display:flex;align-items:center;gap:11px;padding:0 15px;z-index:60;box-shadow:0 10px 30px rgba(15,23,42,.12);pointer-events:auto}.page-btn{width:32px;height:32px;border:0;border-radius:999px;background:#f1f5f9;cursor:pointer;white-space:nowrap;font-weight:900}.dots{display:flex;gap:7px}.dot{width:12px;height:12px;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:.3s;border:0;padding:0}.dot.seen{background:#22c55e}.dot.current{width:30px;background:#ef5d5d}.toast{position:fixed;top:104px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 24px;border-radius:999px;z-index:70;display:none;box-shadow:0 14px 42px rgba(15,23,42,.28);font-weight:800;font-size:16px}.confetti{position:fixed;inset:0;pointer-events:none;z-index:80}.music-spectrum{position:fixed;bottom:0;left:0;right:0;height:35px;display:flex;gap:4px;padding:0 5%;align-items:flex-end;z-index:5;pointer-events:none;opacity:.25}.s-bar{flex:1;background:linear-gradient(to top,#a78bfa,#34d399);border-radius:4px 4px 0 0;min-height:4px;animation:spectrum 1.2s ease-in-out infinite alternate}.s-bar:nth-child(2n){animation-delay:.2s;animation-duration:.9s}.s-bar:nth-child(3n){animation-delay:.5s;animation-duration:1.1s;background:linear-gradient(to top,#60a5fa,#f472b6)}.s-bar:nth-child(5n){animation-delay:.8s;animation-duration:.7s}.s-bar:nth-child(7n){animation-delay:.1s;animation-duration:1.3s;background:linear-gradient(to top,#fbbf24,#fb7185)}@keyframes spectrum{0%{height:4px}100%{height:100%}}.k-map{display:flex;flex-direction:column;align-items:center;gap:18px;padding:28px;background:linear-gradient(to bottom,#f8fafc,#eff6ff);border-radius:24px;border:1px solid #dbeafe}.k-root{background:#1e293b;color:#fff;padding:16px 36px;border-radius:14px;font-size:22px;font-weight:900;box-shadow:0 10px 25px rgba(15,23,42,.15);position:relative;text-align:center}.k-branches{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;width:100%}.k-branch{background:#fff;border-top:6px solid;border-radius:16px;padding:18px 14px;box-shadow:0 10px 20px rgba(15,23,42,.06);text-align:center;transition:.3s}.k-branch b{display:block;font-size:19px;margin-bottom:8px}.k-branch p{font-size:15px;margin:0}.k-branch.red{border-color:#ef5d5d}.k-branch.teal{border-color:#14b8a6}.k-branch.amber{border-color:#f59e0b}.k-branch.indigo{border-color:#6366f1}.k-branch.green{border-color:#22c55e}.hw-list{display:grid;gap:18px}.hw-item{display:grid;grid-template-columns:110px 1fr;gap:18px;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:16px;box-shadow:0 10px 20px rgba(15,23,42,.06)}.hw-level{border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;color:#fff;min-height:92px}.l1{background:#14b8a6}.l2{background:#f59e0b}.l3{background:#ef5d5d}.hw-content p{margin:0}@media (max-width:1100px){.topbar{grid-template-columns:1fr;height:auto}.progress{grid-template-columns:repeat(5,1fr)}.tools{justify-content:flex-start}.stage-viewport{padding:14px 54px 62px}.two-col,.explain-body,.intro-slide{grid-template-columns:1fr}.three-col,.compare,.def-examples,.k-branches,.four-col{grid-template-columns:1fr}.activity-brief{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand"><h1>第21课 鸡兔同笼巧计算</h1><p>第6单元 快速遍历数据 · 全流程互动大课件</p></div>
+    <nav class="progress" id="progress" aria-label="课件环节导航"></nav>
+    <div class="tools"><button class="tool-btn" onclick="moveStage(-1)">← 环节</button><button class="tool-btn mode-btn" id="modeBtn" onclick="toggleMode()">📖 幻灯片</button><button class="tool-btn" onclick="moveStage(1)">环节 →</button></div>
+  </header>
+  <button class="side-nav left" onclick="sideMove(-1)">‹</button>
+  <main class="stage-viewport" id="viewport">
+<section class="stage theme-amber" data-title="导入" data-icon="🎬" data-kind="native">
+  <div class="rich-layout">
+    <article class="stage-page active">
+      <div class="intro-slide">
+        <div class="intro-letter">
+          <div class="letter-badge">古题新解</div>
+          <h2>35个头、94只脚，鸡和兔到底各有多少？</h2>
+          <p>鸡兔同笼看起来是数学题，其实也是一节非常适合理解算法的课。我们既可以用假设法快速计算，也可以让计算机把所有可能一个一个试出来。</p>
+          <p><b class="hl-amber">本课挑战：从会算一道题，走向会描述一种可以迁移的问题解决方法。</b></p>
+        </div>
+        <div class="img-placeholder" data-src="assets/img_stage1_chicken_rabbit.png" style="min-height:100%">
+          <div class="icon">🎬</div><b>img_stage1_chicken_rabbit.png</b><code>鸡和兔在同一个笼子旁，学生拿着表格和放大镜观察头数脚数，马卡龙低饱和卡通风</code>
+        </div>
+      </div>
+    </article>
+    <article class="stage-page">
+      <div class="intro-slide">
+        <div class="intro-letter">
+          <div class="letter-badge">点击四个关键词</div>
+          <h2>先点亮问题，再进入活动</h2>
+          <p>每个关键词都是后面一个知识点的入口。点亮后想一想：它和今天的算法思想有什么关系？</p>
+          <p class="teacher-note"><b>课堂提示：</b>不是背词语，而是用词语组织思考。</p>
+        </div>
+        <div class="intro-cases"><div class="intro-card" data-keyword="范围">
+  <div class="intro-img-placeholder">🔢</div>
+  <button class="speech-bubble" onclick="revealIntroKeyword(this)">先把可能的鸡数从多少到多少列出来？</button>
+  <span class="keyword-pill keyword-a">范围</span>
+</div><div class="intro-card" data-keyword="检查">
+  <div class="intro-img-placeholder">🔍</div>
+  <button class="speech-bubble" onclick="revealIntroKeyword(this)">每一种可能都要检查什么条件？</button>
+  <span class="keyword-pill keyword-b">检查</span>
+</div><div class="intro-card" data-keyword="循环">
+  <div class="intro-img-placeholder">🔁</div>
+  <button class="speech-bubble" onclick="revealIntroKeyword(this)">为什么计算机可以一直重复试？</button>
+  <span class="keyword-pill keyword-c">循环</span>
+</div><div class="intro-card" data-keyword="终止">
+  <div class="intro-img-placeholder">✅</div>
+  <button class="speech-bubble" onclick="revealIntroKeyword(this)">找到答案后怎样让程序停下来？</button>
+  <span class="keyword-pill keyword-d">终止</span>
+</div></div>
+      </div>
+    </article>
+    <article class="stage-page page-center">
+      <span class="eyebrow">本课路线</span>
+      <h2>从活动体验，到知识讲解，再到迁移应用</h2>
+      <div class="four-col"><div class="card accent-green"><h3>1 体验枚举</h3><p>从猜密码开始体会“逐个尝试”。</p></div><div class="card accent-amber"><h3>2 理解假设</h3><p>用全鸡或全兔推导数量。</p></div><div class="card accent-indigo"><h3>3 搭建循环</h3><p>让计算机重复计算和判断。</p></div><div class="card accent-teal"><h3>4 迁移挑战</h3><p>把方法用到新的古代数学问题。</p></div></div>
+      <div class="flowline" style="margin-top:24px;justify-content:center">
+        <span class="pill pill-amber">先体验</span><span class="arrow">→</span>
+        <span class="pill pill-green">再讲清</span><span class="arrow">→</span>
+        <span class="pill pill-indigo">会表达</span><span class="arrow">→</span>
+        <span class="pill pill-teal">能迁移</span>
+      </div>
+    </article>
+  </div>
+</section>
+<section class="stage" data-title="活动1" data-icon="🔍" data-kind="activity">
+  <div class="activity-shell">
+    <div class="activity-brief">
+      <div>
+        <h2>活动一：猜猜我是谁——枚举法的智慧</h2>
+        <p>任务：破译两位数字密码，体验一个一个尝试的过程。</p>
+      </div>
+      <div class="brief-card"><b>活动中要抓</b>手动枚举为什么慢？计算机为什么适合做重复尝试？</div>
+      <div class="activity-actions">
+        <button onclick="markActivityDone(1)">标记活动完成</button>
+        <button onclick="askIframe()">收集活动进度</button>
+      </div>
+    </div>
+    <iframe data-src="./活动一：猜猜我是谁——枚举法的智慧.html" title="活动一：猜猜我是谁——枚举法的智慧"></iframe>
+  </div>
+</section>
+<section class="stage theme-green" data-title="讲解1" data-icon="📖" data-kind="native">
+  <div class="rich-layout">
+<article class="stage-page active">
+  <div class="explain-layout">
+    <div class="explain-top">
+      <span class="eyebrow">活动一回收</span>
+      <h2>枚举法看起来笨，但它胜在稳定可靠</h2>
+      <div class="conclusion">枚举就是把可能答案按范围逐个列举，再逐个检查条件。</div>
+    </div>
+    <div class="explain-body">
+      <div><div class="card accent-green"><h3>从你的发现出发</h3><p>活动一里，你可能一下猜中，也可能试了很多次。随机猜靠运气，而枚举法更像一张清单：从10到99按顺序检查，漏掉的可能性更少。计算机不怕重复，所以适合把这种“笨办法”做得很快。</p></div></div>
+      <div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage3_enum.png"><div class="icon">🧭</div><b>img_stage3_enum.png</b><code>密码锁、数字序列和计算机快速尝试的枚举过程示意图</code></div></div>
+    </div>
+  </div>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">活动一回收</span>
+  <h2>枚举法看起来笨，但它胜在稳定可靠</h2>
+  <div class="def-stack">
+    <div class="def-banner"><span class="icon">📌</span><span>枚举法</span></div>
+    <div class="def-meaning">把问题中所有可能的答案一个一个列举出来，并逐个判断是否符合条件，直到找到正确答案。</div>
+    <div class="def-examples"><div class="card"><h3>确定范围</h3><p>例如两位密码是10到99。</p></div><div class="card"><h3>逐个尝试</h3><p>可以从10开始，也可以按规则改变候选值。</p></div><div class="card"><h3>检查条件</h3><p>每次判断是否满足题目要求。</p></div></div>
+  </div>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">易错辨析</span>
+  <h2>枚举不是乱猜，而是有秩序地覆盖所有可能</h2>
+  <div class="compare">
+    <div class="card good"><h3>正确理解</h3><p>按顺序试10、11、12……直到找到答案，每一步都可追踪。</p></div>
+    <div class="card bad"><h3>常见误区</h3><p>凭感觉输入几个数字，没中就换方向，很容易漏掉可能。</p></div>
+  </div>
+  <p class="teacher-note" style="margin-top:20px">枚举法的关键不是聪明猜中，而是保证不漏。</p>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">讲解深化</span>
+  <h2>枚举问题通常可以拆成这4步</h2>
+  <div class="flowline" style="justify-content:center"><span class="chain-step">定范围</span><span class="arrow">→</span><span class="chain-step">取候选</span><span class="arrow">→</span><span class="chain-step">验条件</span><span class="arrow">→</span><span class="chain-step">找到就停</span></div>
+  <p class="teacher-note" style="margin-top:24px">当可能性有限、检查规则清楚时，枚举就是很合适的算法。</p>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">互动测验</span>
+  <h2>下面哪一句最符合枚举法？</h2>
+  <div class="quiz" data-answer="b"><button class="choice" data-v="a" type="button">先随便猜几个答案，碰运气。</button><button class="choice" data-v="b" type="button">把可能答案逐个列举并检查。</button><button class="choice" data-v="c" type="button">不用检查，直接写出结果。</button></div>
+  <p class="teacher-note" style="margin-top:22px">接下来我们回到鸡兔同笼，看看数学假设法如何更快得到答案。</p>
+</article>
+  </div>
+</section>
+<section class="stage" data-title="活动2" data-icon="🧪" data-kind="activity">
+  <div class="activity-shell">
+    <div class="activity-brief">
+      <div>
+        <h2>活动二：鸡兔同笼实验室——假设法探究</h2>
+        <p>任务：用假设全鸡或全兔的方法推导鸡兔数量。</p>
+      </div>
+      <div class="brief-card"><b>活动中要抓</b>公式里每一步代表什么？鸡和兔的公式怎样区分？</div>
+      <div class="activity-actions">
+        <button onclick="markActivityDone(3)">标记活动完成</button>
+        <button onclick="askIframe()">收集活动进度</button>
+      </div>
+    </div>
+    <iframe data-src="./活动二：鸡兔同笼实验室——假设法探究.html" title="活动二：鸡兔同笼实验室——假设法探究"></iframe>
+  </div>
+</section>
+<section class="stage theme-amber" data-title="讲解2" data-icon="📖" data-kind="native">
+  <div class="rich-layout">
+<article class="stage-page active">
+  <div class="explain-layout">
+    <div class="explain-top">
+      <span class="eyebrow">活动二回收</span>
+      <h2>假设法把差值变成了可计算的线索</h2>
+      <div class="conclusion">鸡兔同笼的公式来自“先假设一种极端情况，再看脚数差多少”。</div>
+    </div>
+    <div class="explain-body">
+      <div><div class="card accent-green"><h3>从你的发现出发</h3><p>活动二中，如果假设35个头全是鸡，就只有70只脚；实际有94只脚，多出的24只脚说明有些鸡要换成兔。每换一只，脚数增加2只，所以兔子是24÷2=12只。</p></div></div>
+      <div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage5_assumption.png"><div class="icon">🧭</div><b>img_stage5_assumption.png</b><code>鸡兔同笼假设全鸡和假设全兔的对比表格卡通图</code></div></div>
+    </div>
+  </div>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">活动二回收</span>
+  <h2>假设法把差值变成了可计算的线索</h2>
+  <div class="def-stack">
+    <div class="def-banner"><span class="icon">📌</span><span>假设法</span></div>
+    <div class="def-meaning">先把所有对象假设成同一类，再根据实际差值和单个差值推算另一类对象数量。</div>
+    <div class="def-examples"><div class="card"><h3>全鸡假设</h3><p>脚数少了多少，就说明需要把鸡换成兔。</p></div><div class="card"><h3>全兔假设</h3><p>脚数多了多少，就说明需要把兔换成鸡。</p></div><div class="card"><h3>差值单位</h3><p>兔比鸡多2只脚，这是公式成立的核心。</p></div></div>
+  </div>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">易错辨析</span>
+  <h2>公式不能只背，要知道它在补什么差</h2>
+  <div class="compare">
+    <div class="card good"><h3>正确理解</h3><p>假设全鸡：兔=(实际脚数-头数×2)÷2。</p></div>
+    <div class="card bad"><h3>常见误区</h3><p>把鸡兔公式记反，或忘记每次变化是2只脚。</p></div>
+  </div>
+  <p class="teacher-note" style="margin-top:20px">理解“差值从哪里来”，比机械记公式更稳。</p>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">讲解深化</span>
+  <h2>用假设法解35头94脚</h2>
+  <div class="flowline" style="justify-content:center"><span class="chain-step">全鸡70脚</span><span class="arrow">→</span><span class="chain-step">实际多24脚</span><span class="arrow">→</span><span class="chain-step">每换一兔多2脚</span><span class="arrow">→</span><span class="chain-step">兔12鸡23</span></div>
+  <p class="teacher-note" style="margin-top:24px">假设法快，但它依赖问题结构；换成更复杂条件时，枚举法仍然有用。</p>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">互动测验</span>
+  <h2>35头94脚，假设全鸡后多出的24只脚表示什么？</h2>
+  <div class="quiz" data-answer="c"><button class="choice" data-v="a" type="button">鸡太多了，需要再加鸡。</button><button class="choice" data-v="b" type="button">题目没有答案。</button><button class="choice" data-v="c" type="button">有12只鸡要换成兔。</button></div>
+  <p class="teacher-note" style="margin-top:22px">下一步让计算机模拟枚举，看看公式之外的通用做法。</p>
+</article>
+  </div>
+</section>
+<section class="stage" data-title="活动3" data-icon="🧩" data-kind="activity">
+  <div class="activity-shell">
+    <div class="activity-brief">
+      <div>
+        <h2>活动三：遍历小侦探——模拟计算机枚举</h2>
+        <p>任务：模拟计算机从一种可能开始循环检查脚数。</p>
+      </div>
+      <div class="brief-card"><b>活动中要抓</b>循环中每次做了什么？什么时候用 break 停止？</div>
+      <div class="activity-actions">
+        <button onclick="markActivityDone(5)">标记活动完成</button>
+        <button onclick="askIframe()">收集活动进度</button>
+      </div>
+    </div>
+    <iframe data-src="./活动三：遍历小侦探——模拟计算机枚举.html" title="活动三：遍历小侦探——模拟计算机枚举"></iframe>
+  </div>
+</section>
+<section class="stage theme-indigo" data-title="讲解3" data-icon="📖" data-kind="native">
+  <div class="rich-layout">
+<article class="stage-page active">
+  <div class="explain-layout">
+    <div class="explain-top">
+      <span class="eyebrow">活动三回收</span>
+      <h2>循环让计算机把枚举过程自动做完</h2>
+      <div class="conclusion">枚举程序每次循环都要完成：计算脚数、判断结果、更新候选值。</div>
+    </div>
+    <div class="explain-body">
+      <div><div class="card accent-green"><h3>从你的发现出发</h3><p>活动三把枚举拆成单步执行：先设鸡=35、兔=0，算脚数；如果不是94，就让鸡少1、兔多1，再算一次。这个重复过程就是循环。</p></div></div>
+      <div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage7_loop_enum.png"><div class="icon">🧭</div><b>img_stage7_loop_enum.png</b><code>while循环枚举鸡兔数量的流程图，计算判断更新三步高亮</code></div></div>
+    </div>
+  </div>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">活动三回收</span>
+  <h2>循环让计算机把枚举过程自动做完</h2>
+  <div class="def-stack">
+    <div class="def-banner"><span class="icon">📌</span><span>循环枚举</span></div>
+    <div class="def-meaning">用循环结构不断改变候选答案，并在每次循环中检查条件；条件满足时输出答案并结束循环。</div>
+    <div class="def-examples"><div class="card"><h3>初始值</h3><p>鸡=35，兔=0。</p></div><div class="card"><h3>循环体</h3><p>计算脚数并判断是否等于94。</p></div><div class="card"><h3>更新变量</h3><p>鸡减少1，兔增加1。</p></div></div>
+  </div>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">易错辨析</span>
+  <h2>break 的位置决定程序能否及时停下</h2>
+  <div class="compare">
+    <div class="card good"><h3>正确理解</h3><p>找到脚数等于94时立即输出并 break。</p></div>
+    <div class="card bad"><h3>常见误区</h3><p>找到答案后还继续循环，可能输出多余信息或浪费时间。</p></div>
+  </div>
+  <p class="teacher-note" style="margin-top:20px">循环不只要会开始，也要会正确结束。</p>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">讲解深化</span>
+  <h2>计算机枚举鸡兔同笼的核心流程</h2>
+  <div class="flowline" style="justify-content:center"><span class="chain-step">设初值</span><span class="arrow">→</span><span class="chain-step">算脚数</span><span class="arrow">→</span><span class="chain-step">if判断</span><span class="arrow">→</span><span class="chain-step">更新或break</span></div>
+  <p class="teacher-note" style="margin-top:24px">每一轮都很简单，但重复执行后就能找到答案。</p>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">互动测验</span>
+  <h2>while循环中 break 的作用是什么？</h2>
+  <div class="quiz" data-answer="a"><button class="choice" data-v="a" type="button">立即结束当前循环。</button><button class="choice" data-v="b" type="button">让循环重新开始。</button><button class="choice" data-v="c" type="button">跳过所有判断。</button></div>
+  <p class="teacher-note" style="margin-top:22px">会写循环后，就能迁移到更多有范围、有条件的问题。</p>
+</article>
+  </div>
+</section>
+<section class="stage" data-title="活动4" data-icon="🏆" data-kind="activity">
+  <div class="activity-shell">
+    <div class="activity-brief">
+      <div>
+        <h2>活动四：我是算法工程师——新问题挑战</h2>
+        <p>任务：迁移枚举法解决韩信点兵、物不知数等新问题。</p>
+      </div>
+      <div class="brief-card"><b>活动中要抓</b>新问题中枚举范围和判断条件分别是什么？</div>
+      <div class="activity-actions">
+        <button onclick="markActivityDone(7)">标记活动完成</button>
+        <button onclick="askIframe()">收集活动进度</button>
+      </div>
+    </div>
+    <iframe data-src="./活动四：我是算法工程师——新问题挑战.html" title="活动四：我是算法工程师——新问题挑战"></iframe>
+  </div>
+</section>
+<section class="stage theme-teal" data-title="讲解4" data-icon="📖" data-kind="native">
+  <div class="rich-layout">
+<article class="stage-page active">
+  <div class="explain-layout">
+    <div class="explain-top">
+      <span class="eyebrow">活动四回收</span>
+      <h2>枚举法迁移的关键是重新找范围和条件</h2>
+      <div class="conclusion">新问题不一定有鸡和兔，但只要范围有限、条件明确，就可以枚举检查。</div>
+    </div>
+    <div class="explain-body">
+      <div><div class="card accent-green"><h3>从你的发现出发</h3><p>活动四的韩信点兵不是鸡兔同笼，但思路相通：先确定人数范围1000到1500，再检查除以3余2、除以5余4、除以7余6。范围和条件一清楚，枚举程序就能工作。</p></div></div>
+      <div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage9_transfer_enum.png"><div class="icon">🧭</div><b>img_stage9_transfer_enum.png</b><code>韩信点兵与物不知数问题的范围条件检查思维图</code></div></div>
+    </div>
+  </div>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">活动四回收</span>
+  <h2>枚举法迁移的关键是重新找范围和条件</h2>
+  <div class="def-stack">
+    <div class="def-banner"><span class="icon">📌</span><span>枚举迁移</span></div>
+    <div class="def-meaning">把枚举法用于新问题时，需要先确定候选范围，再把题目要求转化为可以检查的判断条件。</div>
+    <div class="def-examples"><div class="card"><h3>范围</h3><p>人数从1000枚举到1500。</p></div><div class="card"><h3>条件</h3><p>同时满足三个余数要求。</p></div><div class="card"><h3>结果</h3><p>找到满足所有条件的数再输出。</p></div></div>
+  </div>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">易错辨析</span>
+  <h2>不是所有问题都适合盲目枚举</h2>
+  <div class="compare">
+    <div class="card good"><h3>正确理解</h3><p>范围有限、条件清楚，计算机能快速检查。</p></div>
+    <div class="card bad"><h3>常见误区</h3><p>范围无限或条件模糊，枚举会失去方向。</p></div>
+  </div>
+  <p class="teacher-note" style="margin-top:20px">选择算法前，要先看问题特征。</p>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">讲解深化</span>
+  <h2>枚举迁移三步法</h2>
+  <div class="flowline" style="justify-content:center"><span class="chain-step">确定范围</span><span class="arrow">→</span><span class="chain-step">写出条件</span><span class="arrow">→</span><span class="chain-step">逐个检查</span><span class="arrow">→</span><span class="chain-step">输出答案</span></div>
+  <p class="teacher-note" style="margin-top:24px">这套方法可以解决组合、余数、积分等多种有限范围问题。</p>
+</article>
+<article class="stage-page page-center">
+  <span class="eyebrow">互动测验</span>
+  <h2>韩信点兵问题中，最适合作为枚举条件的是哪一项？</h2>
+  <div class="quiz" data-answer="b"><button class="choice" data-v="a" type="button">士兵很多。</button><button class="choice" data-v="b" type="button">除以3、5、7分别有指定余数。</button><button class="choice" data-v="c" type="button">故事发生在古代。</button></div>
+  <p class="teacher-note" style="margin-top:22px">最后用一张知识图，把枚举法、假设法和循环实现连起来。</p>
+</article>
+  </div>
+</section>
+<section class="stage theme-indigo" data-title="总结" data-icon="📚" data-kind="native">
+  <div class="rich-layout">
+    <article class="stage-page active page-center">
+      <span class="eyebrow">核心概括</span>
+      <h2 style="text-align:center">鸡兔同笼巧计算：从假设法到枚举法，再到循环实现</h2>
+      <div class="two-col" style="align-items:center">
+        <div><div class="def-stack"><div class="def-banner"><span class="icon">🎯</span><span>本课核心</span></div><div class="def-meaning">枚举法是一种把有限范围内的所有可能逐个检查，直到找到符合条件答案的算法思想；计算机因为速度快、不怕重复，特别适合执行这种方法。</div></div><ul style="font-weight:900"><li><b class="hl-indigo">假设法用差值快速求解鸡兔数量。</b></li><li><b class="hl-indigo">枚举法逐个检查所有可能</b>，稳定可靠。</li><li><b class="hl-indigo">循环结构让计算机自动完成重复检查。</b></li><li><b class="hl-indigo">迁移应用时要先找范围</b>，再写条件。</li></ul></div>
+        <div class="img-placeholder" data-src="assets/img_summary_map.png" style="min-height:330px"><div class="icon">🗺️</div><b>img_summary_map.png</b><code>第21课 鸡兔同笼巧计算核心概念、流程和迁移应用组成的彩色知识海报</code></div>
+      </div>
+    </article>
+    <article class="stage-page page-center">
+      <span class="eyebrow">知识脉络图</span>
+      <h2 style="text-align:center">把整节课连成一张算法路线图</h2>
+      <div class="k-map"><div class="k-root">🎯 第21课 鸡兔同笼巧计算核心脉络</div><div class="k-branches"><div class="k-branch amber"><b>1 问题条件</b><p>头数、脚数、范围</p></div><div class="k-branch green"><b>2 数学假设</b><p>全鸡/全兔求差</p></div><div class="k-branch indigo"><b>3 枚举遍历</b><p>逐个候选检查</p></div><div class="k-branch teal"><b>4 循环实现</b><p>计算、判断、更新、终止</p></div><div class="k-branch red"><b>5 迁移应用</b><p>余数与组合问题</p></div></div><div class="k-root" style="background:linear-gradient(135deg,#14b8a6,#6366f1)">✨ 能说清过程，才是真正理解算法</div></div>
+    </article>
+    <article class="stage-page page-center">
+      <div style="max-width:900px;margin:0 auto;width:100%">
+        <span class="eyebrow">课后作业</span>
+        <h2 style="text-align:center">由简到难三项挑战</h2>
+        <div class="hw-list"><div class="hw-item"><div class="hw-level l1">⭐<br>观察</div><div class="hw-content"><p><strong>观察：</strong>找一个生活中需要逐个检查的例子，说出它的枚举范围。</p></div></div><div class="hw-item"><div class="hw-level l2">⭐⭐<br>改写</div><div class="hw-content"><p><strong>改写：</strong>把鸡兔同笼枚举过程写成4句自然语言算法。</p></div></div><div class="hw-item"><div class="hw-level l3">⭐⭐⭐<br>挑战</div><div class="hw-content"><p><strong>挑战：</strong>设计一个“总次数和总分已知”的小游戏计分枚举题。</p></div></div></div>
+        <button class="tool-btn" style="height:60px;background:linear-gradient(135deg,#ef5d5d,#dc2626);color:#fff;border:0;margin-top:32px;width:100%;font-size:22px;border-radius:18px;box-shadow:0 12px 24px rgba(239,93,93,.3)" onclick="celebrate()">✨ 完成本课通关 ✨</button>
+      </div>
+    </article>
+  </div>
+</section>
+  </main>
+  <button class="side-nav right" onclick="sideMove(1)">›</button>
+  <div class="music-spectrum"><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div></div>
+  <div class="pager" id="pager"></div><div class="toast" id="toast"></div><canvas class="confetti" id="confetti"></canvas>
+</div>
+<script>
+const stageMeta=[['🎬','导入'],['🔍','活动一'],['📖','讲解一'],['🧪','活动二'],['📖','讲解二'],['🧩','活动三'],['📖','讲解三'],['🏆','活动四'],['📖','讲解四'],['📚','总结']];
+let stageIndex=0,pageIndex=0,mode='slide';const completed=new Set();
+function buildProgress(){const box=document.getElementById('progress');box.innerHTML=stageMeta.map((m,i)=>`<button class="node ${i===stageIndex?'active':''} ${completed.has(i)?'done':''}" onclick="goStage(${i})"><b>${m[0]}</b><span>${m[1]}</span></button>`).join('')}
+function stages(){return Array.from(document.querySelectorAll('.stage'))}function currentStage(){return stages()[stageIndex]}function pages(){return Array.from(currentStage().querySelectorAll('.stage-page'))}
+function render(){stages().forEach((s,i)=>{const show=i===stageIndex;s.classList.toggle('active',show);s.hidden=!show;s.style.display=show?'block':'none'});if(currentStage().dataset.kind==='activity')loadIframe();updatePages();updatePager();buildProgress();bindQuizzes();checkImages()}
+function goStage(i){completed.add(stageIndex);stageIndex=Math.max(0,Math.min(stages().length-1,i));pageIndex=0;render();toast('进入：'+currentStage().dataset.title)}
+function moveStage(delta){goStage(stageIndex+delta)}function sideMove(delta){if(mode==='scroll'){document.getElementById('viewport').scrollBy({top:delta*440,behavior:'smooth'});return}const ps=pages();if(ps.length){const next=pageIndex+delta;if(next>=0&&next<ps.length){setPage(next);return}}moveStage(delta)}
+function setPage(i){const ps=pages();if(!ps.length)return;pageIndex=Math.max(0,Math.min(ps.length-1,i));updatePages();updatePager()}
+function updatePages(){const ps=pages();if(!ps.length)return;if(pageIndex>=ps.length)pageIndex=ps.length-1;if(pageIndex<0)pageIndex=0;ps.forEach((p,i)=>{const show=mode==='scroll'||i===pageIndex;p.classList.toggle('active',show);p.hidden=!show;p.style.display=show?'block':'none';p.setAttribute('aria-hidden',show?'false':'true')})}
+function updatePager(){const pager=document.getElementById('pager');const ps=pages();if(mode==='scroll'||!ps.length){pager.style.display='none';return}pager.style.display='flex';pager.innerHTML=`<button class="page-btn" type="button" onclick="sideMove(-1)">‹</button><span>${pageIndex+1}/${ps.length}</span><div class="dots">${ps.map((_,i)=>`<button class="dot ${i<pageIndex?'seen':''} ${i===pageIndex?'current':''}" type="button" onclick="setPage(${i})" aria-label="第${i+1}页"></button>`).join('')}</div><button class="page-btn" type="button" onclick="sideMove(1)">›</button>`}
+function toggleMode(){mode=mode==='slide'?'scroll':'slide';document.getElementById('app').classList.toggle('scroll-mode',mode==='scroll');document.getElementById('modeBtn').textContent=mode==='slide'?'📖 幻灯片':'📜 长滚动';updatePages();updatePager();toast(mode==='slide'?'已切换到幻灯片模式':'已切换到长滚动模式')}
+function loadIframe(){const iframe=currentStage().querySelector('iframe');if(iframe&&!iframe.src)iframe.src=iframe.dataset.src}
+function askIframe(){const iframe=currentStage().querySelector('iframe');if(iframe&&iframe.contentWindow){iframe.contentWindow.postMessage({type:'REQUEST_SUBMISSION'},'*');toast('已向活动页请求进度')}}
+function markActivityDone(index){completed.add(index);buildProgress();toast('活动证据已记录，返回主线继续提炼')}
+function revealIntroKeyword(btn){const card=btn.closest('.intro-card');if(!card)return;card.classList.add('revealed');toast('点亮关键词：'+card.dataset.keyword)}
+function bindQuizzes(){document.querySelectorAll('.quiz').forEach(q=>{q.querySelectorAll('.choice').forEach(btn=>{if(btn.dataset.bound)return;btn.dataset.bound='1';btn.addEventListener('click',()=>{const ok=btn.dataset.v===q.dataset.answer;btn.classList.add(ok?'correct':'wrong');toast(ok?'判断正确：抓住了这一页的核心要点':'再想想：顺着关键词重新判断一次')})})})}
+function checkImages(){document.querySelectorAll('.img-placeholder').forEach(box=>{if(box.dataset.checked)return;box.dataset.checked='1';const src=box.dataset.src;if(!src)return;const img=new Image();img.onload=()=>{box.style.aspectRatio=img.naturalWidth/img.naturalHeight;box.style.minHeight='0';box.style.padding='0';box.style.border='2px solid #4A90E2';box.innerHTML='<img src="'+src+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:18px;display:block">'};img.onerror=()=>{console.log('pic not found:',src)};img.src=src})}
+window.addEventListener('message',event=>{if(event.data&&['SUBMIT_ACTIVITY_DATA','ACTIVITY_COMPLETE'].includes(event.data.type)){completed.add(stageIndex);buildProgress();toast('收到活动完成信息，进度已更新')}});
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>t.style.display='none',1900)}
+function celebrate(){completed.add(stageIndex);buildProgress();toast("恭喜完成通关！你已经能用枚举法把复杂条件一步步查清楚。");const c=document.getElementById('confetti');const ctx=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;const colors=['#ef5d5d','#14b8a6','#f59e0b','#6366f1','#22c55e'];const pieces=Array.from({length:180},()=>({x:Math.random()*c.width,y:-40-Math.random()*200,vx:-3+Math.random()*6,vy:2+Math.random()*6,s:6+Math.random()*8,r:Math.random()*6.28,color:colors[Math.floor(Math.random()*colors.length)]}));let frame=0;function draw(){ctx.clearRect(0,0,c.width,c.height);pieces.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.04;p.r+=.08;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.color;ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s);ctx.restore()});if(frame++<220)requestAnimationFrame(draw);else ctx.clearRect(0,0,c.width,c.height)}draw()}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')sideMove(1);if(e.key==='ArrowLeft')sideMove(-1)});render();
+</script>
+</body>
+</html>
+

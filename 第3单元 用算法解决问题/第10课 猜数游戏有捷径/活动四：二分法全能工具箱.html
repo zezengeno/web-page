@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>二分法全能工具箱</title>
+<style>
+:root { --primary: #6A1B9A; --primary-light: #E1BEE7; --primary-dark: #4A148C; --primary-shadow: rgba(106,27,154,0.3); --rgb-primary: 106,27,154; }
+body { background: linear-gradient(135deg, #F3E5F5, #CE93D8); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.container { max-width: 1000px; margin: 0 auto; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 24px; }
+.header { text-align: center; margin-bottom: 30px; }
+.header h1 { color: var(--primary-dark); font-size: 32px; margin: 0 0 10px 0; }
+.nav-tabs { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+.tab-btn { flex: 1; min-width: 120px; padding: 16px; background: white; border: 2px solid transparent; border-radius: 16px; font-size: 18px; font-weight: bold; color: #64748B; cursor: not-allowed; transition: all 0.3s; opacity: 0.7; text-align: center; }
+.tab-btn.unlocked { cursor: pointer; opacity: 1; border-color: #E2E8F0; }
+.tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); opacity: 1; }
+.hidden { display: none !important; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+.hint-box { background: var(--primary-light); color: var(--primary-dark); padding: 16px; border-radius: 16px; font-weight: bold; margin-bottom: 24px; display: flex; align-items: center; gap: 12px; font-size: 18px; }
+.phase-panel { animation: fadeIn 0.4s ease-out; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.btn-primary { display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: var(--primary); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px var(--primary-shadow); }
+.quiz-group { margin-bottom: 24px; padding: 20px; background: #F8FAFC; border-radius: 16px; border: 1px solid #E2E8F0; }
+.quiz-title { font-weight: bold; font-size: 18px; margin-bottom: 16px; }
+.quiz-options { display: flex; flex-direction: column; gap: 12px; }
+.quiz-opt { padding: 12px 24px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; text-align: left; }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.teacher-msg { background: #F3E5F5; border-left: 6px solid var(--primary); padding: 20px; border-radius: 0 16px 16px 0; margin-top: 24px; font-size: 16px; color: var(--primary-dark); font-weight: bold; display: none; }
+.scene-card { background: white; border: 2px solid #E2E8F0; border-radius: 16px; padding: 20px; margin-bottom: 20px; font-size: 18px; font-weight: bold; }
+.judge-btns { display: flex; gap: 16px; margin-top: 16px; }
+.judge-btn { flex: 1; padding: 12px; border-radius: 12px; font-weight: bold; font-size: 16px; border: none; cursor: pointer; color: white; transition: 0.2s; }
+.judge-btn.yes { background: #10B981; } .judge-btn.yes:hover { background: #059669; }
+.judge-btn.no { background: #EF4444; } .judge-btn.no:hover { background: #DC2626; }
+.cat-bins { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+.cat-bin { border: 2px dashed #94A3B8; border-radius: 16px; padding: 20px; min-height: 150px; display: flex; flex-direction: column; gap: 12px; background: #F8FAFC; transition: 0.3s; cursor: pointer; }
+.cat-bin:hover { border-color: var(--primary); background: var(--primary-light); }
+.cat-item { background: white; border: 2px solid var(--primary); padding: 12px 16px; border-radius: 12px; cursor: pointer; font-weight: bold; text-align: center; transition: 0.2s; }
+.cat-item.selected { background: var(--primary); color: white; transform: scale(1.05); }
+.cat-source { display: flex; flex-wrap: wrap; gap: 12px; padding: 24px; background: #F8FAFC; border-radius: 16px; }
+.completed-module { border: 2px solid #10B981 !important; background-color: #F0FDF4 !important; color: #065F46 !important; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15) !important; transition: all 0.4s ease-out; }
+.completed-module .quiz-title, .completed-module h3, .completed-module p { color: #047857 !important; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(var(--rgb-primary),0.5); } 50% { box-shadow: 0 0 0 15px rgba(var(--rgb-primary),0); } }
+.pulse-anim { animation: pulse 2s infinite; }
+.shake-anim { animation: shake 0.4s ease-in-out; }
+@media (max-width: 768px) { .grid-2, .cat-bins { grid-template-columns: 1fr; } .tab-btn { font-size: 14px; padding: 10px; } }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+    <div class="header">
+        <h1>🧰 二分法全能工具箱</h1>
+        <p>成为算法专家，判断各种生活场景能否使用二分法解决！</p>
+    </div>
+    
+    <div class="nav-tabs">
+        <button id="tab-p1" class="tab-btn active unlocked" onclick="switchPhase(1)">1. 动手探索</button>
+        <button id="tab-p2" class="tab-btn" onclick="switchPhase(2)">2. 发现规律</button>
+        <button id="tab-p3" class="tab-btn" onclick="switchPhase(3)">3. 归纳验证</button>
+        <button id="tab-p4" class="tab-btn" onclick="switchPhase(4)">4. 迁移应用</button>
+    </div>
+
+    <div id="p1" class="phase-panel">
+        <div id="hint-p1" class="hint-box">💡 专家你好！请判断以下场景能否使用二分法？</div>
+        <div class="card" style="max-width:600px; margin:0 auto;">
+            <div style="text-align:center; font-size:18px; margin-bottom:16px; font-weight:bold; color:var(--primary);">场景 <span id="scene-idx">1</span> / 4</div>
+            <div class="scene-card" id="scene-desc">学校图书馆有1000本书，按编号从1到1000排列，找编号为X的书。</div>
+            <div class="judge-btns" id="judge-ui">
+                <button class="judge-btn yes" onclick="judgeScene(true)">✅ 能用二分法</button>
+                <button class="judge-btn no" onclick="judgeScene(false)">❌ 不能用二分法</button>
+            </div>
+            <div id="p1-done" class="hidden" style="text-align:center; margin-top:24px;">
+                <h3 style="color:#10B981;">🎉 场景辨析全部正确！</h3>
+                <button class="btn-primary" onclick="switchPhase(2)">提炼规律 ➔</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="p2" class="phase-panel hidden">
+        <div class="hint-box">💡 回顾刚才的判断，总结二分法的使用条件。</div>
+        <div class="card">
+            <div class="quiz-group" id="q1">
+                <div class="quiz-title">1. 使用二分法的前提条件是数据必须 ________。</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ(1, this, 'A')">A. 有序排列</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ(1, this, 'A')">B. 无序排列</div>
+                    <div class="quiz-opt" data-val="C" onclick="checkQ(1, this, 'A')">C. 数量很大</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q2">
+                <div class="quiz-title">2. 如果数据是无序的，用二分法 ________。</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ(2, this, 'B')">A. 也能用</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ(2, this, 'B')">B. 不能用</div>
+                    <div class="quiz-opt" data-val="C" onclick="checkQ(2, this, 'B')">C. 效果更好</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q3">
+                <div class="quiz-title">3. 二分法每次操作的位置是当前范围的 ________。</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ(3, this, 'C')">A. 开头</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ(3, this, 'C')">B. 结尾</div>
+                    <div class="quiz-opt" data-val="C" onclick="checkQ(3, this, 'C')">C. 正中间</div>
+                </div>
+            </div>
+            
+            <div id="t-msg-p2" class="teacher-msg">
+                💡 老师有话说：<br>二分法核心三要素：<br>1. 查找对象（在一组有序数据中找目标）<br>2. 查找范围（数据的起始到结束）<br>3. 判断条件（每次取中间值比较大小）<br>在1至100万的数据中查找，最多只需约20次！
+            </div>
+            <div style="text-align:center; margin-top:24px;">
+                <button id="next-p2" class="btn-primary hidden" onclick="switchPhase(3)">进入归类挑战 ➔</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="p3" class="phase-panel hidden">
+        <div class="hint-box">💡 请点击下方场景卡片选中它，然后点击对应的虚线框将它归类！</div>
+        <div class="card">
+            <div class="cat-bins">
+                <div class="cat-bin" onclick="putInBin('Y')">
+                    <h3 style="margin:0; color:#10B981; text-align:center;">✅ 能用二分法</h3>
+                    <div id="bin-Y"></div>
+                </div>
+                <div class="cat-bin" onclick="putInBin('N')">
+                    <h3 style="margin:0; color:#EF4444; text-align:center;">❌ 不能用二分法</h3>
+                    <div id="bin-N"></div>
+                </div>
+            </div>
+            
+            <h3 style="margin-top:0">待归类场景（点击选中）：</h3>
+            <div class="cat-source" id="cat-src">
+                <div class="cat-item" id="ci-1" onclick="selCat(1, 'Y')">📚 按学号排列找同学</div>
+                <div class="cat-item" id="ci-2" onclick="selCat(2, 'N')">🎲 随机打乱的牌找黑桃A</div>
+                <div class="cat-item" id="ci-3" onclick="selCat(3, 'Y')">📺 24小时监控找事件时刻</div>
+                <div class="cat-item" id="ci-4" onclick="selCat(4, 'Y')">📞 按笔画排序找电话号码</div>
+                <div class="cat-item" id="ci-5" onclick="selCat(5, 'N')">🧦 一堆混在一起的袜子找一只</div>
+                <div class="cat-item" id="ci-6" onclick="selCat(6, 'Y')">🗺️ 按字母排列的词典找单词</div>
+            </div>
+            
+            <div style="text-align:center; margin-top:40px;">
+                <button id="next-p3" class="btn-primary hidden" onclick="switchPhase(4)">进入挑战应用 ➔</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="p4" class="phase-panel hidden">
+        <div class="hint-box">💡 场景：超市找过期商品（200种商品按生产日期从旧到新排列，找第一个过期商品）</div>
+        <div class="card">
+            <div class="quiz-group" id="q4_1">
+                <div class="quiz-title">1. 管理员第一次应该检查哪个位置？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ4(1, this, 'B')">A. 第1个（最左边）</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ4(1, this, 'B')">B. 第100个（正中间）</div>
+                    <div class="quiz-opt" data-val="C" onclick="checkQ4(1, this, 'B')">C. 第200个（最右边）</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4_2">
+                <div class="quiz-title">2. 如果检查第100个商品发现它“没过期”，说明过期商品在左边还是右边？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ4(2, this, 'A')">A. 左边（更早生产的）</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ4(2, this, 'A')">B. 右边（更新生产的）</div>
+                    <div class="quiz-opt" data-val="C" onclick="checkQ4(2, this, 'A')">C. 就在第100个</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4_3">
+                <div class="quiz-title">3. 用二分法在200种商品中找，最多需要检查几次？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ4(3, this, 'C')">A. 200次</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ4(3, this, 'C')">B. 100次</div>
+                    <div class="quiz-opt" data-val="C" onclick="checkQ4(3, this, 'C')">C. 8次</div>
+                </div>
+            </div>
+            <div class="quiz-group" id="q4_4">
+                <div class="quiz-title">4. 如果商品是随机摆放的（没按生产日期排），还能用二分法吗？</div>
+                <div class="quiz-options">
+                    <div class="quiz-opt" data-val="A" onclick="checkQ4(4, this, 'B')">A. 能</div>
+                    <div class="quiz-opt" data-val="B" onclick="checkQ4(4, this, 'B')">B. 不能</div>
+                </div>
+            </div>
+            
+            <div id="finalAward" class="hidden" style="text-align:center; padding:30px; background:#F3E5F5; border-radius:16px; border:2px solid var(--primary); margin-top:24px;">
+                <h2 style="color:var(--primary-dark); margin:0 0 10px 0;">🏆 恭喜通关！二分法全能专家！</h2>
+                <p style="font-size:18px; font-weight:bold; color:var(--primary); margin:0;">有序、取中、缩半，你已经完全掌握了这三大法宝！</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast=Date.now(),il=[],cp=1,cr=1,foundRounds=new Set(),isFullyDone=false;
+let p2Ans=0, p4Ans=0;
+
+const scenes=[
+    {d:'学校图书馆有1000本书，按编号从1到1000排列，找编号为X的书。', ans:true},
+    {d:'班级同学的随机名单（没有排序），找一个同学的名字。', ans:false},
+    {d:'从早上6:00到晚上6:00的监控录像，找快递被取走的时刻。', ans:true},
+    {d:'一个班级里随机站成一圈的同学，找其中身高最高的人。', ans:false}
+];
+let currS=0;
+
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v});}
+function showToast(msg,isErr){
+    let t=document.getElementById('toast'); t.textContent=msg; t.style.background=isErr?'#EF4444':'#10B981';
+    t.style.display='block'; t.style.animation='fadeIn 0.3s forwards';
+    setTimeout(()=>{t.style.display='none';},2500);
+}
+
+function judgeScene(ans){
+    li('judge_scene',currS,ans);
+    if(ans===scenes[currS].ans){
+        showToast('✅ 判断正确！',false); currS++;
+        if(currS<4){
+            document.getElementById('scene-idx').textContent=currS+1;
+            document.getElementById('scene-desc').textContent=scenes[currS].d;
+        }else{
+            document.getElementById('judge-ui').classList.add('hidden'); document.getElementById('scene-desc').classList.add('hidden');
+            document.querySelector('#p1 .hint-box').classList.add('hidden'); document.getElementById('scene-idx').parentElement.classList.add('hidden');
+            document.getElementById('p1-done').classList.remove('hidden'); document.getElementById('tab-p2').classList.add('unlocked');
+            document.querySelector('#p1 .card').classList.add('completed-module');
+        }
+    }else{
+        showToast('❌ 再想想，数据是有序还是无序的？',true);
+        document.getElementById('judge-ui').classList.add('shake-anim'); setTimeout(()=>document.getElementById('judge-ui').classList.remove('shake-anim'),400);
+    }
+}
+
+function switchPhase(p){
+    if(p>1 && !document.getElementById('tab-p'+p).classList.contains('unlocked')){ showToast('请先完成当前任务',true); return; }
+    document.querySelectorAll('.phase-panel').forEach(e=>e.classList.add('hidden')); document.getElementById('p'+p).classList.remove('hidden');
+    document.querySelectorAll('.tab-btn').forEach(e=>e.classList.remove('active')); document.getElementById('tab-p'+p).classList.add('active'); cp=p; li('switch_phase','p'+p,'');
+}
+
+function checkQ(qId, opt, ans){
+    let p=opt.parentElement; Array.from(p.children).forEach(c=>c.classList.remove('selected','correct','wrong'));
+    opt.classList.add('selected'); li('quiz2_ans',qId,opt.dataset.val);
+    if(opt.dataset.val===ans){
+        opt.classList.add('correct'); showToast('正确！',false); p2Ans|=(1<<qId);
+        p.parentElement.classList.add('completed-module');
+        if(p2Ans===14){
+            document.getElementById('t-msg-p2').style.display='block';
+            let b=document.getElementById('next-p2'); b.classList.remove('hidden'); b.classList.add('pulse-anim'); document.getElementById('tab-p3').classList.add('unlocked');
+        }
+    }else{ opt.classList.add('wrong'); showToast('再想想',true); opt.classList.add('shake-anim'); setTimeout(()=>opt.classList.remove('shake-anim'),400); }
+}
+
+let selCatId=null, selCatType=null;
+function selCat(id, type){
+    document.querySelectorAll('.cat-item').forEach(e=>e.classList.remove('selected'));
+    document.getElementById('ci-'+id).classList.add('selected'); selCatId=id; selCatType=type; li('select_cat',id,'');
+}
+function putInBin(binType){
+    if(!selCatId){ showToast('请先选择一个场景卡片',true); return; }
+    li('put_bin',selCatId,binType);
+    if(selCatType===binType){
+        showToast('✅ 归类正确！',false);
+        let el=document.getElementById('ci-'+selCatId); el.classList.remove('selected');
+        document.getElementById('bin-'+binType).appendChild(el); selCatId=null;
+        if(document.getElementById('cat-src').children.length===0){
+            document.getElementById('p3').querySelector('.card').classList.add('completed-module');
+            let b=document.getElementById('next-p3'); b.classList.remove('hidden'); b.classList.add('pulse-anim'); document.getElementById('tab-p4').classList.add('unlocked');
+        }
+    }else{
+        showToast('❌ 再想想，这个数据有序吗？',true);
+        let el=document.getElementById('ci-'+selCatId); el.classList.remove('selected'); el.classList.add('shake-anim');
+        setTimeout(()=>el.classList.remove('shake-anim'),400); selCatId=null;
+    }
+}
+
+function checkQ4(qId, opt, ans){
+    let p=opt.parentElement; Array.from(p.children).forEach(c=>c.classList.remove('selected','correct','wrong'));
+    opt.classList.add('selected'); li('quiz4_ans',qId,opt.dataset.val);
+    if(opt.dataset.val===ans){
+        opt.classList.add('correct'); showToast('正确！',false); p4Ans|=(1<<qId);
+        p.parentElement.classList.add('completed-module');
+        if(p4Ans===30){ document.getElementById('finalAward').classList.remove('hidden'); isFullyDone=true; li('complete_all','',''); }
+    }else{ opt.classList.add('wrong'); showToast('再想想',true); opt.classList.add('shake-anim'); setTimeout(()=>opt.classList.remove('shake-anim'),400); }
+}
+
+function collectPageData(){
+    return { timeSpentSeconds: Math.floor((Date.now()-ast)/1000), simulationData: { activityType: 'quiz_challenge', status: isFullyDone?'completed':'in_progress', interactions: il, finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) }, tasks: [ {taskName:'场景辨析',isPassed:currS>=4}, {taskName:'规律提炼',isPassed:p2Ans===14}, {taskName:'场景分类',isPassed:document.getElementById('cat-src').children.length===0}, {taskName:'迁移应用',isPassed:isFullyDone} ], highlights: [ {label:'掌握程度',value:isFullyDone?'精通':'探究中',type:isFullyDone?'success':'warning'} ] }, competencies: [ {name:'计算思维',tags:['抽象建模','算法迁移']} ] };
+}
+function rsd(d){ if(!d)return; let s=d.simulationData?.finalState||d; if(s.currentPhase) switchPhase(s.currentPhase); }
+window.addEventListener('message', e=>{
+    if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');
+    if(e.data?.type==='RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

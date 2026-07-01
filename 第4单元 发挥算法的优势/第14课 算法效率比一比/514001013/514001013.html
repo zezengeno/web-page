@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第14课 算法效率比一比 - 高斯小助手·公式探秘</title>
+<style>
+:root { --primary: #3498db; --primary-light: #ebf5fb; --primary-dark: #2980b9; --text-dark: #2c3e50; --bg: #f4f6f7; }
+body { background: linear-gradient(135deg, #ebf5fb, #d4e6f1); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: var(--text-dark); }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; padding: 32px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.04); margin-bottom: 24px; }
+.container { max-width: 1200px; margin: 0 auto; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+
+h1 { color: var(--primary-dark); font-size: 28px; margin: 0 0 8px 0; }
+h2 { font-size: 20px; color: var(--text-dark); margin-top: 0; }
+.header-area { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; }
+
+.tabs { display: flex; gap: 12px; background: rgba(255,255,255,0.5); padding: 8px; border-radius: 16px; }
+.tab { padding: 12px 24px; border-radius: 12px; font-weight: bold; cursor: pointer; background: white; color: #94a3b8; transition: all 0.3s; }
+.tab.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(52,152,219,0.3); }
+.tab.locked { background: #e2e8f0; color: #94a3b8; cursor: not-allowed; }
+.tab.done { border: 2px solid var(--primary); color: var(--primary); }
+
+.hint-box { background: #fef3c7; border-left: 6px solid #f59e0b; padding: 16px 24px; border-radius: 12px; font-size: 18px; font-weight: bold; color: #b45309; margin-bottom: 24px; display: flex; align-items: center; gap: 12px; }
+
+.btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(52,152,219,0.35); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+
+.round-nav { display: flex; gap: 12px; margin-bottom: 20px; }
+.round-btn { padding: 8px 16px; border-radius: 8px; border: 2px solid var(--primary); background: white; color: var(--primary); cursor: pointer; font-weight: bold; transition: 0.3s; }
+.round-btn.active { background: var(--primary); color: white; }
+.round-btn.done { background: var(--primary-light); }
+
+.play-area { min-height: 300px; background: #f8fafc; border-radius: 16px; padding: 24px; text-align: center; overflow: hidden; position: relative; }
+.num-list { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 800px; margin: 0 auto; }
+.num-box { width: 40px; height: 40px; border-radius: 8px; background: white; border: 2px solid #e2e8f0; display: flex; align-items: center; justify-content: center; font-weight: bold; transition: 0.3s; }
+.num-box.active { background: var(--primary); color: white; border-color: var(--primary); transform: scale(1.1); }
+.num-box.pair1 { background: #f39c12; color: white; border-color: #f39c12; }
+.num-box.pair2 { background: #e74c3c; color: white; border-color: #e74c3c; }
+.dash-result { font-size: 48px; color: var(--primary); font-weight: bold; margin: 20px 0; font-family: monospace; }
+
+.slider-wrap { margin: 30px auto; width: 80%; max-width: 400px; display: flex; flex-direction: column; align-items: center; }
+input[type="range"] { width: 100%; margin: 10px 0; accent-color: var(--primary); }
+
+.bubble { display: inline-block; padding: 4px 16px; min-width: 60px; text-align: center; border-bottom: 2px solid var(--primary); color: var(--primary); cursor: pointer; font-weight: bold; transition: 0.2s; background: var(--primary-light); border-radius: 4px; }
+.bubble:hover { background: #d6eaf8; }
+.bubble-menu { position: absolute; background: white; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); padding: 8px; display: none; z-index: 100; border: 1px solid #e2e8f0; flex-direction: column; gap: 4px; }
+.b-opt { padding: 8px 16px; cursor: pointer; border-radius: 4px; transition: 0.2s; font-weight: bold; }
+.b-opt:hover { background: var(--primary-light); color: var(--primary-dark); }
+
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; }
+.quiz-opt { padding: 12px 24px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; }
+.quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(52,152,219,0.4); } 50% { box-shadow: 0 0 0 15px rgba(52,152,219,0); } }
+.anim-fade { animation: fadeIn 0.5s ease; }
+.anim-shake { animation: shake 0.4s ease; }
+.pulse-btn { animation: pulse 2s infinite; }
+</style>
+</head>
+<body onclick="closeBubble(event)">
+<div id="toast" class="toast"></div>
+<div id="bMenu" class="bubble-menu"></div>
+
+<div class="container">
+  <div class="header-area">
+    <div>
+      <h1>👑 第14课 高斯小助手·公式探秘</h1>
+      <h2>发现规律，化繁为简提升效率</h2>
+    </div>
+    <div class="tabs" id="phaseTabs">
+      <div class="tab active" onclick="goPhase(1)">1. 动手探索</div>
+      <div class="tab locked" onclick="goPhase(2)" id="tab2">2. 发现规律</div>
+      <div class="tab locked" onclick="goPhase(3)" id="tab3">3. 归纳验证</div>
+      <div class="tab locked" onclick="goPhase(4)" id="tab4">4. 迁移应用</div>
+    </div>
+  </div>
+
+  <div class="hint-box" id="globalHint">💡 点击按钮，模拟1到100逐个相加的过程。</div>
+
+  <div id="phase1" class="phase-container">
+    <div class="card anim-fade">
+      <div class="round-nav">
+        <button class="round-btn active" onclick="goRound(1)">🐑 逐个数羊</button>
+        <button class="round-btn locked" onclick="goRound(2)" id="rb2">🔗 首尾配对</button>
+        <button class="round-btn locked" onclick="goRound(3)" id="rb3">📝 公式小侦探</button>
+        <button class="round-btn locked" onclick="goRound(4)" id="rb4">🎯 挑战任意n</button>
+      </div>
+
+      <div class="play-area" id="p1Area">
+        <div id="numList" class="num-list"></div>
+        <div class="dash-result" id="resText">0</div>
+        
+        <div id="r4Slider" class="slider-wrap hidden">
+          <label id="sliderLabel" style="font-weight:bold;font-size:20px;">设置 N = 100</label>
+          <input type="range" min="10" max="500" step="10" value="100" id="nRange" oninput="updateRange()">
+        </div>
+      </div>
+
+      <div class="flex-center" style="margin-top:20px; gap: 16px;">
+        <button id="p1ActionBtn" class="btn-primary" onclick="r1Action()">▶️ 开始累加</button>
+        <button id="p1NextBtn" class="btn-primary hidden pulse-btn" onclick="nextRoundOrPhase()">进入下一轮 ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase2" class="phase-container hidden">
+    <div class="card anim-fade">
+      <h3>🔍 通过探索我发现</h3>
+      <div style="margin-top: 24px;">
+        <p>1. 计算1+2+...+100时，首尾配对的和是？</p>
+        <div class="quiz-option-group" id="q2_1">
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_1', false)">100</div>
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_1', true)">101</div>
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_1', false)">50</div>
+        </div>
+      </div>
+      <div style="margin-top: 24px;">
+        <p>2. 100个数字可以配成几对？</p>
+        <div class="quiz-option-group" id="q2_2">
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_2', false)">100对</div>
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_2', true)">50对</div>
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_2', false)">101对</div>
+        </div>
+      </div>
+      <div style="margin-top: 24px;">
+        <p>3. 高斯求和公式 (1+n)×n÷2，当n=100时结果是？</p>
+        <div class="quiz-option-group" id="q2_3">
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_3', true)">5050</div>
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_3', false)">5000</div>
+          <div class="quiz-opt" onclick="selOpt(this, 'q2_3', false)">5100</div>
+        </div>
+      </div>
+
+      <div id="p2Teacher" class="hint-box hidden" style="margin-top: 24px; background: #eff6ff; border-color: #3b82f6; color: #1e40af;">
+        💡 高斯的故事：老师让计算1加到100，高斯发现：1+100=101，2+99=101...共有50个101，所以50×101=5050。这就是公式 (1+n)×n÷2 的来源。
+      </div>
+      <div class="flex-center" style="margin-top:32px;">
+        <button id="p2NextBtn" class="btn-primary hidden pulse-btn" onclick="goPhase(3)">进入下一阶段 ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase3" class="phase-container hidden">
+    <div class="card anim-fade">
+      <h3>📝 请补全下面的高斯求和公式推导过程（点击下划线选择）</h3>
+      <div style="font-size: 20px; line-height: 2.5; max-width: 600px; margin: 30px auto; background: #f8fafc; padding: 24px; border-radius: 16px;">
+        计算 1+2+3+...+50 = ?<br>
+        第1步：首尾相加，1 + 50 = <span class="bubble" data-ans="51" data-opts="49,50,51" onclick="openBubble(event, this)">____</span><br>
+        第2步：一共有50个数，可以配成 <span class="bubble" data-ans="25对" data-opts="24对,25对,50对" onclick="openBubble(event, this)">____</span><br>
+        第3步：总和 = 配对的和 × 对数 = <span class="bubble" data-ans="51×25" data-opts="50×25,51×25,51×50" onclick="openBubble(event, this)">____</span><br>
+        第4步：所以 1+2+...+50 = <span class="bubble" data-ans="1275" data-opts="1250,1275,1300" onclick="openBubble(event, this)">____</span>
+      </div>
+      <div class="flex-center" style="margin-top:32px;">
+        <button id="p3NextBtn" class="btn-primary hidden pulse-btn" onclick="goPhase(4)">进入下一阶段 ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phase4" class="phase-container hidden">
+    <div class="card anim-fade">
+      <h3>🎪 游乐园挑战</h3>
+      <p>游乐园举办套圈活动，奖品按层数摆放，从第1排到第20排。你能快速帮主持人计算吗？</p>
+      
+      <div class="grid-2">
+        <div>
+          <p>1. 1+2+...+20的和是多少？</p>
+          <div class="quiz-option-group" id="q4_1">
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_1', false)">200</div>
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_1', true)">210</div>
+          </div>
+        </div>
+        <div>
+          <p>2. 如果奖品有30排，用公式计算需要几步？</p>
+          <div class="quiz-option-group" id="q4_2">
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_2', false)">30步</div>
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_2', true)">3步</div>
+          </div>
+        </div>
+        <div>
+          <p>3. 哪种方法计算1到n更高效？</p>
+          <div class="quiz-option-group" id="q4_3">
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_3', true)">高斯公式</div>
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_3', false)">逐个累加</div>
+          </div>
+        </div>
+        <div>
+          <p>4. 下面哪个是高斯求和公式？</p>
+          <div class="quiz-option-group" id="q4_4">
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_4', false)">n×(n+1)</div>
+            <div class="quiz-opt" onclick="selOpt(this, 'q4_4', true)">(n+1)×n÷2</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="finalAward" class="hint-box hidden" style="margin-top: 32px; background: #fdf4ff; border-color: #d946ef; color: #86198f; display: none;">
+        🎉 恭喜通关！知识回顾：<br>
+        1. 高斯求和公式 (1+n)×n÷2 快速计算1到n的和。<br>
+        2. 公式法的步骤数固定（3步），与n的大小无关。<br>
+        3. 步骤数越少，效率越高。
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let cp=1, cr=1; let foundRounds = new Set([1]); let ast = Date.now(), il = [];
+function li(a,t,v){ il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v}); }
+function showToast(msg, isErr=false){
+  let t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block'; t.style.background = isErr?'#ef4444':'#10b981';
+  t.style.animation = isErr?'shake 0.4s':'fadeIn 0.3s';
+  setTimeout(()=>t.style.display='none', 2500);
+}
+function setHint(msg){ document.getElementById('globalHint').innerHTML = '💡 ' + msg; }
+
+// --- Phase 1 Logic ---
+function buildNums(max, limit=20){
+  let w = document.getElementById('numList'); w.innerHTML='';
+  for(let i=1; i<=Math.min(max, limit); i++){
+    let b=document.createElement('div'); b.className='num-box'; b.innerText=i; b.id='nb'+i; w.appendChild(b);
+  }
+  if(max>limit){ let b=document.createElement('div'); b.className='num-box'; b.innerText='...'; w.appendChild(b); }
+  if(max>limit){ let b=document.createElement('div'); b.className='num-box'; b.innerText=max; b.id='nb'+max; w.appendChild(b); }
+}
+
+let timer1=null;
+function goRound(r){
+  if(document.getElementById('rb'+r) && document.getElementById('rb'+r).classList.contains('locked')) return;
+  cr = r; foundRounds.add(r); li('switch_round', r, '');
+  document.querySelectorAll('.round-btn').forEach((b,i)=>b.className='round-btn '+(i+1===r?'active':(foundRounds.has(i+1)?'done':'locked')));
+  document.getElementById('p1NextBtn').classList.add('hidden');
+  let btn = document.getElementById('p1ActionBtn'); btn.classList.remove('hidden'); btn.disabled=false;
+  document.getElementById('resText').innerText='0'; clearInterval(timer1);
+  document.getElementById('r4Slider').classList.add('hidden');
+  
+  if(r===1){
+    setHint('点击按钮，模拟1到100逐个相加的过程。'); buildNums(100);
+    btn.innerText='▶️ 开始累加'; btn.onclick=r1Action;
+  } else if(r===2){
+    setHint('点击自动配对，看看有什么规律？'); buildNums(100, 4);
+    btn.innerText='🔗 自动配对'; btn.onclick=r2Action;
+  } else if(r===3){
+    setHint('根据配对规律，我们能得到什么公式？'); buildNums(10, 10);
+    btn.innerText='📝 生成公式'; btn.onclick=r3Action;
+  } else if(r===4){
+    setHint('滑动滑块改变n的值，见证公式的威力！'); buildNums(100, 8);
+    document.getElementById('r4Slider').classList.remove('hidden');
+    btn.innerText='🎯 快速计算'; btn.onclick=r4Action;
+  }
+}
+
+function r1Action(){
+  li('action','sum',100);
+  let btn = document.getElementById('p1ActionBtn'); btn.disabled=true;
+  let cur=0, sum=0;
+  timer1 = setInterval(()=>{
+    cur++; sum+=cur; document.getElementById('resText').innerText = sum;
+    if(cur<=20) { document.querySelectorAll('.num-box').forEach(n=>n.classList.remove('active')); document.getElementById('nb'+cur)?.classList.add('active'); }
+    if(cur>=100){
+      clearInterval(timer1); showToast('✅ 累加完成！'); btn.disabled=false;
+      setHint('太慢了！有没有更快的办法？进入下一轮。');
+      document.getElementById('rb2').classList.remove('locked'); foundRounds.add(2);
+      document.getElementById('p1NextBtn').classList.remove('hidden');
+    }
+  }, 30);
+}
+function r2Action(){
+  li('action','pair',100);
+  let btn = document.getElementById('p1ActionBtn'); btn.disabled=true;
+  document.getElementById('nb1').classList.add('pair1'); document.getElementById('nb100').classList.add('pair1');
+  setTimeout(()=>{
+    document.getElementById('resText').innerText = '1+100=101';
+    setTimeout(()=>{
+      document.getElementById('nb2').classList.add('pair2');
+      document.getElementById('resText').innerText = '共有50对 101';
+      showToast('✅ 发现规律！每对和是101。'); btn.disabled=false;
+      setHint('太聪明了，进入下一轮。');
+      document.getElementById('rb3').classList.remove('locked'); foundRounds.add(3);
+      document.getElementById('p1NextBtn').classList.remove('hidden');
+    }, 1500);
+  }, 1000);
+}
+function r3Action(){
+  li('action','formula','');
+  document.getElementById('resText').innerText = '(1 + 100) × 100 ÷ 2 = 5050';
+  showToast('✅ 公式推导成功！');
+  setHint('这就是高斯求和公式，只要3步计算！去挑战任意数值吧。');
+  document.getElementById('rb4').classList.remove('locked'); foundRounds.add(4);
+  document.getElementById('p1NextBtn').classList.remove('hidden');
+}
+function updateRange(){
+  let n = document.getElementById('nRange').value;
+  document.getElementById('sliderLabel').innerText = '设置 N = ' + n; buildNums(n, 8);
+}
+function r4Action(){
+  let n = parseInt(document.getElementById('nRange').value);
+  li('action','calc_n', n);
+  let res = (1+n)*n/2;
+  document.getElementById('resText').innerText = `(1+${n})×${n}÷2 = ${res}`;
+  showToast('✅ 瞬间计算完成！');
+  setHint('无论 n 多大，公式法永远只要 3 步！进入下一阶段。');
+  document.getElementById('tab2').classList.remove('locked');
+  document.getElementById('p1NextBtn').classList.remove('hidden');
+  document.getElementById('p1NextBtn').innerText = '进入下一阶段 ➔';
+}
+
+function nextRoundOrPhase(){ if(cr<4) goRound(cr+1); else goPhase(2); }
+
+// --- Phase 2 Quiz ---
+function selOpt(el, gid, isCorr){
+  if(document.getElementById(gid).dataset.done) return;
+  li('select_quiz', gid, isCorr);
+  document.querySelectorAll('#'+gid+' .quiz-opt').forEach(n=>n.className='quiz-opt');
+  if(isCorr){ el.className='quiz-opt correct'; document.getElementById(gid).dataset.done='1'; showToast('✅ 正确！'); }
+  else{ el.className='quiz-opt wrong anim-shake'; showToast('❌ 不对哦', true); }
+  
+  if(['q2_1','q2_2','q2_3'].every(id=>document.getElementById(id).dataset.done)){
+    document.getElementById('p2Teacher').classList.remove('hidden');
+    document.getElementById('p2NextBtn').classList.remove('hidden');
+    document.getElementById('tab3').classList.remove('locked');
+    setHint('总结得很棒！去填空验证公式推导吧。');
+  }
+  if(gid.startsWith('q4') && ['q4_1','q4_2','q4_3','q4_4'].every(id=>document.getElementById(id).dataset.done)){
+    document.getElementById('finalAward').style.display='block';
+    document.getElementById('tab4').classList.add('done');
+    setHint('太棒了，全部完成！'); li('complete_all','','');
+  }
+}
+
+// --- Phase 3 Bubble ---
+let curBubble = null;
+function openBubble(e, el){
+  e.stopPropagation(); if(el.dataset.done) return;
+  curBubble = el; let menu = document.getElementById('bMenu');
+  menu.innerHTML = '';
+  let opts = el.dataset.opts.split(',');
+  opts.forEach(o=>{
+    let b = document.createElement('div'); b.className='b-opt'; b.innerText=o;
+    b.onclick = (ev)=>{
+      ev.stopPropagation(); li('bubble_sel', o, o===el.dataset.ans);
+      if(o===el.dataset.ans){
+        el.innerText = o; el.dataset.done='1'; el.style.borderBottom='none'; el.style.background='#10B981'; el.style.color='white';
+        showToast('✅ 填对了！'); menu.style.display='none'; curBubble=null; checkBubbles();
+      } else { showToast('❌ 错误，再想想', true); }
+    };
+    menu.appendChild(b);
+  });
+  menu.style.display='flex'; menu.style.left = e.pageX + 'px'; menu.style.top = (e.pageY + 10) + 'px';
+}
+function closeBubble(e){ document.getElementById('bMenu').style.display='none'; }
+function checkBubbles(){
+  if(document.querySelectorAll('.bubble[data-done="1"]').length === 4){
+    setHint('公式推导完全正确！进入最后一关。');
+    document.getElementById('p3NextBtn').classList.remove('hidden');
+    document.getElementById('tab4').classList.remove('locked');
+  }
+}
+
+function goPhase(p){
+  if(document.getElementById('tab'+p).classList.contains('locked')) return;
+  cp=p; li('switch_phase', p, '');
+  document.querySelectorAll('.phase-container').forEach(n=>n.classList.add('hidden'));
+  document.getElementById('phase'+p).classList.remove('hidden');
+  document.querySelectorAll('.tab').forEach((t,i)=>t.className='tab '+(i+1===p?'active':(t.classList.contains('locked')?'locked':'done')));
+  if(p===1) goRound(1);
+  if(p===2) setHint('根据刚才的探索，完成下面的总结。');
+  if(p===3) setHint('点击下划线，选择正确的推导步骤。');
+  if(p===4) setHint('应用公式解决生活中的问题。');
+}
+
+function collectPageData(){
+  let isDone = document.getElementById('finalAward').style.display==='block';
+  return {
+    timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+    simulationData: {
+      activityType: 'algorithm_efficiency_2', status: isDone ? 'completed' : 'in_progress',
+      interactions: il, finalState: { cp, cr, foundRounds: Array.from(foundRounds) },
+      tasks: [ {taskName:'完成公式探索', isPassed:foundRounds.size>=4}, {taskName:'通过终极测试', isPassed:isDone} ]
+    }
+  };
+}
+function rsd(d){ if(!d) return; let s = d.simulationData?.finalState || d; if(s.foundRounds) foundRounds = new Set(s.foundRounds); if(s.cp) goPhase(s.cp); }
+window.addEventListener('message', e => {
+  if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+  if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

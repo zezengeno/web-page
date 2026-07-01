@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小小算法设计师</title>
+<style>
+body { background: linear-gradient(135deg, #F5F3FF, #EDE9FE); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+.container { max-width: 1000px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { color: #6D28D9; margin: 0 0 8px 0; font-size: 28px; }
+.header p { color: #5B21B6; margin: 0; font-size: 16px; }
+.card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(109,40,217,0.1); margin-bottom: 20px; }
+.tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #DDD6FE; padding-bottom: 10px; }
+.tab-btn { flex: 1; padding: 12px; border: none; background: transparent; font-size: 16px; font-weight: bold; color: #5B21B6; cursor: pointer; border-radius: 12px; transition: 0.3s; }
+.tab-btn.active { background: #8B5CF6; color: white; box-shadow: 0 4px 12px rgba(139,92,246,0.3); }
+.tab-btn.disabled { opacity: 0.5; cursor: not-allowed; }
+.tab-btn .check { display: none; margin-left: 8px; }
+.tab-btn.done .check { display: inline; }
+.hint-box { background: #EDE9FE; border-left: 6px solid #8B5CF6; padding: 16px 20px; border-radius: 8px; margin-bottom: 24px; font-size: 18px; font-weight: bold; color: #5B21B6; display: flex; align-items: center; gap: 12px; }
+.phase-content { display: none; animation: fadeIn 0.4s ease; }
+.phase-content.active { display: block; }
+.rounds-nav { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; }
+.round-btn { padding: 8px 24px; border-radius: 20px; border: 2px solid #8B5CF6; background: white; color: #8B5CF6; font-weight: bold; cursor: pointer; transition: 0.3s; }
+.round-btn.active { background: #8B5CF6; color: white; }
+.round-btn.done { background: #10B981; border-color: #10B981; color: white; }
+.round-area { display: none; }
+.round-area.active { display: block; }
+.btn-primary { display: inline-block; padding: 12px 32px; border-radius: 14px; font-weight: 600; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #8B5CF6, #7C3AED); color: white; transition: all 0.3s; box-shadow: 0 4px 12px rgba(139,92,246,0.3); margin: 0 5px; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(139,92,246,0.4); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-next-phase { display: block; margin: 30px auto 0; font-size: 18px; padding: 14px 40px; animation: pulse 2s infinite; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 16px; z-index: 999; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+.toast.success { background: #10B981; }
+.toast.error { background: #EF4444; animation: shake 0.4s; }
+.box-row { display: flex; justify-content: center; gap: 15px; margin: 30px 0; }
+.r-box { width: 70px; height: 70px; border: 3px solid #C4B5FD; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; background: white; cursor: pointer; transition: 0.3s; position: relative; }
+.r-box:hover { transform: translateY(-3px); }
+.r-box.selected { border-color: #8B5CF6; background: #EDE9FE; }
+.r-box.sorted { background: #D1FAE5; border-color: #10B981; color: #065F46; }
+.r-idx { position: absolute; bottom: -25px; font-size: 12px; color: #6B7280; font-weight: normal; }
+.code-panel { display: flex; gap: 20px; }
+.code-block { flex: 1; background: #1E293B; color: #E2E8F0; padding: 20px; border-radius: 12px; font-family: monospace; font-size: 14px; line-height: 2; }
+.code-line { cursor: pointer; padding: 2px 8px; border-radius: 4px; transition: 0.3s; }
+.code-line:hover { background: #334155; }
+.code-line.active { background: #8B5CF6; color: white; }
+.viz-panel { flex: 1; background: #F5F3FF; border: 2px solid #C4B5FD; border-radius: 12px; padding: 20px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: bold; color: #6D28D9; text-align: center; }
+.stat-panel { display: flex; justify-content: space-around; background: #EDE9FE; padding: 20px; border-radius: 12px; margin: 20px 0; font-size: 20px; font-weight: bold; color: #5B21B6; }
+.table-wrap { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+.table-wrap th, .table-wrap td { border: 1px solid #DDD6FE; padding: 12px; text-align: center; }
+.table-wrap th { background: #F5F3FF; color: #5B21B6; }
+.quiz-group { margin: 15px 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.quiz-opt { padding: 8px 16px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; color: #475569; }
+.quiz-opt.selected { border-color: #8B5CF6; background: #8B5CF6; color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; }
+.block-code { background: #F8FAFC; border: 2px solid #CBD5E1; padding: 20px; border-radius: 12px; font-family: monospace; font-size: 16px; line-height: 2.5; margin-bottom: 20px; }
+.slot { display: inline-block; width: 300px; height: 34px; border: 2px dashed #8B5CF6; background: #F5F3FF; vertical-align: middle; border-radius: 6px; position: relative; }
+.slot.filled { border-style: solid; background: white; }
+.drag-blocks { display: flex; flex-direction: column; gap: 10px; }
+.d-block { background: #8B5CF6; color: white; padding: 8px 16px; border-radius: 6px; cursor: grab; font-weight: bold; width: fit-content; }
+.d-block:active { cursor: grabbing; }
+.mcq-card { border: 2px solid #C4B5FD; border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+.mcq-opts { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+.text-center { text-align: center; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(-50%); } 25% { transform: translateX(calc(-50% - 10px)); } 75% { transform: translateX(calc(-50% + 10px)); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(139,92,246,0.4); } 70% { box-shadow: 0 0 0 15px rgba(139,92,246,0); } 100% { box-shadow: 0 0 0 0 rgba(139,92,246,0); } }
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header">
+<h1>第17课 选择排序轻松做</h1>
+<p>活动4：小小算法设计师 🟣</p>
+</div>
+<div class="tabs" id="tabs">
+<button class="tab-btn active" onclick="goPhase(1)">阶段一：动手探索<span class="check">✅</span></button>
+<button class="tab-btn disabled" id="tab2" onclick="goPhase(2)">阶段二：发现规律<span class="check">✅</span></button>
+<button class="tab-btn disabled" id="tab3" onclick="goPhase(3)">阶段三：归纳验证<span class="check">✅</span></button>
+<button class="tab-btn disabled" id="tab4" onclick="goPhase(4)">阶段四：迁移应用<span class="check">✅</span></button>
+</div>
+<div class="hint-box" id="hintBox">🎯 提示：对新数据进行选择排序！</div>
+<div class="card">
+<div id="p1" class="phase-content active">
+<div class="rounds-nav" id="roundsNav">
+<button class="round-btn active" onclick="goRound(1)">第1轮：自由排序挑战</button>
+<button class="round-btn" onclick="goRound(2)" disabled>第2轮：代码侦探</button>
+<button class="round-btn" onclick="goRound(3)" disabled>第3轮：数据量实验</button>
+</div>
+<div id="r1-area" class="round-area active">
+<p class="text-center">排序 <b>[90, 25, 88, 12, 55]</b> 从大到小 (点击两个盒子进行交换)</p>
+<div class="box-row" id="r1-boxes"></div>
+<div class="text-center"><button class="btn-primary" onclick="checkR1()">我排好了</button></div>
+</div>
+<div id="r2-area" class="round-area">
+<div class="code-panel">
+<div class="code-block">
+<div class="code-line" onclick="showViz(1, this)">1. while i < n-1:</div>
+<div class="code-line" onclick="showViz(2, this)">2. &nbsp;&nbsp;max_idx = i</div>
+<div class="code-line" onclick="showViz(3, this)">3. &nbsp;&nbsp;j = i + 1</div>
+<div class="code-line" onclick="showViz(4, this)">4. &nbsp;&nbsp;while j < n:</div>
+<div class="code-line" onclick="showViz(5, this)">5. &nbsp;&nbsp;&nbsp;&nbsp;if arr[j] > arr[max_idx]:</div>
+<div class="code-line" onclick="showViz(6, this)">6. &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;max_idx = j</div>
+<div class="code-line" onclick="showViz(7, this)">7. &nbsp;&nbsp;arr[i], arr[max_idx] = arr[max_idx], arr[i]</div>
+</div>
+<div class="viz-panel" id="viz-panel">点击左侧代码行查看图解...</div>
+</div>
+</div>
+<div id="r3-area" class="round-area">
+<div class="text-center">
+<h3>选择数据量，观察比较次数</h3>
+<button class="btn-primary" onclick="runExp(5)">5个数据</button>
+<button class="btn-primary" onclick="runExp(8)">8个数据</button>
+<button class="btn-primary" onclick="runExp(10)">10个数据</button>
+</div>
+<div class="stat-panel">
+<div>总比较次数：<span id="exp-comp">0</span></div>
+<div>总交换次数：<span id="exp-swap">0</span></div>
+</div>
+</div>
+<button id="btn-next-p1" class="btn-primary btn-next-phase" style="display:none;" onclick="unlockPhase(2)">进入下一阶段 ➔</button>
+</div>
+
+<div id="p2" class="phase-content">
+<table class="table-wrap">
+<tr><th>数据个数</th><th>总比较次数</th><th>总交换次数</th><th>轮数</th></tr>
+<tr><td>5个</td><td>10次</td><td>4次</td><td>4轮</td></tr>
+<tr><td>8个</td><td>28次</td><td>7次</td><td>7轮</td></tr>
+<tr><td>10个</td><td>45次</td><td>9次</td><td>9轮</td></tr>
+</table>
+<div style="background:#F5F3FF; padding:20px; border-radius:12px;">
+<p>比较次数公式是：n个数据需要比较 <span id="p2-b1">________</span> 次。数据量越大，比较次数 <span id="p2-b2">________</span>。</p>
+<div class="quiz-group" id="qg-1"></div>
+<div class="quiz-group" id="qg-2"></div>
+</div>
+<button id="btn-next-p2" class="btn-primary btn-next-phase" style="display:none;" onclick="unlockPhase(3)">进入下一阶段 ➔</button>
+</div>
+
+<div id="p3" class="phase-content">
+<p>拖动下方代码块，补全选择排序的核心代码！</p>
+<div class="block-code">
+while i < n-1:<br>
+&nbsp;&nbsp;<div class="slot" data-ans="A"></div> <span style="color:#94A3B8;"># 假设当前位置是最大值</span><br>
+&nbsp;&nbsp;j = i + 1<br>
+&nbsp;&nbsp;while j < n:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;if arr[j] > arr[max_idx]:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<div class="slot" data-ans="C"></div> <span style="color:#94A3B8;"># 更新最大值位置</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;j = j + 1<br>
+&nbsp;&nbsp;if max_idx != i:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<div class="slot" data-ans="B"></div> <span style="color:#94A3B8;"># 交换数据</span><br>
+&nbsp;&nbsp;i = i + 1
+</div>
+<div class="drag-blocks">
+<div class="d-block" draggable="true" id="A">A. max_idx = i</div>
+<div class="d-block" draggable="true" id="B">B. arr[i], arr[max_idx] = arr[max_idx], arr[i]</div>
+<div class="d-block" draggable="true" id="C">C. max_idx = j</div>
+</div>
+<button id="btn-next-p3" class="btn-primary btn-next-phase" style="display:none;" onclick="unlockPhase(4)">进入下一阶段 ➔</button>
+</div>
+
+<div id="p4" class="phase-content">
+<p>📚 <strong>新场景：图书馆图书排序 (8本新书，按年份从新到旧排，即从大到小)</strong></p>
+<div id="mcq-container"></div>
+<div id="finalAward" class="text-center" style="display:none; margin-top:30px;">
+<h2 style="color:#10B981;">🎉 恭喜你成为小小算法设计师！</h2>
+<p>今天你完整掌握了选择排序的原理和代码逻辑！</p>
+</div>
+</div>
+</div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+let ast=Date.now(), il=[], cp=1, cr=1, foundRounds=new Set();
+function li(a,t,v){il.push({timestamp:Math.floor((Date.now()-ast)/1000),action:a,target:t,value:v});}
+function showToast(msg, type='success'){
+const t=document.getElementById('toast'); t.textContent=msg; t.className='toast '+type; t.style.display='block';
+setTimeout(()=>t.style.display='none', 2500);
+}
+function setHint(msg){document.getElementById('hintBox').innerHTML='🎯 提示：'+msg;}
+
+function goPhase(p){
+if(document.getElementById('tab'+p)?.classList.contains('disabled'))return;
+document.querySelectorAll('.phase-content').forEach(e=>e.classList.remove('active'));
+document.querySelectorAll('.tab-btn').forEach(e=>e.classList.remove('active'));
+document.getElementById('p'+p).classList.add('active');
+document.querySelectorAll('.tab-btn')[p-1].classList.add('active');
+cp=p;
+if(p===1) setHint(cr===1?'独立完成排序！':cr===2?'点击代码行，查看对应操作。':'测试不同数据量下的运算次数。');
+if(p===2) setHint('填补空白，总结计算次数的规律。');
+if(p===3) setHint('拖拽积木块补全选择排序的程序结构。');
+if(p===4) setHint('结合图书排序场景回答问题。');
+li('switch_phase','phase_'+p,'');
+}
+function unlockPhase(p){ document.getElementById('tab'+p).classList.remove('disabled'); document.getElementById('tab'+(p-1)).classList.add('done'); goPhase(p); }
+function goRound(r){
+cr=r;
+document.querySelectorAll('.round-btn').forEach((b,i)=>b.classList.toggle('active',i===r-1));
+document.querySelectorAll('.round-area').forEach((el,i)=>el.classList.toggle('active',i===r-1));
+setHint(cr===1?'独立完成排序！':cr===2?'点击代码行，查看对应操作。':'测试不同数据量下的运算次数。');
+li('switch_round','round_'+r,'');
+}
+
+// P1 R1
+let r1Arr=[90,25,88,12,55], r1Sel=[];
+function renderR1(){
+const c=document.getElementById('r1-boxes'); c.innerHTML='';
+r1Arr.forEach((n,i)=>{
+let b=document.createElement('div'); b.className='r-box'; b.innerHTML=`${n}<div class="r-idx">位置${i}</div>`;
+b.onclick=()=>{
+if(r1Sel.includes(i)){ r1Sel=r1Sel.filter(x=>x!==i); b.classList.remove('selected'); return; }
+if(r1Sel.length<2){ r1Sel.push(i); b.classList.add('selected'); }
+if(r1Sel.length===2){
+let t=r1Arr[r1Sel[0]]; r1Arr[r1Sel[0]]=r1Arr[r1Sel[1]]; r1Arr[r1Sel[1]]=t;
+r1Sel=[]; renderR1(); li('r1_swap','box','');
+}
+};
+c.appendChild(b);
+});
+}
+function checkR1(){
+const isSorted = r1Arr.every((val, i, a) => !i || a[i-1] >= val);
+if(isSorted && r1Arr[0]===90 && r1Arr[1]===88){
+showToast('排序成功！'); foundRounds.add(1); document.querySelectorAll('.round-btn')[0].classList.add('done'); document.querySelectorAll('.round-btn')[1].removeAttribute('disabled'); goRound(2);
+li('submit_r1','correct','');
+}else{ showToast('顺序还不对哦，应从大到小排。','error'); li('submit_r1','wrong',''); }
+}
+renderR1();
+
+// P1 R2
+let r2Clicked=0;
+const vizText={
+1:'外层循环：控制整体的轮数，n个数比n-1轮。',
+2:'假设当前未排序区的第一个位置是最大值。',
+3:'内层循环准备：从当前位置的下一个开始比较。',
+4:'内层循环：遍历剩下的所有数。',
+5:'擂台赛：如果发现挑战者比当前擂主大...',
+6:'更新擂主(最大值)的位置记录。',
+7:'交换：把找到的真正的最大值，换到当前未排序的第一个位置！'
+};
+function showViz(id, el){
+document.querySelectorAll('.code-line').forEach(e=>e.classList.remove('active'));
+el.classList.add('active');
+document.getElementById('viz-panel').textContent=vizText[id];
+r2Clicked++; li('r2_code_click','line_'+id,'');
+if(r2Clicked>=3){
+foundRounds.add(2); document.querySelectorAll('.round-btn')[1].classList.add('done'); document.querySelectorAll('.round-btn')[2].removeAttribute('disabled');
+}
+}
+
+// P1 R3
+let r3ExpDone=new Set();
+function runExp(n){
+let comp = n*(n-1)/2; let swap = n-1;
+document.getElementById('exp-comp').textContent=comp; document.getElementById('exp-swap').textContent=swap;
+showToast(`${n}个数据计算完成！`); r3ExpDone.add(n); li('r3_exp','n_'+n,'');
+if(r3ExpDone.size>=3){
+foundRounds.add(3); document.querySelectorAll('.round-btn')[2].classList.add('done'); document.getElementById('btn-next-p1').style.display='block';
+}
+}
+
+// Phase 2
+function initP2(){
+const opts1=['n×(n-1)/2','n×n','n-1'], opts2=['增加得越来越快','增加得越来越慢','不变'];
+const fill=(id,arr,ans,bId)=> {
+const c=document.getElementById(id);
+arr.forEach(o=>{ let b=document.createElement('button'); b.className='quiz-opt'; b.textContent=o; b.onclick=()=>p2Check(bId,b,o,ans); c.appendChild(b); });
+};
+fill('qg-1',opts1,'n×(n-1)/2',1); fill('qg-2',opts2,'增加得越来越快',2);
+}
+let p2Ans={1:false,2:false};
+function p2Check(q,btn,val,ans){
+let container = document.getElementById('qg-'+q);
+container.querySelectorAll('.quiz-opt').forEach(b=>b.className='quiz-opt');
+if(val===ans){ btn.classList.add('correct'); p2Ans[q]=true; showToast('正确！'); document.getElementById('p2-b'+q).textContent='['+val+']'; }
+else{ btn.classList.add('wrong'); p2Ans[q]=false; showToast('不对哦','error'); }
+li('p2_quiz','q'+q,val);
+if(p2Ans[1]&&p2Ans[2]) document.getElementById('btn-next-p2').style.display='block';
+}
+
+// Phase 3
+function initP3(){
+const blocks=document.querySelectorAll('.d-block');
+const slots=document.querySelectorAll('.slot');
+let dragged=null;
+blocks.forEach(b=>{
+b.addEventListener('dragstart',e=>{ dragged=b; e.dataTransfer.setData('text/plain',b.id); setTimeout(()=>b.style.opacity='0.5',0); });
+b.addEventListener('dragend',()=>dragged.style.opacity='1');
+});
+slots.forEach(s=>{
+s.addEventListener('dragover',e=>e.preventDefault());
+s.addEventListener('drop',e=>{
+e.preventDefault(); let id=e.dataTransfer.getData('text/plain'); let item=document.getElementById(id);
+if(!item)return;
+if(s.children.length>0)return; // Already filled
+s.appendChild(item); s.classList.add('filled');
+item.style.width='100%'; item.style.margin='0'; item.style.padding='4px';
+checkP3();
+});
+});
+}
+function checkP3(){
+let slots=document.querySelectorAll('.slot');
+let allFilled=true; let isCorrect=true;
+slots.forEach(s=>{
+if(s.children.length===0) allFilled=false;
+else if(s.children[0].id !== s.dataset.ans) isCorrect=false;
+});
+if(allFilled){
+if(isCorrect){ showToast('代码搭建正确！'); document.getElementById('btn-next-p3').style.display='block'; }
+else{ showToast('代码顺序有误，请重新调整！','error'); }
+}
+}
+
+// Phase 4
+const mcqs=[
+{q:'第一轮找最新年份(最大值)，在哪个范围找？',opts:['第1-8本','第2-8本','第1-4本'],ans:0,exp:'第一轮必须在全部数据中找。'},
+{q:'第一轮排好后，第二轮从第几本开始找？',opts:['第1本','第2本','第8本'],ans:1,exp:'第1本已经固定了，从第2本开始找。'},
+{q:'关于选择排序，哪个说法正确？',opts:['每一轮都要和所有数比较一次','每轮比较的次数比上一轮少1次','排5个数只需要3轮'],ans:1,exp:'范围在缩小，所以每轮比较次数递减。'},
+{q:'排10本书，一共需要比较多少次？',opts:['45次','55次','100次'],ans:0,exp:'10×9/2 = 45次。'}
+];
+let p4Ans=[];
+function initP4(){
+const c=document.getElementById('mcq-container');
+mcqs.forEach((m,i)=>{
+p4Ans[i]=false; let d=document.createElement('div'); d.className='mcq-card';
+let h=document.createElement('h3'); h.textContent=(i+1)+'. '+m.q; d.appendChild(h);
+let opts=document.createElement('div'); opts.className='mcq-opts';
+m.opts.forEach((o,j)=>{
+let b=document.createElement('button'); b.className='quiz-opt'; b.textContent=o;
+b.onclick=()=>{
+opts.querySelectorAll('.quiz-opt').forEach(x=>x.className='quiz-opt');
+if(j===m.ans){ b.classList.add('correct'); showToast('正确！'+m.exp); p4Ans[i]=true; }
+else{ b.classList.add('wrong'); showToast('不对哦，'+m.exp,'error'); p4Ans[i]=false; }
+li('p4_mcq','q'+i,j);
+if(p4Ans.every(x=>x)){ document.getElementById('finalAward').style.display='block'; document.getElementById('tab4').classList.add('done'); li('complete_all','',''); }
+};
+opts.appendChild(b);
+});
+d.appendChild(opts); c.appendChild(d);
+});
+}
+
+initP2(); initP3(); initP4();
+
+function collectPageData(){
+let t=Math.floor((Date.now()-ast)/1000); let isDone=!document.getElementById('finalAward').style.display==='none';
+return { timeSpentSeconds:t, simulationData:{ activityType:'quiz_challenge', status:isDone?'completed':'in_progress', interactions:il, finalState:{ currentPhase:cp, currentRound:cr, foundRounds:Array.from(foundRounds) }, tasks:[ {taskName:'完成自由排序',isPassed:foundRounds.size>=3}, {taskName:'补全代码积木',isPassed:document.getElementById('btn-next-p3').style.display==='block'}, {taskName:'通过迁移应用',isPassed:p4Ans.every(x=>x)} ] } };
+}
+function rsd(d){
+if(!d)return; let s=d.simulationData?.finalState||d; if(s.currentPhase) unlockPhase(s.currentPhase);
+}
+window.addEventListener('message',function(e){
+if(e.data?.type==='REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA',data:collectPageData(),html:document.documentElement.outerHTML},'*');
+if(e.data?.type==='RESTORE_DATA') rsd(e.data.data);
+});
+</script>
+</body>
+</html>

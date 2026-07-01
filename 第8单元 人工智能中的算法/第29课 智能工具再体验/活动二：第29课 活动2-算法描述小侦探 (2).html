@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第29课 活动2：算法描述小侦探</title>
+<style>
+    :root { --primary: #3B82F6; --primary-light: #DBEAFE; --bg-grad1: #eff6ff; --bg-grad2: #dbeafe; }
+    body { background: linear-gradient(135deg, var(--bg-grad1), var(--bg-grad2)); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #333; }
+    .container { max-width: 1000px; margin: 0 auto; }
+    .header { text-align: center; margin-bottom: 24px; }
+    .header h1 { color: var(--primary); margin: 0 0 10px 0; font-size: 28px; }
+    .tabs { display: flex; justify-content: center; gap: 12px; margin-bottom: 24px; }
+    .tab { padding: 12px 24px; background: white; border-radius: 20px; font-weight: bold; cursor: pointer; color: #94A3B8; box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: 0.3s; }
+    .tab.active { background: var(--primary); color: white; transform: scale(1.05); }
+    .tab.locked { cursor: not-allowed; opacity: 0.6; }
+    .card { background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    .hint-box { background: var(--primary-light); color: #1E3A8A; padding: 16px 24px; border-radius: 16px; margin-bottom: 24px; font-weight: bold; display: flex; align-items: center; gap: 10px; font-size: 18px; }
+    .btn { padding: 12px 24px; border-radius: 12px; font-weight: bold; border: none; cursor: pointer; transition: 0.3s; font-size: 16px; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(59,130,246,0.4); transform: translateY(-2px); }
+    .hidden { display: none !important; }
+    
+    .toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; background: #10B981; color: white; font-weight: bold; z-index: 1000; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(59,130,246,0.4); } 50% { box-shadow: 0 0 0 10px rgba(59,130,246,0); } }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+    
+    .panel { animation: fadeIn 0.4s ease-out; }
+    .next-pulse { animation: pulse 2s infinite; }
+
+    /* 勾选框样式 */
+    .check-item { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #F1F5F9; border-radius: 12px; margin-bottom: 10px; cursor: pointer; border: 2px solid transparent; font-weight: bold; }
+    .check-item.checked { border-color: var(--primary); background: var(--primary-light); }
+    .check-box { width: 24px; height: 24px; border: 2px solid #CBD5E1; border-radius: 6px; display: flex; align-items: center; justify-content: center; background: white; }
+    .check-item.checked .check-box::after { content: '✓'; color: var(--primary); font-weight: bold; font-size: 18px; }
+
+    /* 拖拽排序样式 */
+    .sort-list { display: flex; flex-direction: column; gap: 10px; }
+    .sort-item { padding: 15px; background: white; border: 2px solid #E2E8F0; border-radius: 12px; cursor: grab; font-weight: bold; display: flex; align-items: center; gap: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    .sort-item:active { cursor: grabbing; }
+    .sort-item.drag-over { border-top: 4px solid var(--primary); }
+    .sort-index { width: 30px; height: 30px; background: var(--primary-light); color: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+
+    /* 测验选项 */
+    .quiz-group { margin: 15px 0; }
+    .quiz-title { font-weight: bold; margin-bottom: 10px; color: #475569; }
+    .quiz-options { display: flex; gap: 10px; flex-wrap: wrap; }
+    .quiz-opt { padding: 10px 20px; border: 2px solid #E2E8F0; border-radius: 12px; cursor: pointer; transition: 0.3s; font-weight: bold; background: white; }
+    .quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+    .quiz-opt.correct { background: #10B981 !important; border-color: #10B981 !important; color: white !important; }
+    .quiz-opt.wrong { background: #EF4444 !important; border-color: #EF4444 !important; color: white !important; animation: shake 0.4s; }
+
+    /* 连线题样式 */
+    .match-container { display: flex; justify-content: space-between; position: relative; padding: 20px 40px; margin-top: 20px; }
+    .match-col { display: flex; flex-direction: column; gap: 20px; width: 40%; z-index: 2; }
+    .match-item { padding: 16px; background: white; border: 2px solid #E2E8F0; border-radius: 12px; font-weight: bold; cursor: pointer; text-align: center; position: relative; transition: 0.3s; }
+    .match-item:hover { border-color: var(--primary); }
+    .match-item.active { border-color: var(--primary); background: var(--primary-light); }
+    .match-item.matched { background: #ECFDF5; border-color: #10B981; color: #047857; cursor: default; }
+    .svg-lines { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+    line { stroke: var(--primary); stroke-width: 3; stroke-dasharray: 5,5; animation: dash 1s linear infinite; }
+    line.solid { stroke: #10B981; stroke-dasharray: none; animation: none; }
+    @keyframes dash { to { stroke-dashoffset: -10; } }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast">操作成功</div>
+
+<div class="header">
+    <h1>🕵️ 活动2：算法描述小侦探</h1>
+    <p>小夏让AI描述BMI指数算法，我们需要侦破AI的描述是否完全正确！</p>
+</div>
+
+<div class="container tabs">
+    <div class="tab active" id="tab1" onclick="switchPhase(1)">1. 动手探索</div>
+    <div class="tab locked" id="tab2" onclick="switchPhase(2)">2. 发现规律</div>
+    <div class="tab locked" id="tab3" onclick="switchPhase(3)">3. 归纳验证</div>
+    <div class="tab locked" id="tab4" onclick="switchPhase(4)">4. 迁移应用</div>
+</div>
+
+<div class="container main-content">
+    <div class="hint-box" id="hintBox">💡 第1轮：勾选出AI回答中正确的计算步骤（需选对4项）。</div>
+
+    <!-- 阶段一：动手探索 -->
+    <div id="phase1" class="panel card">
+        <div id="r1_box">
+            <h3>📖 第1轮：提取步骤</h3>
+            <p>AI给出的回答中，包含了哪些正确的计算BMI的步骤？请勾选出来：</p>
+            <div class="check-item" data-correct="false" onclick="toggleCheck(this)">
+                <div class="check-box"></div> <span>获取身高（单位：厘米）</span>
+            </div>
+            <div class="check-item" data-correct="true" onclick="toggleCheck(this)">
+                <div class="check-box"></div> <span>获取体重（单位：千克）</span>
+            </div>
+            <div class="check-item" data-correct="true" onclick="toggleCheck(this)">
+                <div class="check-box"></div> <span>将身高转换为米</span>
+            </div>
+            <div class="check-item" data-correct="true" onclick="toggleCheck(this)">
+                <div class="check-box"></div> <span>计算身高的平方</span>
+            </div>
+            <div class="check-item" data-correct="false" onclick="toggleCheck(this)">
+                <div class="check-box"></div> <span>用体重除以身高</span>
+            </div>
+            <div class="check-item" data-correct="true" onclick="toggleCheck(this)">
+                <div class="check-box"></div> <span>用体重除以身高的平方</span>
+            </div>
+            <button class="btn btn-primary" style="margin-top: 15px;" onclick="checkR1()">确认提交</button>
+        </div>
+
+        <div id="r2_box" class="hidden" style="margin-top:30px; border-top: 2px dashed #E2E8F0; padding-top: 20px;">
+            <h3>🔀 第2轮：排序验证</h3>
+            <p>步骤顺序被打乱了，请拖拽排好队！</p>
+            <div class="sort-list" id="sortList">
+                <div class="sort-item" draggable="true" data-id="2"><span class="sort-index">?</span> 计算身高的平方</div>
+                <div class="sort-item" draggable="true" data-id="4"><span class="sort-index">?</span> 输出BMI指数</div>
+                <div class="sort-item" draggable="true" data-id="1"><span class="sort-index">?</span> 获取体重和身高</div>
+                <div class="sort-item" draggable="true" data-id="3"><span class="sort-index">?</span> 用体重除以身高的平方</div>
+            </div>
+            <button class="btn btn-primary" style="margin-top: 15px;" onclick="checkR2()">检查排序</button>
+        </div>
+
+        <div id="r3_box" class="hidden" style="margin-top:30px; border-top: 2px dashed #E2E8F0; padding-top: 20px;">
+            <h3>🔍 第3轮：缺失侦探</h3>
+            <p>AI如果只说"获取体重(千克) -> 计算身高平方 -> 相除"。它少说了哪一步？</p>
+            <div class="quiz-options">
+                <span class="quiz-opt" onclick="selR3(this, false)">A. 获取身高</span>
+                <span class="quiz-opt" onclick="selR3(this, true)">B. 将身高转换为米</span>
+                <span class="quiz-opt" onclick="selR3(this, false)">C. 判断BMI范围</span>
+            </div>
+        </div>
+
+        <div id="r4_box" class="hidden" style="margin-top:30px; border-top: 2px dashed #E2E8F0; padding-top: 20px;">
+            <h3>✍️ 第4轮：我的算法</h3>
+            <p>用你的话，选出正确的BMI公式描述：</p>
+            <div class="quiz-options">
+                <span class="quiz-opt" onclick="selR4(this, false)">A. 体重÷身高(cm)</span>
+                <span class="quiz-opt" onclick="selR4(this, true)">B. 体重÷身高÷身高(均用米和千克)</span>
+                <span class="quiz-opt" onclick="selR4(this, false)">C. 身高×身高÷体重</span>
+            </div>
+            
+            <div style="text-align: right; margin-top: 20px;">
+                <button class="btn btn-primary hidden" id="nextToP2" onclick="switchPhase(2)">探索完成，进入发现规律</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 阶段二：发现规律 -->
+    <div id="phase2" class="panel card hidden">
+        <h3>📊 总结归纳</h3>
+        <div style="background: #F8FAFC; padding: 20px; border-radius: 12px; line-height: 2;">
+            我发现：<br>
+            当使用生成式AI获取算法描述时，AI的回答
+            <span class="quiz-group" data-ans="1">
+                <span class="quiz-opt" onclick="selQuiz(this, 0)">一定正确</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 1)">不一定完全正确</span>
+            </span>，需要我们认真检查。<br><br>
+
+            在BMI算法中，一个容易遗漏的步骤是把身高从
+            <span class="quiz-group" data-ans="0">
+                <span class="quiz-opt" onclick="selQuiz(this, 1)">厘米</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 0)">米</span>
+            </span> 转换为米。<br><br>
+
+            这说明：AI可以【辅助】我们学习，但不能完全
+            <span class="quiz-group" data-ans="1">
+                <span class="quiz-opt" onclick="selQuiz(this, 0)">代替</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 1)">代替</span> 
+            </span>（注：题意同上）代替我们思考。
+            <br>修正版选项：不能完全 <span class="quiz-group" data-ans="1">
+                <span class="quiz-opt" onclick="selQuiz(this, 0)">帮助</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 1)">代替</span>
+            </span> 我们思考。
+        </div>
+        
+        <div style="margin-top:20px; text-align:center;">
+             <button class="btn btn-primary hidden" id="nextToP3" onclick="switchPhase(3)">完成归纳，进入验证环节</button>
+        </div>
+    </div>
+
+    <!-- 阶段三：归纳验证 -->
+    <div id="phase3" class="panel card hidden">
+        <h3>🔗 连线匹配（点击左侧，再点击右侧对应项）</h3>
+        <p>请将算法的4个步骤按顺序与正确的描述连起来。</p>
+        
+        <div class="match-container" id="matchBox">
+            <svg class="svg-lines" id="svgLines"></svg>
+            <div class="match-col" id="colLeft">
+                <div class="match-item" data-id="step3">第1步</div>
+                <div class="match-item" data-id="step4">第2步</div>
+                <div class="match-item" data-id="step1">第3步</div>
+                <div class="match-item" data-id="step2">第4步</div>
+            </div>
+            <div class="match-col" id="colRight">
+                <div class="match-item" data-id="step1">用体重 ÷ (身高×身高)</div>
+                <div class="match-item" data-id="step2">告诉用户BMI是多少</div>
+                <div class="match-item" data-id="step3">输入体重(kg)和身高(m)</div>
+                <div class="match-item" data-id="step4">身高 × 身高</div>
+            </div>
+        </div>
+
+        <div style="margin-top:20px; text-align:center;">
+             <button class="btn btn-primary hidden" id="nextToP4" onclick="switchPhase(4)">验证通过，开始最终挑战</button>
+        </div>
+    </div>
+
+    <!-- 阶段四：迁移应用 -->
+    <div id="phase4" class="panel card hidden">
+        <h3>🚀 场景挑战</h3>
+        <div style="background: #FFFBEB; padding: 15px; border-radius: 12px; margin-bottom: 20px; border-left: 4px solid #F59E0B;">
+            🏊 场景：计算运动心率。公式：最大心率 = 220 - 年龄。运动强度 = 最大心率 × 60%~80%。
+        </div>
+
+        <div class="quiz-group q4" data-ans="1">
+            <div class="quiz-title">1. 计算运动心率的第一步应该是什么？</div>
+            <div class="quiz-options">
+                <span class="quiz-opt" onclick="selQuiz(this, 0, true)">A. 计算最大心率</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 1, true)">B. 获取年龄数据</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 0, true)">C. 获取时间</span>
+            </div>
+        </div>
+
+        <div class="quiz-group q4" data-ans="2">
+            <div class="quiz-title">2. AI给的算法是"220-年龄=最大心率，然后乘70%"，缺少了什么？</div>
+            <div class="quiz-options">
+                <span class="quiz-opt" onclick="selQuiz(this, 0, true)">A. 范围说明</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 0, true)">B. 获取年龄</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 1, true)">C. 两者都缺</span>
+            </div>
+        </div>
+
+        <div class="quiz-group q4" data-ans="1">
+            <div class="quiz-title">3. 使用AI获取算法描述时，我们应该？</div>
+            <div class="quiz-options">
+                <span class="quiz-opt" onclick="selQuiz(this, 0, true)">A. 直接相信</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 1, true)">B. 认真检查完整性</span>
+                <span class="quiz-opt" onclick="selQuiz(this, 0, true)">C. 不用思考</span>
+            </div>
+        </div>
+
+        <div id="finalAward" class="hidden" style="margin-top: 30px; text-align: center; background: #ECFDF5; padding: 20px; border-radius: 16px; border: 2px dashed #10B981;">
+            <h2 style="color: #10B981; margin: 0 0 10px 0;">🎉 恭喜通关！活动2知识回顾</h2>
+            <p style="margin:5px 0;">1. AI生成的算法描述需要人工检查完整性和正确性。</p>
+            <p style="margin:5px 0;">2. 算法步骤的顺序很重要，不能颠倒。</p>
+            <p style="margin:5px 0;">3. 使用AI辅助学习时，要保持独立思考。</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let cp = 1, ast = Date.now(), il = [];
+    let p1Status = 0, p2Status = 0, p3Status = 0, p4Status = 0;
+    
+    function showToast(msg, isError=false) {
+        let t = document.getElementById('toast');
+        t.innerText = msg;
+        t.style.background = isError ? '#EF4444' : '#10B981';
+        t.style.display = 'block';
+        setTimeout(() => t.style.display = 'none', 2000);
+    }
+    
+    function li(action, target, value) {
+        il.push({ timestamp: Math.floor((Date.now() - ast)/1000), action, target, value });
+    }
+
+    function switchPhase(p) {
+        if (document.getElementById(`tab${p}`).classList.contains('locked')) return;
+        document.querySelectorAll('.panel').forEach(el => el.classList.add('hidden'));
+        document.getElementById(`phase${p}`).classList.remove('hidden');
+        document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+        document.getElementById(`tab${p}`).classList.add('active');
+        cp = p;
+        
+        let hints = [
+            "💡 第1轮：勾选出AI回答中正确的计算步骤（需选对4项）。",
+            "💡 总结我们在纠错中发现的规律！",
+            "💡 点击左侧步骤，再点击右侧对应描述进行连线。",
+            "💡 看看在新的计算场景中你能否火眼金睛！"
+        ];
+        document.getElementById('hintBox').innerText = hints[p-1];
+        li('switch_phase', `phase_${p}`, 'view');
+    }
+
+    // 第1轮：勾选
+    function toggleCheck(el) {
+        el.classList.toggle('checked');
+    }
+    function checkR1() {
+        let allItems = document.querySelectorAll('.check-item');
+        let isAllCorrect = true;
+        let countCorrect = 0;
+        allItems.forEach(item => {
+            let isChecked = item.classList.contains('checked');
+            let shouldCheck = item.dataset.correct === 'true';
+            if (isChecked !== shouldCheck) isAllCorrect = false;
+            if (isChecked && shouldCheck) countCorrect++;
+        });
+
+        if (isAllCorrect && countCorrect === 4) {
+            showToast('✅ 找得非常准确！解锁排序任务');
+            document.getElementById('r2_box').classList.remove('hidden');
+            document.getElementById('r1_box').style.opacity = '0.5';
+            document.getElementById('r1_box').style.pointerEvents = 'none';
+            document.getElementById('hintBox').innerText = "💡 第2轮：拖拽交换列表项，把它们排成正确顺序（1到4）。";
+            li('phase1_r1', 'checkbox', 'passed');
+        } else {
+            showToast('❌ 好像选错了或者漏选了，请再仔细看看！共有4项正确哦。', true);
+        }
+    }
+
+    // 第2轮：拖拽排序
+    let draggedItem = null;
+    const list = document.getElementById('sortList');
+    list.addEventListener('dragstart', e => {
+        draggedItem = e.target;
+        e.dataTransfer.effectAllowed = 'move';
+    });
+    list.addEventListener('dragover', e => {
+        e.preventDefault();
+        const target = e.target.closest('.sort-item');
+        if(target && target !== draggedItem) {
+            target.classList.add('drag-over');
+        }
+    });
+    list.addEventListener('dragleave', e => {
+        const target = e.target.closest('.sort-item');
+        if(target) target.classList.remove('drag-over');
+    });
+    list.addEventListener('drop', e => {
+        e.preventDefault();
+        const target = e.target.closest('.sort-item');
+        if(target && target !== draggedItem) {
+            target.classList.remove('drag-over');
+            let items = [...list.querySelectorAll('.sort-item')];
+            let draggedIdx = items.indexOf(draggedItem);
+            let targetIdx = items.indexOf(target);
+            if(draggedIdx < targetIdx) {
+                target.after(draggedItem);
+            } else {
+                target.before(draggedItem);
+            }
+            updateSortIndices();
+        }
+    });
+    function updateSortIndices() {
+        list.querySelectorAll('.sort-item').forEach((el, idx) => {
+            el.querySelector('.sort-index').innerText = idx + 1;
+        });
+    }
+    updateSortIndices();
+
+    function checkR2() {
+        let items = [...list.querySelectorAll('.sort-item')];
+        let correctOrder = ['1', '2', '3', '4'];
+        let currentOrder = items.map(el => el.dataset.id);
+        if(currentOrder.join(',') === correctOrder.join(',')) {
+            showToast('✅ 排序完全正确！');
+            document.getElementById('r3_box').classList.remove('hidden');
+            document.getElementById('r2_box').style.opacity = '0.5';
+            document.getElementById('r2_box').style.pointerEvents = 'none';
+            document.getElementById('hintBox').innerText = "💡 第3轮：AI少说了哪一步呢？请选出。";
+            li('phase1_r2', 'sort', 'passed');
+        } else {
+            showToast('❌ 顺序不对哦，先获取数据，再算平方，再除。', true);
+        }
+    }
+
+    // 第3轮：单选
+    function selR3(el, isCorrect) {
+        if(isCorrect) {
+            el.classList.add('correct');
+            showToast('✅ 找对了！遗漏了单位转换。');
+            document.getElementById('r4_box').classList.remove('hidden');
+            document.getElementById('r3_box').style.opacity = '0.5';
+            document.getElementById('r3_box').style.pointerEvents = 'none';
+            document.getElementById('hintBox').innerText = "💡 第4轮：选出正确的最终计算公式。";
+            li('phase1_r3', 'quiz', 'passed');
+        } else {
+            el.classList.add('wrong');
+            showToast('❌ 不对，再想想，身高的单位是什么？', true);
+        }
+    }
+
+    // 第4轮：单选
+    function selR4(el, isCorrect) {
+        if(isCorrect) {
+            el.classList.add('correct');
+            showToast('✅ 完全正确！探索阶段完成！');
+            document.getElementById('nextToP2').classList.remove('hidden');
+            document.getElementById('nextToP2').classList.add('next-pulse');
+            document.getElementById('tab2').classList.remove('locked');
+            p1Status = 1;
+            li('phase1_r4', 'quiz', 'passed');
+        } else {
+            el.classList.add('wrong');
+            showToast('❌ 体重要除以身高的平方哦。', true);
+        }
+    }
+
+    // 阶段二规律与阶段四迁移单选
+    function selQuiz(el, isCorrect, isP4 = false) {
+        let group = el.parentElement;
+        group.querySelectorAll('.quiz-opt').forEach(opt => {
+            opt.classList.remove('selected', 'correct', 'wrong');
+        });
+        
+        if (isCorrect) {
+            el.classList.add('correct');
+            showToast('✅ 回答正确！');
+            li('quiz', group.className, 'correct');
+            checkPhaseProgress(isP4 ? 4 : 2);
+        } else {
+            el.classList.add('wrong');
+            showToast('❌ 再想想看哦！', true);
+            li('quiz', group.className, 'wrong');
+        }
+    }
+
+    function checkPhaseProgress(p) {
+        if(p === 2) {
+            let groups = document.querySelectorAll('#phase2 .quiz-group');
+            let correctCount = Array.from(groups).filter(g => g.querySelector('.correct')).length;
+            if(correctCount === 3 && p2Status === 0) {
+                p2Status = 1;
+                document.getElementById('nextToP3').classList.remove('hidden');
+                document.getElementById('nextToP3').classList.add('next-pulse');
+                document.getElementById('tab3').classList.remove('locked');
+            }
+        } else if(p === 4) {
+            let groups = document.querySelectorAll('#phase4 .quiz-group');
+            let correctCount = Array.from(groups).filter(g => g.querySelector('.correct')).length;
+            if(correctCount === 3 && p4Status === 0) {
+                p4Status = 1;
+                document.getElementById('finalAward').classList.remove('hidden');
+                document.getElementById('finalAward').scrollIntoView({behavior: 'smooth'});
+                li('finish_activity', 'all', 'success');
+            }
+        }
+    }
+
+    // 阶段三：连线逻辑
+    let activeLeft = null;
+    let matchedCount = 0;
+    const svg = document.getElementById('svgLines');
+
+    document.querySelectorAll('#colLeft .match-item').forEach(el => {
+        el.addEventListener('click', () => {
+            if(el.classList.contains('matched')) return;
+            document.querySelectorAll('#colLeft .match-item').forEach(i => i.classList.remove('active'));
+            el.classList.add('active');
+            activeLeft = el;
+        });
+    });
+
+    document.querySelectorAll('#colRight .match-item').forEach(el => {
+        el.addEventListener('click', () => {
+            if(!activeLeft || el.classList.contains('matched')) return;
+            
+            let idL = activeLeft.dataset.id;
+            let idR = el.dataset.id;
+            
+            if(idL === idR) {
+                // 配对成功
+                activeLeft.classList.add('matched');
+                activeLeft.classList.remove('active');
+                el.classList.add('matched');
+                drawLine(activeLeft, el);
+                activeLeft = null;
+                matchedCount++;
+                showToast('✅ 连线正确！');
+                li('match_line', idL, 'correct');
+                
+                if(matchedCount === 4 && p3Status === 0) {
+                    p3Status = 1;
+                    document.getElementById('nextToP4').classList.remove('hidden');
+                    document.getElementById('nextToP4').classList.add('next-pulse');
+                    document.getElementById('tab4').classList.remove('locked');
+                }
+            } else {
+                showToast('❌ 这两个好像不匹配，再找找！', true);
+                activeLeft.classList.remove('active');
+                activeLeft = null;
+            }
+        });
+    });
+
+    function drawLine(el1, el2) {
+        let box = document.getElementById('matchBox').getBoundingClientRect();
+        let r1 = el1.getBoundingClientRect();
+        let r2 = el2.getBoundingClientRect();
+        
+        let x1 = r1.right - box.left;
+        let y1 = r1.top + r1.height/2 - box.top;
+        let x2 = r2.left - box.left;
+        let y2 = r2.top + r2.height/2 - box.top;
+        
+        let line = document.createElementNS('http://www.w3.org/2000/svg','line');
+        line.setAttribute('x1', x1);
+        line.setAttribute('y1', y1);
+        line.setAttribute('x2', x2);
+        line.setAttribute('y2', y2);
+        line.classList.add('solid');
+        svg.appendChild(line);
+    }
+
+    function collectPageData() {
+        let isDone = p4Status === 1;
+        return {
+            timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+            simulationData: {
+                activityType: 'algorithm_detective',
+                status: isDone ? 'completed' : 'in_progress',
+                interactions: il,
+                finalState: { currentPhase: cp, p1Status, p2Status, p3Status, p4Status, matchedCount }
+            }
+        };
+    }
+
+    function rsd(d) {
+        if(!d) return;
+        let s = d.simulationData?.finalState || d;
+        if(s.p1Status) { p1Status = 1; document.getElementById('tab2').classList.remove('locked'); }
+        if(s.p2Status) { p2Status = 1; document.getElementById('tab3').classList.remove('locked'); }
+        if(s.p3Status) { p3Status = 1; document.getElementById('tab4').classList.remove('locked'); }
+        if(s.p4Status) { p4Status = 1; document.getElementById('finalAward').classList.remove('hidden'); }
+        if(s.currentPhase) switchPhase(s.currentPhase);
+    }
+
+    window.addEventListener('message', function(e){
+        if(e.data?.type === 'REQUEST_SUBMISSION')
+            window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData() }, '*');
+        if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+    });
+</script>
+</body>
+</html>

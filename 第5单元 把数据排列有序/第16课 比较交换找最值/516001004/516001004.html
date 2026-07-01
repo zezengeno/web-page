@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动4：算法工程师</title>
+<style>
+body { background: linear-gradient(135deg, #F3E5F5, #E1BEE7); min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; line-height: 1.6; color: #4A148C; }
+.container { max-width: 1000px; margin: 0 auto; }
+.card { background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(74, 20, 140, 0.1); border: 1px solid rgba(74, 20, 140, 0.2); margin-bottom: 20px; }
+.title-area { text-align: center; margin-bottom: 20px; }
+h1 { color: #6A1B9A; margin: 0 0 10px 0; font-size: 28px; }
+.subtitle { color: #8E24AA; font-size: 16px; margin: 0; }
+.tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.tab-btn { padding: 12px 24px; border-radius: 30px; font-weight: bold; border: 2px solid #6A1B9A; background: white; color: #6A1B9A; cursor: pointer; transition: all 0.3s; }
+.tab-btn.active { background: #6A1B9A; color: white; }
+.tab-btn.locked { border-color: #ccc; color: #999; background: #f5f5f5; cursor: not-allowed; }
+.phase-content { display: none; }
+.phase-content.active { display: block; animation: fadeIn 0.5s; }
+.round-nav { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #CE93D8; padding-bottom: 10px; }
+.round-btn { padding: 8px 16px; border-radius: 10px; border: none; background: #E1BEE7; color: #6A1B9A; cursor: pointer; font-weight: bold; }
+.round-btn.active { background: #6A1B9A; color: white; }
+.round-btn.locked { background: #eee; color: #aaa; cursor: not-allowed; }
+.btn-primary { display: inline-block; padding: 12px 28px; border-radius: 12px; font-weight: bold; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, #8E24AA, #4A148C); color: white; transition: all 0.3s; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(106, 27, 154, 0.4); }
+
+.code-editor { background: #282C34; color: #ABB2BF; font-family: monospace; font-size: 16px; padding: 20px; border-radius: 12px; line-height: 1.8; overflow-x: auto; counter-reset: line; }
+.code-line { display: block; }
+.code-line::before { counter-increment: line; content: counter(line); display: inline-block; width: 2em; margin-right: 1em; color: #5C6370; text-align: right; user-select: none; }
+.kw { color: #C678DD; } /* Keyword */
+.str { color: #98C379; } /* String */
+.num { color: #D19A66; } /* Number */
+.fn { color: #61AFEF; } /* Function */
+
+.err-spot { background: #E06C75; color: white; padding: 0 4px; border-radius: 4px; cursor: pointer; border: 1px solid #fff; }
+.err-spot.fixed { background: #98C379; cursor: default; }
+.fill-spot { background: #3E4451; color: #E5C07B; padding: 0 10px; border-radius: 4px; cursor: pointer; border-bottom: 2px solid #E5C07B; }
+.fill-spot.fixed { border-bottom: none; }
+.tgt-spot { background: #D19A66; color: #282C34; padding: 0 4px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+
+.output-panel { background: #1E1E1E; color: #00FF00; font-family: monospace; padding: 15px; border-radius: 8px; margin-top: 15px; min-height: 40px; }
+
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 15px 0; }
+.quiz-opt { padding: 10px 20px; border: 2px solid #CE93D8; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: bold; color: #555; }
+.quiz-opt:hover { border-color: #8E24AA; background: #F3E5F5; }
+.quiz-opt.selected { border-color: #8E24AA; background: #8E24AA; color: white; }
+.quiz-opt.correct { background: #4CAF50 !important; color: white !important; border-color: #4CAF50 !important; }
+.quiz-opt.wrong { background: #F44336 !important; color: white !important; border-color: #F44336 !important; }
+
+.block-container { display: flex; flex-direction: column; gap: 5px; max-width: 400px; margin: 0 auto; background: #f9f9f9; padding: 10px; border-radius: 8px; }
+.block { background: #AB47BC; color: white; padding: 10px 15px; border-radius: 8px; cursor: grab; font-family: monospace; font-size: 14px; font-weight: bold; border-left: 10px solid #7B1FA2; }
+.block.dragging { opacity: 0.5; }
+.block-indent { margin-left: 30px; border-left-color: #4A148C; background: #8E24AA; }
+
+.stamp-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; border-bottom: 1px solid #eee; }
+.stamp-btn { font-size: 24px; cursor: pointer; background: none; border: none; padding: 5px; transition: 0.2s; }
+.stamp-btn:hover { transform: scale(1.2); }
+
+.bubble-menu { position: absolute; background: white; border: 2px solid #8E24AA; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); display: flex; flex-direction: column; z-index: 100; overflow: hidden; }
+.bubble-menu-item { padding: 10px 20px; cursor: pointer; border-bottom: 1px solid #eee; color: #333; font-weight: bold; }
+.bubble-menu-item:hover { background: #F3E5F5; }
+
+.toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; color: white; font-weight: bold; z-index: 9999; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+.hidden { display: none !important; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(106,27,154,0.7); } 70% { box-shadow: 0 0 0 15px rgba(106,27,154,0); } 100% { box-shadow: 0 0 0 0 rgba(106,27,154,0); } }
+.next-pulse { animation: pulse 2s infinite; }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div class="container">
+    <div class="card title-area">
+        <h1>👨‍💻 活动4：算法工程师——完整找最值系统</h1>
+        <p class="subtitle">像一个真正的工程师一样，完成一个完整的找最值程序！</p>
+    </div>
+
+    <div id="hintBox" class="card" style="padding: 15px; text-align: center; color: #6A1B9A; font-weight: bold; font-size: 18px; border: 2px dashed #6A1B9A;">
+        💡 逐行阅读代码，理解程序的含义。
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" id="tab1">1. 动手探索</button>
+        <button class="tab-btn locked" id="tab2">2. 发现规律</button>
+        <button class="tab-btn locked" id="tab3">3. 归纳验证</button>
+        <button class="tab-btn locked" id="tab4">4. 迁移应用</button>
+    </div>
+
+    <div id="phase1" class="phase-content active">
+        <div class="card">
+            <div class="round-nav">
+                <button class="round-btn active" id="rbtn1">第1轮</button>
+                <button class="round-btn locked" id="rbtn2">第2轮</button>
+                <button class="round-btn locked" id="rbtn3">第3轮</button>
+                <button class="round-btn locked" id="rbtn4">第4轮</button>
+            </div>
+
+            <div id="round1" class="round-content">
+                <h3 style="color:#6A1B9A;">📖 轮次1：程序阅读</h3>
+                <div class="code-editor">
+                    <span class="code-line">box = [<span class="num">24</span>, <span class="num">91</span>, <span class="num">42</span>, <span class="num">108</span>, <span class="num">35</span>]</span>
+                    <span class="code-line">cc = <span class="fn">len</span>(box)</span>
+                    <span class="code-line">a = box[<span class="num">0</span>]</span>
+                    <span class="code-line">i = <span class="num">1</span></span>
+                    <span class="code-line"><span class="kw">while</span> i < cc:</span>
+                    <span class="code-line">    <span class="kw">if</span> box[i] > a:</span>
+                    <span class="code-line">        a = box[i]</span>
+                    <span class="code-line">    i = i + <span class="num">1</span></span>
+                    <span class="code-line"><span class="fn">print</span>(<span class="str">'最大数为：'</span>, a)</span>
+                </div>
+                <div id="q1Opts" style="margin-top:15px;"></div>
+            </div>
+
+            <div id="round2" class="round-content hidden">
+                <h3 style="color:#6A1B9A;">🔧 轮次2：故障诊断</h3>
+                <p>程序有3处错误，点击红底代码修改它们，全绿后点击运行！</p>
+                <div class="code-editor">
+                    <span class="code-line">box = [<span class="num">24</span>, <span class="num">91</span>, <span class="num">42</span>, <span class="num">108</span>, <span class="num">35</span>]</span>
+                    <span class="code-line">cc = <span class="fn">len</span>(box)</span>
+                    <span class="code-line">a = box[<span class="err-spot" data-opts="1,0,cc" data-ans="0">1</span>]</span>
+                    <span class="code-line">i = <span class="err-spot" data-opts="0,1,2" data-ans="1">0</span></span>
+                    <span class="code-line"><span class="kw">while</span> i < cc:</span>
+                    <span class="code-line">    <span class="kw">if</span> box[i] > a:</span>
+                    <span class="code-line">        a = box[i]</span>
+                    <span class="code-line">    i = i <span class="err-spot" data-opts="-,+,*" data-ans="+">-</span> <span class="num">1</span></span>
+                    <span class="code-line"><span class="fn">print</span>(<span class="str">'最大数为：'</span>, a)</span>
+                </div>
+                <div style="text-align:center; margin-top:15px;"><button class="btn-primary" id="runR2Btn">▶️ 运行程序</button></div>
+                <div class="output-panel" id="out2">等待运行...</div>
+            </div>
+
+            <div id="round3" class="round-content hidden">
+                <h3 style="color:#6A1B9A;">✏️ 轮次3：代码填空</h3>
+                <p>点击下划线空白处，选择正确的代码补全。</p>
+                <div class="code-editor">
+                    <span class="code-line">box = [<span class="num">24</span>, <span class="num">91</span>, <span class="num">42</span>, <span class="num">108</span>, <span class="num">35</span>]</span>
+                    <span class="code-line">cc = <span class="fill-spot" data-opts="size,len,count" data-ans="len">____</span>(box)</span>
+                    <span class="code-line">a = box[<span class="fill-spot" data-opts="1,0,cc" data-ans="0">_</span>]</span>
+                    <span class="code-line">i = <span class="fill-spot" data-opts="0,1,2" data-ans="1">_</span></span>
+                    <span class="code-line"><span class="kw">while</span> i < cc:</span>
+                    <span class="code-line">    <span class="kw">if</span> box[i] <span class="fill-spot" data-opts="<,>,==" data-ans=">">_</span> a:</span>
+                    <span class="code-line">        a = box[i]</span>
+                    <span class="code-line">    i = i + <span class="num">1</span></span>
+                    <span class="code-line"><span class="fn">print</span>(<span class="str">'最大数为：'</span>, a)</span>
+                </div>
+                <div style="text-align:center; margin-top:15px;"><button class="btn-primary" id="runR3Btn" disabled>▶️ 运行程序</button></div>
+                <div class="output-panel" id="out3">填全后方可运行</div>
+            </div>
+
+            <div id="round4" class="round-content hidden">
+                <h3 style="color:#6A1B9A;">🚀 轮次4：独立创作</h3>
+                <p>将找最大值的程序，改为<strong>【找最小值】</strong>的程序。点击橙色高亮部分切换内容。</p>
+                <div class="code-editor">
+                    <span class="code-line">box = [<span class="num">24</span>, <span class="num">91</span>, <span class="num">42</span>, <span class="num">108</span>, <span class="num">35</span>]</span>
+                    <span class="code-line">cc = <span class="fn">len</span>(box)</span>
+                    <span class="code-line">a = <span class="tgt-spot" data-opts="box[0],box[cc],0" data-ans="box[0]">box[0]</span></span>
+                    <span class="code-line">i = <span class="num">1</span></span>
+                    <span class="code-line"><span class="kw">while</span> i < cc:</span>
+                    <span class="code-line">    <span class="kw">if</span> box[i] <span class="tgt-spot" data-opts=">,<,==" data-ans="<">></span> a:</span>
+                    <span class="code-line">        a = box[i]</span>
+                    <span class="code-line">    i = i + <span class="num">1</span></span>
+                    <span class="code-line"><span class="fn">print</span>(<span class="str">'<span class="tgt-spot" data-opts="最大数为：,最小数为：" data-ans="最小数为：">最大数为：</span>'</span>, a)</span>
+                </div>
+                <div style="text-align:center; margin-top:15px;"><button class="btn-primary" id="runR4Btn">▶️ 运行程序</button></div>
+                <div class="output-panel" id="out4">等待运行...</div>
+            </div>
+            
+            <div style="text-align: right; margin-top: 20px;">
+                <button class="btn-primary hidden" id="toPhase2Btn">下一步：发现规律 ⏩</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase2" class="phase-content">
+        <div class="card">
+            <h3 style="color:#6A1B9A;">🔬 发现规律</h3>
+            <p>请选择正确的选项，补全下面的规律：</p>
+            <div id="p2Quiz"></div>
+            <div id="p2Summary" class="hidden" style="margin-top:20px; padding:15px; background:#F3E5F5; border-radius:12px; border-left:4px solid #6A1B9A;">
+                <h4>💡 老师点睛</h4>
+                <p>找最大用 <code>&gt;</code>，找最小用 <code>&lt;</code>。<br>完整程序包含：创建列表 + 循环结构 + 条件判断 + 输出。</p>
+                <div style="text-align: right;"><button class="btn-primary next-pulse" id="toPhase3Btn">下一步：归纳验证 ⏩</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase3" class="phase-content">
+        <div class="card">
+            <h3 style="color:#6A1B9A;">✅ 归纳验证</h3>
+            <div style="margin-bottom: 30px;">
+                <h4>任务1：积木拼搭</h4>
+                <p>拖拽调整下方积木块的顺序，组成完整的“找最大数”程序。</p>
+                <div class="block-container" id="blockArea">
+                    <div class="block" draggable="true" data-id="1">box = [24,91,42,108,35]</div>
+                    <div class="block block-indent" draggable="true" data-id="6">a = box[i]</div>
+                    <div class="block" draggable="true" data-id="8">print('最大数:',a)</div>
+                    <div class="block" draggable="true" data-id="4">while i &lt; cc:</div>
+                    <div class="block block-indent" draggable="true" data-id="7">i = i + 1</div>
+                    <div class="block" draggable="true" data-id="3">a = box[0]; i = 1</div>
+                    <div class="block block-indent" draggable="true" data-id="5">if box[i] &gt; a:</div>
+                    <div class="block" draggable="true" data-id="2">cc = len(box)</div>
+                </div>
+                <div style="text-align:center; margin-top:10px;"><button class="btn-primary" id="checkBlockBtn">验证顺序</button></div>
+            </div>
+            <div id="p3Task2" class="hidden">
+                <h4>任务2：工程师盖章</h4>
+                <p>点击右侧按钮判断说法是否合格（✅或❌）</p>
+                <div id="stampList"></div>
+            </div>
+            <div style="text-align: right; margin-top: 20px;">
+                <button class="btn-primary hidden" id="toPhase4Btn">下一步：迁移应用 ⏩</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase4" class="phase-content">
+        <div class="card">
+            <h3 style="color:#6A1B9A;">🚀 迁移应用</h3>
+            <div style="background:#f0f8ff; padding:15px; border-radius:8px; margin-bottom:20px;">
+                <strong>🏃 【新场景】运动会成绩统计</strong><br>
+                5名同学跳远成绩：[210, 185, 223, 198, 205]。
+            </div>
+            <div id="p4Quiz"></div>
+            
+            <div id="finalAward" class="hidden" style="margin-top:30px; text-align:center; padding:30px; background:linear-gradient(135deg, #8E24AA, #4A148C); border-radius:20px; color:white;">
+                <h2 style="margin:0 0 15px 0;">🎉 恭喜完成《算法工程师》！</h2>
+                <p style="font-size:18px;">你已经掌握了“比较交换找最值”的核心知识，是一名合格的算法工程师啦！</p>
+                <button class="btn-primary" style="background:white; color:#6A1B9A; margin-top:15px;" onclick="window.parent.postMessage({type:'PHASE_COMPLETE'},'*')">返回主目录</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let ast = Date.now(), il = [], cp = 1, cr = 1, foundRounds = new Set([1]);
+
+function li(a, t, v){ il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function sToast(msg, isErr=false){
+    let t = document.getElementById('toast'); t.innerText = msg;
+    t.style.background = isErr ? '#F44336' : '#4CAF50';
+    t.style.display = 'block'; t.style.animation = isErr ? 'shake 0.5s' : 'fadeIn 0.3s';
+    setTimeout(()=>t.style.display='none', 2000);
+}
+function uHint(msg){ document.getElementById('hintBox').innerHTML = '💡 ' + msg; }
+
+function unlockRound(r){
+    if(r>4){ document.getElementById('toPhase2Btn').classList.remove('hidden'); document.getElementById('toPhase2Btn').classList.add('next-pulse'); return; }
+    foundRounds.add(r); document.getElementById('rbtn'+r).classList.remove('locked');
+}
+
+function switchRound(r){
+    if(!foundRounds.has(r)) return; cr = r;
+    document.querySelectorAll('.round-btn').forEach((b,i)=>b.classList.toggle('active', i+1===r));
+    document.querySelectorAll('.round-content').forEach((c,i)=>c.classList.toggle('hidden', i+1!==r));
+    li('switch_round', r, null);
+    if(r===2) uHint('点击红色代码，改成正确的值后运行。');
+    if(r===3) uHint('点击下划线，选择正确的代码补全程序。');
+    if(r===4) uHint('点击橙色部分切换内容，实现找最小值。');
+}
+
+function renderQuiz(cId, qs, cb){
+    let html = '';
+    qs.forEach((q,i)=>{
+        html += `<div style="margin-bottom:15px;"><strong>${i+1}. ${q.q}</strong><div class="quiz-option-group" id="${cId}_q${i}">`;
+        q.o.forEach((opt,j)=>{ html += `<div class="quiz-opt" onclick="ansQuiz('${cId}',${i},${j})">${opt}</div>`; });
+        html += `</div></div>`;
+    });
+    document.getElementById(cId).innerHTML = html;
+    window[cId+'_data'] = qs; window[cId+'_state'] = qs.map(()=>-1); window[cId+'_cb'] = cb;
+}
+window.ansQuiz = function(cId, qi, oi){
+    let qs = window[cId+'_data'], st = window[cId+'_state'], box = document.getElementById(`${cId}_q${qi}`);
+    Array.from(box.children).forEach(c=>c.className='quiz-opt');
+    let sel = box.children[oi]; sel.classList.add('selected'); st[qi] = oi;
+    li('quiz_ans', cId+'_'+qi, oi);
+    if(oi === qs[qi].a){ sel.classList.add('correct'); sToast('正确！'); }
+    else { sel.classList.add('wrong'); sToast('不对哦', true); return; }
+    if(st.every((v,i)=>v===qs[i].a)) window[cId+'_cb']();
+};
+
+function initPhase1(){
+    renderQuiz('q1Opts', [{q:'循环从第几行开始？', o:['第3行','第5行','第8行'], a:1}], ()=>{ unlockRound(2); uHint('代码看懂了，去第2轮找bug吧！'); });
+    
+    // R2
+    let errs = document.querySelectorAll('.err-spot');
+    errs.forEach((e,i)=>{
+        e.onclick = ()=>{
+            let opts = e.dataset.opts.split(',');
+            let ci = opts.indexOf(e.innerText);
+            e.innerText = opts[(ci+1)%opts.length];
+            if(e.innerText === e.dataset.ans) e.classList.add('fixed'); else e.classList.remove('fixed');
+            li('r2_fix', i, e.innerText);
+        };
+    });
+    document.getElementById('runR2Btn').onclick = ()=>{
+        let ok = Array.from(errs).every(e=>e.innerText===e.dataset.ans);
+        let out = document.getElementById('out2');
+        if(ok){ out.innerText = '运行成功！\n最大数为： 108'; out.style.color='#00FF00'; sToast('修复成功！'); unlockRound(3); uHint('太棒了，进入填空环节。'); }
+        else { out.innerText = '运行失败：语法错误或逻辑死循环！'; out.style.color='#F44336'; sToast('还有错误哦', true); }
+        li('r2_run', null, ok);
+    };
+    
+    // R3
+    let fills = document.querySelectorAll('.fill-spot');
+    fills.forEach((f,i)=>{
+        f.onclick = (e)=>{
+            let exist = document.querySelector('.bubble-menu'); if(exist) exist.remove();
+            let menu = document.createElement('div'); menu.className = 'bubble-menu';
+            menu.style.left = e.pageX + 'px'; menu.style.top = e.pageY + 'px';
+            f.dataset.opts.split(',').forEach(opt=>{
+                let item = document.createElement('div'); item.className = 'bubble-menu-item'; item.innerText = opt;
+                item.onclick = (ev)=>{
+                    ev.stopPropagation(); f.innerText = opt;
+                    if(opt === f.dataset.ans) f.classList.add('fixed'); else f.classList.remove('fixed');
+                    li('r3_fill', i, opt); menu.remove();
+                    let ok = Array.from(fills).every(fl=>fl.innerText===fl.dataset.ans);
+                    document.getElementById('runR3Btn').disabled = !ok;
+                };
+                menu.appendChild(item);
+            });
+            document.body.appendChild(menu);
+            setTimeout(()=>document.addEventListener('click', ()=>menu.remove(), {once:true}), 0);
+        };
+    });
+    document.getElementById('runR3Btn').onclick = ()=>{
+        document.getElementById('out3').innerText = '运行成功！\n最大数为： 108'; sToast('运行成功！'); unlockRound(4); uHint('进入最终挑战，自己写找最小值。');
+    };
+    
+    // R4
+    let tgts = document.querySelectorAll('.tgt-spot');
+    tgts.forEach((t,i)=>{
+        t.onclick = ()=>{
+            let opts = t.dataset.opts.split(',');
+            let ci = opts.indexOf(t.innerText);
+            t.innerText = opts[(ci+1)%opts.length];
+            li('r4_tgt', i, t.innerText);
+        };
+    });
+    document.getElementById('runR4Btn').onclick = ()=>{
+        let ok = Array.from(tgts).every(t=>t.innerText===t.dataset.ans);
+        let out = document.getElementById('out4');
+        if(ok){ out.innerText = '运行成功！\n最小数为： 24'; out.style.color='#00FF00'; sToast('成功找到最小值！'); unlockRound(5); uHint('代码任务全部完成！进入发现规律。'); }
+        else { out.innerText = '结果不对哦，请检查找最小值的逻辑（< 和 最小数）'; out.style.color='#F44336'; sToast('再检查一下', true); }
+        li('r4_run', null, ok);
+    };
+    
+    document.querySelectorAll('.round-btn').forEach((b,i)=>b.onclick=()=>switchRound(i+1));
+    document.getElementById('toPhase2Btn').onclick = ()=>goPhase(2);
+}
+
+function goPhase(p){
+    cp = p;
+    document.querySelectorAll('.tab-btn').forEach((b,i)=>{ b.classList.toggle('active', i+1===p); if(i+1<=p) b.classList.remove('locked'); });
+    document.querySelectorAll('.phase-content').forEach((c,i)=>c.classList.toggle('active', i+1===p));
+    li('switch_phase', p, null);
+    if(p===2) uHint('总结找最值程序的规律。');
+    if(p===3) uHint('拼搭完整积木并完成盖章。');
+    if(p===4) uHint('解决运动会成绩的实际问题！');
+}
+
+function initPhase2(){
+    let qs = [
+        {q:'找最大用____；找最小用____。', o:['> 和 <','< 和 >'], a:0},
+        {q:'无论是最大还是最小，a初始值设为____。', o:['0','最后一个数','第一个数'], a:2},
+        {q:'循环条件i<cc是因为当i____cc时，已无数据。', o:['大于','等于','小于'], a:1}
+    ];
+    renderQuiz('p2Quiz', qs, ()=>{
+        document.getElementById('p2Summary').classList.remove('hidden'); uHint('总结完毕，进入归纳验证！');
+    });
+    document.getElementById('toPhase3Btn').onclick = ()=>goPhase(3);
+}
+
+function initPhase3(){
+    // Drag blocks
+    let dragSrc = null;
+    let bArea = document.getElementById('blockArea');
+    bArea.querySelectorAll('.block').forEach(b=>{
+        b.ondragstart = function(e){ dragSrc = this; e.dataTransfer.effectAllowed = 'move'; this.classList.add('dragging'); };
+        b.ondragover = function(e){ e.preventDefault(); e.dataTransfer.dropEffect = 'move'; return false; };
+        b.ondrop = function(e){
+            e.stopPropagation();
+            if(dragSrc !== this){
+                let all = Array.from(bArea.children);
+                let srcIdx = all.indexOf(dragSrc), tgtIdx = all.indexOf(this);
+                if(srcIdx < tgtIdx) this.after(dragSrc); else this.before(dragSrc);
+            }
+            return false;
+        };
+        b.ondragend = function(){ this.classList.remove('dragging'); };
+    });
+    document.getElementById('checkBlockBtn').onclick = ()=>{
+        let ids = Array.from(bArea.children).map(b=>b.dataset.id).join('');
+        if(ids === '12345678'){ sToast('拼搭正确！'); document.getElementById('p3Task2').classList.remove('hidden'); uHint('完成下方的工程师盖章。'); }
+        else { sToast('顺序不对哦', true); }
+        li('block_check', ids, ids==='12345678');
+    };
+    
+    // Stamp
+    let sts = [
+        {q:'找最小数时，只需把 > 改成 <。', a:'✅'},
+        {q:'找最大数的while循环中，i应该从0开始。', a:'❌'},
+        {q:'len()函数返回的是数据个数。', a:'✅'}
+    ];
+    let stHtml = '';
+    sts.forEach((s,i)=>{
+        stHtml += `<div class="stamp-row"><span>${s.q}</span><button class="stamp-btn" id="st_${i}">❔</button></div>`;
+    });
+    document.getElementById('stampList').innerHTML = stHtml;
+    
+    sts.forEach((s,i)=>{
+        let btn = document.getElementById('st_'+i);
+        btn.onclick = ()=>{
+            let v = btn.innerText;
+            if(v==='❔') btn.innerText='✅'; else if(v==='✅') btn.innerText='❌'; else btn.innerText='✅';
+            li('stamp', i, btn.innerText);
+            let ok = true;
+            sts.forEach((st,idx)=>{ if(document.getElementById('st_'+idx).innerText !== st.a) ok=false; });
+            if(ok){ document.getElementById('toPhase4Btn').classList.remove('hidden'); document.getElementById('toPhase4Btn').classList.add('next-pulse'); sToast('全部盖章正确！'); uHint('进入最后的挑战！'); }
+        };
+    });
+    document.getElementById('toPhase4Btn').onclick = ()=>goPhase(4);
+}
+
+function initPhase4(){
+    let qs = [
+        {q:'要找出跳远冠军（最高成绩），比较符号用____。', o:['>','<','='], a:0},
+        {q:'要找出需要加油的同学（最低成绩），比较符号用____。', o:['>','<','='], a:1},
+        {q:'如果要同时找出最高分和最低分，需要几个变量记录？', o:['1个','2个','3个'], a:1}
+    ];
+    renderQuiz('p4Quiz', qs, ()=>{
+        document.getElementById('finalAward').classList.remove('hidden'); uHint('恭喜，所有挑战完成！'); li('complete', null, true);
+    });
+}
+
+function collectPageData(){ return { timeSpentSeconds: Math.floor((Date.now()-ast)/1000), simulationData: { activityType: 'A4_Code', status: !document.getElementById('finalAward').classList.contains('hidden') ? 'completed' : 'in_progress', interactions: il, finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) } } }; }
+function rsd(d){ if(!d) return; let s = d.simulationData?.finalState || d; if(s.foundRounds) foundRounds = new Set(s.foundRounds); if(s.currentPhase) goPhase(s.currentPhase); if(s.currentRound) switchRound(s.currentRound); }
+window.addEventListener('message', e=>{ if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData() }, '*'); if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data); });
+
+window.onload = ()=>{ initPhase1(); initPhase2(); initPhase3(); initPhase4(); };
+</script>
+</body>
+</html>

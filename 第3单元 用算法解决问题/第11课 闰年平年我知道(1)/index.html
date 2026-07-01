@@ -1,0 +1,389 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第11课 闰年平年我知道(1) - 全流程互动大课件</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;color:#162033;background:#f5f7fb}body{overflow:hidden}button{font-family:inherit}
+.app{height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#fff0e8 0%,#e0e7ff 15%,#d1fae5 36%,#f3e8ff 55%,#fff0e8 75%,#fff0e8 100%);position:relative}
+.topbar{position:relative;height:92px;display:grid;grid-template-columns:310px 1fr auto;gap:18px;align-items:center;padding:12px 18px;background:rgba(255,255,255,.94);box-shadow:0 12px 30px rgba(15,23,42,.07);z-index:20}
+.topbar::after{content:'';position:absolute;bottom:-3px;left:0;right:0;height:3px;background:linear-gradient(90deg,#FF8C42,#2B5B84,#2E8B57,#6A0DAD,#FF8C42);background-size:200% 100%;animation:gradientMove 4s linear infinite;z-index:21}
+@keyframes gradientMove{0%{background-position:0% 0%}100%{background-position:200% 0%}}
+.brand h1{margin:0;font-size:20px;line-height:1.2;color:#102033}.brand p{margin:6px 0 0;font-size:12px;color:#64748b}
+.progress{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;align-items:center}
+.node{min-height:58px;border:0;border-radius:14px;background:#eef4f8;color:#475569;padding:7px 5px;cursor:pointer;box-shadow:inset 0 0 0 1px #d7e2ec;transition:all .3s cubic-bezier(.25,.8,.25,1)}
+.node:hover{transform:translateY(-2px);background:#e2eff8;box-shadow:0 8px 16px rgba(15,23,42,.05)}
+.node b{display:block;font-size:17px;line-height:1}.node span{display:block;margin-top:5px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.active{background:#FF8C42;color:white;box-shadow:0 12px 22px rgba(255,140,66,.35)}.node.done{background:#1fae74;color:white;box-shadow:0 12px 22px rgba(31,174,116,.2)}
+.tools{display:flex;gap:10px;justify-content:flex-end;align-items:center;white-space:nowrap}
+.tool-btn{height:42px;border:1px solid #dbe5ef;background:white;color:#334155;border-radius:13px;padding:0 18px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .25s}
+.tool-btn:hover{border-color:#FF8C42;color:#FF8C42;transform:translateY(-2px);box-shadow:0 6px 12px rgba(255,140,66,.15)}.mode-btn{min-width:120px}
+.stage-viewport{position:relative;flex:1;min-height:0;padding:18px 72px 62px;overflow:hidden;z-index:10}
+.stage{display:none;height:100%}.stage.active{display:block}
+.rich-layout{position:relative;height:100%;overflow:hidden;background:rgba(255,255,255,.92);border:1px solid rgba(148,163,184,.28);border-radius:26px;box-shadow:0 28px 76px rgba(15,23,42,.13)}
+.rich-layout::before{content:'📅';position:absolute;top:20px;left:24px;font-size:24px;opacity:0.6;animation:floatObj 3s ease-in-out infinite alternate}
+.rich-layout::after{content:'🎂';position:absolute;bottom:30px;right:30px;font-size:32px;opacity:0.4;animation:floatObj 4s ease-in-out infinite alternate-reverse}
+@keyframes floatObj{from{transform:translateY(0)}to{transform:translateY(-15px)}}
+.stage-page{display:none;height:100%;padding:30px 34px;overflow-y:auto;overflow-x:hidden}
+.stage-page.active{display:block}.stage-page.active>*{animation:springUp .65s cubic-bezier(.175,.885,.32,1.275) both}
+.stage-page.active>*:nth-child(1){animation-delay:.05s}.stage-page.active>:nth-child(2){animation-delay:.15s}
+.stage-page.active>:nth-child(3){animation-delay:.25s}.stage-page.active>:nth-child(4){animation-delay:.35s}
+@keyframes springUp{0%{opacity:0;transform:translateY(30px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.scroll-mode .stage-viewport{overflow:auto;padding-bottom:28px}.scroll-mode .rich-layout{height:auto;overflow:visible}
+.scroll-mode .stage-page{display:block;min-height:70vh;height:auto;border-bottom:1px solid #e5edf5}.scroll-mode .pager{display:none}
+.page-center{display:flex;flex-direction:column;justify-content:center;min-height:100%}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:#fff0e8;color:#c2410c;padding:7px 12px;font-size:13px;font-weight:900;width:max-content}
+h2{font-size:38px;line-height:1.2;margin:16px 0 30px;color:#101827;letter-spacing:0;font-weight:900}h3{font-size:23px;margin:0 0 10px;color:#142033}
+p,ul,li{font-size:max(16px,1.05vw);line-height:1.74;color:#334155}
+.hl-orange{color:#FF8C42;font-weight:900}.hl-blue{color:#2B5B84;font-weight:900}.hl-green{color:#2E8B57;font-weight:900}.hl-purple{color:#6A0DAD;font-weight:900}
+.hero-grid,.two-col{display:grid;grid-template-columns:1.05fr .95fr;gap:24px;align-items:stretch}
+.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.quad-grid{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:24px}
+.card{background:white;border:1px solid #e2e8f0;border-radius:20px;padding:22px;box-shadow:0 16px 34px rgba(15,23,42,.08);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+.card:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 20px 40px rgba(15,23,42,.1)}
+.accent-orange{border-left:5px solid #FF8C42}.accent-blue{border-left:5px solid #2B5B84}.accent-green{border-left:5px solid #2E8B57}.accent-purple{border-left:5px solid #6A0DAD}
+.def-v{display:flex;flex-direction:column;gap:24px;padding:24px;background:white;border:2px solid #dbe5ef;border-radius:22px;box-shadow:0 16px 40px rgba(15,23,42,.08)}
+.def-v-head{display:flex;align-items:center;gap:18px;background:linear-gradient(135deg,#FF8C42,#c2410c);color:white;padding:18px 28px;border-radius:16px;font-size:28px;font-weight:900;box-shadow:0 10px 25px rgba(255,140,66,.25)}
+.def-v-head .icon{font-size:44px}.def-v-head .term{font-size:28px;letter-spacing:2px}
+.def-v-meaning{padding:4px 8px;font-size:22px;line-height:1.7;color:#1e293b;font-weight:bold;border-left:6px solid #FF8C42;padding-left:24px}
+.stage[data-theme="blue"] .def-v-head{background:linear-gradient(135deg,#2B5B84,#1e3a5f);box-shadow:0 10px 25px rgba(43,91,132,.25)}
+.stage[data-theme="blue"] .def-v-meaning{border-color:#2B5B84}
+.stage[data-theme="blue"] .eyebrow{background:#e0e7ff;color:#1e3a5f}
+.stage[data-theme="green"] .def-v-head{background:linear-gradient(135deg,#2E8B57,#064e3b);box-shadow:0 10px 25px rgba(46,139,87,.25)}
+.stage[data-theme="green"] .def-v-meaning{border-color:#2E8B57}
+.stage[data-theme="green"] .eyebrow{background:#d1fae5;color:#064e3b}
+.stage[data-theme="purple"] .def-v-head{background:linear-gradient(135deg,#6A0DAD,#3b0764);box-shadow:0 10px 25px rgba(106,13,173,.25)}
+.stage[data-theme="purple"] .def-v-meaning{border-color:#6A0DAD}
+.stage[data-theme="purple"] .eyebrow{background:#f3e8ff;color:#3b0764}
+.def-v-examples{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.def-v-example{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;transition:all .3s}
+.def-v-example:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(15,23,42,.08)}
+.def-v-example .ex-num{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:#FF8C42;color:white;font-weight:900;font-size:14px;margin-bottom:10px}
+.stage[data-theme="blue"] .def-v-example .ex-num{background:#2B5B84}
+.stage[data-theme="green"] .def-v-example .ex-num{background:#2E8B57}
+.stage[data-theme="purple"] .def-v-example .ex-num{background:#6A0DAD}
+.def-v-example h4{font-size:18px;margin:0 0 6px;color:#0f172a}.def-v-example p{font-size:15px;line-height:1.5;color:#475569}
+.def-v-diagram{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:20px;background:#f8fafc;border-radius:16px;margin-top:4px}
+.step-node{border-radius:14px;padding:14px 22px;color:white;font-weight:900;text-align:center;font-size:16px;display:flex;flex-direction:column;gap:4px;align-items:center;box-shadow:0 8px 16px rgba(0,0,0,.08)}
+.step-node .s-icon{font-size:28px}.step-node .s-label{font-size:12px;opacity:0.85}
+.sn-orange{background:linear-gradient(135deg,#FF8C42,#c2410c)}.sn-blue{background:linear-gradient(135deg,#2B5B84,#1e3a5f)}
+.sn-green{background:linear-gradient(135deg,#2E8B57,#064e3b)}.sn-purple{background:linear-gradient(135deg,#6A0DAD,#3b0764)}
+.sn-red{background:linear-gradient(135deg,#ef4444,#dc2626)}.sn-indigo{background:linear-gradient(135deg,#6366f1,#4f46e5)}
+.step-arrow{font-size:28px;color:#94a3b8;font-weight:900;display:flex;align-items:center;white-space:pre}
+.explain-layout{display:flex;flex-direction:column;min-height:100%;gap:30px}
+.explain-top{text-align:center}.explain-top h2{margin-bottom:16px}
+.explain-top .conclusion{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,#fff0e8,#ffe4d6);border-radius:999px;font-weight:900;color:#c2410c;font-size:20px;margin:0 0 30px;border:2px solid#ffb088;box-shadow:0 10px 25px rgba(255,140,66,.15)}
+.stage[data-theme="blue"] .explain-top .conclusion{background:linear-gradient(135deg,#eff6ff,#e0e7ff);color:#1e3a5f;border-color:#93a3c1}
+.stage[data-theme="green"] .explain-top .conclusion{background:linear-gradient(135deg,#ecfdf5,#d1fae5);color:#064e3b;border-color:#86efac}
+.stage[data-theme="purple"] .explain-top .conclusion{background:linear-gradient(135deg,#faf5ff,#f3e8ff);color:#3b0764;border-color:#d8b4fe}
+.explain-body{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start;flex:1}
+.explain-media{display:flex;align-items:center;justify-content:center;height:100%}
+.discovery-box{background:#fff0e8;border:2px dashed #FF8C42;border-radius:18px;padding:20px 24px;margin-bottom:20px}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bad{border-left:5px solid #ef4444;background:#fef2f2}.good{border-left:5px solid #22c55e;background:#f0fdf4}
+.quiz{display:grid;gap:12px;margin-top:14px}
+.choice{border:2px solid #dbe5ef;background:white;border-radius:15px;padding:14px 18px;text-align:left;font-size:16px;line-height:1.45;cursor:pointer;color:#334155;transition:all .3s cubic-bezier(.25,.8,.25,1);font-weight:bold}
+.choice:hover{border-color:#FF8C42;transform:translateX(8px);box-shadow:0 8px 20px rgba(255,140,66,.15)}
+.choice.correct{background:#ecfdf5;border-color:#22c55e;color:#14532d;transform:scale(1.02)}
+.choice.wrong{background:#fef2f2;border-color:#ef4444;color:#991b1b;animation:shake 0.4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.intro-slide{height:100%;display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:stretch;background:#fff0e8;border-radius:24px;padding:18px;overflow:hidden}
+.intro-letter{background:#fff;border:1px solid #ffb088;border-radius:16px;padding:22px;box-shadow:0 8px 18px rgba(15,23,42,.06);display:flex;flex-direction:column;justify-content:center}
+.intro-letter h2{font-size:28px;margin:0 0 30px;color:#c2410c}
+.letter-badge{background:#fff0e8;border-radius:12px;padding:14px 16px;color:#c2410c;font-weight:900;margin-bottom:18px}
+.intro-cases{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:16px;height:100%;min-height:0}
+.intro-card{background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 18px rgba(15,23,42,.06);border:1px solid #ffb088;height:100%;position:relative;overflow:hidden;transition:all .3s}
+.intro-card:hover{transform:translateY(-4px);box-shadow:0 15px 25px rgba(15,23,42,.1)}
+.intro-img-placeholder{width:100%;flex:1;min-height:0;border-radius:12px;background:linear-gradient(135deg,#fff0e8,#ffe4d6);border:2px dashed #FF8C42;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;color:#c2410c;font-weight:bold;font-size:14px}
+.speech-bubble{position:relative;border:0;background:#fff0e8;color:#c2410c;border-radius:12px;padding:12px 14px;min-height:44px;font-size:14px;font-weight:900;line-height:1.3;cursor:pointer;transition:.22s;text-align:left}
+.speech-bubble::before{content:'';position:absolute;top:-8px;left:20px;border-width:0 8px 8px 8px;border-style:solid;border-color:transparent transparent #fff0e8 transparent}
+.speech-bubble:hover{transform:translateY(-2px);background:#ffb088;box-shadow:0 8px 16px rgba(255,140,66,.14)}
+.keyword-pill{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(0.5);border-radius:999px;padding:12px 28px;color:#fff;font-size:22px;font-weight:900;box-shadow:0 15px 35px rgba(15,23,42,.3);opacity:0;pointer-events:none;transition:all .4s cubic-bezier(0.34, 1.56, 0.64, 1)}
+.intro-card.revealed .keyword-pill{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.intro-card.revealed .intro-img-placeholder,.intro-card.revealed .speech-bubble{filter:blur(3px) opacity(0.6)}
+.kw-test{background:linear-gradient(135deg,#FF8C42,#c2410c)}.kw-debug{background:linear-gradient(135deg,#2B5B84,#1e3a5f)}
+.kw-optimize{background:linear-gradient(135deg,#2E8B57,#064e3b)}.kw-verify{background:linear-gradient(135deg,#6A0DAD,#3b0764)}
+.envelope{position:relative;background:linear-gradient(135deg,#fff0e8,#ffb088);border:2px solid #FF8C42;border-radius:20px;padding:24px;cursor:pointer;transition:.3s;text-align:center}
+.envelope:hover{transform:scale(1.03);box-shadow:0 15px 30px rgba(255,140,66,.25)}
+.envelope .seal{display:inline-block;background:#FF8C42;color:white;border-radius:50%;width:56px;height:56px;line-height:56px;font-size:28px;margin-bottom:12px;box-shadow:0 6px 16px rgba(255,140,66,.3)}
+.envelope-letter{display:none;background:#fff;border:1px solid #FF8C42;border-radius:16px;padding:20px;margin-top:16px;text-align:left;animation:springUp .5s cubic-bezier(.175,.885,.32,1.275)}
+.envelope.open .envelope-letter{display:block}.envelope.open .seal{display:none}
+.graph-row{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap;justify-content:center}
+.graph-card{flex:1;min-width:110px;max-width:180px;border-radius:16px;padding:20px 14px;text-align:center;color:white;font-weight:bold;transition:.3s;box-shadow:0 10px 20px rgba(0,0,0,.1)}
+.graph-card:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(0,0,0,.15)}
+.graph-card .gicon{font-size:40px;margin-bottom:8px;display:block}.graph-card .gtitle{font-size:17px;display:block;margin-bottom:6px}
+.graph-card .gitems{font-size:12px;opacity:0.9;line-height:1.6}
+.gc-orange{background:linear-gradient(135deg,#FF8C42,#c2410c)}.gc-blue{background:linear-gradient(135deg,#2B5B84,#1e3a5f)}
+.gc-green{background:linear-gradient(135deg,#2E8B57,#064e3b)}.gc-purple{background:linear-gradient(135deg,#6A0DAD,#3b0764)}
+.hw-list{display:flex;flex-direction:column;gap:18px}
+.hw-item{display:flex;gap:20px;align-items:stretch;background:white;border:1px solid #e2e8f0;border-radius:20px;padding:20px;box-shadow:0 10px 25px rgba(15,23,42,.04);transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+.hw-item:hover{transform:translateY(-6px) scale(1.01);border-color:#cbd5e1;box-shadow:0 20px 40px rgba(15,23,42,.08)}
+.hw-level{display:flex;flex-direction:column;align-items:center;justify-content:center;width:80px;border-radius:14px;font-weight:900;color:white;font-size:15px;line-height:1.4;flex-shrink:0}
+.hw-level.l1{background:linear-gradient(135deg,#34d399,#16a34a)}.hw-level.l2{background:linear-gradient(135deg,#fbbf24,#d97706)}.hw-level.l3{background:linear-gradient(135deg,#f87171,#dc2626)}
+.hw-content{flex:1;display:flex;align-items:center}.hw-content p{font-size:15px;line-height:1.6;color:#334155;margin:0}
+.k-map{display:flex;flex-direction:column;align-items:center;gap:18px;padding:30px;background:linear-gradient(to bottom,#f8fafc,#fff0e8);border-radius:24px;border:1px solid #ffb088}
+.k-root{background:#1e293b;color:white;padding:16px 36px;border-radius:14px;font-size:22px;font-weight:900;box-shadow:0 10px 25px rgba(15,23,42,.15);z-index:2;position:relative}
+.k-branches{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;width:100%;position:relative}
+.k-branches::before{content:"";position:absolute;top:-28px;left:12.5%;right:12.5%;height:2px;background:#cbd5e1;z-index:1}
+.k-branch{background:white;border-top:6px solid;border-radius:16px;padding:20px 16px;box-shadow:0 10px 20px rgba(15,23,42,.06);text-align:center;position:relative;transition:.3s}
+.k-branch:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(15,23,42,.1)}
+.k-branch::before{content:"";position:absolute;top:-28px;left:50%;width:2px;height:22px;background:#cbd5e1;transform:translateX(-50%)}
+.k-branch b{display:block;font-size:20px;margin-bottom:8px}
+.activity-shell{height:100%;background:white;border:1px solid #dbe5ef;border-radius:26px;overflow:hidden;box-shadow:0 28px 76px rgba(15,23,42,.13);display:flex;flex-direction:column}
+.activity-brief{min-height:116px;padding:14px 18px;background:#102033;color:white;display:grid;grid-template-columns:1.1fr 1fr 168px;gap:16px;align-items:center}
+.activity-brief h2{font-size:22px;margin:0 0 8px;color:white}.activity-brief p{font-size:14px;line-height:1.5;color:#dbeafe;margin:0}
+.brief-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px;color:white}
+.brief-card b{display:block;margin-bottom:4px;color:white}
+.activity-actions{display:flex;flex-direction:column;gap:8px}
+.activity-actions button{border:0;border-radius:12px;background:white;color:#102033;padding:10px 12px;font-weight:900;cursor:pointer;white-space:nowrap;transition:.2s}
+.activity-actions button:hover{background:#FF8C42;color:white}iframe{border:0;width:100%;flex:1;background:white}
+.side-nav{position:absolute;top:52%;transform:translateY(-50%);z-index:30;width:48px;height:82px;border:0;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 14px 36px rgba(15,23,42,.18);font-size:44px;color:#475569;cursor:pointer}
+.side-nav:hover{color:#FF8C42;transform:translateY(-50%) scale(1.04)}.side-nav.left{left:14px}.side-nav.right{right:14px}
+.pager{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);height:42px;background:rgba(255,255,255,.95);border:1px solid #dbe5ef;border-radius:999px;display:flex;align-items:center;gap:11px;padding:0 15px;z-index:60;box-shadow:0 10px 30px rgba(15,23,42,.12);pointer-events:auto}
+.page-btn{width:32px;height:32px;border:0;border-radius:999px;background:#f1f5f9;cursor:pointer;white-space:nowrap;font-weight:900}
+.dots{display:flex;gap:7px}.dot{width:12px;height:12px;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:.3s;border:0;padding:0}
+.dot.seen{background:#22c55e}.dot.current{width:30px;background:#FF8C42}
+.music-spectrum{position:fixed;bottom:0;left:0;right:0;height:35px;display:flex;gap:4px;padding:0 5%;align-items:flex-end;z-index:5;pointer-events:none;opacity:0.25}
+.s-bar{flex:1;background:linear-gradient(to top,#FF8C42,#2B5B84);border-radius:4px 4px 0 0;min-height:4px;animation:spectrum 1.2s ease-in-out infinite alternate}
+.s-bar:nth-child(2n){animation-delay:0.2s;animation-duration:0.9s}.s-bar:nth-child(3n){animation-delay:0.5s;animation-duration:1.1s;background:linear-gradient(to top,#2E8B57,#6A0DAD)}.s-bar:nth-child(5n){animation-delay:0.8s;animation-duration:0.7s}.s-bar:nth-child(7n){animation-delay:0.1s;animation-duration:1.3s;background:linear-gradient(to top,#FF8C42,#6A0DAD)}
+@keyframes spectrum{0%{height:4px}100%{height:100%}}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:100;background:#162033;color:white;border-radius:999px;padding:12px 20px;font-weight:900;display:none;box-shadow:0 18px 40px rgba(15,23,42,.24)}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:90}
+@media(max-width:1100px){.topbar{grid-template-columns:260px 1fr}.tools{display:none}.stage-viewport{padding-left:54px;padding-right:54px}.quad-grid,.three-col,.intro-cases{grid-template-columns:1fr 1fr}.intro-slide,.hero-grid,.two-col{grid-template-columns:1fr}.activity-brief{grid-template-columns:1fr}.activity-actions{justify-content:flex-start}.progress{gap:4px}.node span{font-size:10px}h2{font-size:30px}.explain-body{grid-template-columns:1fr}.graph-row{flex-direction:column}.graph-card{max-width:none}.def-v-examples{grid-template-columns:1fr}.def-v-diagram{flex-direction:column}.def-v-diagram .step-arrow{transform:rotate(90deg)}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<header class="topbar"><div class="brand"><h1>第11课 闰年平年我知道(1)</h1><p>五年级 · 第三单元 用算法解决问题 · 闰年判断</p></div>
+<nav class="progress" id="progress"></nav><div class="tools"><button class="tool-btn" onclick="moveStage(-1)">← 环节</button><button class="tool-btn mode-btn" id="modeBtn" onclick="toggleMode()">📖 幻灯片</button><button class="tool-btn" onclick="moveStage(1)">环节 →</button></div></header>
+<button class="side-nav left" onclick="sideMove(-1)">‹</button>
+<main class="stage-viewport" id="viewport">
+
+<!-- ===== 环节1：情景导入(4页) ===== -->
+<section class="stage active" data-title="情景导入" data-kind="native"><div class="rich-layout">
+<article class="stage-page active"><div class="intro-slide">
+<aside class="intro-letter"><h2>11岁只过了2次生日？</h2><div class="letter-badge">🎂 闰年 · 藏在日历里的数学秘密</div>
+<p>小华今年<strong style="color:#FF8C42;font-size:22px">11岁</strong>了，可他只过了<strong style="color:#FF8C42;font-size:22px">2次生日</strong>——因为他的生日在<strong>2月29日</strong>！</p>
+<p style="font-size:20px;font-weight:900;color:#c2410c;margin-top:12px">2月29日只在<strong>闰年</strong>出现——哪些年份是闰年？怎么判断一个年份是不是闰年？这需要用到<strong>多条件组合判断</strong>的算法！</p>
+<p style="margin-top:12px">今天你就是<strong style="color:#FF8C42">算法研究员</strong>，探索<strong style="color:#FF8C42">闰年判断规则</strong>，学会用多条件分支结构解决问题！</p></aside>
+<div class="img-placeholder" data-src="assets/img_stage1_leapyear.png" style="height:100%"><div class="icon">📅</div><b>img_stage1_leapyear.png</b><code>11岁小华吹2次生日蜡烛的场景——生日蛋糕上只有2根蜡烛，橙色调</code></div>
+</div></article>
+<article class="stage-page page-center"><span class="eyebrow">四大核心概念</span><h2>点击下方四个卡片，点亮本课核心概念</h2>
+<div class="intro-cases" style="height:auto;min-height:380px">
+<div class="intro-card"><div class="intro-img-placeholder"><span style="font-size:40px">📅</span><span>闰年定义</span></div><button class="speech-bubble" onclick="revealIntroKeyword(this)">"包含366天的特殊年份，2月有29天——比平年多一天！"</button><div class="keyword-pill kw-test">闰年定义</div></div>
+<div class="intro-card"><div class="intro-img-placeholder"><span style="font-size:40px">📐</span><span>判断规则</span></div><button class="speech-bubble" onclick="revealIntroKeyword(this)">"四年一闰，百年不闰，四百年又闰——记住这个口诀！"</button><div class="keyword-pill kw-debug">判断规则</div></div>
+<div class="intro-card"><div class="intro-img-placeholder"><span style="font-size:40px">🔀</span><span>分支结构</span></div><button class="speech-bubble" onclick="revealIntroKeyword(this)">"多条件组合→菱形判断框→不同路径——这就是分支结构的威力！"</button><div class="keyword-pill kw-optimize">分支结构</div></div>
+<div class="intro-card"><div class="intro-img-placeholder"><span style="font-size:40px">🧩</span><span>综合应用</span></div><button class="speech-bubble" onclick="revealIntroKeyword(this)">"不仅判断闰年——购票、分类都要用到多条件判断！"</button><div class="keyword-pill kw-verify">综合应用</div></div>
+</div></article>
+<article class="stage-page page-center"><span class="eyebrow">四大知识点全景</span><h2>闰年判断——多条件组合的分支结构算法</h2>
+<div class="quad-grid">
+<div class="card accent-orange" style="text-align:center"><span style="font-size:48px">📅</span><h3>闰年定义</h3><p style="font-size:14px">包含366天的特殊年份，2月有29天，比平年多一天</p></div>
+<div class="card accent-blue" style="text-align:center"><span style="font-size:48px">📐</span><h3>判断规则</h3><p style="font-size:14px">四年一闰，百年不闰，四百年又闰——三个条件组合判断</p></div>
+<div class="card accent-green" style="text-align:center"><span style="font-size:48px">🔀</span><h3>分支结构</h3><p style="font-size:14px">多条件组合→菱形判断→不同执行路径——算法分支结构</p></div>
+<div class="card accent-purple" style="text-align:center"><span style="font-size:48px">🧩</span><h3>应用迁移</h3><p style="font-size:14px">购票分级、成绩分类、气温建议——多条件判断处处有</p></div>
+</div></article>
+<article class="stage-page page-center"><span class="eyebrow">任务发布</span><h2>接收你的神秘任务书</h2>
+<div class="two-col">
+<div class="envelope" id="envelope" onclick="openEnvelope()"><div class="seal">📅</div><div style="font-size:48px">✉️</div><p style="font-weight:bold;margin-top:8px">点击信封打开任务书</p>
+<div class="envelope-letter"><p style="font-weight:900;font-size:20px;color:#c2410c">🎯 任务书</p><p>今天你是一名<strong>「算法研究员」</strong>！</p><p>🕵️ 生日侦探——破解11岁只过2次生日的秘密</p><p>📐 规则实验室——掌握闰年判断的三条规则</p><p>🔀 流程图设计师——把规则画成算法流程图</p><p>🧩 算法工程师——用多条件分支解决新问题</p><p style="font-weight:900;color:#c2410c">完成4个活动，掌握闰年判断的算法思维！</p></div></div>
+<div class="card" style="display:flex;flex-direction:column;justify-content:center"><h3>📋 今日学习路线</h3>
+<div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+<div style="display:flex;align-items:center;gap:8px"><span style="background:#FF8C42;color:white;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center">1</span>生日侦探 → 认识闰年定义</div>
+<div style="display:flex;align-items:center;gap:8px"><span style="background:#2B5B84;color:white;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center">2</span>规则实验室 → 掌握判断规则</div>
+<div style="display:flex;align-items:center;gap:8px"><span style="background:#2E8B57;color:white;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center">3</span>流程图设计师 → 理解分支结构</div>
+<div style="display:flex;align-items:center;gap:8px"><span style="background:#6A0DAD;color:white;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center">4</span>算法工程师 → 综合应用迁移</div>
+</div></div></div></article></div></section>
+
+<!-- ===== 环节2：活动一(iframe) ===== -->
+<section class="stage" data-title="活动一" data-kind="activity"><div class="activity-shell">
+<div class="activity-brief"><div><h2>🕵️ 活动一：生日侦探</h2><p>任务：破解"11岁只过2次生日"的秘密——观察日历发现2月29日只在闰年出现。</p></div>
+<div class="brief-card"><b>进入时想</b><br>为什么2月29日不是每年都有？仔细观察不同年份的2月日历——找找2月29日出现的规律！</div>
+<div class="activity-actions"><button onclick="markActivityDone(1)">标记完成</button><button onclick="askIframe()">收集进度</button></div></div>
+<iframe data-src="活动一：第11课 活动1 - 生日侦探.html" title="活动一"></iframe></div></section>
+
+<!-- ===== 环节3：讲解一(4页) 闰年定义 ===== -->
+<section class="stage" data-title="讲解一" data-kind="native"><div class="rich-layout">
+<article class="stage-page page-center"><span class="eyebrow">回收活动体验</span><h2>2月29日——藏在日历里的"特殊日子"</h2>
+<div class="discovery-box"><span class="icon">💬</span><p>在生日侦探中，你发现<strong>2月29日</strong>并不是每年都出现——它只在<strong>闰年</strong>出现。闰年有<strong>366天</strong>，比平年多了1天（2月多出29日）。小华11岁只过2次生日，因为11年中只有<strong>2个闰年</strong>！</p></div>
+<div class="three-col"><div class="card accent-orange"><h3>📅 平年</h3><p>365天<br>2月有28天<br>每年都是平年？不！</p></div><div class="card accent-blue"><h3>📅 闰年</h3><p>366天<br>2月有29天<br>每4年出现一次</p></div><div class="card accent-green"><h3>🎂 2月29日</h3><p>只在闰年出现<br>2月29日出生的人<br>每4年过一次生日</p></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">核心定义</span><h2>什么是闰年</h2>
+<div class="def-v"><div class="def-v-head"><span class="icon">📅</span><span class="term">闰年</span></div>
+<div class="def-v-meaning">闰年是包含<strong>366天</strong>的特殊年份，比平年多1天。多出的一天加在<strong>2月</strong>，使2月从28天变为<strong>29天</strong>。设置闰年是为了弥补地球公转周期与日历年的差异——地球绕太阳一圈约365.2422天，4年累积约多出1天。</div>
+<div class="def-v-examples"><div class="def-v-example"><div class="ex-num">1</div><h4>📅 平年示例</h4><p>2023年：365天<br>2月有28天<br>2023年3月1日是星期三</p></div><div class="def-v-example"><div class="ex-num">2</div><h4>📅 闰年示例</h4><p>2024年：366天<br>2月有29天<br>多了一天2月29日！</p></div><div class="def-v-example"><div class="ex-num">3</div><h4>🎂 生日计算</h4><p>小华2013年2月29日出生<br>到2024年11岁<br>只过了2016、2020、2024<br>3次生日（教材说2次）</p></div></div>
+<div class="def-v-diagram"><div class="step-node sn-orange"><span class="s-icon">🌍</span>地球公转<span class="s-label">365.2422天/年</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-blue"><span class="s-icon">📐</span>4年累积<span class="s-label">多出约1天</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-green"><span class="s-icon">📅</span>设置闰年<span class="s-label">2月加1天</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-purple"><span class="s-icon">✅</span>日历对齐<span class="s-label">保持四季准确</span></div></div></div></article>
+<article class="stage-page"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">讲解深化</span><div class="conclusion">⭐ 核心结论：闰年366天，平年365天。多的一天在2月29日。闰年的设置是为了让日历和地球公转保持一致。</div></div>
+<div class="explain-body"><div><div class="card" style="margin-bottom:12px"><h3>🌍 为什么要设闰年？</h3><p>地球绕太阳一圈的时间约365.2422天——如果不设闰年，每4年日历就会比实际季节"慢"约1天。100年后会慢约25天，季节就乱了。</p></div><div class="card" style="margin-bottom:12px"><h3>📊 11年有几个闰年？</h3><p>从2013到2024年（小华1-11岁），闰年有2016和2020和2024共3个。但小华出生在2013年2月29日之后算的——要具体看年份。</p></div><div class="card"><h3>🧮 大月小月记忆法</h3><p>1月大(31) 2月(28/29) 3月大(31) 4月小(30) 5月大(31) 6月小(30) 7月/8月大(31) 9月小(30) 10月大(31) 11月小(30) 12月大(31)</p></div></div>
+<div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage3_leapyear.png" style="min-height:280px"><div class="icon">📅</div><b>img_stage3_leapyear.png</b><code>闰年平年对比图：2月28天vs29天日历对比，橙色调</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">小测 + 过渡</span><h2>辨一辨，测一测</h2>
+<div class="compare-grid" style="margin-bottom:20px"><div class="card bad"><h3>❌ "闰年就是能被4整除的年份"</h3><p>不完全正确！能被4整除只是第一个条件——还有"百年不闰，四百年又闰"的例外规则。比如1900年能被4整除，但<strong>不是闰年</strong>。</p></div><div class="card good"><h3>✅ "闰年比平年多一天在2月"</h3><p>正确！闰年366天，多出的一天就是2月29日。平年2月只有28天——这就是为什么2月29日出生的人4年才过一次生日。</p></div></div>
+<div class="card"><div class="quiz" data-answer="b"><p style="font-weight:900">1. 闰年有多少天？</p><button class="choice" data-v="a">A. 365天</button><button class="choice" data-v="b">B. 366天</button><button class="choice" data-v="c">C. 364天</button></div>
+<div class="quiz" data-answer="c" style="margin-top:12px"><p style="font-weight:900">2. 闰年多出的一天在几月？</p><button class="choice" data-v="a">A. 1月</button><button class="choice" data-v="b">B. 12月</button><button class="choice" data-v="c">C. 2月</button></div></div>
+<p style="text-align:center;margin-top:20px;font-weight:900;color:#c2410c;font-size:18px">➡️ 到底怎么判断闰年？进入活动二学习规则！</p></article></div></section>
+
+<!-- ===== 环节4：活动二(iframe) ===== -->
+<section class="stage" data-title="活动二" data-kind="activity"><div class="activity-shell">
+<div class="activity-brief"><div><h2>📐 活动二：规则实验室</h2><p>任务：验证"四年一闰，百年不闰，四百年又闰"的规则，判断多个年份是否为闰年。</p></div>
+<div class="brief-card"><b>进入时想</b><br>2008年是闰年吗？1900年呢？2000年呢？同样能被4整除，为什么有的不是闰年？</div>
+<div class="activity-actions"><button onclick="markActivityDone(3)">标记完成</button><button onclick="askIframe()">收集进度</button></div></div>
+<iframe data-src="活动二：第11课 活动2 - 规则实验室.html" title="活动二"></iframe></div></section>
+
+<!-- ===== 环节5：讲解二(4页) 判断规则 ===== -->
+<section class="stage" data-title="讲解二" data-kind="native" data-theme="blue"><div class="rich-layout">
+<article class="stage-page page-center"><span class="eyebrow">回收活动体验</span><h2>三条规则——闰年判断的完整法则</h2>
+<div class="discovery-box"><span class="icon">💬</span><p>在规则实验室中，你发现判断闰年需要<strong>三条规则配合</strong>：①能被4整除是基本条件 ②但<strong>整百年份</strong>需要被400整除才行 ③不能光看"被4整除"。1900年能被4整除但不是闰年——因为<strong>百年不闰</strong>！</p></div>
+<div class="three-col"><div class="card"><h3>📐 规则一</h3><p>能被<strong>4</strong>整除<br>是闰年的基本条件<br>但还不够！</p></div><div class="card"><h3>📐 规则二</h3><p>能被<strong>100</strong>整除的<br>不是闰年<br>"百年不闰"</p></div><div class="card"><h3>📐 规则三</h3><p>能被<strong>400</strong>整除的<br>又是闰年<br>"四百年又闰"</p></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">核心定义</span><h2>闰年判断规则</h2>
+<div class="def-v"><div class="def-v-head"><span class="icon">📐</span><span class="term">闰年判断规则</span></div>
+<div class="def-v-meaning">闰年判断规则记忆口诀：<strong>"四年一闰，百年不闰，四百年又闰"</strong>。完整规则：①能被4整除但不能被100整除的是闰年；②能被400整除的也是闰年。两条规则是"或"的关系——满足其一即可。</div>
+<div class="def-v-examples"><div class="def-v-example"><div class="ex-num">1</div><h4>✅ 2008年→闰年</h4><p>2008÷4=502整除<br>2008÷100=20余8不能整除<br>满足规则①→是闰年</p></div><div class="def-v-example"><div class="ex-num">2</div><h4>❌ 1900年→平年</h4><p>1900÷4=475整除<br>但1900÷100=19整除<br>不满足规则①→不是闰年<br>1900÷400=4余300</p></div><div class="def-v-example"><div class="ex-num">3</div><h4>✅ 2000年→闰年</h4><p>2000÷100=20整除<br>但2000÷400=5整除<br>满足规则②→是闰年！<br>这就是"四百年又闰"</p></div></div>
+<div class="def-v-diagram"><div class="step-node sn-blue"><span class="s-icon">1</span>能被4整除？<span class="s-label">基本条件</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-orange"><span class="s-icon">2</span>不能被100整除？<span class="s-label">排除整百年</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-green"><span class="s-icon">✅</span>是闰年<span class="s-label">满足规则①</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-purple"><span class="s-icon">🔄</span>或能被400整除<span class="s-label">规则②</span></div></div></div></article>
+<article class="stage-page"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">讲解深化</span><div class="conclusion">⭐ 核心结论：闰年=(能÷4且不能÷100)或(能÷400)。用数学表达式写：`(year%4==0 and year%100!=0) or (year%400==0)`</div></div>
+<div class="explain-body"><div><div class="card" style="margin-bottom:12px"><h3>🧩 规则为什么要这么复杂？</h3><p>因为地球公转周期约365.2422天。每4年闰一次补偿了约0.9688天/年的误差，但每100年又多补了约3天——所以"百年不闰"。每400年再补回来（"四百年又闰"）。</p></div><div class="card" style="margin-bottom:12px"><h3>🔑 "且"与"或"的关系</h3><p>规则①：能被4整除<strong>且</strong>不能被100整除。规则②：能被400整除。两条规则之间是<strong>或</strong>关系——满足任意一条就是闰年。</p></div><div class="card"><h3>📊 常见年份快速判断</h3><p>2000✅ 2004✅ 2008✅ 2012✅ 2016✅ 2020✅ 2024✅ 1900❌ 2100❌ 2023❌ 2025❌</p></div></div>
+<div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage5_rule.png" style="min-height:280px"><div class="icon">📐</div><b>img_stage5_rule.png</b><code>闰年判断规则流程图：被4整除→被100整除→被400整除，蓝色调</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">小测 + 过渡</span><h2>辨一辨，测一测</h2>
+<div class="compare-grid" style="margin-bottom:20px"><div class="card bad"><h3>❌ "能被4整除的就是闰年"</h3><p>错误！1900年能被4整除，但它不是闰年。因为1900年÷100=19整除，"百年不闰"规则排除了它。记住口诀：四年一闰，<strong>百年不闰</strong>。</p></div><div class="card good"><h3>✅ "2000年虽然被100整除，但是闰年"</h3><p>因为2000÷400=5，能被400整除——这就是"四百年又闰"。每400年有97个闰年，而不是100个。</p></div></div>
+<div class="card"><div class="quiz" data-answer="c"><p style="font-weight:900">1. 1900年是闰年吗？</p><button class="choice" data-v="a">A. 是，因为能被4整除</button><button class="choice" data-v="b">B. 是，因为能被400整除</button><button class="choice" data-v="c">C. 不是，因为能被100整除但不能被400整除</button></div>
+<div class="quiz" data-answer="a" style="margin-top:12px"><p style="font-weight:900">2. 2024年是闰年吗？</p><button class="choice" data-v="a">A. 是，因为能被4整除且不能被100整除</button><button class="choice" data-v="b">B. 不是，因为不能被400整除</button><button class="choice" data-v="c">C. 不确定</button></div></div>
+<p style="text-align:center;margin-top:20px;font-weight:900;color:#1e3a5f;font-size:18px">➡️ 如何把规则变成算法流程图？进入活动三！</p></article></div></section>
+
+<!-- ===== 环节6：活动三(iframe) ===== -->
+<section class="stage" data-title="活动三" data-kind="activity"><div class="activity-shell">
+<div class="activity-brief"><div><h2>🔀 活动三：流程图设计师</h2><p>任务：把闰年判断规则转化为算法流程图——理解多分支结构的执行路径。</p></div>
+<div class="brief-card"><b>进入时想</b><br>流程图里菱形框怎么放？先判断"被4整除"还是先判断"被100整除"？顺序很重要！</div>
+<div class="activity-actions"><button onclick="markActivityDone(5)">标记完成</button><button onclick="askIframe()">收集进度</button></div></div>
+<iframe data-src="活动三：第11课 活动3 - 流程图设计师.html" title="活动三"></iframe></div></section>
+
+<!-- ===== 环节7：讲解三(4页) 多分支结构 ===== -->
+<section class="stage" data-title="讲解三" data-kind="native" data-theme="green"><div class="rich-layout">
+<article class="stage-page page-center"><span class="eyebrow">回收活动体验</span><h2>把规则变成算法——多分支流程图</h2>
+<div class="discovery-box"><span class="icon">💬</span><p>在流程图设计师中，你把自然语言的规则转化成了<strong>图形的算法</strong>。流程图里的<strong>菱形判断框</strong>代表每个条件判断，箭头代表"是"或"否"的走向。这就是<strong>多分支结构</strong>——根据不同条件走不同路径。</p></div>
+<div class="three-col"><div class="card"><h3>🔀 判断框</h3><p>菱形框=条件判断<br>例如：被4整除？<br>两个出口：是/否</p></div><div class="card"><h3>📐 顺序很重要</h3><p>先判断"被4整除"<br>再判断"被100整除"<br>最后判断"被400整除"</p></div><div class="card"><h3>✅ 不同路径</h3><p>每个年份沿着箭头走<br>经过不同的判断框<br>最终到达"闰年"或"平年"</p></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">核心定义</span><h2>多条件分支结构</h2>
+<div class="def-v"><div class="def-v-head"><span class="icon">🔀</span><span class="term">多条件分支结构</span></div>
+<div class="def-v-meaning">多条件分支结构是算法中<strong>根据多个条件判断</strong>决定执行不同路径的结构。闰年判断用到<strong>两个双分支判断</strong>的组合：第一个判断"能否被4整除"，在"是"的分支里再判断"能否被100整除"——这就形成了<strong>嵌套分支</strong>。</div>
+<div class="def-v-examples"><div class="def-v-example"><div class="ex-num">1</div><h4>🔀 第一层判断</h4><p>能÷4？<br>是→进入第二层判断<br>否→直接输出"平年"</p></div><div class="def-v-example"><div class="ex-num">2</div><h4>🔀 第二层判断</h4><p>能÷100？<br>是→再判断：能÷400？<br>否→输出"闰年"</p></div><div class="def-v-example"><div class="ex-num">3</div><h4>📊 三条路径</h4><p>路径1：不能÷4→平年<br>路径2：能÷4不能÷100→闰年<br>路径3：能÷100能÷400→闰年</p></div></div>
+<div class="def-v-diagram"><div class="step-node sn-green"><span class="s-icon">📥</span>输入年份<span class="s-label">开始</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-blue"><span class="s-icon">🔀</span>被4整除？<span class="s-label">判断1</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-orange"><span class="s-icon">🔀</span>被100整除？<span class="s-label">判断2</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-purple"><span class="s-icon">📤</span>输出结果<span class="s-label">闰年/平年</span></div></div></div></article>
+<article class="stage-page"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">讲解深化</span><div class="conclusion">⭐ 核心结论：闰年判断是"两个双分支嵌套"的算法——先判断被4整除，再在"是"的分支里嵌套第二个判断（被100整除），形成多条件组合的判断流程。</div></div>
+<div class="explain-body"><div><div class="card" style="margin-bottom:12px"><h3>📐 流程图的执行顺序</h3><p>以年份2000为例：开始→能÷4？是→能÷100？是→能÷400？是→输出"闰年"。以1900为例：开始→能÷4？是→能÷100？是→能÷400？否→输出"平年"。</p></div><div class="card" style="margin-bottom:12px"><h3>🔄 为什么要嵌套？</h3><p>因为规则之间有依赖关系：先要知道"能被4整除"才能继续判断"被100整除"。如果第一个条件不满足，后面的判断就不需要了——这就是嵌套分支的逻辑。</p></div><div class="card"><h3>🧩 单分支vs多分支</h3><p>单分支：if(一个条件)做一件事。双分支：if/else做两件事。多分支（嵌套）：if(条件1){if(条件2){...}}做多层判断。闰年判断就是嵌套双分支。</p></div></div>
+<div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage7_flowchart.png" style="min-height:280px"><div class="icon">🔀</div><b>img_stage7_flowchart.png</b><code>闰年判断完整流程图：两个菱形框嵌套，绿色调</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">小测 + 过渡</span><h2>辨一辨，测一测</h2>
+<div class="compare-grid" style="margin-bottom:20px"><div class="card bad"><h3>❌ "所有条件同时判断"</h3><p>错误！流程图中条件是<strong>按顺序</strong>执行的。如果年份不能被4整除，后面的"被100整除"判断就不会执行——直接输出"平年"。顺序很重要！</p></div><div class="card good"><h3>✅ "菱形框=条件判断，箭头=走向"</h3><p>流程图里每个菱形框代表一个条件判断，有"是"和"否"两个出口。箭头指向下一个步骤——跟着箭头走就能理解算法执行过程。</p></div></div>
+<div class="card"><div class="quiz" data-answer="a"><p style="font-weight:900">1. 流程图中的菱形框代表什么？</p><button class="choice" data-v="a">A. 条件判断</button><button class="choice" data-v="b">B. 开始/结束</button><button class="choice" data-v="c">C. 输入/输出</button></div>
+<div class="quiz" data-answer="c" style="margin-top:12px"><p style="font-weight:900">2. 如果年份不能被4整除，还需要判断能被100整除吗？</p><button class="choice" data-v="a">A. 需要，必须全部判断</button><button class="choice" data-v="b">B. 不需要，因为已经确定是平年</button><button class="choice" data-v="c">C. 不需要，直接输出"平年"</button></div></div>
+<p style="text-align:center;margin-top:20px;font-weight:900;color:#064e3b;font-size:18px">➡️ 把算法应用到新场景——进入活动四综合应用！</p></article></div></section>
+
+<!-- ===== 环节8：活动四(iframe) ===== -->
+<section class="stage" data-title="活动四" data-kind="activity"><div class="activity-shell">
+<div class="activity-brief"><div><h2>🧩 活动四：小小算法工程师</h2><p>任务：在新场景（购票判断、成绩分类）中应用多条件分支结构，综合运用本课知识。</p></div>
+<div class="brief-card"><b>进入时想</b><br>年龄判断购票、成绩分级——这些场景也需要"多条件组合判断"。想想和闰年判断有什么相同点和不同点？</div>
+<div class="activity-actions"><button onclick="markActivityDone(7)">标记完成</button><button onclick="askIframe()">收集进度</button></div></div>
+<iframe data-src="活动四：第11课 活动4 - 小小算法工程师.html" title="活动四"></iframe></div></section>
+
+<!-- ===== 环节9：讲解四(4页) 综合应用 ===== -->
+<section class="stage" data-title="讲解四" data-kind="native" data-theme="purple"><div class="rich-layout">
+<article class="stage-page page-center"><span class="eyebrow">回收活动体验</span><h2>多条件判断——从闰年到生活的通用思维</h2>
+<div class="discovery-box"><span class="icon">💬</span><p>在算法工程师活动中，你发现购票判断、成绩分类等场景也都需要<strong>多条件分支结构</strong>——判断逻辑不同但结构一样：先判断条件A→再判断条件B→根据组合输出结果。这就是<strong>算法思维的迁移</strong>。</p></div>
+<div class="graph-row"><div class="graph-card gc-orange"><span class="gicon">📅</span><span class="gtitle">闰年定义</span><span class="gitems">366天<br>2月29日</span></div><div class="graph-card gc-blue"><span class="gicon">📐</span><span class="gtitle">判断规则</span><span class="gitems">能÷4且不能÷100<br>或能÷400</span></div><div class="graph-card gc-green"><span class="gicon">🔀</span><span class="gtitle">分支结构</span><span class="gitems">嵌套菱形框<br>多条件组合</span></div><div class="graph-card gc-purple"><span class="gicon">🧩</span><span class="gtitle">应用迁移</span><span class="gitems">购票·成绩<br>多场景通用</span></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">核心定义</span><h2>多分支结构的应用迁移</h2>
+<div class="def-v"><div class="def-v-head"><span class="icon">🧩</span><span class="term">算法思维迁移</span></div>
+<div class="def-v-meaning">学完闰年判断后，我们可以将<strong>多条件分支结构</strong>的思想应用到其他场景：任何需要<strong>"根据不同情况输出不同结果"</strong>的问题，都可以用多分支流程图来解决。算法结构是通用的，内容可以替换——这就是<strong>算法思维迁移</strong>。</div>
+<div class="def-v-examples"><div class="def-v-example"><div class="ex-num">1</div><h4>🎫 购票判断</h4><p>年龄≥14→全票<br>6≤年龄<14→半票<br>年龄<6→免票<br>多条件→不同结果</p></div><div class="def-v-example"><div class="ex-num">2</div><h4>📊 成绩分级</h4><p>分数≥90→优秀<br>75≤分数<90→良好<br>60≤分数<75→及格<br>分数<60→不及格</p></div><div class="def-v-example"><div class="ex-num">3</div><h4>🌡️ 穿衣建议</h4><p>温度≥30→穿短袖<br>20≤温度<30→薄外套<br>10≤温度<20→厚外套<br>温度<10→羽绒服</p></div></div>
+<div class="def-v-diagram"><div class="step-node sn-purple"><span class="s-icon">📅</span>闰年判断<span class="s-label">原场景</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-blue"><span class="s-icon">🧠</span>提取结构<span class="s-label">多条件分支</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-orange"><span class="s-icon">🔄</span>替换内容<span class="s-label">新场景应用</span></div><div class="step-arrow">→</div>
+<div class="step-node sn-green"><span class="s-icon">✅</span>举一反三<span class="s-label">通用思维</span></div></div></div></article>
+<article class="stage-page"><div class="explain-layout"><div class="explain-top"><span class="eyebrow">讲解深化</span><div class="conclusion">⭐ 核心结论：算法结构（分支、循环、顺序）是通用的"思维工具"——从闰年判断到购票分级，结构不变，内容替换。</div></div>
+<div class="explain-body"><div><div class="card" style="margin-bottom:12px"><h3>🔄 结构相同，内容不同</h3><p>闰年判断和多场景判断的共同结构：输入数值→判断条件1→判断条件2→...→输出结果。变化的只是"判断什么"和"输出什么"——框架是一样的。</p></div><div class="card" style="margin-bottom:12px"><h3>🎯 算法思维的核心</h3><p>学习算法的目标不是记住具体规则，而是掌握<strong>用流程图表达逻辑</strong>的能力。遇到新问题，能自发画流程图、拆解条件、搭建分支结构——这才是真本事。</p></div><div class="card"><h3>📋 通用问题分析四步</h3><p>①列出所有可能的结果 ②为每个结果列出条件 ③排出条件判断的顺序 ④画出流程图（菱形框+箭头+结果框）。四步解决任何多条件问题！</p></div></div>
+<div class="explain-media"><div class="img-placeholder" data-src="assets/img_stage9_apply.png" style="min-height:280px"><div class="icon">🧩</div><b>img_stage9_apply.png</b><code>多场景分支应用合集：购票/成绩/穿衣/闰年，紫色调</code></div></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">综合小测 + 过渡</span><h2>测一测你的分支结构素养</h2>
+<div class="card" style="margin-bottom:20px"><div class="quiz" data-answer="c"><p style="font-weight:900">1. 购票判断（<6免票、6-14半票、≥14全票）需要几个判断框？</p><button class="choice" data-v="a">A. 1个</button><button class="choice" data-v="b">B. 2个</button><button class="choice" data-v="c">C. 3个（先判断≥14，再判断≥6，最后免票）</button></div>
+<div class="quiz" data-answer="b" style="margin-top:12px"><p style="font-weight:900">2. 闰年判断和购票判断的共同点是什么？</p><button class="choice" data-v="a">A. 都是关于年份的判断</button><button class="choice" data-v="b">B. 都使用了多条件分支结构</button><button class="choice" data-v="c">C. 判断条件一样</button></div>
+<div class="quiz" data-answer="a" style="margin-top:12px"><p style="font-weight:900">3. 流程图中的"嵌套"是什么意思？</p><button class="choice" data-v="a">A. 一个判断框的"是"分支里包含另一个判断框</button><button class="choice" data-v="b">B. 两个判断框并列</button><button class="choice" data-v="c">C. 只有一个判断框</button></div></div>
+<p style="text-align:center;font-weight:900;color:#3b0764;font-size:18px">➡️ 完成全部4个活动！回顾总结闰年判断的完整知识体系。</p></article></div></section>
+
+<!-- ===== 环节10：总结拓展(3页) ===== -->
+<section class="stage" data-title="总结" data-kind="native"><div class="rich-layout">
+<article class="stage-page page-center"><span class="eyebrow">总结 1/3</span><h2>🌟 第11课核心总结：闰年平年我知道(1)</h2>
+<div class="two-col"><div style="display:flex;flex-direction:column;gap:12px">
+<div class="card accent-orange"><span class="hl-orange">📅 闰年定义</span>：包含366天的特殊年份，2月有29天——比平年多一天</div>
+<div class="card accent-blue"><span class="hl-blue">📐 判断规则</span>：(能÷4且不能÷100)或(能÷400)——"四年一闰百年不闰四百年又闰"</div>
+<div class="card accent-green"><span class="hl-green">🔀 分支结构</span>：两个嵌套的菱形判断框，多条件按顺序执行——流程图表达逻辑</div>
+<div class="card accent-purple"><span class="hl-purple">🧩 应用迁移</span>：购票判断、成绩分级、穿衣建议——多分支结构处处适用</div>
+<div class="card" style="border-left:5px solid #FF8C42"><span style="color:#FF8C42;font-weight:900">✅ 核心能力</span>：理解闰年的定义和意义、掌握三条判断规则、会画多分支流程图、能将分支结构迁移到新场景</div></div>
+<div class="img-placeholder" data-src="assets/img_stage10_summary.png" style="min-height:350px"><div class="icon">📅</div><b>img_stage10_summary.png</b><code>闰年判断综合概念图：定义→规则→流程图→应用，橙色渐变</code></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">总结 2/3</span><h2>📊 第11课知识脉络图</h2>
+<div class="k-map"><div class="k-root">第11课 闰年平年我知道(1) —— 多条件组合判断</div>
+<div class="k-branches"><div class="k-branch" style="border-color:#FF8C42"><span style="font-size:36px">📅</span><b style="color:#FF8C42">闰年定义</b><p style="font-size:13px">366天<br>2月29日</p><span style="font-size:12px;color:#64748b">活动一</span></div>
+<div class="k-branch" style="border-color:#2B5B84"><span style="font-size:36px">📐</span><b style="color:#2B5B84">判断规则</b><p style="font-size:13px">四年一闰<br>百年不闰</p><span style="font-size:12px;color:#64748b">活动二</span></div>
+<div class="k-branch" style="border-color:#2E8B57"><span style="font-size:36px">🔀</span><b style="color:#2E8B57">分支结构</b><p style="font-size:13px">嵌套菱形框<br>多条件组合</p><span style="font-size:12px;color:#64748b">活动三</span></div>
+<div class="k-branch" style="border-color:#6A0DAD"><span style="font-size:36px">🧩</span><b style="color:#6A0DAD">应用迁移</b><p style="font-size:13px">购票·成绩<br>通用思维</p><span style="font-size:12px;color:#64748b">活动四</span></div></div></div></article>
+<article class="stage-page page-center"><span class="eyebrow">总结 3/3</span><h2>📝 课后作业</h2>
+<div class="hw-list">
+<div class="hw-item"><div class="hw-level l1">基础题<br>⭐</div><div class="hw-content"><p>判断以下年份是否为闰年，写出判断依据：<strong>2016年、1900年、2000年、2025年</strong>。每个年份用"能÷4？能÷100？能÷400？→结论"的格式回答。</p></div></div>
+<div class="hw-item"><div class="hw-level l2">提升题<br>⭐⭐</div><div class="hw-content"><p>画出闰年判断的完整<strong>流程图</strong>：包含开始框→输入年份→判断"被4整除"（菱形框）→判断"被100整除"（菱形框）→判断"被400整除"（菱形框）→输出"闰年"或"平年"→结束框。标注所有箭头的方向。</p></div></div>
+<div class="hw-item"><div class="hw-level l3">挑战题<br>⭐⭐⭐</div><div class="hw-content"><p>设计一个<strong>"景区门票分类"</strong>的流程图：老人（≥60岁）免票，成人（18-59岁）全票，学生（6-17岁）半票，儿童（<6岁）免票。画出完整的多分支流程图，并写出至少<strong>3组测试用例</strong>验证你的设计。至少写80字。</p></div></div>
+</div>
+<div style="text-align:center;margin-top:20px"><button class="tool-btn" style="background:#FF8C42;color:white;padding:14px 36px;font-size:18px" onclick="completeAll()">🎉 完成本课通关</button></div></article></div></section>
+
+</main>
+<button class="side-nav right" onclick="sideMove(1)">›</button>
+<div class="pager" id="pager"></div>
+<div class="music-spectrum"><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div></div>
+<div class="toast" id="toast"></div>
+<canvas class="confetti" id="confetti"></canvas>
+</div>
+<script>
+const stageMeta=[['🎬','导入'],['🕵️','活动一'],['📖','讲解一'],['📐','活动二'],['📖','讲解二'],['🔀','活动三'],['📖','讲解三'],['🧩','活动四'],['📖','讲解四'],['📚','总结']];
+let stageIndex=0,pageIndex=0,mode='slide';const done=new Set();
+function buildProgress(){const pg=document.getElementById('progress');pg.innerHTML=stageMeta.map((m,i)=>`<button class="node ${i===stageIndex?'active':''} ${done.has(i)?'done':''}" onclick="goStage(${i})"><b>${m[0]}</b><span>${m[1]}</span></button>`).join('')}
+function stages(){return Array.from(document.querySelectorAll('.stage'))}
+function currentStage(){return stages()[stageIndex]}
+function pages(){return Array.from(currentStage().querySelectorAll('.stage-page'))}
+function render(){stages().forEach((s,i)=>{const show=i===stageIndex;s.classList.toggle('active',show);s.hidden=!show;s.style.display=show?'block':'none'});if(currentStage().dataset.kind==='activity')loadIframe();updatePages();updatePager();buildProgress();bindQuiz();checkImages()}
+function goStage(i){done.add(stageIndex);stageIndex=Math.max(0,Math.min(stages().length-1,i));pageIndex=0;render();toast('进入：'+currentStage().dataset.title)}
+function moveStage(d){goStage(stageIndex+d)}
+function sideMove(d){if(mode==='scroll'){document.getElementById('viewport').scrollBy({top:d*440,behavior:'smooth'});return}const p=pages();if(p.length){const n=pageIndex+d;if(n>=0&&n<p.length){setPage(n);return}}moveStage(d)}
+function setPage(i){const p=pages();pageIndex=Math.max(0,Math.min(p.length-1,i));updatePages();updatePager()}
+function updatePages(){const p=pages();p.forEach((pg,i)=>{pg.classList.toggle('active',mode==='scroll'||i===pageIndex);pg.hidden=!(mode==='scroll'||i===pageIndex);pg.style.display=(mode==='scroll'||i===pageIndex)?'block':'none'})}
+function updatePager(){const pg=document.getElementById('pager'),p=pages();if(mode==='scroll'||p.length<=1){pg.style.display='none';return}pg.style.display='flex';pg.innerHTML=`<button class="page-btn" onclick="sideMove(-1)">‹</button><span>${pageIndex+1}/${p.length}</span><div class="dots">${p.map((_,i)=>`<button class="dot ${i<pageIndex?'seen':''} ${i===pageIndex?'current':''}" onclick="setPage(${i})"></button>`).join('')}</div><button class="page-btn" onclick="sideMove(1)">›</button>`}
+function toggleMode(){mode=mode==='slide'?'scroll':'slide';document.getElementById('app').classList.toggle('scroll-mode',mode==='scroll');document.getElementById('modeBtn').textContent=mode==='slide'?'📖 幻灯片':'📜 长滚动';updatePages();updatePager();toast(mode==='slide'?'已切换到幻灯片模式':'已切换到长滚动模式')}
+function loadIframe(){const iframe=currentStage().querySelector('iframe');if(iframe&&!iframe.src)iframe.src=iframe.dataset.src}
+function markActivityDone(i){done.add(i);buildProgress();toast('活动已完成')}
+function askIframe(){const iframe=currentStage().querySelector('iframe');if(iframe&&iframe.contentWindow){try{iframe.contentWindow.postMessage({action:'GET_PROGRESS'},'*');toast('已发送进度收集请求')}catch(e){toast('进度收集失败')}}}
+function bindQuiz(){document.querySelectorAll('.quiz').forEach(q=>{q.querySelectorAll('.choice').forEach(b=>{if(b.dataset.bound)return;b.dataset.bound='1';b.addEventListener('click',()=>{const ok=b.dataset.v===q.dataset.answer;b.classList.add(ok?'correct':'wrong');toast(ok?'判断正确！':'再想想')})})})}
+function revealIntroKeyword(btn){const card=btn.closest('.intro-card');card.classList.toggle('revealed');setTimeout(()=>card.classList.remove('revealed'),2200)}
+function openEnvelope(){const env=document.getElementById('envelope');if(env)env.classList.toggle('open')}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(window.__tt);window.__tt=setTimeout(()=>t.style.display='none',1900)}
+function completeAll(){done.add(stageIndex);buildProgress();toast('🎉 恭喜通关！');const c=document.getElementById('confetti'),ctx=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;const cols=['#FF8C42','#2B5B84','#2E8B57','#6A0DAD'];const ps=Array.from({length:170},()=>({x:Math.random()*c.width,y:-40-Math.random()*220,vx:-3+Math.random()*6,vy:2+Math.random()*6,s:6+Math.random()*8,r:Math.random()*6.28,color:cols[Math.floor(Math.random()*cols.length)]}));let frame=0;function dr(){ctx.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.04;p.r+=.08;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.color;ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s);ctx.restore()});if(frame++<220)requestAnimationFrame(dr);else ctx.clearRect(0,0,c.width,c.height)}dr()}
+function checkImages(){
+  document.querySelectorAll('.img-placeholder').forEach(box=>{
+    if(box.dataset.checked)return;
+    box.dataset.checked='1';
+    const src=box.dataset.src;
+    if(!src)return;
+    const img=new Image();
+    img.onload=()=>{
+      box.style.aspectRatio=img.naturalWidth/img.naturalHeight;
+      box.style.minHeight='0';
+      box.style.padding='0';
+      box.innerHTML='<img src="'+src+'" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:18px;display:block">';
+    };
+    img.onerror=()=>{console.log('图片未找到',src)};
+    img.src=src;
+  });
+}
+window.addEventListener('message',e=>{if(typeof e.data==='object'&&e.data.action==='ACTIVITY_COMPLETE'){done.add(stageIndex);buildProgress();toast('活动进度已更新')}})
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')sideMove(1);if(e.key==='ArrowLeft')sideMove(-1)})
+render();
+</script>
+</body></html>

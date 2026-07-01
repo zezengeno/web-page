@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动1：我的智能生活圈</title>
+<style>
+:root {
+--primary: #4A90E2;
+--primary-light: #E1EFFF;
+--bg-color: #F0F9FF;
+--text-main: #333333;
+--text-secondary: #666666;
+}
+body {
+background: linear-gradient(135deg, var(--bg-color), #E0F2FE);
+min-height: 100vh;
+font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+margin: 0; padding: 20px; line-height: 1.6;
+color: var(--text-main);
+user-select: none;
+}
+.container { max-width: 1200px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { color: var(--primary); margin: 0; font-size: 28px; }
+.header p { color: var(--text-secondary); margin: 8px 0 0; }
+.tabs { display: flex; justify-content: center; gap: 12px; margin-bottom: 24px; }
+.tab {
+padding: 12px 24px; border-radius: 20px; font-weight: 600; cursor: pointer;
+background: white; border: 2px solid #E2E8F0; color: #94A3B8;
+transition: all 0.3s;
+}
+.tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+.tab.completed { border-color: #10B981; color: #10B981; }
+.tab.completed.active { background: #10B981; color: white; }
+.hint-box {
+background: #FFFBEB; border-left: 4px solid #F59E0B; padding: 16px 20px;
+border-radius: 12px; margin-bottom: 24px; font-weight: bold;
+display: flex; align-items: center; gap: 12px;
+box-shadow: 0 4px 12px rgba(245, 158, 11, 0.1);
+}
+.hint-box span { font-size: 20px; }
+.card {
+background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px);
+border-radius: 24px; padding: 40px; box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+border: 1px solid rgba(0,0,0,0.04); margin-bottom: 24px;
+}
+.btn-primary {
+display: inline-block; padding: 14px 32px; border-radius: 14px; font-weight: 600; font-size: 16px;
+border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), #2563EB);
+color: white; transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(74, 144, 226, 0.35); }
+.btn-primary:disabled { background: #CBD5E1; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-primary.pulse { animation: pulse 2s infinite; }
+.toast {
+position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+padding: 14px 28px; border-radius: 14px; color: white;
+font-weight: 600; font-size: 16px; z-index: 999; display: none;
+background: rgba(0,0,0,0.8);
+}
+.hidden { display: none !important; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.tech-box { border: 2px dashed #CBD5E1; border-radius: 16px; padding: 20px; text-align: center; background: #F8FAFC; transition: 0.3s; }
+.tech-box.active { border-color: var(--primary); background: var(--primary-light); }
+.tech-box h3 { margin: 0 0 16px 0; font-size: 18px; color: var(--text-main); }
+.slot { min-height: 48px; border: 2px dashed #E2E8F0; border-radius: 12px; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #94A3B8; background: white; transition: 0.3s; cursor: pointer; }
+.slot.filled { border-style: solid; border-color: var(--primary); color: var(--primary); font-weight: bold; background: var(--primary-light); }
+.items-pool { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 24px; padding: 20px; background: white; border-radius: 16px; box-shadow: inset 0 2px 8px rgba(0,0,0,0.05); }
+.draggable-item { padding: 10px 20px; border-radius: 12px; background: white; border: 2px solid var(--primary); color: var(--primary); font-weight: bold; cursor: pointer; transition: 0.2s; box-shadow: 0 2px 6px rgba(74, 144, 226, 0.2); }
+.draggable-item:hover { background: var(--primary); color: white; transform: scale(1.05); }
+.draggable-item.selected { background: var(--primary); color: white; transform: scale(1.1); box-shadow: 0 4px 12px rgba(74, 144, 226, 0.4); }
+.quiz-option-group { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 16px 0; }
+.quiz-opt { padding: 12px 24px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: 600; font-size: 16px; }
+.quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: #10B981 !important; color: white !important; border-color: #10B981 !important; }
+.quiz-opt.wrong { background: #EF4444 !important; color: white !important; border-color: #EF4444 !important; animation: shake 0.5s; }
+.comparison-table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+.comparison-table th, .comparison-table td { border: 1px solid #E2E8F0; padding: 12px; text-align: left; }
+.comparison-table th { background: #F8FAFC; font-weight: bold; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(74,144,226,0.4); } 50% { box-shadow: 0 0 0 15px rgba(74,144,226,0); } }
+.phase-content { animation: fadeIn 0.5s ease; }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="container">
+<div class="header">
+<h1>我的智能生活圈</h1>
+<p>探索无处不在的算法应用</p>
+</div>
+<div class="tabs">
+<div class="tab active" id="tab1">1. 动手探索</div>
+<div class="tab" id="tab2">2. 发现规律</div>
+<div class="tab" id="tab3">3. 归纳验证</div>
+<div class="tab" id="tab4">4. 迁移应用</div>
+</div>
+<div class="hint-box" id="hintBox">
+<span>💡</span><div id="hintText"></div>
+</div>
+<div id="phase1" class="phase-content card">
+<h2 id="roundTitle" style="text-align:center; color:var(--primary);"></h2>
+<div class="grid-3" id="techBoxes">
+<div class="tech-box" data-id="1">
+<h3>人脸识别锁</h3>
+<div class="slot" data-type="alg">点我放置算法</div>
+<div class="slot hidden" data-type="scene">点我放置场景</div>
+<div class="slot hidden" data-type="power">点我放置超能力</div>
+</div>
+<div class="tech-box" data-id="2">
+<h3>导航软件</h3>
+<div class="slot" data-type="alg">点我放置算法</div>
+<div class="slot hidden" data-type="scene">点我放置场景</div>
+<div class="slot hidden" data-type="power">点我放置超能力</div>
+</div>
+<div class="tech-box" data-id="3">
+<h3>购物 App</h3>
+<div class="slot" data-type="alg">点我放置算法</div>
+<div class="slot hidden" data-type="scene">点我放置场景</div>
+<div class="slot hidden" data-type="power">点我放置超能力</div>
+</div>
+</div>
+<div class="items-pool" id="itemsPool"></div>
+<div style="text-align:center; margin-top:24px;">
+<button id="nextRoundBtn" class="btn-primary hidden" onclick="nextRound()">进入下一轮</button>
+<button id="nextPhase1Btn" class="btn-primary hidden" onclick="nextPhase()">进入发现规律</button>
+</div>
+</div>
+<div id="phase2" class="phase-content card hidden">
+<table class="comparison-table">
+<tr><th>生活场景</th><th>背后的算法</th><th>算法的主要作用</th></tr>
+<tr><td>刷脸进小区</td><td>识别算法</td><td>安全</td></tr>
+<tr><td>导航躲避拥堵</td><td>路径规划算法</td><td>快速</td></tr>
+<tr><td>App推荐玩具</td><td>推荐算法</td><td>个性化</td></tr>
+</table>
+<div style="margin: 20px 0; padding: 20px; background: #F8FAFC; border-radius: 12px;">
+<p>我们在生活中使用的各种智能设备和服务，背后都有 <span id="p2_q1" style="display:inline-block; border-bottom: 2px solid var(--primary); width: 80px; text-align:center;">______</span> 在起作用。</p>
+<div class="quiz-option-group" id="p2_opts">
+<div class="quiz-opt" onclick="checkP2('硬件', this)">A. 硬件</div>
+<div class="quiz-opt" onclick="checkP2('算法', this)">B. 算法</div>
+</div>
+</div>
+<div id="teacherNote" class="hidden" style="background: var(--primary-light); padding: 16px; border-radius: 12px; border-left: 4px solid var(--primary); margin-bottom: 20px;">
+<strong>👩‍🏫 老师点睛：</strong>算法不是遥不可及的代码，它就藏在我们手机的App里、小区的门禁里、地图的导航里，默默地为我们提供便捷、安全和个性化的服务。
+</div>
+<div style="text-align:center;">
+<button id="nextPhase2Btn" class="btn-primary hidden" onclick="nextPhase()">进入归纳验证</button>
+</div>
+</div>
+<div id="phase3" class="phase-content card hidden">
+<h3 style="text-align:center;">排除入侵者</h3>
+<p style="text-align:center; color: var(--text-secondary);">下面四个选项中，有一个与其他三个不是同一类算法，请把它找出来。</p>
+<div class="quiz-option-group" style="flex-direction: column; max-width: 400px; margin: 0 auto;">
+<div class="quiz-opt" onclick="checkP3(this, false)">A. 人脸识别</div>
+<div class="quiz-opt" onclick="checkP3(this, false)">B. 指纹解锁</div>
+<div class="quiz-opt" onclick="checkP3(this, true)">C. 商品推荐</div>
+<div class="quiz-opt" onclick="checkP3(this, false)">D. 车牌识别</div>
+</div>
+<div style="text-align:center; margin-top:24px;">
+<button id="nextPhase3Btn" class="btn-primary hidden" onclick="nextPhase()">进入迁移应用</button>
+</div>
+</div>
+<div id="phase4" class="phase-content card hidden">
+<h3 style="text-align:center;">智能音箱“小爱”的一天</h3>
+<div style="background: #F8FAFC; padding: 16px; border-radius: 12px; margin-bottom: 20px;">
+小爱同学可以：<br>1) 通过声纹识别叫出你的名字<br>2) 根据你的听歌历史推荐新歌<br>3) 规划从家到公司的公交路线。
+</div>
+<div class="q-block" style="margin-bottom: 20px;">
+<p>1. 小爱同学通过声音认出你是谁，主要使用了什么算法？</p>
+<div class="quiz-option-group">
+<div class="quiz-opt" onclick="checkP4(1, this, false)">A. 推荐算法</div>
+<div class="quiz-opt" onclick="checkP4(1, this, true)">B. 识别算法</div>
+<div class="quiz-opt" onclick="checkP4(1, this, false)">C. 翻译算法</div>
+</div>
+</div>
+<div class="q-block" style="margin-bottom: 20px;">
+<p>2. 小爱同学为你推荐新歌，体现了算法的什么作用？</p>
+<div class="quiz-option-group">
+<div class="quiz-opt" onclick="checkP4(2, this, false)">A. 增强安全</div>
+<div class="quiz-opt" onclick="checkP4(2, this, false)">B. 辅助决策</div>
+<div class="quiz-opt" onclick="checkP4(2, this, true)">C. 个性化服务</div>
+</div>
+</div>
+<div class="q-block" style="margin-bottom: 20px;">
+<p>3. 小爱帮你规划公交路线，如果路上发生了车祸，它会怎么做？</p>
+<div class="quiz-option-group">
+<div class="quiz-opt" onclick="checkP4(3, this, false)">A. 没办法只能按原路线</div>
+<div class="quiz-opt" onclick="checkP4(3, this, true)">B. 实时重新规划路线</div>
+<div class="quiz-opt" onclick="checkP4(3, this, false)">C. 让你下车步行</div>
+</div>
+</div>
+<div style="text-align:center; margin-top:24px;">
+<button id="finishBtn" class="btn-primary hidden" onclick="finishActivity()">完成活动</button>
+</div>
+</div>
+</div>
+<script>
+let ast = Date.now(), il = [];
+let cp = 1, cr = 1, errCount = 0;
+let foundRounds = new Set();
+let selectedItem = null;
+let p4Score = 0;
+const roundsData = [
+{ title: "第1轮：初识算法零件", hint: "先点击下方的【算法标签】，再点击对应的【科技盒子卡槽】进行匹配。", type: "alg", items: [{id:"alg1", t:"识别算法", m:1}, {id:"alg2", t:"路径规划算法", m:2}, {id:"alg3", t:"推荐算法", m:3}] },
+{ title: "第2轮：匹配生活场景", hint: "先点击下方的【场景卡片】，再点击对应的【科技盒子卡槽】。", type: "scene", items: [{id:"sc1", t:"刷脸进小区", m:1}, {id:"sc2", t:"用地图查去学校的路", m:2}, {id:"sc3", t:"App首页推荐喜欢的玩具", m:3}] },
+{ title: "第3轮：发现算法超能力", hint: "为每个盒子选择最主要的【超能力】。", type: "power", items: [{id:"pw1", t:"安全", m:1}, {id:"pw2", t:"快速", m:2}, {id:"pw3", t:"个性化", m:3}] }
+];
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now() - ast) / 1000), action: a, target: t, value: v }); }
+function showToast(msg, isErr = false) {
+let t = document.getElementById('toast');
+t.textContent = msg;
+t.style.display = 'block';
+t.style.background = isErr ? 'rgba(239, 68, 68, 0.9)' : 'rgba(16, 185, 129, 0.9)';
+setTimeout(() => t.style.display = 'none', 2000);
+}
+function setHint(text) { document.getElementById('hintText').innerHTML = text; }
+function initPhase1() {
+let d = roundsData[cr-1];
+document.getElementById('roundTitle').textContent = d.title;
+setHint(d.hint);
+document.querySelectorAll('.slot').forEach(s => {
+if(s.dataset.type === d.type) { s.classList.remove('hidden'); s.classList.remove('filled'); s.textContent = "点我放置"; s.dataset.matched = ""; }
+});
+let pool = document.getElementById('itemsPool');
+pool.innerHTML = '';
+d.items.sort(() => Math.random() - 0.5).forEach(item => {
+let div = document.createElement('div');
+div.className = 'draggable-item';
+div.textContent = item.t;
+div.dataset.m = item.m;
+div.onclick = () => selectItem(div);
+pool.appendChild(div);
+});
+document.getElementById('nextRoundBtn').classList.add('hidden');
+document.getElementById('nextRoundBtn').classList.remove('pulse');
+document.getElementById('nextPhase1Btn').classList.add('hidden');
+}
+function selectItem(el) {
+document.querySelectorAll('.draggable-item').forEach(i => i.classList.remove('selected'));
+el.classList.add('selected');
+selectedItem = el;
+li('select_item', el.textContent, '');
+}
+document.querySelectorAll('.slot').forEach(s => {
+s.onclick = function() {
+if (!selectedItem || this.dataset.type !== roundsData[cr-1].type || this.classList.contains('filled')) return;
+let boxId = this.parentElement.dataset.id;
+if (selectedItem.dataset.m === boxId) {
+this.textContent = selectedItem.textContent;
+this.classList.add('filled');
+this.dataset.matched = "true";
+selectedItem.style.display = 'none';
+selectedItem = null;
+showToast("✔️ 配对成功");
+li('match_success', this.textContent, boxId);
+checkRoundComplete();
+errCount = 0;
+} else {
+showToast("❌ 不匹配哦，再想想", true);
+li('match_fail', selectedItem.textContent, boxId);
+errCount++;
+if(errCount >= 3) { setHint("💡 提示：人脸锁对应识别和安全，导航对应路径和快速，App对应推荐和个性化。"); }
+}
+}
+});
+function checkRoundComplete() {
+let slots = document.querySelectorAll(`.slot[data-type="${roundsData[cr-1].type}"]`);
+let allMatched = Array.from(slots).every(s => s.dataset.matched === "true");
+if (allMatched) {
+foundRounds.add(cr);
+if (cr < 3) {
+let btn = document.getElementById('nextRoundBtn');
+btn.classList.remove('hidden'); btn.classList.add('pulse');
+} else {
+let btn = document.getElementById('nextPhase1Btn');
+btn.classList.remove('hidden'); btn.classList.add('pulse');
+}
+}
+}
+function nextRound() { cr++; initPhase1(); }
+function nextPhase() {
+if (cp < 4) {
+document.getElementById('tab' + cp).classList.add('completed');
+document.getElementById('tab' + cp).classList.remove('active');
+document.getElementById(`phase${cp}`).classList.add('hidden');
+cp++;
+document.getElementById('tab' + cp).classList.add('active');
+document.getElementById(`phase${cp}`).classList.remove('hidden');
+li('change_phase', cp, '');
+updatePhaseHint();
+}
+}
+function updatePhaseHint() {
+if (cp === 2) setHint("请阅读对比表，并选出正确的选项填空。");
+if (cp === 3) setHint("找出四个选项中，工作原理不同于其他三个的那一个。");
+if (cp === 4) setHint("阅读小爱的故事，回答三个选择题。");
+}
+function checkP2(ans, el) {
+li('p2_answer', ans, '');
+if(ans === '算法') {
+el.classList.add('correct');
+document.getElementById('p2_q1').textContent = ans;
+document.getElementById('teacherNote').classList.remove('hidden');
+document.getElementById('nextPhase2Btn').classList.remove('hidden');
+document.getElementById('nextPhase2Btn').classList.add('pulse');
+showToast("✔️ 答对了！");
+} else {
+el.classList.add('wrong');
+showToast("❌ 再想想", true);
+setTimeout(()=>el.classList.remove('wrong'), 500);
+}
+}
+function checkP3(el, isCorrect) {
+li('p3_answer', el.textContent, isCorrect);
+if(isCorrect) {
+el.classList.add('correct');
+showToast("✔️ 找对了！商品推荐属于推荐算法。");
+document.getElementById('nextPhase3Btn').classList.remove('hidden');
+document.getElementById('nextPhase3Btn').classList.add('pulse');
+} else {
+el.classList.add('wrong');
+showToast("❌ 找错了，这个属于识别算法哦", true);
+setTimeout(()=>el.classList.remove('wrong'), 800);
+}
+}
+function checkP4(q, el, isCorrect) {
+let group = el.parentElement;
+Array.from(group.children).forEach(c => c.classList.remove('correct', 'wrong', 'selected'));
+li('p4_answer_q'+q, el.textContent, isCorrect);
+if(isCorrect) {
+el.classList.add('correct'); showToast("✔️ 答对啦！");
+if(!group.dataset.passed) { group.dataset.passed = "true"; p4Score++; }
+} else {
+el.classList.add('wrong'); showToast("❌ 再仔细想想", true);
+}
+if(p4Score === 3) {
+document.getElementById('finishBtn').classList.remove('hidden');
+document.getElementById('finishBtn').classList.add('pulse');
+}
+}
+function finishActivity() {
+showToast("🎉 恭喜完成全部探索！");
+document.getElementById('tab4').classList.add('completed');
+cp = 5;
+li('finish_activity', '', '');
+}
+function collectPageData() {
+let isDone = cp >= 5;
+return {
+timeSpentSeconds: Math.floor((Date.now() - ast) / 1000),
+simulationData: {
+activityType: 'quiz_challenge', status: isDone ? 'completed' : 'in_progress', interactions: il,
+finalState: { currentPhase: cp, currentRound: cr, foundRounds: Array.from(foundRounds) },
+tasks: [ { taskName: '完成匹配探索', isPassed: cp > 1 }, { taskName: '发现算法规律', isPassed: cp > 2 }, { taskName: '完成归纳验证', isPassed: cp > 3 }, { taskName: '通过迁移应用', isPassed: isDone } ],
+highlights: [ { label: '当前阶段', value: Math.min(cp, 4) + '/4', type: 'info' } ]
+},
+competencies: [{ name: '计算思维', tags: ['算法感知', '模式识别'] }]
+};
+}
+function rsd(d) {
+if (!d) return; let s = d.simulationData?.finalState || d;
+if (s.currentPhase && s.currentPhase > 1) {
+for(let i=1; i<s.currentPhase; i++) {
+if(i<4) { document.getElementById('tab'+i).classList.add('completed'); document.getElementById('tab'+i).classList.remove('active'); document.getElementById('phase'+i).classList.add('hidden'); }
+}
+cp = Math.min(s.currentPhase, 4);
+document.getElementById('tab'+cp).classList.add('active'); document.getElementById('phase'+cp).classList.remove('hidden');
+updatePhaseHint();
+}
+}
+window.addEventListener('message', function(e) {
+if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({ type: 'SUBMIT_ACTIVITY_DATA', data: collectPageData(), html: document.documentElement.outerHTML }, '*');
+if(e.data?.type === 'RESTORE_DATA') rsd(e.data.data);
+});
+initPhase1();
+</script>
+</body>
+</html>

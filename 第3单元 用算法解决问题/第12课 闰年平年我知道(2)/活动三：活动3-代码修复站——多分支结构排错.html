@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动3：代码修复站——多分支结构排错</title>
+<style>
+:root {
+  --primary: #DC2626;
+  --primary-light: #FEE2E2;
+  --primary-dark: #991B1B;
+  --text-main: #1F2937;
+  --text-sub: #6B7280;
+  --bg-color: #F3F4F6;
+  --white: #FFFFFF;
+  --success: #10B981;
+  --danger: #EF4444;
+}
+* { box-sizing: border-box; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+body { background: linear-gradient(135deg, #FEF2F2, #FEE2E2); min-height: 100vh; margin: 0; padding: 20px; line-height: 1.6; color: var(--text-main); }
+.container { max-width: 1200px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { font-size: 32px; margin: 0 0 10px 0; background: linear-gradient(90deg, #DC2626, #EF4444); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.hint-box { background: rgba(255,255,255,0.9); border-left: 6px solid var(--primary); padding: 16px 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 24px; display: flex; align-items: center; gap: 12px; font-weight: bold; font-size: 18px; }
+.tabs { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+.tab-btn { flex: 1; min-width: 150px; padding: 14px 0; border: none; background: var(--white); border-radius: 16px; font-size: 16px; font-weight: bold; color: var(--text-sub); cursor: pointer; transition: all 0.3s; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+.tab-btn.active { background: var(--primary); color: var(--white); box-shadow: 0 8px 20px rgba(220,38,38,0.3); }
+.tab-btn.locked { background: #E5E7EB; color: #9CA3AF; cursor: not-allowed; }
+.tab-btn.completed::after { content: ' ✓'; color: var(--success); }
+.phase-content { display: none; animation: fadeIn 0.5s ease; }
+.phase-content.active { display: block; }
+.card { background: rgba(255,255,255,0.95); border-radius: 24px; padding: 32px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); margin-bottom: 24px; }
+.interactive-zone { background: #F8FAFC; border: 2px dashed #CBD5E1; border-radius: 16px; padding: 24px; text-align: center; margin-bottom: 20px; }
+.btn-primary { padding: 14px 32px; border-radius: 14px; font-weight: bold; font-size: 16px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; transition: 0.3s; display: block; margin: 24px auto 0; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(220,38,38,0.3); }
+.btn-pulse { animation: pulse 2s infinite; }
+.quiz-option-group { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.quiz-opt { padding: 12px 20px; border: 2px solid #E2E8F0; border-radius: 12px; background: white; cursor: pointer; transition: 0.3s; font-weight: bold; display: flex; align-items: center; gap: 10px; }
+.quiz-opt:hover { border-color: var(--primary); background: var(--primary-light); }
+.quiz-opt.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.quiz-opt.correct { background: var(--success) !important; color: white !important; border-color: var(--success) !important; }
+.quiz-opt.wrong { background: var(--danger) !important; color: white !important; border-color: var(--danger) !important; animation: shake 0.5s; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; background: rgba(0,0,0,0.8); color: white; font-weight: bold; z-index: 999; display: none; }
+
+.demo-code { font-family: monospace; background: #282C34; color: #ABB2BF; padding: 16px; border-radius: 8px; text-align: left; margin: 10px 0; font-size: 18px; line-height: 1.5; }
+.error-msg { color: var(--danger); font-family: monospace; text-align: left; background: #fee2e2; padding: 10px; border-radius: 8px; display: none; }
+
+.stamp-box { border: 2px solid #E2E8F0; border-radius: 12px; padding: 16px; margin-bottom: 16px; background: white; position: relative; }
+.stamp-btns { display: flex; gap: 10px; margin-top: 10px; justify-content: flex-end; }
+.stamp-btn { padding: 8px 16px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 16px; }
+.stamp-btn.btn-ok { background: #D1FAE5; color: #065F46; }
+.stamp-btn.btn-no { background: #FEE2E2; color: #991B1B; }
+.stamp-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-15deg); font-size: 60px; font-weight: bold; opacity: 0; pointer-events: none; }
+.stamp-overlay.show { opacity: 0.8; animation: stampAnim 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.fixed-code { color: var(--success); display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ccc; }
+
+.hidden { display: none !important; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.4); } 50% { box-shadow: 0 0 0 15px rgba(220,38,38,0); } }
+@keyframes stampAnim { 0% { transform: translate(-50%, -50%) rotate(-15deg) scale(3); opacity: 0; } 100% { transform: translate(-50%, -50%) rotate(-15deg) scale(1); opacity: 0.8; } }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="container">
+  <div class="header">
+    <h1>第12课 闰年平年我知道（2）</h1>
+    <p>活动3：🔧 代码修复站——多分支结构排错</p>
+  </div>
+  
+  <div class="hint-box" id="globalHint">💡 工程师你好！很多同学的程序运行报错了，请你帮忙诊断并修复。</div>
+
+  <nav class="tabs" id="mainTabs">
+    <button class="tab-btn active" data-target="phase1">1. 观察报错</button>
+    <button class="tab-btn locked" data-target="phase2">2. 发现规律</button>
+    <button class="tab-btn locked" data-target="phase3">3. 工程师盖章</button>
+    <button class="tab-btn locked" data-target="phase4">4. 迁移应用</button>
+  </nav>
+
+  <main>
+    <div id="phase1" class="phase-content active">
+      <div class="card">
+        <h3>🚨 现场模拟：报错是怎么产生的？</h3>
+        <p>点击“运行代码”，观察缺少标点符号会发生什么。</p>
+        <div class="interactive-zone">
+          <div class="demo-code">
+            if year % 4 == 0<br>
+            &nbsp;&nbsp;&nbsp;&nbsp;print("能被4整除")
+          </div>
+          <button class="btn-primary" style="margin: 10px auto;" onclick="runErrDemo()">▶ 运行代码</button>
+          <div class="error-msg" id="errSim">SyntaxError: expected ':'</div>
+        </div>
+        <button class="btn-primary hidden" id="finishP1" onclick="unlockPhase(2)">我明白了，进入总结</button>
+      </div>
+    </div>
+
+    <div id="phase2" class="phase-content">
+      <div class="card">
+        <h3>🔬 发现规律：Python三大铁律</h3>
+        <div class="interactive-zone" style="text-align: left;">
+          <p><strong>【填空1】</strong> if、elif、else语句后面的 ______ 是不可省略的。</p>
+          <div class="quiz-option-group" data-q="p2q1">
+            <button class="quiz-opt" data-v="B" data-ans="true">A. 冒号 ( : )</button>
+            <button class="quiz-opt" data-v="A">B. 分号 ( ; )</button>
+          </div>
+          <p><strong>【填空2】</strong> Python使用 ______ 来表示代码块。</p>
+          <div class="quiz-option-group" data-q="p2q2">
+            <button class="quiz-opt" data-v="A">A. 大括号 {}</button>
+            <button class="quiz-opt" data-v="B" data-ans="true">B. 缩进 (通常4个空格)</button>
+          </div>
+          <p><strong>【填空3】</strong> 比较两个值是否相等，应该用 ______。</p>
+          <div class="quiz-option-group" data-q="p2q3">
+            <button class="quiz-opt" data-v="A">A. =</button>
+            <button class="quiz-opt" data-v="B" data-ans="true">B. ==</button>
+          </div>
+        </div>
+        <button class="btn-primary hidden" id="finishP2" onclick="unlockPhase(3)">进入维修挑战</button>
+      </div>
+    </div>
+
+    <div id="phase3" class="phase-content">
+      <div class="card">
+        <h3>✅ 工程师盖章：判定与修复</h3>
+        <p>请判断下面代码是否有错。如果正确盖 ✅，错误盖 ❌ 并查看修复方案。</p>
+        
+        <div class="interactive-zone" id="stampArea">
+          <!-- 动态生成 -->
+        </div>
+        
+        <button class="btn-primary hidden" id="finishP3" onclick="unlockPhase(4)">全部修复完成，进入应用</button>
+      </div>
+    </div>
+
+    <div id="phase4" class="phase-content">
+      <div class="card">
+        <h3>🚀 迁移应用：游戏角色评级</h3>
+        <div class="interactive-zone" style="text-align: left;">
+          <p><strong>1. 分数≥90战神，≥70勇士，否则新兵。下面哪段代码逻辑正确？</strong></p>
+          <div class="quiz-option-group" data-q="p4q1">
+            <button class="quiz-opt" data-v="A" data-ans="true" style="white-space: pre;">B. if score >= 90: print("战神")<br>   elif score >= 70: print("勇士")<br>   else: print("新兵")</button>
+            <button class="quiz-opt" data-v="B" style="white-space: pre;">C. if score >= 70: print("勇士")<br>   elif score >= 90: print("战神")<br>   else: print("新兵")</button>
+          </div>
+          <p><strong>2. 为什么选项C中，85分得不到“战神”？</strong></p>
+          <div class="quiz-option-group" data-q="p4q2">
+            <button class="quiz-opt" data-v="B" data-ans="true">A. 因为满足≥70条件后程序直接跳出，不再判断</button>
+            <button class="quiz-opt" data-v="A">B. 因为Python不支持elif</button>
+          </div>
+        </div>
+        <div id="finalSummary" class="hidden">
+          <div style="background: var(--primary-light); padding: 24px; border-radius: 16px; margin-top: 24px; border: 2px solid var(--primary); text-align: center;">
+            <h2 style="color: var(--primary-dark); margin-top: 0;">🎉 恭喜维修大师！</h2>
+            <p><strong>防错口诀：</strong>冒号不能忘，缩进要对齐，比较双等号，从严往宽排！</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+let ast = Date.now(), il = [];
+function li(a, t, v) { il.push({ timestamp: Math.floor((Date.now()-ast)/1000), action: a, target: t, value: v }); }
+function showToast(msg) { let t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2000); }
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    if(e.target.classList.contains('locked')) return showToast("⚠️ 请先完成当前阶段！");
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.phase-content').forEach(c => c.classList.remove('active'));
+    e.target.classList.add('active');
+    document.getElementById(e.target.dataset.target).classList.add('active');
+    li('switch_phase', e.target.dataset.target, 'view');
+  });
+});
+
+function unlockPhase(p) {
+  let btn = document.querySelector(`.tab-btn[data-target="phase${p}"]`);
+  btn.classList.remove('locked'); document.querySelector(`.tab-btn[data-target="phase${p-1}"]`).classList.add('completed');
+  btn.click(); showToast("🎉 阶段解锁成功！");
+}
+
+function runErrDemo() {
+  document.getElementById('errSim').style.display = 'block';
+  li('run_err_demo', 'p1', 'SyntaxError');
+  let nxt = document.getElementById('finishP1');
+  nxt.classList.remove('hidden'); nxt.classList.add('btn-pulse');
+}
+
+let p2Correct = 0, p4Correct = 0;
+document.querySelectorAll('.quiz-option-group').forEach(group => {
+  group.querySelectorAll('.quiz-opt').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      if(e.target.classList.contains('correct')) return;
+      let isCorrect = e.target.dataset.ans === 'true';
+      group.querySelectorAll('.quiz-opt').forEach(b => { b.classList.remove('selected'); b.style.pointerEvents = 'none'; });
+      if(isCorrect) {
+        e.target.classList.add('correct'); showToast("✅ 回答正确！");
+        if(group.dataset.q.startsWith('p2')) { p2Correct++; if(p2Correct>=3) document.getElementById('finishP2').classList.remove('hidden'); }
+        if(group.dataset.q.startsWith('p4')) { p4Correct++; if(p4Correct>=2) document.getElementById('finalSummary').classList.remove('hidden'); }
+      } else {
+        e.target.classList.add('wrong'); showToast("❌ 选错了，再想想~");
+        setTimeout(() => { e.target.classList.remove('wrong'); group.querySelectorAll('.quiz-opt').forEach(b => b.style.pointerEvents = 'auto'); }, 1000);
+      }
+      li('answer_quiz', group.dataset.q, isCorrect);
+    });
+  });
+});
+
+const codes = [
+  { id: 1, c: 'if year % 4 == 0<br>&nbsp;&nbsp;print("...")', ok: false, fix: 'if year % 4 == 0:<br>&nbsp;&nbsp;print("...")', msg: '缺少冒号' },
+  { id: 2, c: 'if year % 4 == 0:<br>print("...")', ok: false, fix: 'if year % 4 == 0:<br>&nbsp;&nbsp;print("...")', msg: 'print缺少缩进' },
+  { id: 3, c: 'if year % 4 == 0:<br>&nbsp;&nbsp;print("...")', ok: true, fix: '', msg: '完全正确' },
+  { id: 4, c: 'if year % 4 = 0:<br>&nbsp;&nbsp;print("...")', ok: false, fix: 'if year % 4 == 0:<br>&nbsp;&nbsp;print("...")', msg: '比较要用双等号 ==' }
+];
+let stampCnt = 0;
+const sa = document.getElementById('stampArea');
+codes.forEach((c, idx) => {
+  let box = document.createElement('div');
+  box.className = 'stamp-box';
+  box.innerHTML = `
+    <div class="demo-code" style="margin:0;">${c.c}</div>
+    <div class="stamp-overlay" id="so_${idx}"></div>
+    <div class="stamp-btns" id="sb_${idx}">
+      <button class="stamp-btn btn-ok" onclick="doStamp(${idx}, true)">✅ 这是对的</button>
+      <button class="stamp-btn btn-no" onclick="doStamp(${idx}, false)">❌ 这是错的</button>
+    </div>
+    <div class="fixed-code" id="fc_${idx}">修复方案：<br><span style="font-family:monospace">${c.fix}</span></div>
+  `;
+  sa.appendChild(box);
+});
+
+function doStamp(idx, userSaysOk) {
+  let c = codes[idx];
+  let so = document.getElementById(`so_${idx}`);
+  let fc = document.getElementById(`fc_${idx}`);
+  
+  if(userSaysOk === c.ok) {
+    so.textContent = userSaysOk ? '✅' : '❌';
+    so.style.color = userSaysOk ? 'var(--success)' : 'var(--danger)';
+    so.classList.add('show');
+    document.getElementById(`sb_${idx}`).style.display = 'none';
+    if(!c.ok) { fc.style.display = 'block'; }
+    showToast("✅ 判定正确！");
+    stampCnt++; li('stamp', idx, 'correct');
+    if(stampCnt >= codes.length) document.getElementById('finishP3').classList.remove('hidden');
+  } else {
+    showToast("❌ 判定错误，再仔细看看！");
+    li('stamp', idx, 'wrong');
+  }
+}
+
+function collectPageData() { return { timeSpentSeconds: Math.floor((Date.now() - ast) / 1000), simulationData: { activityType: 'debug', status: document.getElementById('finalSummary').classList.contains('hidden')?'in_progress':'completed', interactions: il } }; }
+function rsd(d) {}
+window.addEventListener('message', e => { if(e.data?.type === 'REQUEST_SUBMISSION') window.parent.postMessage({type:'SUBMIT_ACTIVITY_DATA', data:collectPageData(), html:document.documentElement.outerHTML}, '*'); if(e.data?.type==='RESTORE_DATA') rsd(e.data.data); });
+</script>
+</body>
+</html>

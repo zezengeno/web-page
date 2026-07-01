@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活动3：奇妙的步长与筛选</title>
+<style>
+:root { --primary: #4CAF50; --primary-dark: #388E3C; --bg: #F1F8E9; }
+body { background: linear-gradient(135deg, var(--bg), #FFFFFF); min-height: 100vh; font-family: sans-serif; margin: 0; padding: 20px; color: #333; }
+.container { max-width: 1200px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 20px; color: var(--primary-dark); }
+.tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; }
+.tab { padding: 12px 24px; border-radius: 12px; background: white; font-weight: bold; cursor: pointer; border: 2px solid #EEE; transition: 0.3s; }
+.tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+.tab.locked { opacity: 0.5; pointer-events: none; }
+.card { background: white; border-radius: 20px; padding: 30px; box-shadow: 0 8px 30px rgba(0,0,0,0.05); margin-bottom: 20px; }
+.hidden { display: none !important; }
+.btn { padding: 10px 20px; border-radius: 8px; font-weight: bold; border: none; cursor: pointer; background: var(--primary); color: white; transition: 0.3s; }
+.toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; color: white; z-index: 1000; display: none; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.code-box { background: #282A36; color: #F8F8F2; padding: 20px; border-radius: 12px; font-family: monospace; font-size: 16px; line-height: 2; }
+.out-box { background: #000; color: #0F0; padding: 15px; border-radius: 12px; height: 200px; overflow-y: auto; font-family: monospace; }
+select { padding: 5px; background: #444; color: yellow; border: none; border-radius: 4px; }
+.drop-zone { border: 2px dashed yellow; display: inline-block; min-width: 150px; height: 30px; vertical-align: middle; }
+.stamp-card { border: 2px solid #CCC; padding: 15px; border-radius: 12px; position: relative; cursor: pointer; font-family: monospace; background: #FAFAFA; }
+.stamp-card:hover { border-color: var(--primary); }
+.stamp { position: absolute; font-size: 40px; transform: translate(-50%, -50%) rotate(-15deg); pointer-events: none; animation: scaleIn 0.3s; }
+@keyframes scaleIn { from { transform: translate(-50%, -50%) scale(2) rotate(-15deg); opacity: 0; } to { transform: translate(-50%, -50%) scale(1) rotate(-15deg); opacity: 1; } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(76,175,80,0.6); } 50% { box-shadow: 0 0 0 15px rgba(76,175,80,0); } }
+.pulse { animation: pulse 1.5s infinite; }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="container">
+  <div class="header"><h1>活动3：奇妙的步长与筛选</h1><p>✨ 变步长、加筛选，让循环更智能</p></div>
+  <div class="tabs">
+    <div class="tab active" onclick="goPhase(0)" id="tab-0">阶段一：动手探索</div>
+    <div class="tab locked" onclick="goPhase(1)" id="tab-1">阶段二：发现规律</div>
+    <div class="tab locked" onclick="goPhase(2)" id="tab-2">阶段三：归纳验证</div>
+    <div class="tab locked" onclick="goPhase(3)" id="tab-3">阶段四：迁移应用</div>
+  </div>
+
+  <div id="phase-0" class="card">
+    <select id="rSel" onchange="chR()" style="padding:10px; font-size:16px; margin-bottom:15px; background:white; color:#333; border:2px solid var(--primary);">
+      <option value="1">第1轮：奇数步长挑战</option>
+      <option value="2">第2轮：整除筛选挑战</option>
+    </select>
+    <div class="grid-2">
+      <div>
+        <div class="code-box" id="cB"></div>
+        <div id="db" class="hidden" style="margin-top:10px; background:#E8F5E9; padding:10px; border-radius:8px; color:#333;">
+          <span style="background:var(--primary); color:white; padding:5px; border-radius:4px; cursor:grab;" draggable="true" ondragstart="d(event)" id="if5">if c % 5 == 0:</span>
+        </div>
+        <button class="btn" onclick="run()" style="margin-top:15px; width:100%;">▶️ 运行</button>
+      </div>
+      <div class="out-box" id="oB"></div>
+    </div>
+    <button class="btn hidden" id="nxt0" onclick="goPhase(1)" style="margin-top:20px; float:right;">下一阶段 ➡️</button>
+  </div>
+
+  <div id="phase-1" class="card hidden">
+    <h3>规律归纳</h3>
+    <p>改步长 c=c+2，相邻差是 <select id="s1" onchange="ck()"><option>-</option><option>1</option><option>2</option></select>。</p>
+    <p>加条件 if c%5==0，输出的是 <select id="s2" onchange="ck()"><option>-</option><option>5</option><option>2</option></select>的倍数。</p>
+    <button class="btn hidden" id="nxt1" onclick="goPhase(2)" style="margin-top:20px;">下一阶段 ➡️</button>
+  </div>
+
+  <div id="phase-2" class="card hidden">
+    <h3>工程师盖章 (目标：输出1-20的偶数)</h3>
+    <p>点击代码块盖上 ✅ 或 ❌，按 A 键切换印章类型 (当前: <span id="stmpT">✅</span>)</p>
+    <div class="grid-2">
+      <div class="stamp-card" onclick="stamp(this, true)">A: c=2, while c<=20, print(c), c=c+2</div>
+      <div class="stamp-card" onclick="stamp(this, false)">B: c=1, while c<=20, if c%2!=0: print(c), c=c+1</div>
+    </div>
+    <button class="btn hidden" id="nxt2" onclick="goPhase(3)" style="margin-top:20px;">下一阶段 ➡️</button>
+  </div>
+
+  <div id="phase-3" class="card hidden">
+    <div id="qBox"></div>
+  </div>
+</div>
+
+<script>
+let cp=0, cr=1, ok=new Set(), stT='✅';
+function tst(m,e=false){ let t=document.getElementById('toast'); t.innerText=m; t.style.background=e?'#F44336':'#4CAF50'; t.style.display='block'; setTimeout(()=>t.style.display='none',2000); }
+function chR(){
+  cr=parseInt(document.getElementById('rSel').value);
+  document.getElementById('db').classList.add('hidden');
+  if(cr===1) document.getElementById('cB').innerHTML=`c=1<br>while c<=20:<br>&nbsp;&nbsp;print(c)<br>&nbsp;&nbsp;c=c+<select id="v1"><option>1</option><option>2</option></select>`;
+  else { document.getElementById('cB').innerHTML=`c=1<br>while c<=50:<br>&nbsp;&nbsp;<div class="drop-zone" ondrop="dp(event)" ondragover="al(event)"></div><br>&nbsp;&nbsp;&nbsp;&nbsp;print(c)<br>&nbsp;&nbsp;c=c+1`; document.getElementById('db').classList.remove('hidden'); }
+  document.getElementById('oB').innerHTML='';
+}
+function run(){
+  let o=document.getElementById('oB'); o.innerHTML='';
+  if(cr===1){
+    let v=document.getElementById('v1').value;
+    if(v!=='2') return tst("不是奇数规律",true);
+    let c=1; let ti=setInterval(()=>{if(c<=20){o.innerHTML+=c+' ';c+=2;}else{clearInterval(ti);ok.add(1);ck0();}},100);
+  }else{
+    if(!document.querySelector('.drop-zone').innerText.includes('%')) return tst("未加筛选器",true);
+    let c=1; let ti=setInterval(()=>{if(c<=50){if(c%5===0)o.innerHTML+=c+' ';c++;}else{clearInterval(ti);ok.add(2);ck0();}},20);
+  }
+}
+function ck0(){ if(ok.size>=2){ document.getElementById('nxt0').classList.remove('hidden'); document.getElementById('nxt0').classList.add('pulse'); document.getElementById('tab-1').classList.remove('locked'); } }
+function al(e){e.preventDefault();} function d(e){e.dataTransfer.setData('t',e.target.id);} function dp(e){ e.preventDefault(); if(e.dataTransfer.getData('t')==='if5'){ e.target.innerText='if c % 5 == 0:'; e.target.style.border='none'; } }
+function ck(){ if(document.getElementById('s1').value==='2'&&document.getElementById('s2').value==='5'){ document.getElementById('nxt1').classList.remove('hidden'); document.getElementById('nxt1').classList.add('pulse'); document.getElementById('tab-2').classList.remove('locked'); } }
+document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='a') { stT=stT==='✅'?'❌':'✅'; document.getElementById('stmpT').innerText=stT; }});
+let sc=0;
+function stamp(el, isA){
+  let s=document.createElement('div'); s.className='stamp'; s.innerText=stT; s.style.left=event.offsetX+'px'; s.style.top=event.offsetY+'px'; el.appendChild(s);
+  if((isA && stT==='✅') || (!isA && stT==='❌')) { sc++; if(sc>=2){ document.getElementById('nxt2').classList.remove('hidden'); document.getElementById('nxt2').classList.add('pulse'); document.getElementById('tab-3').classList.remove('locked'); } }
+}
+function goPhase(p){ if(!document.getElementById(`tab-${p}`).classList.contains('locked')){ document.querySelectorAll('.card').forEach(x=>x.classList.add('hidden')); document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active')); document.getElementById(`phase-${p}`).classList.remove('hidden'); document.getElementById(`tab-${p}`).classList.add('active'); if(p===3)document.getElementById('qBox').innerHTML='<h2>🎉 恭喜！用嵌套分支解决复杂问题。</h2>'; } }
+window.onload=chR;
+</script>
+
+<script>
+// 【系统自动注入的通用收集代码】
+window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'REQUEST_SUBMISSION') {
+        const autoCollectedData = {};
+        document.querySelectorAll('input, textarea, select').forEach((el, index) => {
+            const key = el.name || el.id || ('input_' + index);
+            if (el.type === 'checkbox' || el.type === 'radio') {
+                if (el.checked) {
+                    autoCollectedData[key] = el.value || true;
+                    el.setAttribute('checked', 'checked'); 
+                } else {
+                    el.removeAttribute('checked');
+                }
+            } else {
+                autoCollectedData[key] = el.value;
+                el.setAttribute('value', el.value);
+                if(el.tagName === 'TEXTAREA') el.innerHTML = el.value;
+            }
+        });
+        const finalHtmlSnapshot = document.documentElement.outerHTML;
+        window.parent.postMessage({
+            type: 'SUBMIT_ACTIVITY_DATA',
+            data: autoCollectedData,
+            html: finalHtmlSnapshot
+        }, '*');
+    }
+});
+</script>
+</body>
+</html>
